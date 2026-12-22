@@ -1,0 +1,360 @@
+{
+  "schema": "a01-native-caller-evidence-v1",
+  "status": "PASS_THREE_FIXED_CALLER_FIXTURES",
+  "product_invoked": false,
+  "transaction_peer_recovery_acceptance": "NOT_EVALUATED",
+  "source_files": {
+    "a01_foreground.py": {
+      "bytes": 13803,
+      "sha256": "270db365c09bb8f961c5a6c9ad7501d7406f0f41016080e10dc425649562732f"
+    },
+    "smoke_foreground.py": {
+      "bytes": 7837,
+      "sha256": "f316040e4fce5e42464170896201c24ce88ab7b89706f82f5cdf71bc6a372fc0"
+    }
+  },
+  "scope": "Original foreground Popen wait and original binary file extent; not native process-handle close, descendant-writer absence, Product transaction or installed acceptance.",
+  "representation": "Derived DATA projection; original receipts and captures are preserved separately.",
+  "path_roles": [
+    {
+      "role": "<caller-fixture-root>",
+      "original_prefix_sha256": "ec1a177acdbbc6ebab2be3661ce61dff6afe4a105b201e971bab6cc2e87b1221"
+    },
+    {
+      "role": "<python-executable>",
+      "original_prefix_sha256": "9b325e1d5d18e3dfdc5c97c9e778834e7cc1988ecd9587320691a4c3fb7ba2c3"
+    }
+  ],
+  "cases": [
+    {
+      "case": "normal",
+      "original_receipt": {
+        "bytes": 2277,
+        "sha256": "1f5ae8dbff456ed6bc78a1aca62a54f6e0fb3e2ace8dbd7a23c472004e2e1d97"
+      },
+      "original_verdict": {
+        "bytes": 551,
+        "sha256": "10ad9c0a2b73d6fe134fcefe2badf9ed88edc0737d83f064743e44a95e772f89"
+      },
+      "original_initial_observation": {
+        "bytes": 478,
+        "sha256": "d33f83ea685232f4384dd3b491707ee9f3bb6ccd3ef087850fb0e027ca67ff2d"
+      },
+      "receipt": {
+        "schema": "a01-original-foreground-observation-v1",
+        "invocation_id": "3b96dab4fa514c86a58bea7a4ed414a3",
+        "invocation_id_is_product_transaction_id": false,
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import sys,time;sys.stdout.buffer.write(bytes.fromhex('41303100626567696e0a'));sys.stdout.buffer.flush();time.sleep(0);sys.stdout.buffer.write(bytes.fromhex('ff656e640d0a'));sys.stdout.buffer.flush();sys.stderr.buffer.write(bytes.fromhex('646961676e6f73746963000a'));sys.stderr.buffer.flush();sys.exit(0)"
+        ],
+        "cwd": "<caller-fixture-root>",
+        "run_directory_owned": true,
+        "state": "FOREGROUND_CLOSED",
+        "result": "FOREGROUND_OK",
+        "transaction_peer_recovery_acceptance": "NOT_EVALUATED",
+        "capture_scope": "original-file extent after foreground receipt; no descendant-writer absence proof",
+        "own_job_observation": {
+          "api": "IsProcessInJob",
+          "api_ok": true,
+          "in_job": false
+        },
+        "process": {
+          "popen_returned": true,
+          "pid": 62228,
+          "original_wait_received": true,
+          "exit_code": 0,
+          "popen_context_exited": true,
+          "original_object_retained": false,
+          "native_process_handle_close_observed": false
+        },
+        "work": {
+          "seconds": 10.0,
+          "started_monotonic": 75350.3637846,
+          "deadline_monotonic": 75360.3637846,
+          "terminal_received_monotonic": 75350.3860851,
+          "deadline_exceeded": false,
+          "interrupted": false
+        },
+        "captures": {
+          "stdout": {
+            "path": "<caller-fixture-root>\\normal\\a01-setup-clean.stdout.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 16,
+            "sha256": "b794a5988e8cceb025cf8b959877a6839f03ed649641faeca07bdeca27403d6e"
+          },
+          "stderr": {
+            "path": "<caller-fixture-root>\\normal\\a01-setup-clean.stderr.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 12,
+            "sha256": "cb1573edbc265a6d1396513cf9c6983175958599fb00458f45b3392e94b80c3a"
+          }
+        },
+        "errors": [],
+        "no_termination_or_retry_issued": true
+      },
+      "initial_observation": {
+        "schema": "a01-initial-wait-fixture-observation-v1",
+        "invocation_id": "3b96dab4fa514c86a58bea7a4ed414a3",
+        "pid": 62228,
+        "state": "FOREGROUND_CLOSED",
+        "result": "FOREGROUND_OK",
+        "original_wait_received": true,
+        "original_object_retained": false,
+        "retains_original": false,
+        "deadline_exceeded": false,
+        "capture_owners": {
+          "stdout": {
+            "opened": true,
+            "closed": true
+          },
+          "stderr": {
+            "opened": true,
+            "closed": true
+          }
+        }
+      },
+      "verdict": {
+        "schema": "a01-native-caller-fixture-v1",
+        "case": "normal",
+        "oracle_pass": true,
+        "product_invoked": false,
+        "controller_sha256": "270db365c09bb8f961c5a6c9ad7501d7406f0f41016080e10dc425649562732f",
+        "invocation_id": "3b96dab4fa514c86a58bea7a4ed414a3",
+        "foreground_result": "FOREGROUND_OK",
+        "exit_code": 0,
+        "deadline_exceeded": false,
+        "initial_observation_sha256": "d33f83ea685232f4384dd3b491707ee9f3bb6ccd3ef087850fb0e027ca67ff2d",
+        "controller_receipt_sha256": "1f5ae8dbff456ed6bc78a1aca62a54f6e0fb3e2ace8dbd7a23c472004e2e1d97"
+      }
+    },
+    {
+      "case": "nonzero",
+      "original_receipt": {
+        "bytes": 2285,
+        "sha256": "24b27cb5baa349b375167988092b8e7c13dff7abab94d7518946107f4f296193"
+      },
+      "original_verdict": {
+        "bytes": 557,
+        "sha256": "7e719cb9dc3201d519c64a928a87ed19ddacd765cdfdec5d1fcc6265699bd70a"
+      },
+      "original_initial_observation": {
+        "bytes": 482,
+        "sha256": "b4f5369a3e03ca2f32342e428d7298ddd42720fa9b1f691c2ebba24621623045"
+      },
+      "receipt": {
+        "schema": "a01-original-foreground-observation-v1",
+        "invocation_id": "3b7ea87e28aa47e2813f931695cad481",
+        "invocation_id_is_product_transaction_id": false,
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import sys,time;sys.stdout.buffer.write(bytes.fromhex('41303100626567696e0a'));sys.stdout.buffer.flush();time.sleep(0);sys.stdout.buffer.write(bytes.fromhex('ff656e640d0a'));sys.stdout.buffer.flush();sys.stderr.buffer.write(bytes.fromhex('646961676e6f73746963000a'));sys.stderr.buffer.flush();sys.exit(17)"
+        ],
+        "cwd": "<caller-fixture-root>",
+        "run_directory_owned": true,
+        "state": "FOREGROUND_CLOSED",
+        "result": "FOREGROUND_FAILED",
+        "transaction_peer_recovery_acceptance": "NOT_EVALUATED",
+        "capture_scope": "original-file extent after foreground receipt; no descendant-writer absence proof",
+        "own_job_observation": {
+          "api": "IsProcessInJob",
+          "api_ok": true,
+          "in_job": false
+        },
+        "process": {
+          "popen_returned": true,
+          "pid": 78724,
+          "original_wait_received": true,
+          "exit_code": 17,
+          "popen_context_exited": true,
+          "original_object_retained": false,
+          "native_process_handle_close_observed": false
+        },
+        "work": {
+          "seconds": 10.0,
+          "started_monotonic": 75420.4569038,
+          "deadline_monotonic": 75430.4569038,
+          "terminal_received_monotonic": 75420.4792629,
+          "deadline_exceeded": false,
+          "interrupted": false
+        },
+        "captures": {
+          "stdout": {
+            "path": "<caller-fixture-root>\\nonzero\\a01-setup-clean.stdout.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 16,
+            "sha256": "b794a5988e8cceb025cf8b959877a6839f03ed649641faeca07bdeca27403d6e"
+          },
+          "stderr": {
+            "path": "<caller-fixture-root>\\nonzero\\a01-setup-clean.stderr.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 12,
+            "sha256": "cb1573edbc265a6d1396513cf9c6983175958599fb00458f45b3392e94b80c3a"
+          }
+        },
+        "errors": [],
+        "no_termination_or_retry_issued": true
+      },
+      "initial_observation": {
+        "schema": "a01-initial-wait-fixture-observation-v1",
+        "invocation_id": "3b7ea87e28aa47e2813f931695cad481",
+        "pid": 78724,
+        "state": "FOREGROUND_CLOSED",
+        "result": "FOREGROUND_FAILED",
+        "original_wait_received": true,
+        "original_object_retained": false,
+        "retains_original": false,
+        "deadline_exceeded": false,
+        "capture_owners": {
+          "stdout": {
+            "opened": true,
+            "closed": true
+          },
+          "stderr": {
+            "opened": true,
+            "closed": true
+          }
+        }
+      },
+      "verdict": {
+        "schema": "a01-native-caller-fixture-v1",
+        "case": "nonzero",
+        "oracle_pass": true,
+        "product_invoked": false,
+        "controller_sha256": "270db365c09bb8f961c5a6c9ad7501d7406f0f41016080e10dc425649562732f",
+        "invocation_id": "3b7ea87e28aa47e2813f931695cad481",
+        "foreground_result": "FOREGROUND_FAILED",
+        "exit_code": 17,
+        "deadline_exceeded": false,
+        "initial_observation_sha256": "b4f5369a3e03ca2f32342e428d7298ddd42720fa9b1f691c2ebba24621623045",
+        "controller_receipt_sha256": "24b27cb5baa349b375167988092b8e7c13dff7abab94d7518946107f4f296193"
+      }
+    },
+    {
+      "case": "late",
+      "original_receipt": {
+        "bytes": 2277,
+        "sha256": "7a471d67d74a373a62788b5c157a5ca90f699fe636566897edcb9aa610dee272"
+      },
+      "original_verdict": {
+        "bytes": 552,
+        "sha256": "276a94454f9e226f524fa2e1c478462013abfc6c273368db23eb09c004bbd850"
+      },
+      "original_initial_observation": {
+        "bytes": 473,
+        "sha256": "9ebf65bcb3f86975ccc3d962951f9e62461f97b243e0a1586c322791a4550625"
+      },
+      "receipt": {
+        "schema": "a01-original-foreground-observation-v1",
+        "invocation_id": "41213c88739e4df6b0a24d5cf996b2da",
+        "invocation_id_is_product_transaction_id": false,
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import sys,time;sys.stdout.buffer.write(bytes.fromhex('41303100626567696e0a'));sys.stdout.buffer.flush();time.sleep(0.25);sys.stdout.buffer.write(bytes.fromhex('ff656e640d0a'));sys.stdout.buffer.flush();sys.stderr.buffer.write(bytes.fromhex('646961676e6f73746963000a'));sys.stderr.buffer.flush();sys.exit(0)"
+        ],
+        "cwd": "<caller-fixture-root>",
+        "run_directory_owned": true,
+        "state": "FOREGROUND_CLOSED",
+        "result": "FOREGROUND_FAILED",
+        "transaction_peer_recovery_acceptance": "NOT_EVALUATED",
+        "capture_scope": "original-file extent after foreground receipt; no descendant-writer absence proof",
+        "own_job_observation": {
+          "api": "IsProcessInJob",
+          "api_ok": true,
+          "in_job": false
+        },
+        "process": {
+          "popen_returned": true,
+          "pid": 26440,
+          "original_wait_received": true,
+          "exit_code": 0,
+          "popen_context_exited": true,
+          "original_object_retained": false,
+          "native_process_handle_close_observed": false
+        },
+        "work": {
+          "seconds": 0.05,
+          "started_monotonic": 75470.671106,
+          "deadline_monotonic": 75470.721106,
+          "terminal_received_monotonic": 75470.9440341,
+          "deadline_exceeded": true,
+          "interrupted": false
+        },
+        "captures": {
+          "stdout": {
+            "path": "<caller-fixture-root>\\late\\a01-setup-clean.stdout.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 16,
+            "sha256": "b794a5988e8cceb025cf8b959877a6839f03ed649641faeca07bdeca27403d6e"
+          },
+          "stderr": {
+            "path": "<caller-fixture-root>\\late\\a01-setup-clean.stderr.bin",
+            "opened": true,
+            "closed": true,
+            "data_received": true,
+            "bytes": 12,
+            "sha256": "cb1573edbc265a6d1396513cf9c6983175958599fb00458f45b3392e94b80c3a"
+          }
+        },
+        "errors": [],
+        "no_termination_or_retry_issued": true
+      },
+      "initial_observation": {
+        "schema": "a01-initial-wait-fixture-observation-v1",
+        "invocation_id": "41213c88739e4df6b0a24d5cf996b2da",
+        "pid": 26440,
+        "state": "PENDING_FOREGROUND",
+        "result": "PENDING",
+        "original_wait_received": false,
+        "original_object_retained": true,
+        "retains_original": true,
+        "deadline_exceeded": true,
+        "capture_owners": {
+          "stdout": {
+            "opened": true,
+            "closed": false
+          },
+          "stderr": {
+            "opened": true,
+            "closed": false
+          }
+        }
+      },
+      "verdict": {
+        "schema": "a01-native-caller-fixture-v1",
+        "case": "late",
+        "oracle_pass": true,
+        "product_invoked": false,
+        "controller_sha256": "270db365c09bb8f961c5a6c9ad7501d7406f0f41016080e10dc425649562732f",
+        "invocation_id": "41213c88739e4df6b0a24d5cf996b2da",
+        "foreground_result": "FOREGROUND_FAILED",
+        "exit_code": 0,
+        "deadline_exceeded": true,
+        "initial_observation_sha256": "9ebf65bcb3f86975ccc3d962951f9e62461f97b243e0a1586c322791a4550625",
+        "controller_receipt_sha256": "7a471d67d74a373a62788b5c157a5ca90f699fe636566897edcb9aa610dee272"
+      }
+    }
+  ]
+}

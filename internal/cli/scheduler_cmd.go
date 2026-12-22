@@ -9,6 +9,10 @@ import (
 )
 
 func newSchedulerCmdReal() *cobra.Command {
+	return newSchedulerCmdRealWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newSchedulerCmdRealWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "scheduler",
 		Short: "Scheduler-level operations (upgrade tasks, manage weekly refresh)",
@@ -38,18 +42,25 @@ Subcommands:
 
 See also: install, setup, restart.`,
 	}
-	root.AddCommand(newSchedulerUpgradeCmd())
-	root.AddCommand(newSchedulerWeeklyRefreshCmd())
+	root.AddCommand(newSchedulerUpgradeCmdWithWindowsCanonicalEntryInput(input))
+	root.AddCommand(newSchedulerWeeklyRefreshCmdWithWindowsCanonicalEntryInput(input))
 	return root
 }
 
 func newSchedulerUpgradeCmd() *cobra.Command {
+	return newSchedulerUpgradeCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newSchedulerUpgradeCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	return &cobra.Command{
 		Use:   "upgrade",
 		Short: "Regenerate scheduler tasks with the current binary path (after move/rename)",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := input.persistentTaskBindingError(); err != nil {
+				return fmt.Errorf("persistent scheduler entry: %w", err)
+			}
 			a := api.NewAPI()
-			results, err := a.SchedulerUpgrade()
+			results, err := a.SchedulerUpgradeForInstalledProduct(cmd.Context(), input.binding)
 			if err != nil {
 				return err
 			}
@@ -71,13 +82,18 @@ func newSchedulerUpgradeCmd() *cobra.Command {
 }
 
 func newSchedulerWeeklyRefreshCmd() *cobra.Command {
+	return newSchedulerWeeklyRefreshCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newSchedulerWeeklyRefreshCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	var setFlag string
 	var disableFlag bool
 	c := &cobra.Command{
 		Use:   "weekly-refresh",
 		Short: "Configure the hub-wide weekly-refresh task",
 		Long: `Manages a single scheduler task that runs 'mcphub restart --all' weekly.
-Pass --set "SUN 03:00" to enable, --disable to remove.`,
+Pass --set "SUN 03:00" to create an absent task. Existing tasks are retained.
+Pass --disable to explicitly remove the current task.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a := api.NewAPI()
 			if disableFlag {
@@ -90,7 +106,10 @@ Pass --set "SUN 03:00" to enable, --disable to remove.`,
 			if setFlag == "" {
 				return fmt.Errorf("--set or --disable is required")
 			}
-			if err := a.WeeklyRefreshSet(setFlag); err != nil {
+			if err := input.persistentTaskBindingError(); err != nil {
+				return fmt.Errorf("persistent weekly entry: %w", err)
+			}
+			if err := a.WeeklyRefreshSetForInstalledProduct(cmd.Context(), input.binding, setFlag); err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "✓ Weekly refresh scheduled: %s\n", setFlag)

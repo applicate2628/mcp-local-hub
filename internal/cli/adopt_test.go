@@ -61,11 +61,18 @@ func assertAdoptTestInstallFixture(t *testing.T, fixture *adoptTestInstallFixtur
 	if fixture.scheduler.mutationCalls != 0 {
 		t.Fatalf("adopt apply mutated through fake scheduler %d times", fixture.scheduler.mutationCalls)
 	}
-	if fixture.backendFactoryCalls != 1 || fixture.backendStatusCalls != 1 {
-		t.Fatalf("autostart fake factory/status calls = %d/%d, want 1/1", fixture.backendFactoryCalls, fixture.backendStatusCalls)
+	wantStatusCalls, wantEnableCalls, wantStartOwnerCalls := 1, 0, 1
+	if runtime.GOOS == "windows" {
+		// Windows Enable owns create-only admission; a preliminary Status
+		// grants no replacement authority, and there is no generation-bound
+		// Task start. POSIX keeps its status check and owner-start fallback.
+		wantStatusCalls, wantEnableCalls, wantStartOwnerCalls = 0, 1, 0
 	}
-	if len(fixture.backend.enableCalls) != 0 || fixture.startOwnerCalls != 1 {
-		t.Fatalf("adopt apply requested fake autostart enable/start = %d/%d, want 0/1", len(fixture.backend.enableCalls), fixture.startOwnerCalls)
+	if fixture.backendFactoryCalls != 1 || fixture.backendStatusCalls != wantStatusCalls {
+		t.Fatalf("autostart fake factory/status calls = %d/%d, want 1/%d", fixture.backendFactoryCalls, fixture.backendStatusCalls, wantStatusCalls)
+	}
+	if len(fixture.backend.enableCalls) != wantEnableCalls || fixture.startOwnerCalls != wantStartOwnerCalls {
+		t.Fatalf("adopt apply requested fake autostart enable/start = %d/%d, want %d/%d", len(fixture.backend.enableCalls), fixture.startOwnerCalls, wantEnableCalls, wantStartOwnerCalls)
 	}
 }
 

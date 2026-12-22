@@ -474,3 +474,72 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 		})
 	}
 }
+
+// A context's absolute deadline can elapse before its timer callback is scheduled.
+type supervisorStartPastDeadline struct{ context.Context }
+
+func (supervisorStartPastDeadline) Deadline() (time.Time, bool) { return time.Unix(1, 0), true }
+
+func TestSupervisorLaunchChecksOriginalContextAtStart(t *testing.T) {
+	stateDir := withTempStateDir(t)
+	// A missing absolute image observes a real start attempt without running a supervisor.
+	path := filepath.Join(stateDir, "unavailable-supervisor.exe")
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	original := &binaryadmission.WindowsCanonicalEntryRuntimeV1{}
+	for _, tc := range []struct {
+		name     string
+		original *binaryadmission.WindowsCanonicalEntryRuntimeV1
+		ctx      context.Context
+		want     error
+	}{
+		{"canceled", original, canceled, context.Canceled},
+		{"elapsed-before-signal", original, supervisorStartPastDeadline{t.Context()}, context.DeadlineExceeded},
+		{"admitted", original, t.Context(), nil},
+		{"legacy-nil-context", original, nil, nil},
+		{"no-original", nil, canceled, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps := buildV5UpgradeDeps(path, stateDir)
+			deps.originalRuntime, deps.originalContext = tc.original, tc.ctx
+			launch, err := deps.StartSupervisor(path)
+			if tc.want == nil {
+				requireSupervisorImageAttempt(t, path, launch, err)
+				return
+			}
+			if launch != nil || !errors.Is(err, tc.want) {
+				t.Fatalf("supervisor start returned launch %v, error %v, want no launch and %v", launch, err, tc.want)
+			}
+		})
+	}
+}
+
+// A containing Job may deny breakaway before Windows looks up the missing image.
+func requireSupervisorImageAttempt(t *testing.T, path string, launch SupervisorLaunch, err error) {
+	t.Helper()
+	var pathError *os.PathError
+	if launch != nil || !errors.As(err, &pathError) || !samePath(pathError.Path, path) {
+		t.Fatalf("expected start attempt at %q, got launch %v, error %v", path, launch, err)
+	}
+}
+
+func TestSupervisorLaunchPriorRestartUsesRollbackContext(t *testing.T) {
+	stateDir := withTempStateDir(t)
+	path := filepath.Join(stateDir, "missing-prior.exe")
+	forward, cancel := context.WithCancel(t.Context())
+	cancel()
+	deps := buildV5UpgradeDeps(path, stateDir)
+	deps.originalRuntime = &binaryadmission.WindowsCanonicalEntryRuntimeV1{}
+	deps.originalContext = forward
+	rollback, release := context.WithTimeout(context.WithoutCancel(forward), defaultSupervisorLockReleaseTimeout)
+	defer release()
+	launch, err := deps.restartPriorSupervisor(rollback, path)
+	requireSupervisorImageAttempt(t, path, launch, err)
+	if deps.originalContext != forward {
+		t.Fatal("rollback replaced the forward operation context")
+	}
+	launch, err = deps.restartPriorSupervisor(supervisorStartPastDeadline{rollback}, path)
+	if launch != nil || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expired rollback reached start: launch %v, error %v", launch, err)
+	}
+}

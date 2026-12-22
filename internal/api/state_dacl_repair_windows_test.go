@@ -20,6 +20,7 @@ func TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPa
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersWriteACE(t, target)
 
 	if _, err := readStateFileInodeAnchored(target); err == nil {
@@ -60,6 +61,7 @@ func TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged(t 
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersWriteACE(t, target)
 
 	held := openWindowsFileForShareConflictTest(t, target)
@@ -91,6 +93,7 @@ func TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithR
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyRepairableCurrentUserWriteDACOnlyDACL(t, target)
 
 	parentHandle, err := openDirHandleNoReparse(filepath.Dir(target))
@@ -131,6 +134,7 @@ func TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs(t *testing.T) {
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)
 
 	report, err := RepairStateFileDACL(target)
@@ -155,6 +159,7 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 	if err := os.WriteFile(target, []byte("x"), 0o600); err != nil {
 		t.Fatalf("write target: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyAllowlistOnlyDACL(t, target)
 
 	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)
@@ -171,20 +176,40 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 		t.Fatalf("stateFileOwnerIsCurrentUser returned false for current-user-owned test file")
 	}
 
-	authUsersSID, err := windows.StringToSid("S-1-5-11")
+	foreignOwner, err := windows.StringToSid("S-1-5-11") // Authenticated Users
 	if err != nil {
-		t.Fatalf("Authenticated Users sid: %v", err)
+		t.Fatalf("Authenticated Users SID: %v", err)
 	}
-	if err := windows.SetSecurityInfo(
-		h,
-		windows.SE_FILE_OBJECT,
-		windows.OWNER_SECURITY_INFORMATION,
-		authUsersSID,
-		nil,
-		nil,
-		nil,
-	); err != nil {
-		t.Skipf("setting a foreign owner requires privileges unavailable on this host: %v", err)
+	setOwner := func(sid *windows.SID) error {
+		return windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, sid, nil, nil, nil)
+	}
+	err = setOwner(foreignOwner)
+	if errors.Is(err, windows.ERROR_INVALID_OWNER) {
+		t.Logf("Authenticated Users cannot own the fixture with this token: %v", err)
+		foreignOwner = foreignOwnerGroupForTest(t)
+		err = setOwner(foreignOwner)
+	}
+	if err != nil {
+		t.Fatalf("set foreign fixture owner %s: %v", sidString(foreignOwner), err)
+	}
+
+	sd, err := windows.GetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatalf("read foreign fixture owner: %v", err)
+	}
+	owner, _, err := sd.Owner()
+	if err != nil {
+		t.Fatalf("get foreign fixture owner SID: %v", err)
+	}
+	if owner == nil || !owner.Equals(foreignOwner) {
+		t.Fatalf("fixture owner = %s, want %s", sidString(owner), sidString(foreignOwner))
+	}
+	owned, err = stateFileOwnerIsCurrentUser(h)
+	if err != nil {
+		t.Fatalf("stateFileOwnerIsCurrentUser foreign-owned file: %v", err)
+	}
+	if owned {
+		t.Fatal("stateFileOwnerIsCurrentUser returned true for a foreign-owned file")
 	}
 	if err := windows.CloseHandle(h); err != nil {
 		t.Fatalf("close setup handle before repair: %v", err)
@@ -201,6 +226,27 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 	if report.Status != StateFileDACLRepairStatusRefused {
 		t.Fatalf("status = %q, want refused", report.Status)
 	}
+}
+
+func foreignOwnerGroupForTest(t *testing.T) *windows.SID {
+	t.Helper()
+	current, err := currentUserSID()
+	if err != nil {
+		t.Fatalf("current fixture user SID: %v", err)
+	}
+	groups, err := windows.GetCurrentProcessToken().GetTokenGroups()
+	if err != nil {
+		t.Fatalf("read fixture token groups: %v", err)
+	}
+	const required = windows.SE_GROUP_ENABLED | windows.SE_GROUP_OWNER
+	for _, group := range groups.AllGroups() {
+		if group.Attributes&required == required && group.Attributes&windows.SE_GROUP_USE_FOR_DENY_ONLY == 0 &&
+			group.Sid != nil && !group.Sid.Equals(current) {
+			return group.Sid
+		}
+	}
+	t.Skip("current token has no enabled foreign group eligible to own the fixture")
+	return nil
 }
 
 func assertWindowsFileDACLAllowlist(t *testing.T, target string) {

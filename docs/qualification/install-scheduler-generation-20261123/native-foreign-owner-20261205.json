@@ -1,0 +1,121 @@
+{
+  "record": "native Windows foreign-owner qualification summary",
+  "date": "2026-12-05",
+  "status": "PASS_FOR_NAMED_SCOPE",
+  "baseline_commit": "5763eb58c51648a8985dffa082b4d9c0266d67c0",
+  "baseline_tree": "f2d329ccb8786201661405afd1e22efea442e907",
+  "tested_delta": {
+    "path": "internal/api/state_dacl_repair_windows_test.go",
+    "git_blob": "a9fb8cbfac542c690e05ac95e5fc558a29c9f1c8",
+    "sha256": "112f46a34cfef618cca7b9ed550c4cdf6b0db94aaf6b52c9bf2a50a45a2805c5",
+    "production_code_changed": false
+  },
+  "scope": {
+    "roots": [
+      "TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+      "TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged",
+      "TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer",
+      "TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+      "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration"
+    ],
+    "results": [
+      {
+        "mode": "ordinary",
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-timeout=60s",
+          "-run",
+          "^TestRepairStateFileDACL_Windows",
+          "./internal/api/"
+        ],
+        "root_pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "events": 25,
+        "stdout_bytes": 5779,
+        "stdout_sha256": "6ec0c2b773d4ff9da24b27a3e1ea051221ff1b5a59d9e431017f3f59e0f7d68e",
+        "stderr_bytes": 0,
+        "package_elapsed_seconds": 0.053,
+        "foreign_owner_fallback_observed": true,
+        "finished_at": "2026-12-05T05:26:50.9013063+03:00"
+      },
+      {
+        "mode": "tagged",
+        "command": [
+          "go",
+          "test",
+          "-tags=test_state_path_env",
+          "-json",
+          "-count=1",
+          "-timeout=60s",
+          "-run",
+          "^TestRepairStateFileDACL_Windows",
+          "./internal/api/"
+        ],
+        "root_pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "events": 25,
+        "stdout_bytes": 5780,
+        "stdout_sha256": "027d5edb153fa7d16c056ab447c5a754a049733521dca2ecfd3b578940617cab",
+        "stderr_bytes": 0,
+        "package_elapsed_seconds": 0.056,
+        "foreign_owner_fallback_observed": true,
+        "finished_at": "2026-12-05T05:27:15.6518743+03:00"
+      }
+    ],
+    "foreign_owner_contract": "The fixture assigned a foreign owner eligible in the current process token after ERROR_INVALID_OWNER for Authenticated Users. Exact security-descriptor readback, the current-user ownership predicate, and repair refusal were asserted. The chosen group SID was not logged.",
+    "not_covered": [
+      "root full Go acceptance commands",
+      "GUI handoff and supervisor successor",
+      "UnreadableIntent native lifecycle",
+      "installed schema-4 lifecycle and Scheduler matrix",
+      "tokens without an enabled owner-eligible foreign group"
+    ]
+  },
+  "tested_source_sha256": {
+    "internal/api/state_dacl_repair_windows_test.go": "112f46a34cfef618cca7b9ed550c4cdf6b0db94aaf6b52c9bf2a50a45a2805c5",
+    "internal/api/state_dacl_repair_windows.go": "8f4403a2d338c66555314dbdabd54172276b603eb30e349731a2f3c116bbc4ec",
+    "internal/api/state_dacl_repair.go": "e5f28eae8da292cb1f9d168f044626502814200923b075f95e46f909a8145055",
+    "internal/api/dacl_shared_windows.go": "06573785c8b10ac1c104c6b0b03c34e168712a4d2faa41f11c7f6e09df13d039",
+    "internal/api/dacl_shared_windows_test.go": "b26946d735e23269db0e893a00be45cd99ff393446bf0bc946cdf20cc51daca3",
+    "internal/api/apitest/hardened_tempdir_windows.go": "7b16b12ac4218e010eb39bf717500ca4bc8995055f6970a6b6c845243c78e826",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+  },
+  "native_completion": {
+    "controller_exit_code": 0,
+    "original_controller_reaped": true,
+    "controller_capture_handles_closed": true,
+    "commands_closed": 14,
+    "stdout_stderr_streams_closed": 28,
+    "command_timeouts": 0,
+    "resource_issues": 0,
+    "receipt_sha256": "a4c55ca62cca4e2e9bfea03f325277fb9ef1085f2269448adf06116292836920",
+    "run_config_sha256": "0b706bd5e50e1c216c8d23f2951aabd1dffda6320d60589378effd265eb4fab2",
+    "native_owner_sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788",
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+  },
+  "warnings": [
+    {
+      "operation": "git diff --check",
+      "exit_code": 0,
+      "stderr_bytes": 139,
+      "stderr_sha256": "420448e13d5586b832cad54d7c8b1f1a3e057ebe3d21585525f789cd24ab4f7a",
+      "meaning": "Git warned that its configured checkout policy may replace LF with CRLF. The tested source retained the exact reviewed LF bytes."
+    }
+  ],
+  "preserved_initial_failure": {
+    "status": "FAIL_BEFORE_GO_TESTS",
+    "cause": "gofmt -d rejected CRLF introduced by git apply; text was identical after newline normalization. The successor used pinned gofmt -w on the sole test file, without replaying the patch.",
+    "go_modes": "NOT_RUN",
+    "commands_closed": 9,
+    "stdout_stderr_streams_closed": 18,
+    "receipt_sha256": "f3dc9d5479631e9f516750c8dd3b1c2c4f09d8663f9872ba102590f4d0abb7a8",
+    "gofmt_stdout_sha256": "ebb8c66d5bb2b0b6b35c1a538d3c828e675e4ce9ccf7add892da7b9a77898bef"
+  },
+  "acceptance_limits": "This reviewed summary binds the named native observations to source bytes. It does not replace either mandatory full Go command or publication admission."
+}

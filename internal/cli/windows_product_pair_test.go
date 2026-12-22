@@ -33,6 +33,7 @@ type productPairTaskFake struct {
 	discarded    bool
 	closeErr     error
 	inventoryErr error
+	rewriteErr   error
 	restoreErr   error
 }
 
@@ -54,7 +55,7 @@ func productPairTestGracefulLifecycle() *windowsProductPairLifecycleHooks {
 }
 func (f *productPairTaskFake) RewriteCommand() error {
 	*f.order = append(*f.order, "tasks-rewrite")
-	return nil
+	return f.rewriteErr
 }
 func (f *productPairTaskFake) VerifyRuntime() error {
 	*f.order = append(*f.order, "tasks-readback")
@@ -388,6 +389,60 @@ func TestWindowsProductTxnPredecisionFaultRestoresProductTasksLegacyAndReceipt(t
 	}
 }
 
+func TestWindowsProductTxnUnknownTaskRewritePreservesWholeRecoveryDomain(t *testing.T) {
+	txn, paths, order := newProductTxnFixture(t)
+	tasks := txn.Opts.Tasks.(*productPairTaskFake)
+	cause := errors.Join(scheduler.ErrMutationOutcomeUnknown, context.DeadlineExceeded)
+	tasks.rewriteErr = &scheduler.EntrypointTaskPartialProgressError{Cause: cause}
+	priorReceipt := filepath.Join(paths.stateDir, UpgradeReceiptSchemaV2+".json")
+	writePairFixture(t, priorReceipt, []byte("prior-v2-receipt"))
+	journalPath := filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3)
+	var journalBefore []byte
+	txn.Opts.Deps.Fault = func(stage WindowsProductStage) error {
+		if stage == WindowsProductStageProductReadBack {
+			var err error
+			journalBefore, err = os.ReadFile(journalPath)
+			return err
+		}
+		return nil
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	_, err := txn.Run(ctx)
+	var partial *scheduler.EntrypointTaskPartialProgressError
+	if ctx.Err() != nil || !errors.Is(err, scheduler.ErrMutationOutcomeUnknown) || !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, ErrWindowsProductRecoveryPending) || !errors.As(err, &partial) {
+		t.Fatalf("live coordinator lost the unconfirmed task cause/recovery domain: ctx=%v err=%v", ctx.Err(), err)
+	}
+	// Product inverse precedes Tasks.RestoreImport in the real coordinator.
+	// Retaining the promoted bytes proves the guard runs before either inverse.
+	assertPairFile(t, paths.product, []byte("new-product"))
+	assertPairFile(t, paths.legacy, []byte("legacy-windowless"))
+	assertPairFile(t, priorReceipt, []byte("prior-v2-receipt"))
+	if tasks.restored || tasks.discarded || !tasks.closed {
+		t.Fatalf("unknown task outcome restored/discarded recovery or leaked its lock: %+v", tasks)
+	}
+	journalAfter, readErr := os.ReadFile(journalPath)
+	if readErr != nil || len(journalBefore) == 0 || !bytes.Equal(journalBefore, journalAfter) {
+		t.Fatalf("prepared recovery journal changed or vanished: %v", readErr)
+	}
+	journal, decodeErr := decodeWindowsProductRecoveryJournalV3(journalAfter)
+	if decodeErr != nil || journal.Phase != WindowsProductRecoveryPrepared || journal.Tasks.StoreRoot == "" {
+		t.Fatalf("unconfirmed task lost its prepared recovery descriptor: journal=%+v err=%v", journal, decodeErr)
+	}
+	rewriteReached := false
+	for _, step := range *order {
+		if step == "tasks-rewrite" {
+			rewriteReached = true
+		}
+		if step == "tasks-restore" || step == "tasks-readback" || step == "publish-product" {
+			t.Fatalf("unconfirmed rewrite triggered an inverse or further promotion: %v", *order)
+		}
+	}
+	if !rewriteReached {
+		t.Fatalf("fixture never reached task mutation: %v", *order)
+	}
+}
+
 func TestWindowsProductTxnPostdecisionEventFailureNeverRollsBack(t *testing.T) {
 	txn, paths, order := newProductTxnFixture(t)
 	txn.Opts.Deps.PublishCommitted = func(WindowsProductCommitEvent) (string, error) {
@@ -479,6 +534,176 @@ func newProductTxnFixture(t *testing.T) (*WindowsProductTxn, productTxnFixturePa
 		Tasks: tasks, Deps: deps,
 	}}
 	return txn, paths, order
+}
+
+func TestWindowsProductTxnPreparedAbsentRollbackWithoutQuiescence(t *testing.T) {
+	txn, paths, _ := newProductTxnFixture(t)
+	txn.Opts.Mode = WindowsProductPairModeUpgrade
+	txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+	txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+		Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent},
+		Ports:      []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+		SupervisorLockReleased: true,
+	}
+	if err := txn.Prepare(); err != nil {
+		t.Fatal("prepare known-absent upgrade before quiescence", err)
+	}
+	journal := txn.prepared.journal
+	if journal.Phase != WindowsProductRecoveryPrepared || journal.Quiescence != nil ||
+		journal.PriorFleetReaped || journal.QuiescenceReceiptSHA256 != "" {
+		t.Fatal("initial prepared journal unexpectedly claims quiescence")
+	}
+	for _, tc := range []struct {
+		name    string
+		phase   WindowsProductRecoveryPhase
+		reaped  bool
+		receipt string
+		taskSet string
+	}{
+		{"prepared-reaped", WindowsProductRecoveryPrepared, true, "", ""},
+		{"prepared-receipt", WindowsProductRecoveryPrepared, false, strings.Repeat("a", 64), ""},
+		{"successor-starting", WindowsProductRecoverySuccessorStarting, false, "", strings.Repeat("b", 64)},
+		{"commit-decided", WindowsProductRecoveryCommitDecided, false, "", strings.Repeat("b", 64)},
+		{"settled-commit", WindowsProductRecoverySettledCommit, false, "", strings.Repeat("b", 64)},
+		{"rollback-reaped", WindowsProductRecoverySettledRollback, true, "", ""},
+		{"rollback-receipt", WindowsProductRecoverySettledRollback, false, strings.Repeat("a", 64), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := journal
+			changed.Phase, changed.PriorFleetReaped = tc.phase, tc.reaped
+			changed.QuiescenceReceiptSHA256, changed.TaskSetSHA256 = tc.receipt, tc.taskSet
+			if err := validateWindowsProductRecoveryJournalV3(changed); err == nil {
+				t.Fatal("incomplete quiescence admitted a forward or reaped form")
+			}
+		})
+	}
+	_, err := txn.Run(t.Context())
+	if !errors.Is(err, ErrWindowsProductPairQuiescenceRequired) {
+		t.Error("Run lost the pre-promotion quiescence refusal", err)
+	}
+	if errors.Is(err, ErrWindowsProductPairRecoveryCleanup) {
+		t.Error("prepared rollback could not persist its terminal form", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3)); !os.IsNotExist(statErr) {
+		t.Error("completed prepared rollback retained its journal", statErr)
+	}
+	if _, statErr := os.Stat(paths.product); !os.IsNotExist(statErr) {
+		t.Error("unpromoted rollback created a Product", statErr)
+	}
+	assertPairFile(t, paths.legacy, []byte("legacy-windowless"))
+}
+
+func TestWindowsProductTxnRollbackSharesRestartBudget(t *testing.T) {
+	txn, paths, _ := newProductTxnFixture(t)
+	writePairFixture(t, paths.product, []byte("prior-product"))
+	check := observePriorRestartBudget(t, txn)
+	if err := txn.Prepare(); err != nil {
+		t.Fatal(err)
+	}
+	trigger := errors.New("forward operation failed after quiescence")
+	check(txn.rollback(trigger), trigger)
+}
+
+func observePriorRestartBudget(t *testing.T, txn *WindowsProductTxn) func(error, error) {
+	t.Helper()
+	txn.Opts.Mode = WindowsProductPairModeUpgrade
+	txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+	lifecycle := productPairTestGracefulLifecycle()
+	before, err := lifecycle.Observe(t.Context(), txn.Opts.ProductPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	txn.Opts.PreSettlement = &before
+	preflight, err := inspectWindowsProductPreflight(txn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settled := before
+	settled.SupervisorLockReleased = true
+	receipt, err := mintWindowsProductQuiescenceReceipt(txn.Opts.ProductPath, txn.Opts.LegacyWindowlessPath, preflight, settled, lifecycle.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	txn.Opts.ReplacementAuthority = windowsProductReplacementAuthority{Disposition: preflight.Disposition, Quiescence: &receipt}
+	launch := &fixtureSupervisorLaunch{}
+	var started, ready context.Context
+	var startEnd time.Time
+	txn.Opts.Deps.RestartPrior = func(ctx context.Context, path string) (SupervisorLaunch, error) {
+		end, bounded := ctx.Deadline()
+		remaining := time.Until(end)
+		if path != txn.Opts.ProductPath || ctx.Err() != nil || !bounded || remaining <= 0 || remaining > defaultSupervisorLockReleaseTimeout {
+			t.Fatalf("prior restart lacks a live recovery budget for %q: %v", path, ctx)
+		}
+		started, startEnd = ctx, end
+		return launch, nil
+	}
+	txn.Opts.Deps.WaitSupervisorReady = func(ctx context.Context, _ string, _ binaryadmission.WindowsArtifact) error {
+		if end, ok := ctx.Deadline(); !ok || !end.Equal(startEnd) || time.Until(end) <= 0 || ctx.Err() != nil {
+			t.Fatalf("readiness lost the prior restart deadline %v: %v", startEnd, ctx)
+		}
+		ready = ctx
+		return nil
+	}
+	return func(err, trigger error) {
+		if !errors.Is(err, trigger) || errors.Is(err, ErrWindowsProductPairRecoveryCleanup) || started == nil || ready == nil ||
+			!errors.Is(started.Err(), context.Canceled) || !errors.Is(ready.Err(), context.Canceled) ||
+			launch.handoffs != 1 || launch.aborts != 0 {
+			t.Fatalf("rollback lost its shared deadline or prior handoff: %v, start=%v ready=%v launch=%+v", err, started, ready, launch)
+		}
+		if _, statErr := os.Stat(filepath.Join(txn.Opts.StateDir, WindowsProductRecoveryFileLeafV3)); !os.IsNotExist(statErr) {
+			t.Error("completed rollback retained its journal", statErr)
+		}
+	}
+}
+func TestWindowsProductTxnPreparedLiveRollbackWithoutQuiescence(t *testing.T) {
+	txn, paths, order := newProductTxnFixture(t)
+	prior := []byte("prior-product")
+	writePairFixture(t, paths.product, prior)
+	priorInfo, err := os.Stat(paths.product)
+	if err != nil {
+		t.Fatal(err)
+	}
+	txn.Opts.Mode = WindowsProductPairModeUpgrade
+	txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+	txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+		Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
+			Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
+		Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+	}
+	preflight, err := inspectWindowsProductPreflight(txn)
+	if err != nil || preflight.Disposition.CLI != windowsProductTargetReplace || !preflight.PriorCLI.Present {
+		t.Fatal("live prior lacks the expected replacement preimage", preflight, err)
+	}
+	txn.Opts.ReplacementAuthority.Disposition = preflight.Disposition
+	restarts := 0
+	txn.Opts.Deps.RestartPrior = func(context.Context, string) (SupervisorLaunch, error) {
+		restarts++
+		return nil, errors.New("unreaped prior must not be restarted")
+	}
+	if err := txn.Prepare(); err != nil {
+		t.Fatal("prepare GUI-absent live prior before quiescence", err)
+	}
+	prepared := txn.prepared.journal
+	if prepared.Phase != WindowsProductRecoveryPrepared || prepared.Quiescence != nil || prepared.PriorFleetReaped ||
+		prepared.QuiescenceReceiptSHA256 != "" || prepared.PreSettlement == nil ||
+		prepared.PreSettlement.Supervisor.Generation == nil || prepared.PreSettlement.Supervisor.Generation.PID != 4123 ||
+		prepared.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedAbsent ||
+		windowsProductPreimage(txn.prepared.productPrior) != preflight.PriorCLI {
+		t.Fatal("prepared journal changed the live prior or claimed settlement")
+	}
+	_, err = txn.Run(t.Context())
+	if !errors.Is(err, ErrWindowsProductPairQuiescenceRequired) || errors.Is(err, ErrWindowsProductPairRecoveryCleanup) {
+		t.Error("pre-promotion refusal did not complete its exact inverse", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3)); !os.IsNotExist(statErr) {
+		t.Error("completed live-prior abort retained its journal", statErr)
+	}
+	after, err := os.Stat(paths.product)
+	if err != nil || !os.SameFile(priorInfo, after) || restarts != 0 || strings.Join(*order, ",") != "tasks-snapshot,tasks-restore" {
+		t.Error("pre-promotion abort changed or restarted the unreaped prior", restarts, *order, err)
+	}
+	assertPairFile(t, paths.product, prior)
+	assertPairFile(t, paths.legacy, []byte("legacy-windowless"))
 }
 
 func TestWindowsProductTxnPreparePersistsGUIOwnedLivePreimageBeforeStop(t *testing.T) {
@@ -583,13 +808,25 @@ func TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared(t *t
 					Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
 				Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedPresent,
 			}
+			injectedErr := fmt.Errorf("injected %s failure", failure)
+			injectionCalls := 0
 			if failure == "write" {
-				txn.Opts.Deps.WriteRecoveryJournal = func(string, []byte) error { return errors.New("injected write failure") }
+				txn.Opts.Deps.WriteRecoveryJournal = func(string, []byte) error {
+					injectionCalls++
+					return injectedErr
+				}
 			} else {
-				txn.Opts.Deps.ReadRecoveryJournal = func(string) ([]byte, error) { return nil, errors.New("injected read failure") }
+				txn.Opts.Deps.journalReaderDefault = false
+				txn.Opts.Deps.ReadRecoveryJournal = func(string) ([]byte, error) {
+					injectionCalls++
+					return nil, injectedErr
+				}
 			}
-			if err := txn.Prepare(); err == nil || !errors.Is(err, ErrWindowsProductPairRecoveryPrepare) {
-				t.Fatalf("%s failure was not reported as preparation failure: %v", failure, err)
+			if err := txn.Prepare(); !errors.Is(err, ErrWindowsProductPairRecoveryPrepare) || !errors.Is(err, injectedErr) {
+				t.Fatalf("%s failure did not retain its injected cause as preparation failure: %v", failure, err)
+			}
+			if injectionCalls != 1 {
+				t.Fatalf("%s failure injection called %d times, want 1", failure, injectionCalls)
 			}
 			if txn.prepared != nil {
 				t.Fatalf("%s failure armed GUI stop", failure)

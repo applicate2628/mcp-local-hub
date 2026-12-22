@@ -250,7 +250,7 @@ args = ["version"]
 	}
 }
 
-func TestExecuteAdoptRemovesManifestLeaseAfterVerifiedSuccess(t *testing.T) {
+func TestExecuteAdoptSettlesManifestLeaseAfterVerifiedSuccess(t *testing.T) {
 	entry := "mui-adopt-lease-settlement"
 	_, _, _ = setupAdoptTestEnv(t, entry, `[mcp_servers.mui-adopt-lease-settlement]
 command = "go"
@@ -275,8 +275,33 @@ args = ["version"]
 	if err != nil {
 		t.Fatalf("adoptManifestLeasePath: %v", err)
 	}
-	if _, err := os.Lstat(leasePath); !os.IsNotExist(err) {
-		t.Fatalf("successful adopt left per-manifest lease %q behind: %v", leasePath, err)
+	if runtime.GOOS == "windows" {
+		if _, err := os.Lstat(leasePath); !os.IsNotExist(err) {
+			t.Fatalf("successful adopt left per-manifest lease %q behind: %v", leasePath, err)
+		}
+		return
+	}
+
+	// The POSIX owner releases its lock and retains the canonical slot inode.
+	retained, err := os.Open(leasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer retained.Close()
+	before, err := retained.Stat()
+	if err != nil || !before.Mode().IsRegular() {
+		t.Fatalf("retained manifest lease is not a regular file: %v", err)
+	}
+	lease, acquired, err := tryAcquireAdoptManifestLease(entry)
+	if err != nil || !acquired {
+		t.Fatalf("reacquire settled manifest lease: acquired=%v err=%v", acquired, err)
+	}
+	if err := lease.ReleaseAndRemove(); err != nil {
+		t.Fatalf("release reacquired manifest lease: %v", err)
+	}
+	after, err := os.Lstat(leasePath)
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatalf("reacquisition changed the persistent manifest lease inode: %v", err)
 	}
 }
 

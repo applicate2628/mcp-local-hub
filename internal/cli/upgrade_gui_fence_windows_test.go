@@ -203,7 +203,7 @@ func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 				if !errors.Is(err, readbackErr) || output.Len() != 0 {
 					t.Fatalf("policy failure/corresponding completion lost: err=%v output=%q", err, output.String())
 				}
-			} else if err != nil || output.String() != "v0.5 upgrade complete.\n" {
+			} else if err != nil || output.String() != "Upgrade complete.\n" {
 				t.Fatalf("clean OFF completion: err=%v output=%q", err, output.String())
 			}
 			if backend.disableCalls != 1 || backend.installed || len(backend.enableCalls) != 0 {
@@ -287,7 +287,7 @@ func TestUpgradeDefaultCompletionOutputCompatibility(t *testing.T) {
 			if err != nil {
 				t.Fatalf("default settled Product result changed on stdout failure: %v", err)
 			}
-			if attempted != "v0.5 upgrade complete.\n" {
+			if attempted != "Upgrade complete.\n" {
 				t.Fatalf("default completion attempt=%q", attempted)
 			}
 			if f.factoryCalls != 1 || f.txn == nil || f.tasks == nil || !f.tasks.closed || f.successorStarts != 1 || f.successorReady != 1 {
@@ -1455,16 +1455,29 @@ func TestUpgradeGUIOwnedPriorProductReadbackRejectsDrift(t *testing.T) {
 // readmission after release is covered by TestCanonicalPrepareFirstJournalContainsOriginalDirectory.
 func assertCanonicalPrepareHeldDirectory(t *testing.T, txn *WindowsProductTxn) {
 	t.Helper()
-	if txn.prepared == nil || txn.prepared.entrySet == nil || txn.prepared.entrySet.directory == nil {
-		t.Fatal("prepared command has no original directory owner")
+	if txn.prepared == nil {
+		t.Fatal("command has no prepared transaction")
 	}
 	raw, err := api.ReadStateFileInodeAnchored(filepath.Join(txn.Opts.StateDir, WindowsProductRecoveryFileLeafV3))
 	if err != nil {
 		t.Fatal(err)
 	}
 	j, err := decodeWindowsProductRecoveryJournalV3(raw)
-	if err != nil || j.EntrySet == nil || j.EntrySet.PayloadDirectory.Original == nil {
-		t.Fatalf("durable checkpoint has no original directory identity: %v", err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if txn.Opts.EntryBundle != nil {
+		if j.EntrySet != nil || j.EntryBundle == nil || j.EntryBundle.Bundle.BeforeDirectory == nil || txn.Opts.EntryBundle.prior == nil {
+			t.Fatal("durable current checkpoint lacks its prior directory owner")
+		}
+		prior, err := txn.Opts.EntryBundle.prior.Observation(t.Context())
+		if err != nil || !reflect.DeepEqual(prior.BundleDirectory, j.EntryBundle.Bundle.BeforeDirectory) {
+			t.Fatal("durable current checkpoint differs from its held original directory", err)
+		}
+		return
+	}
+	if txn.prepared.entrySet == nil || txn.prepared.entrySet.directory == nil || j.EntrySet == nil || j.EntryBundle != nil || j.EntrySet.PayloadDirectory.Original == nil {
+		t.Fatal("durable checkpoint has no original directory identity")
 	}
 	actual, err := txn.prepared.entrySet.directory.Snapshot()
 	if err != nil || !reflect.DeepEqual(actual, *j.EntrySet.PayloadDirectory.Original) {
@@ -1530,7 +1543,7 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 			}
 			journal, err := decodeWindowsProductRecoveryJournalV3(raw)
 			if err != nil || journal.Phase != WindowsProductRecoveryGUIOwnedStopPending || journal.PreSettlement == nil || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent ||
-				journal.EntrySet == nil || journal.EntrySet.PayloadDirectory.Original == nil || journal.PreSettlement.Supervisor.Generation == nil || journal.PreSettlement.Supervisor.Generation.PID != held.Identity.Supervisor.PID {
+				!hasCanonicalEntryArm(journal) || journal.PreSettlement.Supervisor.Generation == nil || journal.PreSettlement.Supervisor.Generation.PID != held.Identity.Supervisor.PID {
 				t.Fatalf("no readback pending journal before stop: %v %+v", err, journal)
 			}
 			assertCanonicalPrepareHeldDirectory(t, txn)
@@ -1576,7 +1589,7 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 	if !f.tasks.restored || !f.tasks.closed || f.tasks.discarded {
 		t.Fatalf("failed recovery task ownership: restored=%v closed=%v discarded=%v", f.tasks.restored, f.tasks.closed, f.tasks.discarded)
 	}
-	got, err := os.ReadFile(f.target)
+	got, err := os.ReadFile(f.priorProductPath)
 	if err != nil || !bytes.Equal(got, f.priorBytes) {
 		t.Fatalf("prior Product changed before failed rollback: %v", err)
 	}
@@ -1669,7 +1682,7 @@ func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHa
 			return lease, nil
 		},
 		ObserveAfterPair: func(ctx context.Context, stateDir, target string, ports []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error) {
-			if stops != 1 || stateDir != f.stateDir || target != f.target || len(ports) != 0 {
+			if stops != 1 || stateDir != f.stateDir || target != f.priorProductPath || len(ports) != 0 {
 				t.Fatalf("post-stop observation order/ports: stops=%d ports=%v", stops, ports)
 			}
 			return observeWindowsProductPairQuiescence(ctx, stateDir, target, ports)
@@ -1690,7 +1703,7 @@ func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHa
 				t.Fatal("committed journal removed before GUI handoff", err)
 			}
 			persisted, err := decodeWindowsProductRecoveryJournalV3(raw)
-			if err != nil || persisted.Phase != WindowsProductRecoveryCommitDecided || persisted.EntrySet == nil {
+			if err != nil || persisted.Phase != WindowsProductRecoveryCommitDecided || !hasCanonicalEntryArm(persisted) || (persisted.EntryBundle != nil) != f.current {
 				t.Fatalf("GUI handoff lacks the durable complete-set commit decision: %v", err)
 			}
 			return release()

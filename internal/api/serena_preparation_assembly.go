@@ -78,8 +78,15 @@ func (a *API) prepareSerenaInstallPlan(ctx context.Context, m *config.ServerMani
 	return nil
 }
 
-func NewAPIWithSerenaPreparation(assembly SerenaPreparationAssembly) *API {
+func NewAPIWithSerenaPreparation(assembly SerenaPreparationAssembly, installed ...InstalledWindowsEntryInput) *API {
 	a := NewAPI()
+	switch len(installed) {
+	case 0:
+	case 1:
+		a.installedWindowsEntryInput = installed[0]
+	default:
+		a.installedWindowsEntryInput.BindingError = errors.New("one installed Windows entry input is required")
+	}
 	a.serenaPreparationAssembly = assembly
 	a.serenaPreparationPublication = NewPreparedSerenaPublicationOwner()
 	return a
@@ -99,7 +106,7 @@ func (a *API) prepareSerenaInstall(ctx context.Context, m *config.ServerManifest
 	work, cancel := context.WithDeadline(ctx, inputs.Request.WorkDeadline)
 	defer cancel()
 	intentPath := joinStateFilePath(inputs.Request.Namespace, supervisorIntentFileLeaf)
-	owner, err := NewPreparedSerenaRuntimeComposition(work, inputs, intentPath, a.serenaPreparationAssembly.QualificationPort(), a.serenaPreparationPublication)
+	owner, err := newPreparedSerenaRuntimeComposition(work, a.integrationStateNamespace, inputs, intentPath, a.serenaPreparationAssembly.QualificationPort(), a.serenaPreparationPublication)
 	if err != nil {
 		return PreparedSerenaRuntimeBinding{}, PreparedSerenaRuntimeRecord{}, PreparedSerenaRequest{}, err
 	}

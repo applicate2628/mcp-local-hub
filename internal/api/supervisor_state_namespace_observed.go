@@ -27,6 +27,7 @@ type SupervisorStateNamespaceObservation struct {
 	namespaceSHA256 string
 	policy          *StateReadPolicyObservation
 	resolution      *StateDirResolutionObservation
+	integration     *IntegrationStateNamespaceObservation
 }
 
 func supervisorNamespaceLeaf(role SupervisorStateLeafRole) (string, error) {
@@ -39,7 +40,24 @@ func supervisorNamespaceLeaf(role SupervisorStateLeafRole) (string, error) {
 		return "", errors.New("SUPERVISOR_NAMESPACE_ROLE_INVALID")
 	}
 }
-func AcquireSupervisorStateNamespaceObserved(ctx context.Context, request SupervisorStateNamespaceRequest) (observation *SupervisorStateNamespaceObservation, retErr error) {
+func AcquireSupervisorStateNamespaceObserved(ctx context.Context, request SupervisorStateNamespaceRequest) (*SupervisorStateNamespaceObservation, error) {
+	if err := rejectIntegrationStateContext(ctx); err != nil {
+		return nil, err
+	}
+	return acquireSupervisorStateNamespaceObserved(ctx, request, nil)
+}
+
+// Only the explicit Serena API operation selects the private integration
+// source. The public Known Folder entry above never acquires a caller root.
+func acquireSerenaSupervisorStateNamespace(ctx context.Context, request SupervisorStateNamespaceRequest) (*SupervisorStateNamespaceObservation, error) {
+	integration, err := integrationStateNamespaceFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return acquireSupervisorStateNamespaceObserved(ctx, request, integration)
+}
+
+func acquireSupervisorStateNamespaceObserved(ctx context.Context, request SupervisorStateNamespaceRequest, integration *IntegrationStateNamespaceObservation) (observation *SupervisorStateNamespaceObservation, retErr error) {
 	if ctx == nil || !preparedSerenaID(request.SourceOperationID) || !preparedSerenaDigest(request.RequestSHA256) || !preparedSerenaID(request.SourceEpoch) || len(request.LeafRoles) == 0 {
 		return nil, errors.New("SUPERVISOR_NAMESPACE_REQUEST_INVALID")
 	}
@@ -56,18 +74,34 @@ func AcquireSupervisorStateNamespaceObserved(ctx context.Context, request Superv
 		}
 		roles[role] = true
 	}
-	root, resolution, err := ResolveDaemonStateDirObserved(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if resolution == nil || resolution.Validate(ctx, root) != nil {
-		return nil, errors.New("SUPERVISOR_NAMESPACE_RESOLVER_UNQUALIFIED")
+	var root string
+	var resolution *StateDirResolutionObservation
+	var err error
+	if integration == nil {
+		root, resolution, err = ResolveDaemonStateDirObserved(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if resolution == nil || resolution.Validate(ctx, root) != nil {
+			return nil, errors.New("SUPERVISOR_NAMESPACE_RESOLVER_UNQUALIFIED")
+		}
+	} else {
+		if err = integration.validateOperationContext(ctx); err != nil {
+			return nil, err
+		}
+		if request.SourceEpoch != integration.publisher.SourceEpoch() {
+			return nil, errors.New("INTEGRATION_STATE_SUPERVISOR_SOURCE_DRIFT")
+		}
+		root, err = integration.StateDir(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if !filepath.IsAbs(root) || filepath.Clean(root) != root {
 		return nil, errors.New("SUPERVISOR_NAMESPACE_ROOT_INVALID")
 	}
 	request.LeafRoles = append([]SupervisorStateLeafRole(nil), request.LeafRoles...)
-	observation = &SupervisorStateNamespaceObservation{request: request, root: root, resolution: resolution}
+	observation = &SupervisorStateNamespaceObservation{request: request, root: root, resolution: resolution, integration: integration}
 	defer func() {
 		if retErr != nil {
 			_, closeErr := observation.CloseObserved()
@@ -98,7 +132,7 @@ func (o *SupervisorStateNamespaceObservation) ValidateOperation(ctx context.Cont
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := o.resolution.Validate(ctx, o.root); err != nil {
+	if err := o.validateRootSource(ctx); err != nil {
 		return err
 	}
 	if o.platform == nil {
@@ -164,6 +198,37 @@ func supervisorNamespaceDigest(root, epoch string, identity SerenaTreeObject) (s
 		VolumeID       string `json:"volume_id"`
 		FileID128      string `json:"file_id128"`
 	}{"supervisor-state-namespace-v1", "canonical-supervisor-state", epoch, preparedSerenaHash([]byte(root)), strings.ToLower(identity.Device), strings.ToLower(identity.FileID)})
+	if err != nil {
+		return "", err
+	}
+	return preparedSerenaHash(raw), nil
+}
+
+func (o *SupervisorStateNamespaceObservation) validateRootSource(ctx context.Context) error {
+	if o.integration == nil {
+		return o.resolution.Validate(ctx, o.root)
+	}
+	if o.resolution != nil || o.root != o.integration.root || o.request.SourceEpoch != o.integration.publisher.SourceEpoch() {
+		return errors.New("INTEGRATION_STATE_SUPERVISOR_SOURCE_DRIFT")
+	}
+	return o.integration.Validate(ctx)
+}
+
+func (o *SupervisorStateNamespaceObservation) namespaceDigest(ctx context.Context, identity SerenaTreeObject) (string, error) {
+	if err := o.validateRootSource(ctx); err != nil {
+		return "", err
+	}
+	if o.integration == nil {
+		return supervisorNamespaceDigest(o.root, o.request.SourceEpoch, identity)
+	}
+	_, retained := o.integration.platform.identities()
+	if !sameSerenaNamespaceID(identity, retained) {
+		return "", errors.New("INTEGRATION_STATE_SUPERVISOR_ROOT_DRIFT")
+	}
+	raw, err := json.Marshal(struct {
+		Schema, Owner, SourceEpoch, IntegrationNamespaceSHA256 string
+		RootPathSHA256, VolumeID, FileID128                    string
+	}{"integration-supervisor-state-namespace-v1", "private-integration", o.request.SourceEpoch, o.integration.namespaceSHA, preparedSerenaHash([]byte(o.root)), strings.ToLower(identity.Device), strings.ToLower(identity.FileID)})
 	if err != nil {
 		return "", err
 	}

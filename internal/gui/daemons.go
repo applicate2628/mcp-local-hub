@@ -179,9 +179,9 @@ func weeklyRefreshMembershipPutWithUpdate(w http.ResponseWriter, r *http.Request
 	})
 }
 
-var applyWeeklyScheduleForRoute = func(spec *api.ScheduleSpec) (string, error) {
-	return api.NewAPI().ApplyWeeklyRefreshSchedule(spec)
-}
+// Test-only override. Production borrows the installed entry for this request
+// from the immutable binding captured by normal/restart GUI construction.
+var applyWeeklyScheduleForRoute func(*api.ScheduleSpec) (string, error)
 
 // weeklyScheduleHandler owns HTTP parse and response projection only. It
 // delegates the combined settings/task update to ApplyWeeklyRefreshSchedule;
@@ -225,7 +225,21 @@ func (s *Server) weeklyScheduleHandler(w http.ResponseWriter, r *http.Request) {
 	// "  weekly mon 14:30  " are stored and returned as "weekly Mon 14:30".
 	canonical := spec.Canonical()
 
-	helperStatus, applyErr := applyWeeklyScheduleForRoute(spec)
+	helperStatus := "n/a"
+	var applyErr error
+	if applyWeeklyScheduleForRoute != nil {
+		helperStatus, applyErr = applyWeeklyScheduleForRoute(spec)
+	} else if s.cfg.WindowsCanonicalEntryBindingError != nil {
+		applyErr = s.cfg.WindowsCanonicalEntryBindingError
+	} else {
+		a := s.api
+		if a == nil {
+			// A minimal in-process Server may register this route without
+			// NewServer. It still uses the same explicit binding and owner.
+			a = api.NewAPI()
+		}
+		helperStatus, applyErr = a.ApplyWeeklyRefreshScheduleForInstalledProduct(r.Context(), s.cfg.WindowsCanonicalEntryBinding, spec)
+	}
 	if applyErr == nil {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"updated":        true,
@@ -234,14 +248,25 @@ func (s *Server) weeklyScheduleHandler(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	if api.IsAppliedLockReleaseUnconfirmed(applyErr) {
-		log.Printf("/api/daemons/weekly-schedule committed with an unconfirmed lock release: %v", applyErr)
+	appliedLockRelease := api.IsAppliedLockReleaseUnconfirmed(applyErr)
+	appliedEntrySettlement := errors.Is(applyErr, api.ErrPersistentTaskAppliedEntrySettlementUnconfirmed)
+	if appliedLockRelease || appliedEntrySettlement {
+		warning, hint := "lock_release_unconfirmed", weeklyScheduleAppliedReleaseUnconfirmedHint
+		if appliedEntrySettlement {
+			warning = "installed_entry_settlement_unconfirmed"
+			hint = "The schedule was applied. Do not repeat or undo it automatically; inspect the installed entry settlement error and retained task before further changes."
+			if appliedLockRelease {
+				warning = "lock_and_installed_entry_settlement_unconfirmed"
+				hint = "The schedule was applied. Both lock release and installed entry settlement require inspection; do not repeat or undo the change automatically."
+			}
+		}
+		log.Printf("/api/daemons/weekly-schedule committed with unconfirmed settlement: %v", applyErr)
 		writeJSON(w, http.StatusOK, map[string]any{
 			"updated":         true,
 			"schedule":        canonical,
 			"restore_status":  helperStatus,
-			"warning":         "lock_release_unconfirmed",
-			"manual_recovery": weeklyScheduleAppliedReleaseUnconfirmedHint,
+			"warning":         warning,
+			"manual_recovery": hint,
 		})
 		return
 	}

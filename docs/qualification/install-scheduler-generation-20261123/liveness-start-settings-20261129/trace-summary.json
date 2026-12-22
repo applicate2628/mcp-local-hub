@@ -1,0 +1,934 @@
+{
+  "schema": "a660-liveness-start-settings-traces-v1",
+  "source_commit": "c38cb98f7567b0ca995c0e23539f51c90e3caa93",
+  "captures": [
+    {
+      "file": "red-default.jsonl",
+      "campaign": "red",
+      "original_command_index_zero_based": 1,
+      "bytes": 19325,
+      "sha256": "c0d98e98070cffaf7677df1e051f20030cf8678468501d7e562a9c5093183ad7",
+      "events": 83,
+      "counts": {
+        "roots": {
+          "fail": 2
+        },
+        "subtests": {
+          "fail": 11,
+          "pass": 4
+        },
+        "packages": {
+          "fail": 1
+        }
+      },
+      "started_at": "2026-11-29T19:46:03.3584495+03:00",
+      "finished_at": "2026-11-29T19:46:03.6308908+03:00",
+      "root_events": [
+        {
+          "Time": "2026-11-29T19:46:03.497321+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.5009266+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift",
+          "Elapsed": 0
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T19:46:03.4962847+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4962847+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/network-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4962847+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4962847+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-default-is-opposite",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4962847+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-stop",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4968004+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/missed-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4968004+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/hard-terminate",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4968004+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4968004+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/invalid-is-not-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.4968004+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.497321+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.497321+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-zero",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.497321+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/native-materialized-defaults",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.5004181+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/observed-idle-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:46:03.5009266+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/created-battery-default",
+          "Elapsed": 0
+        }
+      ],
+      "package_events": [
+        {
+          "Time": "2026-11-29T19:46:03.6308908+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 0.272
+        }
+      ],
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_bytes_in_packet_without_projection": true
+    },
+    {
+      "file": "api-scheduler-default.jsonl",
+      "campaign": "green",
+      "original_command_index_zero_based": 1,
+      "bytes": 36492,
+      "sha256": "83af3a6665818d7b7254befd46defa142467e015c98c4bf7ddc30d1d874b7e8f",
+      "events": 156,
+      "counts": {
+        "roots": {
+          "pass": 7
+        },
+        "subtests": {
+          "pass": 30
+        },
+        "packages": {
+          "pass": 2
+        }
+      },
+      "started_at": "2026-11-29T19:55:42.3956214+03:00",
+      "finished_at": "2026-11-29T19:56:09.2613313+03:00",
+      "root_events": [
+        {
+          "Time": "2026-11-29T19:55:57.3679672+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries",
+          "Elapsed": 12.81
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3700951+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:59.9891308+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift",
+          "Elapsed": 2.62
+        },
+        {
+          "Time": "2026-11-29T19:55:59.9896537+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceNativeDefaultsAndIdentityMatrix",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:59.9901891+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_AcceptsNativeDefaultOmissionsAndIsIdempotent",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:01.6859899+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsStrictOppositeReadback",
+          "Elapsed": 1.7
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1493583+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs",
+          "Elapsed": 0
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T19:55:44.555387+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/canonical-no-boundary",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:46.1097351+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-expired",
+          "Elapsed": 1.55
+        },
+        {
+          "Time": "2026-11-29T19:55:47.1848475+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-expired",
+          "Elapsed": 1.08
+        },
+        {
+          "Time": "2026-11-29T19:55:48.4244808+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-future",
+          "Elapsed": 1.24
+        },
+        {
+          "Time": "2026-11-29T19:55:50.7485573+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-future",
+          "Elapsed": 2.32
+        },
+        {
+          "Time": "2026-11-29T19:55:52.7660795+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-expired",
+          "Elapsed": 2.02
+        },
+        {
+          "Time": "2026-11-29T19:55:54.4822655+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-expired",
+          "Elapsed": 1.72
+        },
+        {
+          "Time": "2026-11-29T19:55:55.8860675+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-future",
+          "Elapsed": 1.4
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3679672+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-future",
+          "Elapsed": 1.48
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3679672+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3679672+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/network-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3685236+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3685236+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-default-is-opposite",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3685236+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-stop",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3695773+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/missed-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3695773+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/hard-terminate",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3695773+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3695773+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/invalid-is-not-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3695773+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3700951+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3700951+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-zero",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:57.3700951+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/native-materialized-defaults",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:55:58.4365603+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/observed-idle-only",
+          "Elapsed": 1.07
+        },
+        {
+          "Time": "2026-11-29T19:55:59.9891308+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/created-battery-default",
+          "Elapsed": 1.55
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1147096+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/unknown",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1147096+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/non-boolean",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1147096+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/nested-idle-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1147096+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/equal-invalid",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1493583+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/invalid-actual",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:09.1493583+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/invalid-expected",
+          "Elapsed": 0
+        }
+      ],
+      "package_events": [
+        {
+          "Time": "2026-11-29T19:56:01.8988254+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 19.503
+        },
+        {
+          "Time": "2026-11-29T19:56:09.2613313+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Elapsed": 1.251
+        }
+      ],
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_bytes_in_packet_without_projection": true
+    },
+    {
+      "file": "api-scheduler-tagged.jsonl",
+      "campaign": "green",
+      "original_command_index_zero_based": 2,
+      "bytes": 36489,
+      "sha256": "9d2b88909fa7d5c3aaaa05fd5f39322a62b6b90032118a908e05f736847132c4",
+      "events": 156,
+      "counts": {
+        "roots": {
+          "pass": 7
+        },
+        "subtests": {
+          "pass": 30
+        },
+        "packages": {
+          "pass": 2
+        }
+      },
+      "started_at": "2026-11-29T19:56:47.6430908+03:00",
+      "finished_at": "2026-11-29T19:57:02.2578076+03:00",
+      "root_events": [
+        {
+          "Time": "2026-11-29T19:56:53.9291761+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries",
+          "Elapsed": 6.27
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9318803+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:56.074401+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift",
+          "Elapsed": 2.14
+        },
+        {
+          "Time": "2026-11-29T19:56:56.0754564+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceNativeDefaultsAndIdentityMatrix",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:56.0754564+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_AcceptsNativeDefaultOmissionsAndIsIdempotent",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:57.4201091+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsStrictOppositeReadback",
+          "Elapsed": 1.34
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs",
+          "Elapsed": 0
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T19:56:47.6648193+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/canonical-no-boundary",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:47.8516179+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-expired",
+          "Elapsed": 0.19
+        },
+        {
+          "Time": "2026-11-29T19:56:47.9874505+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-expired",
+          "Elapsed": 0.14
+        },
+        {
+          "Time": "2026-11-29T19:56:48.2709814+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-future",
+          "Elapsed": 0.28
+        },
+        {
+          "Time": "2026-11-29T19:56:48.529395+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-future",
+          "Elapsed": 0.26
+        },
+        {
+          "Time": "2026-11-29T19:56:49.9183339+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-expired",
+          "Elapsed": 1.39
+        },
+        {
+          "Time": "2026-11-29T19:56:51.5280922+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-expired",
+          "Elapsed": 1.61
+        },
+        {
+          "Time": "2026-11-29T19:56:53.2805872+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-future",
+          "Elapsed": 1.75
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9291761+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-future",
+          "Elapsed": 0.65
+        },
+        {
+          "Time": "2026-11-29T19:56:53.92972+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9302508+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/network-only",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9302508+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9302508+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-default-is-opposite",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9302508+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-stop",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9307875+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/missed-start",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9307875+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/hard-terminate",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9307875+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9313337+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/invalid-is-not-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9313337+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/idle-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9313337+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/on-demand-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9318803+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/battery-zero",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:53.9318803+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceLaunchSettings/native-materialized-defaults",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:56:54.4401629+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/observed-idle-only",
+          "Elapsed": 0.51
+        },
+        {
+          "Time": "2026-11-29T19:56:56.074401+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RetainsLaunchSettingsDrift/created-battery-default",
+          "Elapsed": 1.63
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/unknown",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/non-boolean",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/nested-idle-default",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/equal-invalid",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/invalid-actual",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T19:57:02.1173812+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Test": "TestTaskSettingBooleanEquivalentRejectsUnsupportedInputs/invalid-expected",
+          "Elapsed": 0
+        }
+      ],
+      "package_events": [
+        {
+          "Time": "2026-11-29T19:56:57.5740018+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 9.931000000000001
+        },
+        {
+          "Time": "2026-11-29T19:57:02.2578076+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/scheduler",
+          "Elapsed": 0.59
+        }
+      ],
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_bytes_in_packet_without_projection": true
+    },
+    {
+      "file": "native-default.jsonl",
+      "campaign": "native",
+      "original_command_index_zero_based": 2,
+      "bytes": 3131,
+      "sha256": "19c343f9e5fe0626fc9a8e0068aea6a657a8a3fef6f751803939c58dd56acdff",
+      "events": 13,
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "started_at": "2026-11-29T19:59:27.9019552+03:00",
+      "finished_at": "2026-11-29T19:59:43.7016902+03:00",
+      "root_events": [
+        {
+          "Time": "2026-11-29T19:59:43.5595572+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip",
+          "Elapsed": 8.54
+        }
+      ],
+      "subtest_events": [],
+      "package_events": [
+        {
+          "Time": "2026-11-29T19:59:43.7016902+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 15.799
+        }
+      ],
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_bytes_in_packet_without_projection": true
+    },
+    {
+      "file": "native-tagged.jsonl",
+      "campaign": "native",
+      "original_command_index_zero_based": 3,
+      "bytes": 3126,
+      "sha256": "44309c2c06393b6bb4dfb0145e638a59a3a13a82f5b0b90ee3309d5eee40cecd",
+      "events": 13,
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "started_at": "2026-11-29T20:00:22.4395215+03:00",
+      "finished_at": "2026-11-29T20:00:27.797979+03:00",
+      "root_events": [
+        {
+          "Time": "2026-11-29T20:00:27.6558082+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip",
+          "Elapsed": 5.09
+        }
+      ],
+      "subtest_events": [],
+      "package_events": [
+        {
+          "Time": "2026-11-29T20:00:27.797979+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 5.358
+        }
+      ],
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_bytes_in_packet_without_projection": true
+    }
+  ],
+  "native_observations": [
+    {
+      "trace": "native-default.jsonl",
+      "parsed_settings": {
+        "RunOnlyIfIdle": "",
+        "RunOnlyIfNetworkAvailable": "",
+        "DisallowStartIfOnBatteries": "false",
+        "StopIfGoingOnBatteries": "true",
+        "StartWhenAvailable": "",
+        "AllowHardTerminate": "",
+        "AllowStartOnDemand": ""
+      },
+      "export_observed": {
+        "bytes": 2015,
+        "sha256": "55072750c91dab8670338ec3d00f161a97f5a92f5e049176436bbd74f64ecb95"
+      },
+      "calendar_start_boundary": "2026-06-10T00:00:00",
+      "calendar_interval": "PT1M",
+      "calendar_days": "1",
+      "calendar_logon_settings_enabled_parsed": [
+        "",
+        "",
+        ""
+      ],
+      "ready": true,
+      "create_calls": 1,
+      "export_calls_before_cleanup": 3,
+      "repeat_resolved_ensure": "unchanged",
+      "cleanup": "typed absence confirmed",
+      "empty_value_semantics": "Observed parsed string only; does not distinguish an omitted element from an empty element and is not an explicit false.",
+      "product_action_executed": false,
+      "installed_canonical_task_mutated": false
+    },
+    {
+      "trace": "native-tagged.jsonl",
+      "parsed_settings": {
+        "RunOnlyIfIdle": "",
+        "RunOnlyIfNetworkAvailable": "",
+        "DisallowStartIfOnBatteries": "false",
+        "StopIfGoingOnBatteries": "true",
+        "StartWhenAvailable": "",
+        "AllowHardTerminate": "",
+        "AllowStartOnDemand": ""
+      },
+      "export_observed": {
+        "bytes": 2015,
+        "sha256": "ce331f55de6ba043b7114b51c12d748ecb3c54550a5d7c1ddcf19c56b1315c12"
+      },
+      "calendar_start_boundary": "2026-06-10T00:00:00",
+      "calendar_interval": "PT1M",
+      "calendar_days": "1",
+      "calendar_logon_settings_enabled_parsed": [
+        "",
+        "",
+        ""
+      ],
+      "ready": true,
+      "create_calls": 1,
+      "export_calls_before_cleanup": 3,
+      "repeat_resolved_ensure": "unchanged",
+      "cleanup": "typed absence confirmed",
+      "empty_value_semantics": "Observed parsed string only; does not distinguish an omitted element from an empty element and is not an explicit false.",
+      "product_action_executed": false,
+      "installed_canonical_task_mutated": false
+    }
+  ],
+  "per_green_mode": {
+    "roots_pass": 7,
+    "subtests_pass": 30,
+    "packages_pass": 2,
+    "fail": 0,
+    "skip": 0
+  },
+  "native_total": {
+    "roots_pass": 2,
+    "packages_pass": 2,
+    "fail": 0,
+    "skip": 0
+  },
+  "historical_464_count_expanded": false
+}

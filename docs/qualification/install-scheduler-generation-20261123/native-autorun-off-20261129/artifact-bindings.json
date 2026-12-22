@@ -1,0 +1,215 @@
+{
+  "schema": "a660-native-autorun-off-artifact-bindings-v1",
+  "execution_head": "d602701fd9c3bd1c795041408e901619f5870cda",
+  "execution_base_tree": "4acd1a9cdf9f7c7ba5bfbd3e5b70c05dc7aaca00",
+  "publication_parent": "23b5e1ab983fbabb909f23dc60ec2d8c32563b82",
+  "publication_parent_tree": "406d9faae45fb7c40e2dcfb80aa2356079f59ae5",
+  "original_receipts": {
+    "worktree": {
+      "bytes": 37956,
+      "sha256": "0e8a62b40d6aa7352cc45dd213a21c444f7cc0c35d8d258af6e7de81646daf8e"
+    },
+    "prepare": {
+      "bytes": 77559,
+      "sha256": "6d94a8ef6c72fb6ceeed2005664b131cf4134935d570863c36143197780d81b1"
+    },
+    "run": {
+      "bytes": 58551,
+      "sha256": "5ec20474a83a086a7881a441f3a318efb2992262d91b0280c22b3e26de56ea18"
+    }
+  },
+  "original_configs": {
+    "worktree": {
+      "bytes": 1510,
+      "sha256": "f63e86158a7330e03b7dad59a037d6013953baff67c2655fa6f0d73c21e8a03d"
+    },
+    "prepare": {
+      "bytes": 6638,
+      "sha256": "20a6acae2292295ce05bc8e6f99e933bb79efa41fe9e3a625b766aa17dc05f64"
+    },
+    "run": {
+      "bytes": 6800,
+      "sha256": "11e5eff102548c13f8f002d250e559fb926f50d00c423a6096b37d0f59673478"
+    }
+  },
+  "amendment_bridge_original_receipt": {
+    "bytes": 143069,
+    "sha256": "c59c804f3f661d37466ff3b38a2ee5307224028dfc49aeb55211fae47351803d"
+  },
+  "projection": "Unchanged stager recursive literal-prefix substitution, including explicit case/slash/escape variants. Counts are aggregated by role and repeated for variants as the existing stager specifies. These counts concern execution-receipt.json.",
+  "stager_sha256": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+  "path_role_replacements": [
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "0886d063b78ba93713d5795d481015dca86da30b8384431a87f979a0855584d1",
+      "replacements": 8
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "d3c9d2c3915106b6506cbef246865f6f818bba97c399421df59ec1983306f91f",
+      "replacements": 8
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacements": 8
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacements": 8
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "3f446d819df0c0750cb74ff3a89b252bc09e8c9cde6790c210ee63c446b95d34",
+      "replacements": 41
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "19adb404694b9629d6a06091711dac084d457506c7914a433cda938f527d1769",
+      "replacements": 41
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacements": 41
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacements": 41
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "ac0dd93f064b563027fd4200ba3fa5aaf748970f4f6b77635b41e83d5894e959",
+      "replacements": 15
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "746b26a4ee771207645a6aa660683e50e030d07ebd21e1c2cee3f85bc2472783",
+      "replacements": 15
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "560672e253690b506fbe69c6a8ee0b7c2b06c939f9ffa769f6344a46959de7e8",
+      "replacements": 15
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95",
+      "replacements": 15
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "386c40eb5c1aa0f157db1b8cb1d0f9ea4b88bc627ef3e4c78c7628bc6cfe2e2c",
+      "replacements": 41
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "3504435d3ad72c8f885fef5981512de471059bdc10a34e6d0996195a4dcb5c09",
+      "replacements": 41
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "98c57cf059249e105cb4ca29000ded1f21812eaf7cf211bd8eba4f3ee19be2d1",
+      "replacements": 41
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2",
+      "replacements": 41
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "41acd01fb0db26daa7c6963c49fc50c346a52669404a15ecb7326dfd297f40d0",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "cd9f9bfccd303495013af840f4636681dcda6d510e010048e37557a7ad4be31b",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "fd9949ced5cdbdc93baa68067618e06c888553f378160dd3a13a7bec35849d2b",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "4bb6bd41b3d22a78aef5c21bc38bf11b07cd53b73e70c994749ed12f4e62f17b",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "7bc8bda863ad25699d2ee39d8c085d21438020759a1e134a00bfc7f61c7bec5f",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "719f715aa6d2f3beaeeaebaadeb147313a82d71c8abeecd7c68ec2b395a7a5d3",
+      "replacements": 244
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7",
+      "replacements": 244
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/execution-receipt.json",
+      "bytes": 274835,
+      "sha256": "86ba21b282059e141f4bf1b17301731bb84ee825049593f5d2b76d25e7942134"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/source-applicability.json",
+      "bytes": 6118,
+      "sha256": "174a4e43aa20627324cee67a708fa82d9e1715fa8c00fc79dc91336a3ce965d3"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/trace-summary.json",
+      "bytes": 3117,
+      "sha256": "0d2ba0acb66993bcc0303eb62740bdffbde75d8f5a9ce44fedfa96b7efe3b5fc"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/native-default.jsonl",
+      "bytes": 3036,
+      "sha256": "029bb3e49d2af08075031f3d991af83da831329e46504496ed821312174886a0"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/native-tagged.jsonl",
+      "bytes": 3037,
+      "sha256": "10e1b76b58753da4a39293290e6b9d0a9818c738250ff495f157adbaeb3e9672"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/receive_results.py",
+      "bytes": 17287,
+      "sha256": "cbb5ac81201407bdec3d1a82aa9e1ec99957261340c0d6a142612a4d27ad328a"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/README.md",
+      "bytes": 15602,
+      "sha256": "2d4b6af6a08363092354159151e0854b95735a508e3c84cdc374d5f866f9a069"
+    },
+    {
+      "path": "internal/autostart/windows_native_roundtrip_test.go",
+      "bytes": 11124,
+      "sha256": "8290370748298c08d16e5edcc7c60e8278c62d607396f787bd8bb23225b9fc9a"
+    }
+  ]
+}

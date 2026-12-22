@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **G10 community docs** — `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md` ([phase-3b-ii-backlog#G10](docs/superpowers/plans/phase-3b-ii-backlog.md)).
 
+### Fixed
+
+- Reduce repeated validation work when persisting Windows current-bundle recovery journals while retaining durable write barriers and exact readback verification.
+
 ### Planned for the next preview tag
 
 - **G1** — README feature/readiness matrix (transports, auth, capabilities, GUI/CLI/API surfaces, tested platforms, known gaps).

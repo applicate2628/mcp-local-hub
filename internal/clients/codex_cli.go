@@ -1138,8 +1138,17 @@ func (c *codexCLI) AddEntry(entry MCPEntry) error {
 }
 
 func (c *codexCLI) AddEntryWithConfigWriter(entry MCPEntry, writer WriteConfigFileFunc) error {
+	return c.addEntryWithConfigWriter(entry, writer, nil)
+}
+
+// addEntryWithConfigWriter retains the common Add validation for ordinary
+// writes and explicit activation of an observed disabled entry.
+func (c *codexCLI) addEntryWithConfigWriter(entry MCPEntry, writer WriteConfigFileFunc, enableFrom *MCPEntry) error {
 	if entry.ToolTimeoutSec < 0 {
 		return fmt.Errorf("tool_timeout_sec must be non-negative")
+	}
+	if enableFrom != nil {
+		return c.replaceHTTPEntry(entry, writer, enableFrom)
 	}
 	m, err := c.readTOML()
 	if err != nil {
@@ -1153,19 +1162,23 @@ func (c *codexCLI) AddEntryWithConfigWriter(entry MCPEntry, writer WriteConfigFi
 		if _, ok := existing.(map[string]any); !ok {
 			return fmt.Errorf("%w: entry_type_invalid", ErrCodexLayerParseFailed)
 		}
-		original, err := c.readRelocationConfigBytes()
-		if err != nil {
-			return err
-		}
-		updated, err := replaceCodexTransportBytes(original, entry.Name, entry.Name, entry)
-		if err != nil {
-			return err
-		}
-		return writeConfigFileWith(writer, c.path, updated)
+		return c.replaceHTTPEntry(entry, writer, nil)
 	}
 	servers[entry.Name] = codexNewHTTPEntryFields(entry)
 	m["mcp_servers"] = servers
 	return c.writeTOMLWithWriter(m, writer)
+}
+
+func (c *codexCLI) replaceHTTPEntry(entry MCPEntry, writer WriteConfigFileFunc, enableFrom *MCPEntry) error {
+	original, err := c.readRelocationConfigBytes()
+	if err != nil {
+		return err
+	}
+	updated, err := replaceCodexTransportBytesForKind(original, entry.Name, entry.Name, entry, CodexTransportHTTP, enableFrom)
+	if err != nil {
+		return err
+	}
+	return writeConfigFileWith(writer, c.path, updated)
 }
 
 // codexNewHTTPEntryFields is the single owner of established new-entry defaults.

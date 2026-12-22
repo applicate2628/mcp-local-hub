@@ -1,0 +1,165 @@
+{
+  "schema": "a660-owner-control-artifact-bindings-v1",
+  "source_commit": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+  "original_receipt_sha256": {
+    "preflight": "e53f046413ca3a438f8e7a42cfa58cab9f53a1bf470026e6845c2c2c352a0c27",
+    "path_diagnostic": "a96ae3a2345a503c9762b4d7f3ff18f998f26c9628f89a7dc74a389029186836",
+    "api": "5d761ebae562ed13cd819a1bf58ee86ef131fc0e1649fccf1ff530e8c4c8c02c",
+    "stage": "f71faadb2ecec2358268dfbab289150496b2aa200dc407142268dcbe11736d94",
+    "cli": "5c72fb8fcaa304bd26a425d290b20120871891d3e179fa5334849366986eca98"
+  },
+  "path_role_replacements": [
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacements": 14
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacements": 14
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacements": 25
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacements": 25
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "560672e253690b506fbe69c6a8ee0b7c2b06c939f9ffa769f6344a46959de7e8",
+      "replacements": 17
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95",
+      "replacements": 17
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "98c57cf059249e105cb4ca29000ded1f21812eaf7cf211bd8eba4f3ee19be2d1",
+      "replacements": 44
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2",
+      "replacements": 44
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacements": 232
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacements": 232
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "f35705e7606a20498b4aa4fc3c0b284959d90bd4c9003feccc2b0331978477d4",
+      "replacements": 1
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204",
+      "replacements": 1
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "e80b30c77c41f4fd767a910ba6d01ee567b9ea07c7eb26601b17c1fbb129c417",
+      "replacements": 0
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "8d10eace3eede3521e71ac191db8a493c168e213dcadbfa834de34096a072034",
+      "replacements": 8
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "25176a623236914040aa0caf4b44622e672b7b50d796b8f2812da9004a232f05",
+      "replacements": 8
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "ca341fe5b0b164b79f9bc662d5f1edd9dc27728ff78b317acc9057c9e6d6f023",
+      "replacements": 4
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "74a8f14066576046ff1760294d498d37e2a8deee20ab51323f95417e9175e524",
+      "replacements": 4
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/execution-receipt.json",
+      "bytes": 288346,
+      "sha256": "04ef58d92046782ee8b357a59b185ad40d3f9052d27e1ce327a79d5bd37f3a14"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/api-default.jsonl",
+      "bytes": 2320,
+      "sha256": "f0fb25a687fb9836ac40bf384269eb93779e061020cb044d5dc6fc6b2886b31a"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/api-tagged.jsonl",
+      "bytes": 2331,
+      "sha256": "3b3b5d8487638c1956be73f892ea5c18dec8becd8d9385c1b1b814342f7a327f"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/cli-default.jsonl",
+      "bytes": 3634,
+      "sha256": "7d65225381469d07240b1dd1ddf5701d9a824cfe7b1155cf0510770374532e71"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/cli-tagged.jsonl",
+      "bytes": 3632,
+      "sha256": "43679c1e0d047982f1726562b20e955062b24acd8dafea11a719e6193ad118cf"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/trace-summary.json",
+      "bytes": 1234,
+      "sha256": "38fb8a49790a682fa96d58ce490c617755d2a33b1fa2cffbb8a35fcf52794fd8"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/source-applicability.json",
+      "bytes": 6490,
+      "sha256": "b581e34e22735b5bf30b33972243fe0f86b13bb7cb0afe66a84866875ed53a41"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "internal/cli/supervise_ensure_alive_admission_test.go",
+      "bytes": 4922,
+      "sha256": "3a46f415c7d8e347db14d41d6b48b049d7ac4ce0d99aad699e1794f5c3517f91"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/README.md",
+      "bytes": 19286,
+      "sha256": "7d000ee4fad450b0e06d0aab65d8256545496db0df67446089eaba5669c6728f"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/remaining-scheduler-owners.md",
+      "bytes": 35758,
+      "sha256": "c7bc71f94af03c14ffe3a8f42522e5d495b23646352e507d40d2a79971f52ac3"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/owner-control-20261129/README.md",
+      "bytes": 15256,
+      "sha256": "0f2edf25db96f2530a13d67881611470b1dcb8feddc11608c15e58b93b049f2f"
+    }
+  ]
+}

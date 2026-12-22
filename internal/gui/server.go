@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/daemonrecovery"
 	"mcp-local-hub/internal/mcproute"
@@ -28,8 +29,11 @@ const defaultGUIShutdownDrainTimeout = 5 * time.Second
 
 // Config drives Server construction. Zero values are sensible defaults.
 type Config struct {
-	ProjectServiceLaunchPreparation api.ProjectServiceLaunchPreparationReader
-	SerenaPreparation               api.SerenaPreparationAssembly
+	// Trusted Product linker input; never populated from HTTP or settings.
+	WindowsCanonicalEntryBinding      binaryadmission.WindowsCanonicalEntryBuildBindingV1
+	WindowsCanonicalEntryBindingError error
+	ProjectServiceLaunchPreparation   api.ProjectServiceLaunchPreparationReader
+	SerenaPreparation                 api.SerenaPreparationAssembly
 	// Port to bind on 127.0.0.1. Zero lets the OS pick one from the
 	// ephemeral range; the chosen port is reported via Server.Port().
 	Port int
@@ -739,8 +743,7 @@ type Server struct {
 	groupsRepublishFn func(ctx context.Context, a *api.API) error
 
 	// Weekly-schedule swap test seams (memo D8). Production: nil — the
-	// handler falls back to api.SwapWeeklyTrigger and a real
-	// scheduler.New() ExportXML adapter. Tests inject closures to drive
+	// handler composes the installed-entry API operation. Tests inject closures to drive
 	// deterministic outcomes without touching real Task Scheduler.
 	swapForRoute      func(spec *api.ScheduleSpec, priorXML []byte) (string, error)
 	exportXMLForRoute func(taskName string) ([]byte, error)
@@ -837,7 +840,7 @@ func NewServer(cfg Config) *Server {
 	s.WorkspaceRoutes = mcproute.NewWorkspaceRoutes(s.effectivePort, time.Now())
 	// The shared API owns health caching and original provisional children
 	// across install/adopt requests, through terminal listener shutdown.
-	s.api = api.NewAPIWithSerenaAndProjectServicePreparation(cfg.SerenaPreparation, cfg.ProjectServiceLaunchPreparation)
+	s.api = api.NewAPIWithSerenaAndProjectServicePreparation(cfg.SerenaPreparation, cfg.ProjectServiceLaunchPreparation, api.InstalledWindowsEntryInput{Binding: cfg.WindowsCanonicalEntryBinding, BindingError: cfg.WindowsCanonicalEntryBindingError})
 	s.adoptLeaseOwner = cfg.AdoptLeaseOwner
 	s.adoptReceivingVerifier = cfg.AdoptReceivingVerifier
 	s.scanner = realScanner{guiPort: s.Port, shadowWarnings: api.NewDiskShadowWarningTracker()}

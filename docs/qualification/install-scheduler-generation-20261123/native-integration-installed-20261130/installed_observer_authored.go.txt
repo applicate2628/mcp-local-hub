@@ -1,0 +1,272 @@
+//go:build windows
+
+// Temporary installed-baseline observer. Existing readers may append their
+// normal audit events. This command never invokes Product, sends a lifecycle
+// command, changes a task/policy, or claims process absence.
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"debug/buildinfo"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"time"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/gui"
+)
+
+type object = map[string]any
+
+func digest(b []byte) string {
+	s := sha256.Sum256(b)
+	return hex.EncodeToString(s[:])
+}
+
+// Error text can contain the bytes of a malformed private record. Emit only
+// its type and digest; the failure remains UNKNOWN, never an absence verdict.
+func failure(phase string, err error) object {
+	return object{"status": "UNKNOWN", "phase": phase, "error_type": fmt.Sprintf("%T", err), "error_text_sha256": digest([]byte(err.Error()))}
+}
+
+func sameGeneration(a, b api.SupervisorLockOwner) bool {
+	ta, ea := time.Parse(time.RFC3339Nano, a.StartedAt)
+	tb, eb := time.Parse(time.RFC3339Nano, b.StartedAt)
+	return ea == nil && eb == nil && a.PID > 0 && a.PID == b.PID && !ta.IsZero() && ta.Equal(tb)
+}
+
+// Ordinary original-file observation with a bounded read and checked Close.
+// Before/after equality is DATA; this is not a native admission capability.
+func observePE(path string, size int64, expected string) (out object, retErr error) {
+	out = object{"path": path, "expected_bytes": size, "expected_sha256": expected}
+	before, err := os.Lstat(path)
+	if err != nil {
+		return out, err
+	}
+	if !before.Mode().IsRegular() || before.Size() != size {
+		return out, errors.New("baseline PE extent or regular-file kind changed")
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return out, err
+	}
+	defer func() { retErr = errors.Join(retErr, f.Close()) }()
+	held, err := f.Stat()
+	if err != nil {
+		return out, err
+	}
+	if !os.SameFile(before, held) || held.Size() != size {
+		return out, errors.New("baseline PE original changed while opening")
+	}
+	subsystem, err := binaryadmission.ReadWindowsPESubsystem(f, size)
+	if err != nil {
+		return out, err
+	}
+	// Read only the original held image. Whitelist source/build DATA; never
+	// serialize the whole Settings list, -ldflags, module paths or dependencies.
+	info, infoErr := buildinfo.Read(f)
+	if infoErr == nil {
+		settings := make([]object, 0, 5)
+		for _, setting := range info.Settings {
+			switch setting.Key {
+			case "vcs.revision", "vcs.time", "vcs.modified", "GOOS", "GOARCH":
+				settings = append(settings, object{"key": setting.Key, "value": setting.Value})
+			}
+		}
+		out["go_buildinfo"] = object{"status": "SOURCE_BUILD_DATA_ONLY", "go_version": info.GoVersion, "settings": settings}
+	} else {
+		out["go_buildinfo"] = failure("held-image-go-buildinfo", infoErr)
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, io.NewSectionReader(f, 0, size+1))
+	if err != nil {
+		return out, err
+	}
+	got := hex.EncodeToString(h.Sum(nil))
+	after, err := os.Lstat(path)
+	if err != nil {
+		return out, err
+	}
+	if n != size || got != expected || !os.SameFile(held, after) || after.Size() != size || !before.ModTime().Equal(after.ModTime()) {
+		return out, errors.New("baseline PE bytes or original observation changed")
+	}
+	out["bytes"], out["sha256"], out["subsystem"] = n, got, subsystem
+	out["status"] = "BASELINE_BYTES_AND_PE_SUBSYSTEM_OBSERVED"
+	return out, nil
+}
+
+func observeInstalled(entrySHA, productSHA string, entrySize, productSize int64) (object, error) {
+	entry, err := api.LocalInstallMcphubPath()
+	if err != nil {
+		return failure("canonical-entry-path", err), err
+	}
+	targets, err := binaryadmission.CanonicalEntryTargetsV1(entry)
+	if err != nil {
+		return failure("canonical-targets", err), err
+	}
+	out := object{"canonical_entry_path": targets.CanonicalEntryPath, "product_path": targets.ProductPath, "identity_path": targets.IdentityPath,
+		"complete_entry_set_admission": "NOT_ADMITTED_BASELINE_IDENTITY_ABSENT", "source_qualification": "NOT_ESTABLISHED_BY_METADATA"}
+	firstEntry, entryErr := observePE(targets.CanonicalEntryPath, entrySize, entrySHA)
+	firstProduct, productErr := observePE(targets.ProductPath, productSize, productSHA)
+	out["entry_before"], out["product_before"] = firstEntry, firstProduct
+	if err := errors.Join(entryErr, productErr); err != nil {
+		out["failure"] = failure("baseline-before", err)
+		return out, err
+	}
+	// This owner checks the existing image's Product role, VERSIONINFO, native
+	// GUI subsystem, machine and exact bytes. It does not execute that image.
+	artifact, roleErr := binaryadmission.AdmitWindowsRole(binaryadmission.WindowsArtifact{
+		Path: targets.ProductPath, Role: binaryadmission.WindowsArtifactRoleProduct, SHA256: productSHA,
+	})
+	if roleErr == nil {
+		out["product_role"] = object{"status": "ADMITTED_PRODUCT_ROLE_ONLY", "role": artifact.Role, "version": artifact.Version,
+			"commit": artifact.Commit, "build_date": artifact.BuildDate, "sha256": artifact.SHA256, "machine": artifact.Machine, "subsystem": artifact.Subsystem}
+	} else {
+		out["product_role"] = failure("product-role-admission", roleErr)
+	}
+	// The closed baseline proves absence. Never fabricate an identity file or
+	// a build issuer from the observed launcher/Product bytes.
+	_, identityErr := os.Lstat(targets.IdentityPath)
+	if errors.Is(identityErr, os.ErrNotExist) {
+		out["identity"] = object{"status": "BASELINE_ABSENCE_OBSERVED"}
+		identityErr = nil
+	} else if identityErr == nil {
+		identityErr = errors.New("identity appeared since the closed baseline")
+		out["identity"] = failure("identity-baseline-changed", identityErr)
+	} else {
+		out["identity"] = failure("identity-observation", identityErr)
+	}
+	lastEntry, entryErr := observePE(targets.CanonicalEntryPath, entrySize, entrySHA)
+	lastProduct, productErr := observePE(targets.ProductPath, productSize, productSHA)
+	out["entry_after"], out["product_after"] = lastEntry, lastProduct
+	err = errors.Join(roleErr, identityErr, entryErr, productErr)
+	if err != nil {
+		out["failure"] = failure("installed-observation", err)
+		out["status"] = "UNKNOWN_OR_BASELINE_CHANGED"
+	} else {
+		out["status"] = "OLD_TWO_FILE_PRODUCT_OBSERVED"
+	}
+	return out, err
+}
+
+func observeSupervisor(ctx context.Context, stateDir string) object {
+	owner, err := api.ReadOccupiedSupervisorLockOwner(stateDir)
+	if err != nil {
+		return failure("occupied-supervisor-original", err)
+	}
+	status, err := api.DialSupervisorIPCRecoveryStatusV1(ctx, stateDir)
+	if err != nil {
+		return failure("original-recovery-status", err)
+	}
+	after, err := api.ReadOccupiedSupervisorLockOwner(stateDir)
+	if err != nil {
+		return failure("occupied-supervisor-after", err)
+	}
+	if !sameGeneration(owner, status.Owner) || !sameGeneration(status.Owner, after) {
+		return failure("supervisor-generation", errors.New("original owner changed across status exchange"))
+	}
+	rows := make([]object, 0, len(status.Status))
+	stateCounts := map[string]int{}
+	for _, row := range status.Status {
+		stateCounts[row.State]++
+		rows = append(rows, object{"task_name_sha256": digest([]byte(row.TaskName)), "server_sha256": digest([]byte(row.Server)),
+			"daemon_sha256": digest([]byte(row.Daemon)), "state": row.State, "pid": row.PID, "port": row.Port,
+			"orphan_pid": row.OrphanPID, "stale_pid": row.StalePID})
+	}
+	return object{"status": "AUTHENTICATED_SAME_SUPERVISOR_GENERATION",
+		"owner": object{"pid": status.Owner.PID, "started_at": status.Owner.StartedAt},
+		"server": object{"pid": status.Server.PID, "creation_time": status.Server.CreationTime,
+			"user_sid": status.Server.UserSID, "session_id": status.Server.SessionID,
+			"integrity_rid": status.Server.IntegrityRID, "image_path": status.Server.ImagePath},
+		"row_count": len(rows), "state_counts": stateCounts, "rows": rows,
+		"scope": "Original read-only status exchange; row PIDs are observations, not termination authority.",
+		"closure_scope": "Existing recovery client owns connection/native observations; its API does not expose every nested close result."}
+}
+
+func observeGUI(ctx context.Context) object {
+	path, err := gui.PidportPathNoCreate()
+	if err != nil {
+		return failure("gui-path-no-create", err)
+	}
+	record, identity, acquireErr := gui.AcquireGUIQuitObservation(ctx, path)
+	// Always settle the same returned identity, including partial acquisition.
+	// No Wait, Quit, activation request, or PID action is made.
+	out := object{"pidport_path": path, "record": object{"pid": record.PID, "start_time": record.StartTime,
+		"port": record.Port, "state": record.State, "legacy": record.Legacy, "generation_sha256": digest([]byte(record.Generation))},
+		"process": object{"alive": identity.Alive, "denied": identity.Denied, "indeterminate": identity.Indeterminate,
+			"image_path": identity.ImagePath, "start_time": identity.StartTime, "retained_handle_observed": identity.Handle != 0}}
+	closeErr := identity.Close()
+	out["retained_process_close_confirmed"] = closeErr == nil
+	if err := errors.Join(acquireErr, closeErr); err != nil {
+		out["failure"] = failure("original-gui-observation", err)
+		out["status"] = "UNKNOWN_NO_ABSENCE_CLAIM"
+		return out
+	}
+	out["status"] = "ACTIVE_GUI_GENERATION_AND_LISTENER_VERIFIED"
+	out["scope"] = "Existing original GUI observation only; no cooperative Quit request or exit wait."
+	return out
+}
+
+func validSHA(value string) bool {
+	if len(value) != 64 || value != strings.ToLower(value) {
+		return false
+	}
+	_, err := hex.DecodeString(value)
+	return err == nil
+}
+
+func run() int {
+	flags := flag.NewFlagSet("installed-owner-observe", flag.ContinueOnError)
+	entrySHA := flags.String("expected-entry-sha256", "", "closed baseline entry digest")
+	productSHA := flags.String("expected-product-sha256", "", "closed baseline Product digest")
+	entrySize := flags.Int64("expected-entry-bytes", 0, "closed baseline entry extent")
+	productSize := flags.Int64("expected-product-bytes", 0, "closed baseline Product extent")
+	if err := flags.Parse(os.Args[1:]); err != nil {
+		return 2
+	}
+	if flags.NArg() != 0 || !validSHA(*entrySHA) || !validSHA(*productSHA) || *entrySize <= 0 || *productSize <= 0 || *entrySize > 512<<20 || *productSize > 512<<20 {
+		fmt.Fprintln(os.Stderr, "four exact closed-baseline operands are required")
+		return 2
+	}
+	started := time.Now().UTC()
+	installed, installedErr := observeInstalled(*entrySHA, *productSHA, *entrySize, *productSize)
+	stateDir, stateErr := api.DaemonStateDirReadOnly()
+	var supervisor object
+	if stateErr != nil {
+		supervisor = failure("knownfolder-state-no-create", stateErr)
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		supervisor = observeSupervisor(ctx, stateDir)
+		cancel()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	guiResult := observeGUI(ctx)
+	cancel()
+	result := object{"schema": "a-installed-owner-observation-v1", "status": "COLLECTION_COMPLETE_REQUIRES_ROOT_DISPOSITION",
+		"started_utc": started, "finished_utc": time.Now().UTC(), "state_dir": stateDir,
+		"installed": installed, "supervisor": supervisor, "gui": guiResult,
+		"policy_environment": "INHERITED_WITHOUT_OVERRIDE", "normal_reader_audit_append_possible": true,
+		"normal_logger_lock_and_10_mib_rotation_possible": true,
+		"lifecycle_mutation_authority": false, "product_invoked": false, "absence_proved": false}
+	if installedErr != nil || stateErr != nil {
+		result["status"] = "COLLECTION_COMPLETE_WITH_BASELINE_OR_STATE_ERROR"
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
+		fmt.Fprintln(os.Stderr, "observer JSON output failed")
+		return 1
+	}
+	if installedErr != nil || stateErr != nil {
+		return 3
+	}
+	return 0
+}
+
+func main() { os.Exit(run()) }

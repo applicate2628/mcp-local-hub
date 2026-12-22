@@ -54,12 +54,19 @@ func validateStopBatchEcho(command StopBatchCommandV1, result *StopBatchResultV1
 // a hung supervisor.
 const DefaultReconcileTimeout = 30 * time.Second
 
-// DefaultTargetedReconcileTimeout covers a complete targeted Serena
-// settlement, including the daemon's 120-second first-bind allowance plus a
-// control-plane margin equal to the ordinary reconcile budget. A targeted
-// register must not time out earlier than the runtime descriptor it is waiting
-// on, even after registry repair, drift computation, and IPC response work.
+// DefaultTargetedReconcileTimeout covers first bind and the control-plane
+// response margin once the target runtime has been prepared.
 const DefaultTargetedReconcileTimeout = time.Duration(serenaStartupBindDeadlineSeconds)*time.Second + DefaultReconcileTimeout
+
+// TargetedReconcileTimeout includes preparation and cleanup when Apply can
+// install a missing Serena runtime before settling the target.
+func TargetedReconcileTimeout(apply bool) time.Duration {
+	if !apply {
+		return DefaultTargetedReconcileTimeout
+	}
+	preparation := DefaultSerenaPreparationPolicy()
+	return preparation.WorkLimit + preparation.CleanupLimit + DefaultTargetedReconcileTimeout
+}
 
 // DialSupervisorIPCReconcile sends a reconcile request to the running
 // supervisor and decodes the response. When apply is true the
@@ -123,12 +130,12 @@ func dialSupervisorIPCReconcile(ctx context.Context, apply bool, target *Reconci
 		var cancel context.CancelFunc
 		timeout := DefaultReconcileTimeout
 		if target != nil {
-			timeout = DefaultTargetedReconcileTimeout
+			timeout = TargetedReconcileTimeout(apply)
 		}
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	}
-	stateDir, err := DaemonStateDir()
+	stateDir, err := stateDirForIntegrationOperation(ctx)
 	if err != nil {
 		return ReconcileResponse{}, fmt.Errorf("supervisor IPC reconcile: resolve state dir: %w", err)
 	}

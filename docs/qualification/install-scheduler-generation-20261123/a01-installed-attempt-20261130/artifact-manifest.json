@@ -1,0 +1,23 @@
+{
+  "schema": "a01-installed-attempt-public-artifact-manifest-v1",
+  "scope": "DATA of one actual failed A01 invocation, independent after reading and subsequent current reservation observations; source C9; no installed acceptance, Product retry or functional fix.",
+  "product_source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 22441,
+      "sha256": "764bba91cb5f12fe8b2e60bdaf8dc44acf06431f306dc5bf313404d6c9c5add7",
+      "git_blob_sha1": "e31b0445feab1382350e281b09f8b81b0f4087f7"
+    },
+    {
+      "path": "qualification.json",
+      "bytes": 48930,
+      "sha256": "750242d61ad4e0c00b52c70deaffde26c4adb00a9f0d28416acbb6e8637bf1c8",
+      "git_blob_sha1": "f69495e3b5e7418c13266e29081409bfaa484b98"
+    }
+  ],
+  "original_records": "qualification.json: originals.records and admission.prerequisite_receipts",
+  "private_paths_and_configuration_payloads_included": false,
+  "unapplied_candidate_source_included": false,
+  "self_hash_scope": "This manifest binds the two content files and excludes itself. The reviewed publication index must also bind this manifest."
+}

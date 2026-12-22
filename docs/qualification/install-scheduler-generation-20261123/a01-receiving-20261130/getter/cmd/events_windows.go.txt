@@ -1,0 +1,220 @@
+//go:build windows && a01_getter
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"sort"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/cli"
+)
+
+// expectedEvent reproduces only the pure DATA construction at
+// windows_product_pair_wiring_windows.go:123-149. In particular, actual
+// finishProductCommit sets body.schema to upgrade-receipt-v3 at pair.go:1803.
+// It is not WindowsProductPairCommittedSchemaV1. No event log is opened here.
+func expectedEvent(r *cli.UpgradeReceiptV3, receiptSHA string) ([]byte, error) {
+	if r == nil || !lowerHex(receiptSHA, 64) {
+		return nil, errors.New("decoded receipt and original receipt SHA-256 required")
+	}
+	if r.EntrySet != nil && r.EntryBundle != nil {
+		return nil, errors.New("mixed event entry arms")
+	}
+	event := api.SupervisorEvent{
+		SchemaVersion: api.SupervisorEventSchemaVersion,
+		TS:            r.InstalledAt, Severity: api.SupervisorEventSeverityInfo,
+		Source: api.SupervisorEventSourceMigration, Event: "windows-product-committed",
+		Body: map[string]any{
+			"schema": r.Schema, "transaction_id": r.TransactionID,
+			"mode": string(r.Mode), "receipt_sha256": receiptSHA,
+			"artifact": map[string]any{
+				"role": r.Artifact.Role, "subsystem": r.Artifact.Subsystem, "machine": r.Artifact.Machine,
+				"version": r.Artifact.Version, "commit": r.Artifact.Commit, "build_date": r.Artifact.BuildDate,
+				"sha256": r.Artifact.SHA256,
+			},
+			"task_set_sha256": r.TaskSetSHA256,
+			"retired": map[string]any{
+				"windowless_absent":                    r.Retired.WindowlessAbsent,
+				"admission_helper_absent_from_payload": r.Retired.AdmissionHelperAbsentFromPayload,
+				"rollback_images_absent":               r.Retired.RollbackImagesAbsent,
+			},
+		},
+	}
+	if r.EntrySet != nil {
+		event.Body["entry_set"] = r.EntrySet
+	}
+	if r.EntryBundle != nil {
+		event.Body["entry_set"] = r.EntryBundle
+	}
+	prepared, err := api.PrepareSupervisorEvent(event)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := api.PreparedSupervisorEventBytes(prepared)
+	if err != nil {
+		return nil, err
+	}
+	_, commit, err := parseEventLine(raw)
+	if err != nil || !commit {
+		return nil, errors.Join(err, errors.New("expected complete committed event could not be represented"))
+	}
+	return raw, nil
+}
+
+func parseEventLine(line []byte) (eventIdentity, bool, error) {
+	var row eventIdentity
+	if len(line) > eventByteLimit {
+		return row, false, errors.New("complete event record exceeds production 16 KiB plus LF bound")
+	}
+	if err := rejectDuplicateJSON(line); err != nil {
+		return row, false, err
+	}
+	var envelope struct {
+		Event     string          `json:"event"`
+		Source    string          `json:"source"`
+		Truncated bool            `json:"_truncated"`
+		Body      json.RawMessage `json:"body"`
+	}
+	if err := json.Unmarshal(line, &envelope); err != nil {
+		return row, false, err
+	}
+	if envelope.Event != "windows-product-committed" || envelope.Source != api.SupervisorEventSourceMigration {
+		return row, false, nil
+	}
+	if _, err := api.PreparedSupervisorEventFromBytes(line); err != nil {
+		return row, true, err
+	}
+	if envelope.Truncated {
+		return row, true, errors.New("truncated committed event cannot bind a complete receipt")
+	}
+	var body struct {
+		TransactionID string `json:"transaction_id"`
+		ReceiptSHA256 string `json:"receipt_sha256"`
+	}
+	if err := json.Unmarshal(envelope.Body, &body); err != nil {
+		return row, true, err
+	}
+	if !lowerHex(body.TransactionID, 32) || !lowerHex(body.ReceiptSHA256, 64) {
+		return row, true, errors.New("committed event lacks unambiguous transaction/receipt identity")
+	}
+	return eventIdentity{TransactionID: body.TransactionID, ReceiptSHA256: body.ReceiptSHA256, EventSHA256: digest(line)}, true, nil
+}
+
+func scanEventBytes(raw, expected []byte) (matches int, incompleteTail bool, commits []eventIdentity, retErr error) {
+	commits = []eventIdentity{}
+	for offset := 0; offset < len(raw); {
+		n := bytes.IndexByte(raw[offset:], '\n')
+		if n < 0 {
+			return matches, true, commits, errors.New("incomplete event tail leaves before/after transaction evidence ambiguous")
+		}
+		line := raw[offset : offset+n+1]
+		offset += n + 1
+		row, committed, err := parseEventLine(line)
+		if err != nil {
+			return matches, false, commits, fmt.Errorf("retained record ending at byte %d: %w", offset, err)
+		}
+		if committed {
+			if len(commits) == maxCommitIdentities {
+				return matches, false, commits, errors.New("committed event identities exceed bounded baseline capacity")
+			}
+			commits = append(commits, row)
+			if expected != nil && bytes.Equal(line, expected) {
+				matches++
+			}
+		}
+	}
+	return matches, incompleteTail, commits, nil
+}
+
+func readEvents(ctx context.Context, req request, r *cli.UpgradeReceiptV3, receiptSHA string, read readFunc) (eventsResult, error) {
+	out := eventsResult{Carriers: []eventCarrier{}}
+	var expected []byte
+	var errs []error
+	if r != nil {
+		var err error
+		expected, err = expectedEvent(r, receiptSHA)
+		if err != nil {
+			errs = append(errs, err)
+		} else {
+			out.ExpectedSHA256 = digest(expected)
+		}
+	}
+	paths := []struct {
+		kind, path string
+		limit      int64
+	}{
+		{"active", filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf), req.MaxLogBytes},
+		{"rotated", filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf+".1"), req.MaxLogBytes},
+	}
+	if expected != nil {
+		paths = append(paths, struct {
+			kind, path string
+			limit      int64
+		}{"pending", filepath.Join(req.StateDir,
+			api.SupervisorEventLogFileLeaf+".pending", out.ExpectedSHA256+".jsonl"), eventByteLimit})
+	}
+	for _, item := range paths {
+		raw, file, err := read(ctx, item.path, item.limit)
+		carrier := eventCarrier{Kind: item.kind, File: file, Commits: []eventIdentity{}}
+		if err == nil && file.Stamp.State == "present" {
+			carrier.ExactMatches, carrier.IncompleteTail, carrier.Commits, err = scanEventBytes(raw, expected)
+			if item.kind == "pending" {
+				// A hash-addressed pending file must be exactly ONE normalized
+				// carrier, not just contain a matching line among other bytes.
+				_, codecErr := api.PreparedSupervisorEventFromBytes(raw)
+				if codecErr != nil || !bytes.Equal(raw, expected) {
+					err = errors.Join(err, codecErr, errors.New("exact digest-addressed pending carrier differs"))
+					carrier.ExactMatches = 0
+				}
+			}
+		}
+		if err != nil {
+			carrier.Error = err.Error()
+			errs = append(errs, fmt.Errorf("%s event carrier: %w", item.kind, err))
+		}
+		if err == nil && carrier.ExactMatches > 0 {
+			out.PublishedExact = true
+		}
+		out.Carriers = append(out.Carriers, carrier)
+	}
+	return out, errors.Join(errs...)
+}
+
+func eventSet(events eventsResult) []eventIdentity {
+	byDigest := map[string]eventIdentity{}
+	for _, carrier := range events.Carriers {
+		for _, row := range carrier.Commits {
+			byDigest[row.EventSHA256] = row
+		}
+	}
+	rows := make([]eventIdentity, 0, len(byDigest))
+	for _, row := range byDigest {
+		rows = append(rows, row)
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].EventSHA256 < rows[j].EventSHA256 })
+	return rows
+}
+
+func compareEvents(before *baseline, tx string, after eventsResult) error {
+	known := map[string]eventIdentity{}
+	for _, row := range before.Events {
+		known[row.EventSHA256] = row
+	}
+	var errs []error
+	for _, row := range eventSet(after) {
+		if row.TransactionID == tx {
+			if row.EventSHA256 != after.ExpectedSHA256 {
+				errs = append(errs, errors.New("same transaction has a conflicting observed committed event"))
+			}
+		} else if prior, ok := known[row.EventSHA256]; !ok || prior != row {
+			errs = append(errs, errors.New("another newly observed committed event competes with the postimage transaction"))
+		}
+	}
+	return errors.Join(errs...)
+}

@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newMigrateCmdReal() *cobra.Command {
+func newMigrateCmdReal(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
 	var clientsFlag string
 	var dryRun, jsonOut bool
 	c := &cobra.Command{
@@ -48,7 +48,7 @@ See also: scan, install, rollback.`,
 	// to preserve the documented `mcphub migrate serena [more]` stdio→HTTP
 	// behavior. Only `... serena legacy-to-dynamic-pool` routes to the
 	// dynamic-pool migration. See migrate_serena.go.
-	c.AddCommand(newMigrateSerenaCmd())
+	c.AddCommand(newMigrateSerenaCmd(inputs...))
 	return c
 }
 

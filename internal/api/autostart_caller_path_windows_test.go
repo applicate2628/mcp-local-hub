@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,9 +20,11 @@ func TestGlobalInstallAutostartUsesCanonicalProductEntrypoint(t *testing.T) {
 	t.Cleanup(SetTestCanonicalMcphubPath(canonical))
 	fb := &fakeInstallAutostartBackend{statusReturn: autostart.StateDrifted}
 	installFakeAutostartBackend(t, fb)
-	ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 	want := canonical
-	if len(fb.statusOpts) != 1 || len(fb.enableOpts) != 1 || fb.statusOpts[0].MCPHubPath != want || fb.enableOpts[0].MCPHubPath != want {
+	// Windows Enable owns the create-only admission and observes an incumbent
+	// itself. A preliminary Status grants no replacement authority.
+	if len(fb.statusOpts) != 0 || len(fb.enableOpts) != 1 || fb.enableOpts[0].MCPHubPath != want {
 		t.Fatalf("status=%v enable=%v want=%q", fb.statusOpts, fb.enableOpts, want)
 	}
 }

@@ -4,6 +4,7 @@ package gui
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -32,22 +33,61 @@ func TestStartDetachedSupervisorTolerant_SuccessReturnsStarted(t *testing.T) {
 	defer func() { _, _ = started.Process.Wait() }()
 }
 
-// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried asserts
-// that a spawn failure that is NOT ERROR_ACCESS_DENIED (a nonexistent binary
-// fails the CreateProcess path lookup) propagates immediately — neither the
-// breakaway-cleared retry nor the minimal-flag retry must mask it.
+// Inject the first error so the host Job cannot change its classification.
 func TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried(t *testing.T) {
-	bad := filepath.Join(t.TempDir(), "missing", "mcphub-nope.exe")
-	calls := 0
-	build := func() *exec.Cmd { calls++; return exec.Command(bad) }
-	_, err := startDetachedSupervisorTolerant(build, processowner.BreakawayOptional)
-	if err == nil {
-		t.Fatal("expected a spawn error for a nonexistent binary")
+	missing := &os.PathError{Op: "fork/exec", Path: "mcphub-nope.exe", Err: windows.ERROR_PATH_NOT_FOUND}
+	var built *exec.Cmd
+	builds, starts := 0, 0
+	build := func() *exec.Cmd {
+		builds++
+		built = &exec.Cmd{Path: missing.Path}
+		return built
 	}
-	// build() should fire exactly once: the initial attempt. A non-
-	// ACCESS_DENIED error must short-circuit BEFORE any retry rebuild.
-	if calls != 1 {
-		t.Fatalf("non-ACCESS_DENIED error must not trigger a retry rebuild; build() called %d times (want 1)", calls)
+	returned, err := startDetachedSupervisorTolerantWithStart(build, processowner.BreakawayOptional, func(cmd *exec.Cmd) error {
+		starts++
+		if cmd != built {
+			t.Fatal("start received a different command")
+		}
+		return missing
+	})
+	if builds != 1 || starts != 1 || returned != built {
+		t.Fatalf("builds=%d starts=%d returned built command=%t, want 1, 1, true", builds, starts, returned == built)
+	}
+	if !errors.Is(err, missing) || !errors.Is(err, windows.ERROR_PATH_NOT_FOUND) {
+		t.Fatalf("missing original path error: %v", err)
+	}
+}
+
+// A real Job can deny breakaway before Windows reports the missing executable.
+func TestStartDetachedSupervisorTolerant_MissingExecutable(t *testing.T) {
+	bad := filepath.Join(t.TempDir(), "missing", "mcphub-nope.exe")
+	builds := 0
+	var startErrors []error
+	build := func() *exec.Cmd {
+		if builds != len(startErrors) || (builds > 0 && !errors.Is(startErrors[builds-1], windows.ERROR_ACCESS_DENIED)) {
+			t.Fatalf("unexpected rebuild after %d builds and start errors %v", builds, startErrors)
+		}
+		builds++
+		return exec.Command(bad)
+	}
+	_, err := startDetachedSupervisorTolerantWithStart(build, processowner.BreakawayOptional, func(cmd *exec.Cmd) error {
+		startErr := cmd.Start()
+		startErrors = append(startErrors, startErr)
+		if startErr == nil {
+			waitErr := cmd.Wait()
+			t.Fatalf("unexpectedly started missing executable, wait error: %v", waitErr)
+		}
+		return startErr
+	})
+	if builds != len(startErrors) || builds < 1 || builds > 3 {
+		t.Fatalf("builds=%d starts=%d, want one start per permitted attempt", builds, len(startErrors))
+	}
+	last := startErrors[len(startErrors)-1]
+	if !errors.Is(last, windows.ERROR_FILE_NOT_FOUND) && !errors.Is(last, windows.ERROR_PATH_NOT_FOUND) {
+		t.Fatalf("expected missing file or path on final attempt, got %v", startErrors)
+	}
+	if !errors.Is(err, last) {
+		t.Fatalf("returned error %v lost final start error %v", err, last)
 	}
 }
 

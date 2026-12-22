@@ -1,0 +1,108 @@
+{
+  "schema": "a-installed-task-role-observation-v1",
+  "requested_fixed_names": 5,
+  "current_user_sid": "@CURRENT_USER_SID@",
+  "rows": [
+    {
+      "role": "autostart",
+      "name": "\\mcp-local-hub-supervisor",
+      "observation": "absent",
+      "hresult_codes": [
+        "0x80070002"
+      ]
+    },
+    {
+      "role": "liveness",
+      "name": "\\mcp-local-hub-liveness",
+      "observation": "present",
+      "runtime_state_code": 3,
+      "runtime_state": "Ready",
+      "task_enabled": true,
+      "settings_enabled_xml": null,
+      "principals": [
+        {
+          "user_id": "@CURRENT_USER_SID@",
+          "group_id": null,
+          "logon_type": "InteractiveToken"
+        }
+      ],
+      "actions": [
+        {
+          "kind": "Exec",
+          "command": "@INSTALLED_PRODUCT_BINARY@",
+          "working_directory": "@INSTALLED_WORKING_DIRECTORY@",
+          "observed_command_role": "supervise",
+          "strict_mode_argument": false,
+          "ensure_alive_argument": true,
+          "no_browser_argument": false,
+          "literal_command_under_work_area": false
+        }
+      ],
+      "triggers": [
+        {
+          "kind": "CalendarTrigger",
+          "start_boundary": "2026-06-10T00:00:00",
+          "enabled_xml": null
+        },
+        {
+          "kind": "LogonTrigger",
+          "start_boundary": null,
+          "enabled_xml": null
+        }
+      ]
+    },
+    {
+      "role": "legacy-watchdog",
+      "name": "\\mcp-local-hub-watchdog",
+      "observation": "absent",
+      "hresult_codes": [
+        "0x80070002"
+      ]
+    },
+    {
+      "role": "hub-weekly-refresh",
+      "name": "\\mcp-local-hub-weekly-refresh",
+      "observation": "absent",
+      "hresult_codes": [
+        "0x80070002"
+      ]
+    },
+    {
+      "role": "workspace-weekly-refresh",
+      "name": "\\mcp-local-hub-workspace-weekly-refresh",
+      "observation": "present",
+      "runtime_state_code": 3,
+      "runtime_state": "Ready",
+      "task_enabled": true,
+      "settings_enabled_xml": null,
+      "principals": [
+        {
+          "user_id": "@CURRENT_USER_SID@",
+          "group_id": null,
+          "logon_type": "InteractiveToken"
+        }
+      ],
+      "actions": [
+        {
+          "kind": "Exec",
+          "command": "@INSTALLED_PRODUCT_BINARY@",
+          "working_directory": "@INSTALLED_WORKING_DIRECTORY@",
+          "observed_command_role": "unrecognized",
+          "strict_mode_argument": false,
+          "ensure_alive_argument": false,
+          "no_browser_argument": false,
+          "literal_command_under_work_area": false
+        }
+      ],
+      "triggers": [
+        {
+          "kind": "CalendarTrigger",
+          "start_boundary": "2026-01-04T03:00:00",
+          "enabled_xml": null
+        }
+      ]
+    }
+  ],
+  "scope": "Five exact root-folder getters only. No task mutation, process action, service change, or filesystem scan.",
+  "representation": "Selected metadata only. Null XML values mean the element was absent; no effective-default or ownership inference. Action arguments are not dumped or executed."
+}

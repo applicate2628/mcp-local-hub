@@ -1,0 +1,44 @@
+{
+  "schema": "a660-owner-control-traces-v1",
+  "source_commit": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+  "captures": [
+    {
+      "file": "api-default.jsonl",
+      "bytes": 2320,
+      "sha256": "f0fb25a687fb9836ac40bf384269eb93779e061020cb044d5dc6fc6b2886b31a",
+      "roots": 2,
+      "subtests": 0,
+      "package_elapsed": 0.418
+    },
+    {
+      "file": "api-tagged.jsonl",
+      "bytes": 2331,
+      "sha256": "3b3b5d8487638c1956be73f892ea5c18dec8becd8d9385c1b1b814342f7a327f",
+      "roots": 2,
+      "subtests": 0,
+      "package_elapsed": 5.4030000000000005
+    },
+    {
+      "file": "cli-default.jsonl",
+      "bytes": 3634,
+      "sha256": "7d65225381469d07240b1dd1ddf5701d9a824cfe7b1155cf0510770374532e71",
+      "roots": 1,
+      "subtests": 2,
+      "package_elapsed": 0.267
+    },
+    {
+      "file": "cli-tagged.jsonl",
+      "bytes": 3632,
+      "sha256": "43679c1e0d047982f1726562b20e955062b24acd8dafea11a719e6193ad118cf",
+      "roots": 1,
+      "subtests": 2,
+      "package_elapsed": 5.357
+    }
+  ],
+  "api_root_observations": 4,
+  "cli_root_observations": 2,
+  "cli_subtest_observations": 4,
+  "failed_or_skipped_tests": 0,
+  "package_pass_observations": 4,
+  "historical_464_count_expanded": false
+}

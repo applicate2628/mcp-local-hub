@@ -293,6 +293,114 @@ func TestUpgradeRollbackSettlesOwnedCanonicalSuccessorWhenUpdaterLivesElsewhere(
 	}
 }
 
+func TestWindowsProductRecoverySuccessorOwnerProbe(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	for _, tc := range []struct {
+		name    string
+		wantErr string
+	}{
+		{"free", ""},
+		{"quiet_holder", "supervisor lock held"},
+		{"missing_parent", "read successor supervisor lock owner"},
+		{"probe_failure", "probe supervisor lock"},
+		{"corrupt_owner", "read successor supervisor lock owner"},
+		{"invalid_owner", "invalid PID"},
+		{"cancelled", "context canceled"},
+		{"missing_image", "hash successor executable identity"},
+		{"wrong_digest", "SHA-256 mismatch"},
+		{"lookup_denied", "probe successor process identity"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := apitest.HardenedTempDir(t)
+			t.Cleanup(api.SetDaemonStateRootForTest(dir))
+			if tc.name == "missing_parent" {
+				dir = filepath.Join(dir, "absent")
+			}
+			lock := filepath.Join(dir, "supervisor.lock")
+			product := filepath.Join(dir, "mcphub.exe")
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			switch tc.name {
+			case "quiet_holder":
+				holder, _, err := api.AcquireSupervisorLockQuietObserved(ctx, lock)
+				if holder != nil {
+					t.Cleanup(func() {
+						if _, err := holder.ReleaseQuietObserved(); err != nil {
+							t.Error(err)
+						}
+					})
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+			case "probe_failure":
+				if err := os.Mkdir(lock+".lock", 0700); err != nil {
+					t.Fatal(err)
+				}
+			case "corrupt_owner":
+				if err := api.WriteStateFileBytesAtomic(lock+".owner.json", []byte("{")); err != nil {
+					t.Fatal(err)
+				}
+			case "invalid_owner":
+				if err := api.WriteStateFileAtomic(lock+".owner.json", api.SupervisorLockOwner{}); err != nil {
+					t.Fatal(err)
+				}
+			case "cancelled":
+				cancel()
+			case "missing_image", "wrong_digest", "lookup_denied":
+				owner := api.SupervisorLockOwner{PID: 4242, StartedAt: "2026-08-31T19:00:00Z"}
+				if err := api.WriteStateFileAtomic(lock+".owner.json", owner); err != nil {
+					t.Fatal(err)
+				}
+				if tc.name == "wrong_digest" {
+					if err := os.WriteFile(product, []byte("fixture"), 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				var lookupErr error
+				if tc.name == "lookup_denied" {
+					lookupErr = os.ErrPermission
+				}
+				swapProcessLookupForTest(t, process.ProcessIdentity{
+					ExecutablePath: product, Basename: "mcphub.exe", CommandLine: `"` + product + `" supervise`,
+					CreationDateUnix: time.Date(2026, 8, 31, 18, 59, 59, 0, time.UTC).Unix(),
+				}, lookupErr)
+			}
+			req := windowsProductRecoveryRuntimeRequest(ctx, dir, product, filepath.Join(dir, "mcphub-windowless.exe"))
+			ready, err := req.ObserveSuccessorReady(ctx, product, digest)
+			if ready || (tc.wantErr == "" && err != nil) || (tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr))) {
+				t.Fatalf("V3 successor observation ready=%v err=%v, want not ready and error %q", ready, err, tc.wantErr)
+			}
+			switch tc.name {
+			case "free":
+				if running, _, err := api.SupervisorRunningUnderStateDir(dir); running || err != nil {
+					t.Fatal("successor observation did not release the probe", err)
+				}
+				if ok, err := buildV5UpgradeDeps(product, dir).probeUpgradeReadyOnce(ctx, product, UpgradeCandidateV1{SHA256: digest}, false); ok || !errors.Is(err, os.ErrNotExist) {
+					t.Fatal("strict readiness lost the missing owner error", err)
+				}
+			case "quiet_holder":
+				if running, _, err := api.SupervisorRunningUnderStateDir(dir); !running || err != nil {
+					t.Fatal("quiet holder lost its reservation", err)
+				}
+			case "missing_parent":
+				var pathErr *os.PathError
+				if !errors.As(err, &pathErr) || pathErr.Path != dir {
+					t.Fatal("missing parent was treated as an absent owner", err)
+				}
+			case "missing_image":
+				if !errors.Is(err, os.ErrNotExist) {
+					t.Fatal("missing image cause was lost", err)
+				}
+			case "lookup_denied":
+				if !errors.Is(err, os.ErrPermission) {
+					t.Fatal("process lookup permission error was lost", err)
+				}
+			}
+		})
+	}
+}
+
 func TestUpgradeReadinessRejectsWrongLiveExecutableBeforePipeAcceptance(t *testing.T) {
 	dir := apitest.HardenedTempDir(t)
 	lockPath := filepath.Join(dir, "supervisor.lock")
@@ -307,7 +415,7 @@ func TestUpgradeReadinessRejectsWrongLiveExecutableBeforePipeAcceptance(t *testi
 		CreationDateUnix: time.Date(2026, 8, 31, 18, 59, 59, 0, time.UTC).Unix(),
 	}, nil)
 	d := &v5UpgradeDeps{supervisorLockDir: lockPath, pipePath: `\\.\pipe\must-not-dial`}
-	ready, err := d.probeUpgradeReadyOnce(context.Background(), `C:\canonical\mcphub.exe`, UpgradeCandidateV1{SHA256: strings.Repeat("a", 64)})
+	ready, err := d.probeUpgradeReadyOnce(context.Background(), `C:\canonical\mcphub.exe`, UpgradeCandidateV1{SHA256: strings.Repeat("a", 64)}, false)
 	if err == nil || !strings.Contains(err.Error(), "does not match canonical") {
 		t.Fatalf("ready=%v error=%v", ready, err)
 	}
@@ -386,8 +494,8 @@ func writeStateSidecarBytes(t *testing.T, path string, raw []byte) {
 func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	// This gate follows original executing-Product admission and native staging.
 	// Require its qualified test Product explicitly; never skip the intent oracle.
-	if !filepath.IsAbs(os.Getenv("MCPHUB_CANONICAL_ENTRY_FIXTURE")) {
-		t.Fatal("unreadable-intent regression requires the qualified CLI test Product and an absolute MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	if inputEnv := canonicalCommandFixtureInputEnv(); !filepath.IsAbs(os.Getenv(inputEnv)) {
+		t.Fatalf("unreadable-intent regression requires the qualified CLI test Product and an absolute %s", inputEnv)
 	}
 	f := newQualifiedUpgradeGUICommandFixture(t)
 
@@ -411,13 +519,16 @@ func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	if err == nil {
 		t.Fatal("runV5UpgradeWindows must return non-nil error when supervisor-intent.json is unreadable; got nil")
 	}
-	if !strings.Contains(err.Error(), "supervisor-intent.json present but unreadable") {
-		t.Fatalf("error must name the unreadable-intent cause so operators can diagnose; got %v", err)
+	// The backend-hold inspection can reject corrupt intent before staging.
+	// Either guard must retain the original path and typed decoder cause.
+	var syntaxErr *json.SyntaxError
+	if !errors.As(err, &syntaxErr) || !strings.Contains(err.Error(), intentPath) {
+		t.Fatalf("error must retain the unreadable-intent path and JSON syntax cause; got %v", err)
 	}
 	if runnerCalls != 0 {
 		t.Fatalf("unreadable intent entered upgrade runner %d times", runnerCalls)
 	}
-	if got, readErr := os.ReadFile(f.target); readErr != nil || !bytes.Equal(got, f.priorBytes) {
+	if got, readErr := os.ReadFile(f.priorProductPath); readErr != nil || !bytes.Equal(got, f.priorBytes) {
 		t.Fatalf("unreadable intent changed prior Product: %v", readErr)
 	}
 	if got, readErr := os.ReadFile(intentPath); readErr != nil || !bytes.Equal(got, corruptIntent) {

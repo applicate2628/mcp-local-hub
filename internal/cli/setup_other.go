@@ -8,7 +8,13 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"mcp-local-hub/internal/api"
 )
+
+func installSetupLivenessTask(_ context.Context, a *api.API, _ windowsCanonicalEntryCommandInput) error {
+	return a.InstallLivenessTask()
+}
 
 func bootstrapProductToTarget(w io.Writer, curExe, target string) error {
 	if samePath(curExe, target) {

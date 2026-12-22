@@ -71,7 +71,7 @@ func setupGUIAdoptTestEnv(t *testing.T, entryName, codexBody string) (codexPath,
 	}
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", manifestRoot)
 
-	stateRoot = apitest.HardenedTempDir(t)
+	stateRoot = apitest.SupervisorIPCFixtureStateDir(t)
 	t.Cleanup(api.SetDaemonStateRootForTest(stateRoot))
 	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(manifestRoot, entryName)) })
 	return codexPath, manifestRoot, stateRoot
@@ -451,11 +451,15 @@ args = ["version"]
 	if got := sideEffectsAfter.schedulerUnexpectedOps - sideEffectsBefore.schedulerUnexpectedOps; got != 0 {
 		t.Fatalf("unexpected scheduler operations delta = %d, want 0", got)
 	}
-	if got := sideEffectsAfter.statusCalls - sideEffectsBefore.statusCalls; got != 1 {
-		t.Fatalf("autostart Status calls delta = %d, want 1", got)
+	wantStatus, wantEnable := 1, 0
+	if runtime.GOOS == "windows" {
+		// Windows projects the enabled policy directly through the installed entry.
+		wantStatus, wantEnable = 0, 1
 	}
-	if got := sideEffectsAfter.enableCalls - sideEffectsBefore.enableCalls; got != 0 {
-		t.Fatalf("autostart Enable calls delta = %d, want 0 for an enabled owner", got)
+	gotStatus := sideEffectsAfter.statusCalls - sideEffectsBefore.statusCalls
+	gotEnable := sideEffectsAfter.enableCalls - sideEffectsBefore.enableCalls
+	if gotStatus != wantStatus || gotEnable != wantEnable {
+		t.Fatalf("autostart calls on %s: Status=%d Enable=%d, want Status=%d Enable=%d", runtime.GOOS, gotStatus, gotEnable, wantStatus, wantEnable)
 	}
 	if got := sideEffectsAfter.startOwnerCalls - sideEffectsBefore.startOwnerCalls; got != 0 {
 		t.Fatalf("injected autostart owner start calls delta = %d, want 0 with the ready supervisor fixture", got)

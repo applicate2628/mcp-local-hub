@@ -168,7 +168,7 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
 		t.Fatalf("create sandboxed Codex config parent: %v", err)
 	}
-	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n"), 0o600); err != nil {
+	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nstartup_timeout_sec = 10\n"), 0o600); err != nil {
 		t.Fatalf("write global HTTP fixture: %v", err)
 	}
 
@@ -212,7 +212,7 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	}
 
 	var output bytes.Buffer
-	if err := executeInstallToWithSymlinkConsents(&output, m, plan, 0, false, nil, true, true, nil); err != nil {
+	if err := executeInstallToWithSymlinkConsents(context.Background(), &output, m, plan, 0, false, nil, true, true, nil); err != nil {
 		t.Fatalf("execute frozen Codex plan: %v", err)
 	}
 	globalAfter, err := os.ReadFile(globalPath)
@@ -245,7 +245,7 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 		t.Fatalf("repeat plan did not retain frozen target: %+v", repeatPlan.ClientUpdates)
 	}
 	var repeatOutput bytes.Buffer
-	if err := executeInstallToWithSymlinkConsents(&repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
+	if err := executeInstallToWithSymlinkConsents(context.Background(), &repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
 		t.Fatalf("repeat execute frozen Codex plan: %v", err)
 	}
 	globalAfterRepeat, err := os.ReadFile(globalPath)
@@ -329,7 +329,10 @@ func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	fake.runHook = func(name string) { events = append(events, "run:"+name) }
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(backup string, keepN int, promised ...string) error {
+		if keepN != 1 || len(promised) != 1 || promised[0] != backup || backup == "" {
+			t.Fatalf("post-commit prune received backup %q, keep %d, promises %q", backup, keepN, promised)
+		}
 		if len(fake.createdSpecs) != 1 {
 			t.Fatalf("prune warning observed before exactly one planned task was created: %+v", fake.createdSpecs)
 		}
@@ -391,7 +394,7 @@ func TestInstallAppliedReleaseUnconfirmedForwardCommitsIntent(t *testing.T) {
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
 	pruneCalls := 0
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		pruneCalls++
 		return nil
 	}
@@ -558,6 +561,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
 }
 
 func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	m := serenaManifest()
 	wantURL := SerenaRouterClientURL(9125)
 

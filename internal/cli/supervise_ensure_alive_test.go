@@ -2195,19 +2195,8 @@ func TestEnsureAlive_HeadlessFleet_UnknownEscalationRefusesWhenResetFails(t *tes
 	}
 }
 
-// TestEnsureAlive_FreeLock_UnknownGUIOwnerState_UsesStandaloneRelaunch covers
-// the second P1-1 call site: the supervisor is DOWN (confirmed — the free
-// flock) and the GUI-owner probe is ambiguous. Recovery is still warranted
-// (nothing about the supervisor's own state is in doubt), but the action
-// MUST pick the GUI-independent standalone relaunch, never the
-// GUI-owner-killing autostart relaunch — the same "never risk killing a
-// possibly-live GUI on an ambiguous read" invariant as the headless-fleet
-// branch above.
-//
-// MUTATION: change `guiState != guiOwnerStateConfirmedDead` back to
-// `guiState == guiOwnerStateAlive` (the narrower pre-fix-equivalent
-// condition) — Unknown would then fall through to the autostart branch and
-// this test's "want autostartCalls == 0" assertion fails.
+// Unknown owner metadata with an independently held GUI singleton permits
+// standalone child recovery, never the potentially GUI-killing Task relaunch.
 func TestEnsureAlive_FreeLock_UnknownGUIOwnerState_UsesStandaloneRelaunch(t *testing.T) {
 	stateDir := ensureAliveTestStateDir(t)
 	if running, _, perr := api.SupervisorRunningUnderStateDir(stateDir); perr != nil || running {
@@ -2215,6 +2204,11 @@ func TestEnsureAlive_FreeLock_UnknownGUIOwnerState_UsesStandaloneRelaunch(t *tes
 	}
 
 	unknownGUIOwnerState(t, 0, 0)
+	t.Cleanup(setGUIOwnerLockUnheldProbeFnForTest(func() (bool, error) { return false, nil }))
+	t.Cleanup(setEnsureAliveGUIOwnerTaskVerifyForTest(func(autostart.Options) error {
+		t.Fatal("positive GUI holder must not need autorun task authority")
+		return nil
+	}))
 
 	var standaloneCalls, autostartCalls int32
 	restoreStandalone := setStandaloneRelaunchFnForTest(func() error {

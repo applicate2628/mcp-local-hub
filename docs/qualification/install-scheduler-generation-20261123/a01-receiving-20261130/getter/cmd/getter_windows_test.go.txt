@@ -1,0 +1,288 @@
+//go:build windows && a01_getter
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/cli"
+)
+
+func fixtureRequest(t *testing.T) request {
+	t.Helper()
+	targets, err := binaryadmission.CanonicalEntryTargetsV2(`D:\a01-fixture\bin\mcphub.exe`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projection, err := binaryadmission.WindowsCanonicalEntryRegistryProjectionSHA256V2()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := uint32(0)
+	return request{Schema: requestSchema, Phase: "before", InvocationID: strings.Repeat("1", 32), StateDir: `D:\a01-fixture\state`,
+		DeadlineUTC: time.Now().Add(time.Minute).UTC().Format(time.RFC3339Nano), MaxLogBytes: defaultLogByteLimit,
+		ExpectedPeerSID: "S-1-5-21-1-2-3-1001", ExpectedPeerSessionID: &session,
+		Expected: expectedBundle{BuildID: strings.Repeat("a", 32), RegistryProjectionSHA256: projection,
+			CanonicalEntryPath: targets.CanonicalEntryPath, CanonicalEntrySHA256: strings.Repeat("1", 64),
+			ProductPath: targets.ProductPath, ProductSHA256: strings.Repeat("2", 64), IdentityPath: targets.IdentityPath,
+			IdentitySHA256: strings.Repeat("3", 64), Version: "0.5.0", Commit: strings.Repeat("4", 40),
+			BuildDate: "2026-11-30T00:00:00Z", Machine: 0x8664}}
+}
+
+func fixtureReceipt(t *testing.T, req request, tx string) ([]byte, *cli.UpgradeReceiptV3) {
+	t.Helper()
+	e := req.Expected
+	value := map[string]any{
+		"schema": cli.UpgradeReceiptSchemaV3, "transaction_id": tx, "mode": "upgrade", "admission": cli.UpgradeAdmissionCanonicalEntryProductV2,
+		"artifact": cli.UpgradeReceiptArtifactV3{Role: binaryadmission.WindowsArtifactRoleProduct, Subsystem: binaryadmission.WindowsGUISubsystem,
+			Machine: e.Machine, Version: e.Version, Commit: e.Commit, BuildDate: e.BuildDate, SHA256: e.ProductSHA256},
+		"task_set_sha256": strings.Repeat("5", 64), "retired": cli.UpgradeReceiptRetiredV3{WindowlessAbsent: true, AdmissionHelperAbsentFromPayload: true, RollbackImagesAbsent: true},
+		"installed_at": "2026-11-30T01:02:03Z",
+		"entry_set": map[string]any{"schema": binaryadmission.WindowsCanonicalEntrySetSchemaV2, "transaction_id": tx,
+			"build_id": e.BuildID, "registry_projection_sha256": e.RegistryProjectionSHA256,
+			"canonical_entry_path": e.CanonicalEntryPath, "canonical_entry_sha256": e.CanonicalEntrySHA256,
+			"product_path": e.ProductPath, "identity_path": e.IdentityPath, "identity_sha256": e.IdentitySHA256, "machine": e.Machine},
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := cli.DecodeUpgradeReceipt(raw)
+	if err != nil || decoded.V3 == nil {
+		t.Fatalf("production codec rejected fixture: %v", err)
+	}
+	return raw, decoded.V3
+}
+
+// In-memory file DATA isolates composition tests. Resource qualification is
+// tested at the original builder seam in the separate api overlay tests.
+func fixtureReader(files map[string][]byte) readFunc {
+	return func(ctx context.Context, path string, _ int64) ([]byte, fileResult, error) {
+		view := fileResult{Path: path, Stamp: fileStamp{State: "absent"}, ResourcesFinalized: true}
+		if err := ctx.Err(); err != nil {
+			view.Stamp.State = "unknown"
+			view.Error = err.Error()
+			return nil, view, err
+		}
+		if raw, ok := files[path]; ok {
+			view.Stamp = fileStamp{State: "present", SHA256: digest(raw)}
+			return bytes.Clone(raw), view, nil
+		}
+		return nil, view, nil
+	}
+}
+
+func fixtureContext(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+func fixtureBefore(t *testing.T, req request, files map[string][]byte) *baseline {
+	t.Helper()
+	out := observe(fixtureContext(t), req, fixtureReader(files), func(context.Context, request) peerResult { t.Fatal("before queried peer"); return peerResult{} })
+	if !out.DataAccepted || out.Baseline == nil {
+		t.Fatalf("before baseline failed: %+v", out.Errors)
+	}
+	return out.Baseline
+}
+
+func fixtureAfter(t *testing.T) (request, map[string][]byte, []byte, *cli.UpgradeReceiptV3) {
+	t.Helper()
+	req := fixtureRequest(t)
+	b := fixtureBefore(t, req, map[string][]byte{})
+	req.Phase, req.Baseline = "after", b
+	raw, receipt := fixtureReceipt(t, req, strings.Repeat("b", 32))
+	event, err := expectedEvent(receipt, digest(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string][]byte{filepath.Join(req.StateDir, receiptLeaf): raw,
+		filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf+".pending", digest(event)+".jsonl"): event}
+	return req, files, event, receipt
+}
+
+func acceptedFixturePeer(context.Context, request) peerResult { return peerResult{Accepted: true} }
+
+func TestA01GetterPendingAlonePublishesExactProducerEvent(t *testing.T) {
+	req, files, event, _ := fixtureAfter(t)
+	out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+	if !out.DataAccepted || !out.FreshTransaction || !out.Events.PublishedExact || !out.StableReceiptAndRecovery {
+		t.Fatalf("durable exact pending was not accepted: %+v", out.Errors)
+	}
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(event, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	var body map[string]json.RawMessage
+	if err := json.Unmarshal(envelope["body"], &body); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := json.Unmarshal(body["schema"], &schema); err != nil {
+		t.Fatal(err)
+	}
+	if schema != cli.UpgradeReceiptSchemaV3 || schema == cli.WindowsProductPairCommittedSchemaV1 {
+		t.Fatal("event schema differs from actual producer")
+	}
+	if out.OriginalInvocationAuthority || out.Events.PendingDirectoryEnumerated {
+		t.Fatal("DATA getter invented authority or global pending scan")
+	}
+}
+
+func TestA01GetterExactEventInActiveOrRotatedAndDuplicates(t *testing.T) {
+	for _, carriers := range [][]string{{"active"}, {"rotated"}, {"active", "rotated", "pending"}} {
+		t.Run(strings.Join(carriers, "+"), func(t *testing.T) {
+			req, files, event, _ := fixtureAfter(t)
+			pending := filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf+".pending", digest(event)+".jsonl")
+			delete(files, pending)
+			for _, kind := range carriers {
+				path := filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf)
+				if kind == "rotated" {
+					path += ".1"
+				}
+				if kind == "pending" {
+					path = pending
+				}
+				files[path] = event
+			}
+			out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+			if !out.DataAccepted || len(eventSet(out.Events)) != 1 {
+				t.Fatalf("exact carrier/retry failed: %+v", out.Errors)
+			}
+		})
+	}
+}
+
+func TestA01GetterStaleReceiptCannotBecomeFreshSuccess(t *testing.T) {
+	req := fixtureRequest(t)
+	raw, _ := fixtureReceipt(t, req, strings.Repeat("b", 32))
+	files := map[string][]byte{filepath.Join(req.StateDir, receiptLeaf): raw}
+	b := fixtureBefore(t, req, files)
+	req.Phase, req.Baseline = "after", b
+	out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+	if out.DataAccepted || out.FreshTransaction {
+		t.Fatal("unchanged V3 was credited as a new invocation")
+	}
+}
+
+func TestA01GetterConflictingCommitAndUnterminatedCarrierRefuse(t *testing.T) {
+	for _, kind := range []string{"same-transaction-conflict", "other-new-transaction", "unterminated-only", "unterminated-competing-with-exact-pending", "truncated"} {
+		t.Run(kind, func(t *testing.T) {
+			req, files, event, _ := fixtureAfter(t)
+			altered := bytes.Clone(event)
+			switch kind {
+			case "same-transaction-conflict":
+				altered = bytes.Replace(altered, []byte(`"receipt_sha256":"`+digest(files[filepath.Join(req.StateDir, receiptLeaf)])+`"`), []byte(`"receipt_sha256":"`+strings.Repeat("e", 64)+`"`), 1)
+			case "other-new-transaction":
+				altered = bytes.ReplaceAll(altered, []byte(strings.Repeat("b", 32)), []byte(strings.Repeat("c", 32)))
+			case "unterminated-only":
+				delete(files, filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf+".pending", digest(event)+".jsonl"))
+				altered = altered[:len(altered)-1]
+			case "unterminated-competing-with-exact-pending":
+				altered = bytes.ReplaceAll(altered, []byte(strings.Repeat("b", 32)), []byte(strings.Repeat("c", 32)))
+				altered = altered[:len(altered)-1]
+			case "truncated":
+				altered = append([]byte(`{"_truncated":true,`), altered[1:]...)
+			}
+			files[filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf)] = altered
+			out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+			if out.DataAccepted {
+				t.Fatalf("ambiguous carrier accepted: %s", kind)
+			}
+		})
+	}
+}
+
+func TestA01GetterBeforeRefusesIncompleteEventTail(t *testing.T) {
+	req := fixtureRequest(t)
+	files := map[string][]byte{filepath.Join(req.StateDir, api.SupervisorEventLogFileLeaf): []byte(`{"event":"windows-product-committed"`)}
+	out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+	if out.DataAccepted || out.Baseline != nil || !out.Events.Carriers[0].IncompleteTail {
+		t.Fatal("before baseline discarded an incomplete event tail")
+	}
+}
+
+func TestA01GetterFinalReceiptChangeAndMixedRecoveryRefuse(t *testing.T) {
+	t.Run("receipt-replaced", func(t *testing.T) {
+		req, files, _, _ := fixtureAfter(t)
+		changed, _ := fixtureReceipt(t, req, strings.Repeat("c", 32))
+		base := fixtureReader(files)
+		calls := 0
+		read := func(ctx context.Context, path string, max int64) ([]byte, fileResult, error) {
+			if filepath.Base(path) == receiptLeaf {
+				calls++
+				if calls == 2 {
+					files[path] = changed
+				}
+			}
+			return base(ctx, path, max)
+		}
+		out := observe(fixtureContext(t), req, read, acceptedFixturePeer)
+		if out.DataAccepted || out.StableReceiptAndRecovery {
+			t.Fatal("changed final receipt accepted")
+		}
+	})
+	t.Run("recovery-present", func(t *testing.T) {
+		req, files, _, _ := fixtureAfter(t)
+		files[filepath.Join(req.StateDir, cli.WindowsProductRecoveryFileLeafV3)] = []byte(`{"schema":"windows-product-recovery-v3","transaction_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","phase":"commit_decided","mode":"upgrade","pre_settlement":{"gui_owner":"confirmed-absent"}}`)
+		files[filepath.Join(req.StateDir, cli.WindowsProductPairRecoveryFileLeaf)] = []byte(`{"schema":"windows-product-pair-recovery-v1"}`)
+		out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+		if out.DataAccepted || out.Recovery[0].Phase != "commit_decided" || out.Recovery[0].GUIOwner != "confirmed-absent" || out.Recovery[0].FullProductionSchemaValidated {
+			t.Fatal("recovery presence lost or DATA header promoted to production validation")
+		}
+	})
+}
+
+func TestA01GetterUnknownReadAndPeerCloseFailureRemainFailures(t *testing.T) {
+	t.Run("unknown-preimage", func(t *testing.T) {
+		req := fixtureRequest(t)
+		base := fixtureReader(nil)
+		read := func(ctx context.Context, path string, max int64) ([]byte, fileResult, error) {
+			if filepath.Base(path) == receiptLeaf {
+				err := errors.New("original missing plus close failure")
+				return nil, fileResult{Path: path, Stamp: fileStamp{State: "unknown"}, Error: err.Error()}, err
+			}
+			return base(ctx, path, max)
+		}
+		out := observe(fixtureContext(t), req, read, acceptedFixturePeer)
+		if out.DataAccepted || out.Baseline != nil {
+			t.Fatal("unknown original preimage created baseline")
+		}
+	})
+	t.Run("peer-late-close", func(t *testing.T) {
+		req, files, _, _ := fixtureAfter(t)
+		out := observe(fixtureContext(t), req, fixtureReader(files), func(context.Context, request) peerResult {
+			return peerResult{Readback: &api.A01ReadinessObservation{Readiness: api.SupervisorControlReadiness{ReconcileReadyPresent: true, ReconcileReadyValid: true, ReconcileReady: true},
+				Connection: api.A01ConnectionSnapshot{Acquired: true, CloseCalls: 1, CloseAttempted: true, CloseReturned: true, CloseError: "original close failure"}}, Errors: []string{"original close failure"}}
+		})
+		if out.DataAccepted || !out.Peer.Readback.Readiness.ReconcileReady || out.Peer.Accepted {
+			t.Fatal("late close failure was masked by readiness DATA")
+		}
+	})
+}
+
+func TestA01GetterDuplicateIdentityAndWrongBundleRefuse(t *testing.T) {
+	req, files, _, _ := fixtureAfter(t)
+	raw := files[filepath.Join(req.StateDir, receiptLeaf)]
+	duplicate := append([]byte(`{"transaction_id":"cccccccccccccccccccccccccccccccc",`), raw[1:]...)
+	if rejectDuplicateJSON(duplicate) == nil {
+		t.Fatal("duplicate receipt identity accepted")
+	}
+	req.Expected.ProductSHA256 = strings.Repeat("f", 64)
+	req.Baseline.BindingSHA256 = req.bindingDigest()
+	out := observe(fixtureContext(t), req, fixtureReader(files), acceptedFixturePeer)
+	if out.DataAccepted {
+		t.Fatal("receipt for wrong expected Product hash accepted")
+	}
+}

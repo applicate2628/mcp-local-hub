@@ -20,7 +20,7 @@
 // navigation discard via discardKey). Remount clears the edits map and fires
 // onDirtyChange(false), so tableDirty drops back to false.
 
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { putSetting } from "../../lib/settings-api";
 import {
   putMembership,
@@ -102,6 +102,16 @@ export function SectionDaemons({
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [schedError, setSchedError] = useState<string | null>(null);
+  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function clearBannerTimer() {
+    if (bannerTimer.current !== null) {
+      clearTimeout(bannerTimer.current);
+      bannerTimer.current = null;
+    }
+  }
+
+  useEffect(() => clearBannerTimer, []);
 
   // Re-anchor field state when the underlying snapshot value changes
   // (e.g. a successful refresh after a save). Fields are disabled during
@@ -129,6 +139,7 @@ export function SectionDaemons({
   const retryOptions = useMemo<string[]>(() => retry?.enum ?? ["none", "linear", "exponential"], [retry]);
 
   function reset() {
+    clearBannerTimer();
     setSchedValue(persistedSched);
     setRetryValue(persistedRetry);
     setKnobValue(persistedKnob);
@@ -146,6 +157,7 @@ export function SectionDaemons({
 
   async function save() {
     if (!sectionDirty) return;
+    clearBannerTimer();
     setBusy(true);
     setBanner(null);
     setSchedError(null);
@@ -218,10 +230,15 @@ export function SectionDaemons({
 
     // -------- op 2: weekly schedule swap --------
     let op2Failure: string | null = null;
+    let scheduleWarning: string | null = null;
     if (schedDirty) {
       try {
-        await putWeeklySchedule(schedValue);
+        const result = await putWeeklySchedule(schedValue);
         committed.push("schedule");
+        if (result.warning || result.manual_recovery) {
+          scheduleWarning = result.manual_recovery
+            ?? "The weekly schedule was saved, but final verification requires attention. Check the running process and installed files before making another schedule change.";
+        }
       } catch (raw: unknown) {
         // The thrown envelope is either WeeklyScheduleParseError (400) or
         // WeeklyScheduleSwapFailure (5xx). They share `error` + `detail`
@@ -276,7 +293,7 @@ export function SectionDaemons({
       setBusy(false);
       setBanner({
         kind: "partial",
-        text: composeBanner(committed, stillDirty, op3Failure),
+        text: composeBanner(committed, stillDirty, [scheduleWarning, op3Failure].filter(Boolean).join(" ")),
       });
       return;
     }
@@ -284,8 +301,17 @@ export function SectionDaemons({
     // -------- success --------
     await refreshBestEffort();
     setBusy(false);
-    setBanner({ kind: "ok", text: "Saved." });
-    setTimeout(() => setBanner(null), 2000);
+    if (scheduleWarning) {
+      // Keep the applied result and its recovery guidance visible. There is
+      // no automatic retry or rollback of the already committed schedule.
+      setBanner({ kind: "partial", text: `Saved. ${scheduleWarning}` });
+    } else {
+      setBanner({ kind: "ok", text: "Saved." });
+      bannerTimer.current = setTimeout(() => {
+        bannerTimer.current = null;
+        setBanner(null);
+      }, 2000);
+    }
   }
 
   async function refreshBestEffort() {

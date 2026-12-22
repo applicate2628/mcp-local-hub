@@ -1,0 +1,498 @@
+{
+  "schema": "a660-installed-inventory-artifact-bindings-v1",
+  "observed_source_contract_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+  "source_contract_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+  "publication_parent": "UNBOUND_ROOT_CONTROLLED",
+  "publication_delta": "Documentation-only evidence packet.",
+  "original_receipts": {
+    "prepare": {
+      "bytes": 37128,
+      "sha256": "79d5a6b395a93dc4108782371b1dc51757d70ec9d6ebfbe1b0cb0fc396530ccf"
+    },
+    "run": {
+      "bytes": 45165,
+      "sha256": "475e079c4a0999765df5a71c9cdfe96848e54b198cf81927086e77aec513ef38"
+    }
+  },
+  "original_configs": {
+    "prepare": {
+      "bytes": 5938,
+      "sha256": "e3285e1cba1f32048fc20b2748b4c7037273d1c9b4ffcf294e179ba5467792bc"
+    },
+    "run": {
+      "bytes": 4647,
+      "sha256": "bc934436908e0883f89b0bac35567c4e3e83520ce73676bcdbf50e402bb758cf"
+    }
+  },
+  "original_received_object": {
+    "bytes": 127848,
+    "sha256": "7eb686dc3161fd2f93d87187bd066db4a42a1466b0aea1fa41e5d6190a1b399d"
+  },
+  "projection": "Unchanged stager recursive literal substitution on strings and dictionary keys, with explicit nested escape variants. Counts aggregate by role and are repeated on each variant row. Original pins identify retained unprojected bytes; files below identify public projected bytes. The two public source-code copies are separately declared role projections requiring rehydration; their executed originals remain pinned below.",
+  "role_descriptors": [
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "meaning": "Equal configured action-command string in both present tasks; an unverified installed executable reference.",
+      "original_prefix_bytes": 51,
+      "original_prefix_sha256": "10ffbf51276759c2cc3234cca3eba40ad58985704e4c17fc11b5293d512f6ade"
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "meaning": "Equal configured working directory in both present tasks; current-user local bin.",
+      "original_prefix_bytes": 25,
+      "original_prefix_sha256": "722d91bacfdf7d72a0b70844703374b735241edcb1a2c8b9d71199e0db223a74"
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "meaning": "Equal observed settings/intent directory under current-user Local AppData.",
+      "original_prefix_bytes": 42,
+      "original_prefix_sha256": "1ac1f7284d2431881ddcdafcadf42f889f638524659adaedf9875c97cf9f0978"
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "meaning": "Directory of the Python executable used by the observed commands.",
+      "original_prefix_bytes": 54,
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81"
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "meaning": "Any remaining current-user home prefix in the retained metadata.",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+    },
+    {
+      "role": "@CURRENT_USER_SID@",
+      "meaning": "Observed current-user SID, also present in both task principals.",
+      "original_prefix_bytes": 46,
+      "original_prefix_sha256": "7388f80802b99186cc89755ecbb5da3ce6fd14a53dbcebcafeeab94abedccdb4"
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "meaning": "Directory of the observed native-owner release and publication gate.",
+      "original_prefix_bytes": 33,
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496"
+    },
+    {
+      "role": "@GIT_HOME@",
+      "meaning": "Directory of the Git executable used for source observations.",
+      "original_prefix_bytes": 20,
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95"
+    },
+    {
+      "role": "@WINDOWS@",
+      "meaning": "Windows directory prefix in the observed PowerShell executable path.",
+      "original_prefix_bytes": 10,
+      "original_prefix_sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c"
+    },
+    {
+      "role": "@WORK@",
+      "meaning": "Authorized working area containing controllers, configs, and captures.",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7"
+    },
+    {
+      "role": "@WORK@",
+      "meaning": "Explicit lower-case spelling of the same working-area prefix in retained code strings.",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "719f715aa6d2f3beaeeaebaadeb147313a82d71c8abeecd7c68ec2b395a7a5d3"
+    },
+    {
+      "role": "@WORK@",
+      "meaning": "Explicit forward-slash spelling of the same working-area prefix.",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7"
+    },
+    {
+      "role": "@LOCAL_EVIDENCE@",
+      "meaning": "Local retained source/evidence snapshots; not an installed Product path.",
+      "original_prefix_bytes": 31,
+      "original_prefix_sha256": "33e7094c7e183c1502bf13ab267b70af29b9498683d90be70827d289bac9a70b"
+    }
+  ],
+  "stager_sha256": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+  "source_code_role_projection": {
+    "schema": "explicit-source-role-projection-v1",
+    "files": [
+      {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_installed_tasks.ps1",
+        "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+        "projected_copy_executed": false,
+        "original_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/read_installed_tasks.ps1",
+        "original": {
+          "bytes": 6341,
+          "sha256": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+          "git_blob": "51e93bebedcc407ffa6950e83b3357e07cd389b5"
+        },
+        "public": {
+          "bytes": 6333,
+          "sha256": "b884852306d4c7ab70444eb82381fcb1aff0ba0e97726e16291bdbef225b622b",
+          "git_blob": "40602ceacb4a1210d3cfc250f9d2c473ea90e329"
+        },
+        "substitution": {
+          "role": "@WORK@",
+          "original_prefix_utf8_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "occurrences": 1,
+          "original_line": 87,
+          "public_line": 87,
+          "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+        }
+      },
+      {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/receive_results.py",
+        "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+        "projected_copy_executed": false,
+        "original_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/receiving/receive_results.py",
+        "original": {
+          "bytes": 14483,
+          "sha256": "aff17a6c371f408126c36da6b0ee88e003b6ad058e243bd9926b77b0b982577e",
+          "git_blob": "cd985bf9ba439e5993a99230b3b3bbc1f4f31718"
+        },
+        "public": {
+          "bytes": 14475,
+          "sha256": "ba913a776f83a5709f1fe0282a678cdd38db2e13b9f5dedb516d7c1924093a69",
+          "git_blob": "1e7aa11a35bcaf99f3a1c51ad2bb5af3c496d4a0"
+        },
+        "substitution": {
+          "role": "@WORK@",
+          "original_prefix_utf8_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "occurrences": 1,
+          "original_line": 86,
+          "public_line": 86,
+          "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+        }
+      }
+    ],
+    "rehydration": "Use the retained local role binding to replace exactly one @WORK@ in each projected code copy. Require the recovered full byte length and SHA-256 to equal its original identity before execution or replay. The role-projected copies are not the executed originals and are not represented as directly runnable originals.",
+    "native_pin_scope": "All existing native observed input hashes still identify the unmodified executed originals; none is reassigned to a public projection.",
+    "receipt_projection": "Unchanged from final-v2, with the original receipt object and all prior role substitutions preserved.",
+    "read_saved_policy_py": "Byte-identical to the executed original; no source-role substitution."
+  },
+  "readme_role_projection": {
+    "role": "@WORK@",
+    "original_prefix_utf8_bytes": 14,
+    "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+    "original_literal_occurrences": 2,
+    "original_lines": [
+      29,
+      105
+    ],
+    "other_changes": "Representation, original/public identities, rehydration, and gate-versus-diagnostic attribution are made explicit."
+  },
+  "prepublication_projection_correction": {
+    "evidence_authority": "Root-received unchanged native gate and subsequent standalone current-policy diagnostic; this local assembler does not claim a fresh native execution or independent receipt readback.",
+    "failed_unpublished_candidate": {
+      "commit": "f40a4116b2a8e93e752404802d1c9306a968e83b",
+      "tree": "b8d1cad3ffb1ce2cd5b4d64d18a3dbac5b204dd0",
+      "parent": "1285ed13480f38726b0210dc5c53f40bbb461fc0"
+    },
+    "original_gate": {
+      "result": "FAIL_CLOSED",
+      "commands": 4,
+      "streams": 8,
+      "receipt_sha256": "f581043158dfcb63e6b5b9c2cc5badeab3290496e2e0287785e549472515e68d",
+      "observed_label": "PGG-SCAN-FINDING",
+      "observed_stage": "range-coverage",
+      "exact_finding_details_from_this_gate_output": false
+    },
+    "subsequent_standalone_diagnostic": {
+      "controller_result": "PASS_CLOSED",
+      "commands": 2,
+      "streams": 4,
+      "scanner_exit_code": 1,
+      "scanner_exit_code_expected": true,
+      "receipt_sha256": "0bf5421059189a646f906edfb037a1c77aa09f51851f5e53c764df7627237a15",
+      "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+      "observed_finding_count": 4,
+      "observed_class": "machine-path",
+      "correlation_to_final_v2": [
+        {
+          "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/README.md",
+          "lines": [
+            29,
+            105
+          ]
+        },
+        {
+          "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_installed_tasks.ps1",
+          "lines": [
+            87
+          ]
+        },
+        {
+          "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/receive_results.py",
+          "lines": [
+            86
+          ]
+        }
+      ]
+    },
+    "correction": "Explicit @WORK@ projection in the two code copies and README, with original-versus-public identities. No encoding replacement, policy exception, gate change, or change to runtime originals.",
+    "later_gate_or_publication": "NOT_CLAIMED"
+  },
+  "path_role_replacements": [
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "original_prefix_sha256": "dfc156ce5198507fdf2c17a8e538fa8980b06b0302b3648099d5a5065cda3281",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "original_prefix_sha256": "3131574f8db927fd296065f91c070d6fbd014c0c062816788d5280d6827dfc09",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "original_prefix_sha256": "35a1489bc173f7607130f3308ea32ab609b9aac646fa3dad854502067521c1e6",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "original_prefix_sha256": "10ffbf51276759c2cc3234cca3eba40ad58985704e4c17fc11b5293d512f6ade",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "original_prefix_sha256": "d6571f7af1a481f9bb8d8813b65dfac6be40535c3ce41cb2a9e708cc636b3e29",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "original_prefix_sha256": "4729aab4db3b48ef8c57e1504f0eabaaa2aea00cd33155f4371238a82ed7b2f8",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "original_prefix_sha256": "aed84fe1b49ec2d8ad75b4227543b4e396193b8138877a3a43753df524e3c452",
+      "replacements": 4
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "original_prefix_sha256": "722d91bacfdf7d72a0b70844703374b735241edcb1a2c8b9d71199e0db223a74",
+      "replacements": 4
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "original_prefix_sha256": "ba768565565dda6542ce91bf798af94fd3753b0cd47ddd474e02110b6d8863ca",
+      "replacements": 4
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "original_prefix_sha256": "175a44775da9cb695c71fd84077353b19cfafe98f19fcd173d4ad0350e47b7ab",
+      "replacements": 4
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "original_prefix_sha256": "eee932a12f237f8e731365e28e8faf339e8549ab131b164118bac2efda82cb1a",
+      "replacements": 4
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "original_prefix_sha256": "1ac1f7284d2431881ddcdafcadf42f889f638524659adaedf9875c97cf9f0978",
+      "replacements": 4
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "0886d063b78ba93713d5795d481015dca86da30b8384431a87f979a0855584d1",
+      "replacements": 10
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "d3c9d2c3915106b6506cbef246865f6f818bba97c399421df59ec1983306f91f",
+      "replacements": 10
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacements": 10
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacements": 10
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "7fd7d28b9f100b39eb7f863f5d427185240dcb22c421133135a17e4abd80b00a",
+      "replacements": 0
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "bd403e1432acc89928b508c6d8278b39c0fd1e921cb62602a026499df15523b4",
+      "replacements": 0
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "e80b30c77c41f4fd767a910ba6d01ee567b9ea07c7eb26601b17c1fbb129c417",
+      "replacements": 0
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+      "replacements": 0
+    },
+    {
+      "role": "@CURRENT_USER_SID@",
+      "original_prefix_sha256": "7388f80802b99186cc89755ecbb5da3ce6fd14a53dbcebcafeeab94abedccdb4",
+      "replacements": 6
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "3f446d819df0c0750cb74ff3a89b252bc09e8c9cde6790c210ee63c446b95d34",
+      "replacements": 22
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "19adb404694b9629d6a06091711dac084d457506c7914a433cda938f527d1769",
+      "replacements": 22
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacements": 22
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacements": 22
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "ac0dd93f064b563027fd4200ba3fa5aaf748970f4f6b77635b41e83d5894e959",
+      "replacements": 3
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "746b26a4ee771207645a6aa660683e50e030d07ebd21e1c2cee3f85bc2472783",
+      "replacements": 3
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "560672e253690b506fbe69c6a8ee0b7c2b06c939f9ffa769f6344a46959de7e8",
+      "replacements": 3
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95",
+      "replacements": 3
+    },
+    {
+      "role": "@WINDOWS@",
+      "original_prefix_sha256": "e84dcffd6adfa13b7449ef3fae3f00e53224985cf4e527724c8379ace9d0f1a3",
+      "replacements": 12
+    },
+    {
+      "role": "@WINDOWS@",
+      "original_prefix_sha256": "0fe4703828239f7c6763ef8cff933295631df65ae22c4f5a74f3b4c8dcc0622a",
+      "replacements": 12
+    },
+    {
+      "role": "@WINDOWS@",
+      "original_prefix_sha256": "6a72256ff826796ecf14600e298a17b913a7b6b3696d62afbd988f2b7b5ccec2",
+      "replacements": 12
+    },
+    {
+      "role": "@WINDOWS@",
+      "original_prefix_sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c",
+      "replacements": 12
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "41acd01fb0db26daa7c6963c49fc50c346a52669404a15ecb7326dfd297f40d0",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "cd9f9bfccd303495013af840f4636681dcda6d510e010048e37557a7ad4be31b",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "fd9949ced5cdbdc93baa68067618e06c888553f378160dd3a13a7bec35849d2b",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "4bb6bd41b3d22a78aef5c21bc38bf11b07cd53b73e70c994749ed12f4e62f17b",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "7bc8bda863ad25699d2ee39d8c085d21438020759a1e134a00bfc7f61c7bec5f",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "719f715aa6d2f3beaeeaebaadeb147313a82d71c8abeecd7c68ec2b395a7a5d3",
+      "replacements": 151
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7",
+      "replacements": 151
+    },
+    {
+      "role": "@LOCAL_EVIDENCE@",
+      "original_prefix_sha256": "33e7094c7e183c1502bf13ab267b70af29b9498683d90be70827d289bac9a70b",
+      "replacements": 0
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/execution-receipt.json",
+      "bytes": 124700,
+      "sha256": "88f860191994ce29c73085efc79e2a9245c291d0144ffe4c0a7872788ac810ef"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/installed-task-observations.json",
+      "bytes": 3089,
+      "sha256": "1e38e7ca41d44ee6fcd6ec4592135f7468bfb00d4acac72b4c76fb7ee6da1c2f"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/saved-policy-observations.json",
+      "bytes": 1385,
+      "sha256": "9279b738c011e5114493894054362b99d2a92793de004d78c749b528ab0dd971"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/source-bindings.json",
+      "bytes": 18161,
+      "sha256": "6fb546f529f789690cb875818cea9cf9e81c232ab58006012dcb4cb0c3bfa24a"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_installed_tasks.ps1",
+      "bytes": 6333,
+      "sha256": "b884852306d4c7ab70444eb82381fcb1aff0ba0e97726e16291bdbef225b622b"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_saved_policy.py",
+      "bytes": 7346,
+      "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/receive_results.py",
+      "bytes": 14475,
+      "sha256": "ba913a776f83a5709f1fe0282a678cdd38db2e13b9f5dedb516d7c1924093a69"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/README.md",
+      "bytes": 32631,
+      "sha256": "8dcd2b70a62bbce0ab8c569fb920f26a006d123d67298c43e0b245bee3292cb4"
+    }
+  ]
+}

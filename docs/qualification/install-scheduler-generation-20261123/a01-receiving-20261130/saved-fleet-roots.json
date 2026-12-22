@@ -1,0 +1,552 @@
+{
+  "schema": "a01-saved-fleet-roots-projection-v1",
+  "status": "DATA_OBSERVED_NOT_LAUNCH_ADMISSION",
+  "current_equals_baseline": true,
+  "current_bytes": 29172,
+  "current_intent_sha256": "83fd6bbcf5abbcb791344e014b13dc1cd29e29d55d130bc957772bcf74f09ac1",
+  "baseline_manifest_sha256": "710361bd8742f998938740f6e997efda4c6981607f6b6621b0576f9220ea968f",
+  "original_stdout": {
+    "bytes": 14270,
+    "sha256": "5771890af59d9f170df19dbaabebe9273a4dd5ce8f7b23e540cc89854086bbfc"
+  },
+  "original_receipt_sha256": "52d5d133e685791fef98eb7bf49534e88f78a03b2c384a6962e71180acf93995",
+  "scope": "Saved lexical operands only; no path resolution, alias exclusion, process authority or fleet admission.",
+  "native_commands": 2,
+  "native_streams": 4,
+  "native_receiving": "PASS/CLOSED",
+  "descriptors": 41,
+  "workspace_descriptors": 9,
+  "unique_workspace_roots": 7,
+  "private_paths_published": false,
+  "routes": [
+    {
+      "descriptor": 1,
+      "descriptor_sha256": "d3e11628d19740881cc146a4e2bb4185fba6daa84c3d41ddff3be1d04336ffc9",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 2,
+      "descriptor_sha256": "20fc4209207b9d85235ad6559c5bc6a3636daf59fcc382d42992dd2f57bf101c",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 3,
+      "descriptor_sha256": "9a18ab1f1a2d3b8c467602ab347323474f905cd2d2f76700706f0eeac2b52e1d",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 4,
+      "descriptor_sha256": "98ce3b764419619c26ede9010cd2fca1a8542e9fce31e4c096b056bbfb5ae8e6",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 5,
+      "descriptor_sha256": "86e2a1903c0fd68da5c712c42c2d6c58defa6c653c64e7d5c613bb41e7016609",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 6,
+      "descriptor_sha256": "a473c09f5443087b993e01416cc569c73dca4444b414453724587018d5a33483",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 7,
+      "descriptor_sha256": "9ad830b8a112dc3ec334e2e32cf82e2771a341e1d46424448d2ba84be0014f5f",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 8,
+      "descriptor_sha256": "badce82a79a46b68b83f34f1ea4273a1982754ef6a6af65c36f91f3f397e5e4b",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 9,
+      "descriptor_sha256": "10b8a7053ab0008aec0735876ea8d63205f4551d807e63679d128e414385be78",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 10,
+      "descriptor_sha256": "697ab9cc308cf9f1765cd799f13d82ab46feb7ffefac8d279b949ba715fa8633",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 11,
+      "descriptor_sha256": "33d4feeb21f7021906727e877fb099e5741b5f42ca5d1f92e851fd6bed456e61",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 12,
+      "descriptor_sha256": "f3dd8d828dcbd4efe5357e2ed31ee973603ef06432ce14a7d0085f1736518b0c",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 13,
+      "descriptor_sha256": "5ca002d148c9e48af79e422f3fc033ed0533d7f593373c1b3793f5b5af0b4794",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 14,
+      "descriptor_sha256": "25ab5d1afd108b2127f9232c12f56eb37ce09961a5e2a129e11cd808ab3db3ae",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 15,
+      "descriptor_sha256": "f7536227a9dfa0b71f32bfb91ac62031b441079baf5fdad12bce944902c7fc17",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 16,
+      "descriptor_sha256": "9b3cc30f4317258995553e645abc885ebcaa375e3c50d3e5000ae1c55b377171",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 17,
+      "descriptor_sha256": "eadbfef09c56b750e389ad43a6b2d0dbf794a7a5390f03e2287fd0e0e80aff94",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 18,
+      "descriptor_sha256": "59fc2758149aa94ebf2bb24f08b0279cab6bd51fad66b80ab37585a0e41df5b5",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 19,
+      "descriptor_sha256": "17fb0a35afec44b5982440e309f52eecf4182530126f985c4598b73c4aa308af",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 20,
+      "descriptor_sha256": "62c3240a8213a279276c34c8172aa9f2e66e35eba83969f321664119307a70c5",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 21,
+      "descriptor_sha256": "6cd7b2fa561e34050bb32df9057c436712fcd1c05827ac1149fc001a55054025",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": []
+    },
+    {
+      "descriptor": 22,
+      "descriptor_sha256": "1b1970e7fb4d4514cc6a8c057edeb51d0183c9f85274dc7c2f042336c7aa4ea6",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 23,
+      "descriptor_sha256": "375d28e6a54b9ce7b5f059763d96b9d08a5beebd537c122b4676ea6f29b384cf",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 24,
+      "descriptor_sha256": "bebc000a031be0ff4dc8682b66d900de5a941a1aa9841faaeb29b019a776518c",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 25,
+      "descriptor_sha256": "7d4d260d7060cd366596c87f192bd3d196e507999178961d3681fcced87aac2e",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 26,
+      "descriptor_sha256": "c6dd6b77972f0597363c142044c5f33f9061055a0d96bb8cd042c0a4b1d6e9bd",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 27,
+      "descriptor_sha256": "afe6f13865a743c8ad7651470580c2726edd9434bece4f77de43d57bef2b8636",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 28,
+      "descriptor_sha256": "a3c7d07dce111ed8e8d05f1bbaa8762c0ddeaed7df78f0cb0a726cb356d75b13",
+      "server_family": "serena",
+      "runtime_spec_present": true,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-01",
+          "operand_sha256": "6935d24cfa2b9316f6788585bdcf6a4298aa6db00dddecd291be735fdea5a67b"
+        },
+        {
+          "field": "runtime_spec.workspace_path",
+          "absolute": true,
+          "role": "workspace-01",
+          "operand_sha256": "6935d24cfa2b9316f6788585bdcf6a4298aa6db00dddecd291be735fdea5a67b"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-01",
+          "operand_sha256": "6935d24cfa2b9316f6788585bdcf6a4298aa6db00dddecd291be735fdea5a67b"
+        },
+        {
+          "field": "runtime_spec.child_args[6]:--project",
+          "absolute": true,
+          "role": "workspace-01",
+          "operand_sha256": "6935d24cfa2b9316f6788585bdcf6a4298aa6db00dddecd291be735fdea5a67b"
+        }
+      ]
+    },
+    {
+      "descriptor": 29,
+      "descriptor_sha256": "20543b3c10ef278c323d9cde4bb385185f0721d209f50ffbf99ba457a0d702df",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 30,
+      "descriptor_sha256": "bae21b49d284098a870b8ec5ad8dd5b62ad966939abc9f34bde58df48ef187ce",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 31,
+      "descriptor_sha256": "bf6bc1b4f3f2990a336eedae0e17df57fd36ba54104d5b43241386c06fd6aa3c",
+      "server_family": "serena",
+      "runtime_spec_present": true,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-02",
+          "operand_sha256": "0ade7595f142f845bcadae4c7a7776427978ccc10f6fc0d85f1f57d37cb93d85"
+        },
+        {
+          "field": "runtime_spec.workspace_path",
+          "absolute": true,
+          "role": "workspace-02",
+          "operand_sha256": "0ade7595f142f845bcadae4c7a7776427978ccc10f6fc0d85f1f57d37cb93d85"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-02",
+          "operand_sha256": "0ade7595f142f845bcadae4c7a7776427978ccc10f6fc0d85f1f57d37cb93d85"
+        },
+        {
+          "field": "runtime_spec.child_args[6]:--project",
+          "absolute": true,
+          "role": "workspace-02",
+          "operand_sha256": "0ade7595f142f845bcadae4c7a7776427978ccc10f6fc0d85f1f57d37cb93d85"
+        }
+      ]
+    },
+    {
+      "descriptor": 32,
+      "descriptor_sha256": "4a1677cb7fb2ce16d5442d28d9fa53ab5f0d824322343291757ef3120793a82b",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 33,
+      "descriptor_sha256": "b7bf1b836cb6eaf494a648295a18207b0fda1199e316c553d8fe96061a8195f0",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 34,
+      "descriptor_sha256": "9172991a2cccfb3d8c6cb2c87ae495b25484acf0b9dfe131ca68300d334f6021",
+      "server_family": "other",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "working_dir",
+          "absolute": true,
+          "role": "installed-product-working-directory",
+          "operand_sha256": "bb5fdad1c0c80eddb5830e4437b1351bbcba9e093be81f8944018d3db55372a3"
+        }
+      ]
+    },
+    {
+      "descriptor": 35,
+      "descriptor_sha256": "78223e31c16714d02498a5ce3028dc4759314b9d8f2fe5fb3d316315d8e01931",
+      "server_family": "serena",
+      "runtime_spec_present": true,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        },
+        {
+          "field": "runtime_spec.workspace_path",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        },
+        {
+          "field": "runtime_spec.child_args[6]:--project",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        }
+      ]
+    },
+    {
+      "descriptor": 36,
+      "descriptor_sha256": "6c9ec06547e88c592979d950c63b0551a8017a7eb01f87db0cdc34cab0a00cc0",
+      "server_family": "mcp-language-server",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-03",
+          "operand_sha256": "b133f336297cff893beeb2c2ce14846d327f65da30860947efdfd9ce9d5d2221"
+        }
+      ]
+    },
+    {
+      "descriptor": 37,
+      "descriptor_sha256": "7c3a26e5c8582b2442a1492ab4ac866f8199b713d2fe96588499dbdc672a3683",
+      "server_family": "serena",
+      "runtime_spec_present": true,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        },
+        {
+          "field": "runtime_spec.workspace_path",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        },
+        {
+          "field": "runtime_spec.child_args[6]:--project",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        }
+      ]
+    },
+    {
+      "descriptor": 38,
+      "descriptor_sha256": "665cecf75dbd3364fca4c5611162d6231a476dc171714c2841a4b1a062b59888",
+      "server_family": "mcp-language-server",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-05",
+          "operand_sha256": "40a9ee809bb9b89ee431298c3e3c6a22fe748f56e361c32d1ff34f6c1a9ae83a"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-05",
+          "operand_sha256": "40a9ee809bb9b89ee431298c3e3c6a22fe748f56e361c32d1ff34f6c1a9ae83a"
+        }
+      ]
+    },
+    {
+      "descriptor": 39,
+      "descriptor_sha256": "9a2454e3052ecf91a277e828d84b73b4388674faf6435181e6658ed4a6fcd810",
+      "server_family": "mcp-language-server",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-06",
+          "operand_sha256": "5f0a9d31e94635f97feee9a33330863adef81037f72f2339d2cf4d5ae57ef6ac"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-06",
+          "operand_sha256": "5f0a9d31e94635f97feee9a33330863adef81037f72f2339d2cf4d5ae57ef6ac"
+        }
+      ]
+    },
+    {
+      "descriptor": 40,
+      "descriptor_sha256": "308f13a4d9a9d02b23ef8e0299ca37674a7402e8cfe1e5c0928ada5be902b7d3",
+      "server_family": "mcp-language-server",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-07",
+          "operand_sha256": "056e7a4511d9484651745d68949de98644c50f5ee3ef24ecbcf2c657c5859be7"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-07",
+          "operand_sha256": "056e7a4511d9484651745d68949de98644c50f5ee3ef24ecbcf2c657c5859be7"
+        }
+      ]
+    },
+    {
+      "descriptor": 41,
+      "descriptor_sha256": "d961d84f2567c0c32a2ee2c3635efbf7cdba309c7e0aea09b51b51d9881488a3",
+      "server_family": "mcp-language-server",
+      "runtime_spec_present": false,
+      "roots": [
+        {
+          "field": "workspace",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        },
+        {
+          "field": "args[4]:--workspace",
+          "absolute": true,
+          "role": "workspace-04",
+          "operand_sha256": "c3865a9714690baa093fb6bf5d1405643182081053312ea5c2a7b92b54ef9b07"
+        }
+      ]
+    }
+  ]
+}

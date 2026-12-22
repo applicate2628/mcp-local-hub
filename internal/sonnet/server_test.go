@@ -532,7 +532,7 @@ func TestFILEOUTFolderAdmissionAcceptsOnlyCleanRelativeTargets(t *testing.T) {
 			t.Fatalf("admitted folder rejected: %q", folder)
 		}
 	}
-	for _, folder := range []string{"..", "..\\outside", "C:drive-relative", "C:\\absolute", "\\\\server\\share", "outputs\\..\\escape", "outputs//duplicate", "$TEMP"} {
+	for _, folder := range []string{"..", "..\\outside", "C:drive-relative", "C:\\absolute", "\\rooted", "/rooted", "\\\\server\\share", "outputs\\..\\escape", "outputs//duplicate", "$TEMP"} {
 		if cleanOutputFolder(folder) {
 			t.Fatalf("unsafe folder admitted: %q", folder)
 		}

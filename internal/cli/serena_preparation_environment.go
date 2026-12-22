@@ -8,6 +8,8 @@ import (
 	"mcp-local-hub/internal/api/daemon_env_overlay"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/secrets"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -15,10 +17,25 @@ import (
 // It reads raw declarations before secret resolution. Runtime callers continue
 // using daemonEnvWithOverlay and its existing optional-secret precedence.
 func buildSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config.ServerManifest, resolver *secrets.Resolver, taskName string, forwardedNames []string, bootstrap map[string]string) (api.SerenaPreparationEnvironmentSource, error) {
+	return buildSerenaPreparationEnvironmentSourceForNamespace(ctx, nil, manifest, resolver, taskName, forwardedNames, bootstrap)
+}
+
+func buildSerenaPreparationEnvironmentSourceForNamespace(ctx context.Context, namespace *api.IntegrationStateNamespaceObservation, manifest *config.ServerManifest, resolver *secrets.Resolver, taskName string, forwardedNames []string, bootstrap map[string]string) (api.SerenaPreparationEnvironmentSource, error) {
 	if ctx == nil || ctx.Err() != nil || manifest == nil || resolver == nil || taskName == "" {
 		return nil, errors.New("SERENA_PREPARATION_DECLARATION_INPUT_MISSING")
 	}
-	path, err := resolveDaemonOverlayPath()
+	var path string
+	var err error
+	if namespace == nil {
+		path, err = resolveDaemonOverlayPath()
+	} else {
+		var root string
+		root, err = namespace.StateDir(ctx)
+		path = filepath.Join(root, overlayBaseName)
+		if injected := os.Getenv(daemonOverlayPathEnvVar); err == nil && injected != "" && filepath.Clean(injected) != path {
+			err = errors.New("SERENA_CONSUMER_OVERLAY_NAMESPACE_DRIFT")
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -28,10 +45,14 @@ func buildSerenaPreparationEnvironmentSource(ctx context.Context, manifest *conf
 		// Its legacy runtime fallback is not preparation identity evidence.
 		return nil, fmt.Errorf("SERENA_PREPARATION_OVERLAY_PROVENANCE_UNAVAILABLE: %w", err)
 	}
-	return buildSerenaEnvironmentSourceFromOverlay(ctx, manifest, resolver, taskName, forwardedNames, bootstrap, overlay)
+	return buildSerenaEnvironmentSourceFromOverlayForNamespace(ctx, namespace, manifest, resolver, taskName, forwardedNames, bootstrap, overlay)
 }
 
 func buildSerenaEnvironmentSourceFromOverlay(ctx context.Context, manifest *config.ServerManifest, resolver *secrets.Resolver, taskName string, forwardedNames []string, bootstrap map[string]string, overlay *daemon_env_overlay.Overlay, binding ...api.SerenaConsumerEnvironmentSourceBinding) (api.SerenaPreparationEnvironmentSource, error) {
+	return buildSerenaEnvironmentSourceFromOverlayForNamespace(ctx, nil, manifest, resolver, taskName, forwardedNames, bootstrap, overlay, binding...)
+}
+
+func buildSerenaEnvironmentSourceFromOverlayForNamespace(ctx context.Context, namespace *api.IntegrationStateNamespaceObservation, manifest *config.ServerManifest, resolver *secrets.Resolver, taskName string, forwardedNames []string, bootstrap map[string]string, overlay *daemon_env_overlay.Overlay, binding ...api.SerenaConsumerEnvironmentSourceBinding) (api.SerenaPreparationEnvironmentSource, error) {
 	rawOverlay := daemon_env_overlay.LookupOverlay(overlay, taskName)
 	raw := mergeDaemonEnvMaps(manifest.Env, nil)
 	forwarded := map[string]bool{}
@@ -69,6 +90,9 @@ func buildSerenaEnvironmentSourceFromOverlay(ctx context.Context, manifest *conf
 			kind = "overlay-literal"
 		}
 		kinds[key] = kind
+	}
+	if namespace != nil {
+		return api.NewIntegrationSerenaPreparationEnvironmentSource(ctx, namespace, manifest, resolver, winning, kinds, bootstrap, binding...)
 	}
 	return api.NewSerenaPreparationEnvironmentSource(ctx, manifest, resolver, winning, kinds, bootstrap, binding...)
 }

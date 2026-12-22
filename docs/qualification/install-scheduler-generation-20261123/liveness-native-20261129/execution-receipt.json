@@ -1,0 +1,2943 @@
+{
+  "schema": "liveness-native-roundtrip-acceptance-v1",
+  "source": {
+    "commit": "04e6e16d36efb4c610e33733565528778087172a",
+    "tree": "7de39d4c04a4d94f2a0d89f36edd9f881410c66d",
+    "fixture_path": "internal/api/liveness_task_native_windows_test.go",
+    "fixture_bytes": 6426,
+    "fixture_sha256": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+    "fixture_git_blob": "27565a3d7547b1a65e98535a633a866b552e791e"
+  },
+  "authorization": {
+    "state": "GRANTED",
+    "source": "user explicit response «разрешаю» to the prepared two-mode native liveness QA registration and cleanup plan",
+    "accepted_date_moscow": "2026-11-29",
+    "scope": "one own QA task per mode; production XML; absent executable; no installed task mutation; cleanup only confirmed own QA registration; uncertain outcomes retained"
+  },
+  "result": {
+    "native_roots_pass": 2,
+    "fail": 0,
+    "skip": 0,
+    "mode_names": [
+      "default",
+      "test_state_path_env"
+    ],
+    "go_version": "go1.27.4 windows/amd64",
+    "full_repository_acceptance": false,
+    "public_installed_ensure_acceptance": false,
+    "cleanup": "typed absence confirmed for both created QA tasks",
+    "command_scope": "resolved Ensure with independently obtained OS principal/account and absent fixture executable; product XML unchanged",
+    "run_original_receipt_sha256": "760ae38e6f609f2584c1c866606b3b3bf88a7e7781448a65df39cde91f8d689b"
+  },
+  "preflight": {
+    "root_receiving": {
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "seconds": 0.8963646999327466,
+      "receipt_sha256": "f66afee3aab3293d39cf00820515509e7fc34ff58febff4fbb165aff53dbfef3"
+    },
+    "original_receipt_sha256": "f66afee3aab3293d39cf00820515509e7fc34ff58febff4fbb165aff53dbfef3",
+    "configuration": {
+      "source": "@@SOURCE_ROOT@@",
+      "head": "04e6e16d36efb4c610e33733565528778087172a",
+      "run": "runs/a660-liveness-native-preflight-20261129-v1",
+      "environment": {
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_NO_LAZY_FETCH": "1"
+      },
+      "observed_files": [
+        "internal/api/liveness_task_native_windows_test.go",
+        "internal/api/liveness_task.go",
+        "internal/scheduler/scheduler_liveness_xml.go",
+        "internal/scheduler/scheduler_xml_create_windows.go",
+        "internal/api/main_test.go",
+        "go.mod",
+        "go.sum",
+        "@@GO_EXE@@",
+        "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py"
+      ],
+      "steps": [
+        {
+          "name": "source-tree",
+          "argv": [
+            "git",
+            "rev-parse",
+            "HEAD^{tree}"
+          ],
+          "timeout": 30,
+          "stdout_contains": [
+            "7de39d4c04a4d94f2a0d89f36edd9f881410c66d"
+          ]
+        },
+        {
+          "name": "tracked-source-clean",
+          "argv": [
+            "git",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "untracked-source-inputs",
+          "argv": [
+            "git",
+            "ls-files",
+            "--others",
+            "--exclude-standard"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "verify-exact-prepared-inputs",
+          "argv": [
+            "@@PYTHON_EXE@@",
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            "import sys,json,hashlib\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);run=Path(sys.argv[2]);rows=[]\nassert not run.exists(),'planned native run already exists; no replay'\nfor path,want in pins.items():\n p=Path(path); data=p.read_bytes(); actual=hashlib.sha256(data).hexdigest()\n assert actual==want,'input changed: '+path\n rows.append({'path':path,'bytes':len(data),'sha256':actual})\nuntracked=Path(sys.argv[3]).read_bytes()\nassert not untracked,'untracked files present in the native fixture checkout'\nprint(json.dumps({'status':'PASS','source_inputs':rows,'native_run_absent':True,'untracked_empty':True}))\n",
+            "{\"internal/api/liveness_task_native_windows_test.go\":\"867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b\",\"internal/api/liveness_task.go\":\"7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61\",\"internal/scheduler/scheduler_liveness_xml.go\":\"2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0\",\"internal/scheduler/scheduler_xml_create_windows.go\":\"8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3\",\"internal/api/main_test.go\":\"a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869\",\"go.mod\":\"805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd\",\"go.sum\":\"61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2\",\"@@GO_EXE@@\":\"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\",\"@@FUNCTIONAL_RUN_ROOT@@\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\"}",
+            "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1",
+            "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\untracked-source-inputs.stdout.txt"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "native-go-version",
+          "argv": [
+            "go",
+            "version"
+          ],
+          "timeout": 30,
+          "stdout_contains": [
+            "go1.27.4 windows/amd64"
+          ]
+        }
+      ]
+    },
+    "execution": {
+      "commands": [
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "rev-parse",
+            "HEAD"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\head.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\head.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620299.9574664
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620299.9573424
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.0000662999227643013,
+            "initial_save_finished": 0.0013830999378114939,
+            "launch_entered": 0.001386099960654974,
+            "before_resume_entered": 0.007698699948377907,
+            "before_resume_returned": 0.007701199967414141,
+            "launch_returned": 0.007726199924945831,
+            "launch_exception": null,
+            "external_settle_end": 0.052613999927416444
+          },
+          "quiescence_state": "complete",
+          "original_pid": 102888,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.05246059992350638,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "head-stdout",
+              "ident": 139472,
+              "native_id": 139472,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.052659599925391376,
+              "remaining_seconds": 9.999800999998115,
+              "last_entered_seconds": 0.052659599925391376,
+              "last_remaining_seconds": 9.999800999998115,
+              "returned_seconds": 0.05266769998706877,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.052037499961443245
+            },
+            {
+              "name": "head-stderr",
+              "ident": 354452,
+              "native_id": 354452,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.05267240002285689,
+              "remaining_seconds": 9.99978819990065,
+              "last_entered_seconds": 0.05267240002285689,
+              "last_remaining_seconds": 9.99978819990065,
+              "returned_seconds": 0.05267729994375259,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.05191349994856864
+            }
+          ],
+          "seconds": 0.052692299941554666,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620299.9574664
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620299.9573424
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "463fb575388790c50332d0523dd33021310ed5793a7116b95c872102fb6f4e5e",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "rev-parse",
+            "HEAD^{tree}"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\source-tree.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\source-tree.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.0392576
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.0392097
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.0000385999446734786,
+            "initial_save_finished": 0.0004560999805107713,
+            "launch_entered": 0.00045779999345541,
+            "before_resume_entered": 0.00616350001655519,
+            "before_resume_returned": 0.006167499930597842,
+            "launch_returned": 0.006208900013007224,
+            "launch_exception": null,
+            "external_settle_end": 0.06264529994223267
+          },
+          "quiescence_state": "complete",
+          "original_pid": 412204,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.06057390000205487,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "source-tree-stdout",
+              "ident": 300820,
+              "native_id": 300820,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06269139994401485,
+              "remaining_seconds": 9.99788250005804,
+              "last_entered_seconds": 0.06269139994401485,
+              "last_remaining_seconds": 9.99788250005804,
+              "returned_seconds": 0.06269980000797659,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.05986379995010793
+            },
+            {
+              "name": "source-tree-stderr",
+              "ident": 353872,
+              "native_id": 353872,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06270449992734939,
+              "remaining_seconds": 9.997869400074705,
+              "last_entered_seconds": 0.06270449992734939,
+              "last_remaining_seconds": 9.997869400074705,
+              "returned_seconds": 0.06270569993648678,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.059815899934619665
+            }
+          ],
+          "seconds": 0.06272269994951785,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.0392576
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.0392097
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "158dbabc67669de5a4450b2bc35ec889924a660d20365afaa1fdc50fe49d326a",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\tracked-source-clean.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\tracked-source-clean.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.1406599
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.1406301
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.00003390002530068159,
+            "initial_save_finished": 0.0004938999190926552,
+            "launch_entered": 0.0004953999305143952,
+            "before_resume_entered": 0.006046399939805269,
+            "before_resume_returned": 0.006048299954272807,
+            "launch_returned": 0.006074599921703339,
+            "launch_exception": null,
+            "external_settle_end": 0.060364199918694794
+          },
+          "quiescence_state": "complete",
+          "original_pid": 52020,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.06014239997602999,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "tracked-source-clean-stdout",
+              "ident": 143656,
+              "native_id": 143656,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06040830002166331,
+              "remaining_seconds": 9.999734099954367,
+              "last_entered_seconds": 0.06040830002166331,
+              "last_remaining_seconds": 9.999734099954367,
+              "returned_seconds": 0.060418899985961616,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.059442800004035234
+            },
+            {
+              "name": "tracked-source-clean-stderr",
+              "ident": 346064,
+              "native_id": 346064,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06042589992284775,
+              "remaining_seconds": 9.999716500053182,
+              "last_entered_seconds": 0.06042589992284775,
+              "last_remaining_seconds": 9.999716500053182,
+              "returned_seconds": 0.06042879994492978,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.059413000009953976
+            }
+          ],
+          "seconds": 0.06044909998308867,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.1406599
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.1406301
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "ls-files",
+            "--others",
+            "--exclude-standard"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\untracked-source-inputs.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\untracked-source-inputs.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.2463624
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.246317
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.000035400036722421646,
+            "initial_save_finished": 0.0006523000774905086,
+            "launch_entered": 0.0006538000889122486,
+            "before_resume_entered": 0.007684900076128542,
+            "before_resume_returned": 0.007686500088311732,
+            "launch_returned": 0.007707700016908348,
+            "launch_exception": null,
+            "external_settle_end": 0.06497880001552403
+          },
+          "quiescence_state": "complete",
+          "original_pid": 187324,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.0647527000401169,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "untracked-source-inputs-stdout",
+              "ident": 42264,
+              "native_id": 42264,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06502820004243404,
+              "remaining_seconds": 9.999724499997683,
+              "last_entered_seconds": 0.06502820004243404,
+              "last_remaining_seconds": 9.999724499997683,
+              "returned_seconds": 0.06506050005555153,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.06419010006356984
+            },
+            {
+              "name": "untracked-source-inputs-stderr",
+              "ident": 306620,
+              "native_id": 306620,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06506540009286255,
+              "remaining_seconds": 9.999687299947254,
+              "last_entered_seconds": 0.06506540009286255,
+              "last_remaining_seconds": 9.999687299947254,
+              "returned_seconds": 0.06506680010352284,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.06414470006711781
+            }
+          ],
+          "seconds": 0.06509260006714612,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.2463624
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.246317
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@PYTHON_EXE@@",
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            "import sys,json,hashlib\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);run=Path(sys.argv[2]);rows=[]\nassert not run.exists(),'planned native run already exists; no replay'\nfor path,want in pins.items():\n p=Path(path); data=p.read_bytes(); actual=hashlib.sha256(data).hexdigest()\n assert actual==want,'input changed: '+path\n rows.append({'path':path,'bytes':len(data),'sha256':actual})\nuntracked=Path(sys.argv[3]).read_bytes()\nassert not untracked,'untracked files present in the native fixture checkout'\nprint(json.dumps({'status':'PASS','source_inputs':rows,'native_run_absent':True,'untracked_empty':True}))\n",
+            "{\"internal/api/liveness_task_native_windows_test.go\":\"867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b\",\"internal/api/liveness_task.go\":\"7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61\",\"internal/scheduler/scheduler_liveness_xml.go\":\"2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0\",\"internal/scheduler/scheduler_xml_create_windows.go\":\"8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3\",\"internal/api/main_test.go\":\"a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869\",\"go.mod\":\"805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd\",\"go.sum\":\"61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2\",\"@@GO_EXE@@\":\"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\",\"@@FUNCTIONAL_RUN_ROOT@@\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\"}",
+            "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1",
+            "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\untracked-source-inputs.stdout.txt"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\verify-exact-prepared-inputs.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\verify-exact-prepared-inputs.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 1377,
+              "bytes_stored": 1377,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.3742941
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.3742461
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.00004179996903985739,
+            "initial_save_finished": 0.0009292999748140574,
+            "launch_entered": 0.0009332000045105815,
+            "before_resume_entered": 0.011462099966593087,
+            "before_resume_returned": 0.011464399984106421,
+            "launch_returned": 0.01148400001693517,
+            "launch_exception": null,
+            "external_settle_end": 0.08567579998634756
+          },
+          "quiescence_state": "complete",
+          "original_pid": 166632,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.08522709994576871,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "verify-exact-prepared-inputs-stdout",
+              "ident": 144924,
+              "native_id": 144924,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.08572450000792742,
+              "remaining_seconds": 9.999502599937841,
+              "last_entered_seconds": 0.08572450000792742,
+              "last_remaining_seconds": 9.999502599937841,
+              "returned_seconds": 0.08573519997298717,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.08423279994167387
+            },
+            {
+              "name": "verify-exact-prepared-inputs-stderr",
+              "ident": 325964,
+              "native_id": 325964,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.08574159990530461,
+              "remaining_seconds": 9.999485500040464,
+              "last_entered_seconds": 0.08574159990530461,
+              "last_remaining_seconds": 9.999485500040464,
+              "returned_seconds": 0.08574409992434084,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.08418479992542416
+            }
+          ],
+          "seconds": 0.08576479996554554,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 1377,
+                "bytes_stored": 1377,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.3742941
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.3742461
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "4df25b6081d242c516e336a74b12a70d5a019ebf5abffb83367d7029a2f124d7",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GO_EXE@@",
+            "version"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\native-go-version.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-preflight-20261129-v1\\native-go-version.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 34,
+              "bytes_stored": 34,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.615226
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620300.6152647
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.000038400059565901756,
+            "initial_save_finished": 0.0007319999858736992,
+            "launch_entered": 0.0007337999995797873,
+            "before_resume_entered": 0.007228999980725348,
+            "before_resume_returned": 0.007230999995954335,
+            "launch_returned": 0.007252400042489171,
+            "launch_exception": null,
+            "external_settle_end": 0.19854909996502101
+          },
+          "quiescence_state": "complete",
+          "original_pid": 41952,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.1982986000366509,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "native-go-version-stdout",
+              "ident": 129640,
+              "native_id": 129640,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.19859140005428344,
+              "remaining_seconds": 9.999707199982367,
+              "last_entered_seconds": 0.19859140005428344,
+              "last_remaining_seconds": 9.999707199982367,
+              "returned_seconds": 0.1986013000132516,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.1968681999715045
+            },
+            {
+              "name": "native-go-version-stderr",
+              "ident": 73736,
+              "native_id": 73736,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.19860750006046146,
+              "remaining_seconds": 9.99969109997619,
+              "last_entered_seconds": 0.19860750006046146,
+              "last_remaining_seconds": 9.99969109997619,
+              "returned_seconds": 0.19861009996384382,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.19690690003335476
+            }
+          ],
+          "seconds": 0.1986264999723062,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 34,
+                "bytes_stored": 34,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.615226
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620300.6152647
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "bd74e61f96314b4c2e72e63319395345bc2817752bbdd3fc177a9edb2eb2ba14",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+      "config_sha256": "fc942447df2cdbd6189200789199e3ff0f61d8cc059cb64dfca44f398502f596",
+      "expected_head": "04e6e16d36efb4c610e33733565528778087172a",
+      "source": "@@SOURCE_ROOT@@",
+      "status": "PASS",
+      "command_quiescence": {
+        "complete": true,
+        "commands": [
+          {
+            "name": "head",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "source-tree",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "tracked-source-clean",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "untracked-source-inputs",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "verify-exact-prepared-inputs",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "native-go-version",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          }
+        ]
+      },
+      "step_inputs": [
+        {
+          "name": "source-tree",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "tracked-source-clean",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "untracked-source-inputs",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "verify-exact-prepared-inputs",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "native-go-version",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        }
+      ],
+      "steps_received": [
+        "source-tree",
+        "tracked-source-clean",
+        "untracked-source-inputs",
+        "verify-exact-prepared-inputs",
+        "native-go-version"
+      ]
+    }
+  },
+  "run": {
+    "configuration": {
+      "authorization": {
+        "state": "GRANTED",
+        "source": "user explicit response «разрешаю» to the prepared two-mode native liveness QA registration and cleanup plan",
+        "accepted_date_moscow": "2026-11-29",
+        "scope": "one own QA task per mode; production XML; absent executable; no installed task mutation; cleanup only confirmed own QA registration; uncertain outcomes retained"
+      },
+      "source": "@@SOURCE_ROOT@@",
+      "head": "04e6e16d36efb4c610e33733565528778087172a",
+      "run": "runs/a660-liveness-native-20261129-v1",
+      "environment": {
+        "MCPHUB_TARGET_LIVENESS_QA": "1",
+        "MCPHUB_E2E_SCHEDULER": "",
+        "GOMODCACHE": "@@MODULE_CACHE@@",
+        "GOCACHE": "@@FUNCTIONAL_RUN_ROOT@@\\go-build",
+        "GOENV": "off",
+        "GOWORK": "off",
+        "GOTOOLCHAIN": "local",
+        "GOPROXY": "off",
+        "GOSUMDB": "off",
+        "GOFLAGS": "-mod=readonly",
+        "CGO_ENABLED": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_NO_LAZY_FETCH": "1"
+      },
+      "observed_files": [
+        "internal/api/liveness_task_native_windows_test.go",
+        "internal/api/liveness_task.go",
+        "internal/scheduler/scheduler_liveness_xml.go",
+        "internal/scheduler/scheduler_xml_create_windows.go",
+        "internal/api/main_test.go",
+        "go.mod",
+        "go.sum",
+        "@@GO_EXE@@",
+        "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py"
+      ],
+      "steps": [
+        {
+          "name": "tracked-inputs-clean",
+          "argv": [
+            "git",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "liveness-native-default",
+          "argv": [
+            "go",
+            "test",
+            "-json",
+            "-count=1",
+            "-p=1",
+            "-parallel=1",
+            "-timeout",
+            "5m",
+            "-run",
+            "^TestEnsureLivenessTaskResolved_NativeXMLRoundTrip$",
+            "./internal/api"
+          ],
+          "timeout": 360,
+          "stdout_contains": [
+            "\"Test\":\"TestEnsureLivenessTaskResolved_NativeXMLRoundTrip\"",
+            "\"Action\":\"pass\"",
+            "native liveness fixture cleanup confirmed typed absence"
+          ]
+        },
+        {
+          "name": "liveness-native-tagged",
+          "argv": [
+            "go",
+            "test",
+            "-tags=test_state_path_env",
+            "-json",
+            "-count=1",
+            "-p=1",
+            "-parallel=1",
+            "-timeout",
+            "5m",
+            "-run",
+            "^TestEnsureLivenessTaskResolved_NativeXMLRoundTrip$",
+            "./internal/api"
+          ],
+          "timeout": 360,
+          "stdout_contains": [
+            "\"Test\":\"TestEnsureLivenessTaskResolved_NativeXMLRoundTrip\"",
+            "\"Action\":\"pass\"",
+            "native liveness fixture cleanup confirmed typed absence"
+          ]
+        },
+        {
+          "name": "final-tracked-inputs-clean",
+          "argv": [
+            "git",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "final-working-status",
+          "argv": [
+            "git",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all"
+          ],
+          "timeout": 30
+        }
+      ]
+    },
+    "execution": {
+      "commands": [
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "rev-parse",
+            "HEAD"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\head.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\head.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620339.7865722
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620339.7865347
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.000039899954572319984,
+            "initial_save_finished": 0.0022266999585554004,
+            "launch_entered": 0.002232200000435114,
+            "before_resume_entered": 0.008693399955518544,
+            "before_resume_returned": 0.008696799981407821,
+            "launch_returned": 0.00873410003259778,
+            "launch_exception": null,
+            "external_settle_end": 0.061803000047802925
+          },
+          "quiescence_state": "complete",
+          "original_pid": 88848,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.06013240001630038,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "head-stdout",
+              "ident": 148068,
+              "native_id": 148068,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06187360000330955,
+              "remaining_seconds": 9.99825880001299,
+              "last_entered_seconds": 0.06187360000330955,
+              "last_remaining_seconds": 9.99825880001299,
+              "returned_seconds": 0.06188629998359829,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.05950470000971109
+            },
+            {
+              "name": "head-stderr",
+              "ident": 75328,
+              "native_id": 75328,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06189290003385395,
+              "remaining_seconds": 9.998239499982446,
+              "last_entered_seconds": 0.06189290003385395,
+              "last_remaining_seconds": 9.998239499982446,
+              "returned_seconds": 0.061897799954749644,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.05946719995699823
+            }
+          ],
+          "seconds": 0.06191489996854216,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620339.7865722
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620339.7865347
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "463fb575388790c50332d0523dd33021310ed5793a7116b95c872102fb6f4e5e",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\tracked-inputs-clean.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\tracked-inputs-clean.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620339.8807018
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620339.8807349
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.000049200025387108326,
+            "initial_save_finished": 0.0007547000423073769,
+            "launch_entered": 0.0007575000636279583,
+            "before_resume_entered": 0.006503700045868754,
+            "before_resume_returned": 0.006507100071758032,
+            "launch_returned": 0.006539000081829727,
+            "launch_exception": null,
+            "external_settle_end": 0.07126380002591759
+          },
+          "quiescence_state": "complete",
+          "original_pid": 257664,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.07109310000669211,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "tracked-inputs-clean-stdout",
+              "ident": 60588,
+              "native_id": 60588,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.07130650000181049,
+              "remaining_seconds": 9.999786600004882,
+              "last_entered_seconds": 0.07130650000181049,
+              "last_remaining_seconds": 9.999786600004882,
+              "returned_seconds": 0.07131370005663484,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.0705001000314951
+            },
+            {
+              "name": "tracked-inputs-clean-stderr",
+              "ident": 448592,
+              "native_id": 448592,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.07131820009090006,
+              "remaining_seconds": 9.999774899915792,
+              "last_entered_seconds": 0.07131820009090006,
+              "last_remaining_seconds": 9.999774899915792,
+              "returned_seconds": 0.07131949998438358,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.07053320005070418
+            }
+          ],
+          "seconds": 0.0713361999951303,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620339.8807018
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620339.8807349
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GO_EXE@@",
+            "test",
+            "-json",
+            "-count=1",
+            "-p=1",
+            "-parallel=1",
+            "-timeout",
+            "5m",
+            "-run",
+            "^TestEnsureLivenessTaskResolved_NativeXMLRoundTrip$",
+            "./internal/api"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\liveness-native-default.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\liveness-native-default.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 2703,
+              "bytes_stored": 2703,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620355.1149735
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620355.1148744
+            }
+          },
+          "work_seconds": 360,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.000039100064896047115,
+            "initial_save_finished": 0.0006694000912830234,
+            "launch_entered": 0.0006711001042276621,
+            "before_resume_entered": 0.00892960000783205,
+            "before_resume_returned": 0.008931300020776689,
+            "launch_returned": 0.00895340007264167,
+            "launch_exception": null,
+            "external_settle_end": 15.201674700016156
+          },
+          "quiescence_state": "complete",
+          "original_pid": 8504,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 15.201617700047791,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "liveness-native-default-stdout",
+              "ident": 341184,
+              "native_id": 341184,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 15.201714700087905,
+              "remaining_seconds": 9.999902999959886,
+              "last_entered_seconds": 15.201714700087905,
+              "last_remaining_seconds": 9.999902999959886,
+              "returned_seconds": 15.20172370004002,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 15.193793900078163
+            },
+            {
+              "name": "liveness-native-default-stderr",
+              "ident": 47732,
+              "native_id": 47732,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 15.201729000080377,
+              "remaining_seconds": 9.999888699967414,
+              "last_entered_seconds": 15.201729000080377,
+              "last_remaining_seconds": 9.999888699967414,
+              "returned_seconds": 15.201730300090276,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 15.193694800022058
+            }
+          ],
+          "seconds": 15.201745600090362,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 2703,
+                "bytes_stored": 2703,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620355.1149735
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620355.1148744
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "b5ad4dfa4499ce76cb402f9317b8817a550d4e239d5a3aea7281b153892efd8e",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GO_EXE@@",
+            "test",
+            "-tags=test_state_path_env",
+            "-json",
+            "-count=1",
+            "-p=1",
+            "-parallel=1",
+            "-timeout",
+            "5m",
+            "-run",
+            "^TestEnsureLivenessTaskResolved_NativeXMLRoundTrip$",
+            "./internal/api"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\liveness-native-tagged.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\liveness-native-tagged.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 2698,
+              "bytes_stored": 2698,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620367.7502625
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620367.750213
+            }
+          },
+          "work_seconds": 360,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.00007389998063445091,
+            "initial_save_finished": 0.0006714999908581376,
+            "launch_entered": 0.0006733000045642257,
+            "before_resume_entered": 0.009444499970413744,
+            "before_resume_returned": 0.009448900003917515,
+            "launch_returned": 0.009492199984379113,
+            "launch_exception": null,
+            "external_settle_end": 12.591447999933735
+          },
+          "quiescence_state": "complete",
+          "original_pid": 201448,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 12.59136339998804,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "liveness-native-tagged-stdout",
+              "ident": 481964,
+              "native_id": 481964,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 12.591502199997194,
+              "remaining_seconds": 9.999861199990846,
+              "last_entered_seconds": 12.591502199997194,
+              "last_remaining_seconds": 9.999861199990846,
+              "returned_seconds": 12.591513599967584,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 12.582988200010732
+            },
+            {
+              "name": "liveness-native-tagged-stderr",
+              "ident": 185084,
+              "native_id": 185084,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 12.591521000023931,
+              "remaining_seconds": 9.999842399964109,
+              "last_entered_seconds": 12.591521000023931,
+              "last_remaining_seconds": 9.999842399964109,
+              "returned_seconds": 12.59152370004449,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 12.58293869998306
+            }
+          ],
+          "seconds": 12.591543499962427,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 2698,
+                "bytes_stored": 2698,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620367.7502625
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620367.750213
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "37844ec3297c41b22195f99b3d2f4cf7f47bca3aec7731d1400fae779adc344f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "diff",
+            "--exit-code",
+            "HEAD"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\final-tracked-inputs-clean.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\final-tracked-inputs-clean.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620367.862145
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620367.862184
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.00008220004383474588,
+            "initial_save_finished": 0.001055200002156198,
+            "launch_entered": 0.0010569000151008368,
+            "before_resume_entered": 0.005691800033673644,
+            "before_resume_returned": 0.005696200067177415,
+            "launch_returned": 0.005733700003474951,
+            "launch_exception": null,
+            "external_settle_end": 0.061813100008293986
+          },
+          "quiescence_state": "complete",
+          "original_pid": 182664,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.061678700032643974,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "final-tracked-inputs-clean-stdout",
+              "ident": 386296,
+              "native_id": 386296,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.061839899979531765,
+              "remaining_seconds": 9.999838800053112,
+              "last_entered_seconds": 0.061839899979531765,
+              "last_remaining_seconds": 9.999838800053112,
+              "returned_seconds": 0.061845900025218725,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.061083100037649274
+            },
+            {
+              "name": "final-tracked-inputs-clean-stderr",
+              "ident": 509788,
+              "native_id": 509788,
+              "alive_before": false,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "join_attempted": true,
+              "join_attempt_count": 1,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.061848900048062205,
+              "remaining_seconds": 9.999829799984582,
+              "last_entered_seconds": 0.061848900048062205,
+              "last_remaining_seconds": 9.999829799984582,
+              "returned_seconds": 0.0618501000571996,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.06112209998536855
+            }
+          ],
+          "seconds": 0.06186100002378225,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620367.862145
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620367.862184
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "@@GIT_EXE@@",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all"
+          ],
+          "cwd": "@@SOURCE_ROOT@@",
+          "stdout": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\final-working-status.stdout.txt",
+          "stderr": "@@FUNCTIONAL_RUN_ROOT@@\\runs\\a660-liveness-native-20261129-v1\\final-working-status.stderr.txt",
+          "captures_measured": true,
+          "command_success": true,
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620368.1592161
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 620368.1591532
+            }
+          },
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "native_owner": {
+            "path": "@@ORCHE_APP@@\\scripts\\process_supervision\\windows_job.py",
+            "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+          },
+          "console": {
+            "attached": true,
+            "visible": false
+          },
+          "stdin_mode": "null",
+          "before_resume_entered": true,
+          "before_resume_returned": true,
+          "before_resume_deadline_exceeded": false,
+          "phases_elapsed_seconds": {
+            "initial_save_started": 0.00003760005347430706,
+            "initial_save_finished": 0.0006246000993996859,
+            "launch_entered": 0.0006258001085370779,
+            "before_resume_entered": 0.006612200057134032,
+            "before_resume_returned": 0.006614700076170266,
+            "launch_returned": 0.006640600040555,
+            "launch_exception": null,
+            "external_settle_end": 0.06549110007472336
+          },
+          "quiescence_state": "complete",
+          "original_pid": 286412,
+          "timed_out": false,
+          "work_deadline_exceeded": false,
+          "work_elapsed_seconds": 0.06525040010455996,
+          "cleanup_interval_seconds": 10,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "exit_code": 0,
+          "worker_join_observations": [
+            {
+              "name": "final-working-status-stdout",
+              "ident": 502256,
+              "native_id": 502256,
+              "alive_before": true,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": false,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": false
+              },
+              "join_attempted": true,
+              "join_attempt_count": 36,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.06553180003538728,
+              "remaining_seconds": 9.999718600069173,
+              "last_entered_seconds": 0.2589106000959873,
+              "last_remaining_seconds": 9.806339800008573,
+              "returned_seconds": 0.2589518000604585,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.2564589000539854
+            },
+            {
+              "name": "final-working-status-stderr",
+              "ident": 90380,
+              "native_id": 90380,
+              "alive_before": true,
+              "alive_after": false,
+              "stream_before": {
+                "worker_complete": false,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": false
+              },
+              "join_attempted": true,
+              "join_attempt_count": 36,
+              "join_error_count": 0,
+              "join_timeout_seconds": 0,
+              "joined": true,
+              "entered_seconds": 0.0655670000705868,
+              "remaining_seconds": 9.999683400033973,
+              "last_entered_seconds": 0.2589581001084298,
+              "last_remaining_seconds": 9.80629229999613,
+              "returned_seconds": 0.2589645000407472,
+              "stream_after": {
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true
+              },
+              "worker_complete_seconds": 0.25639600004069507
+            }
+          ],
+          "seconds": 0.2589974000584334,
+          "cleanup_deadline_exceeded": false,
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "original_input_writers_retained": true,
+          "original_input_writer_joined": false,
+          "completion_receiving": {
+            "schema": "ordinary-original-native-io-completion-v1",
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620368.1592161
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 620368.1591532
+              }
+            },
+            "stdin_mode": "null",
+            "stdin": {},
+            "original_owner_retained": true,
+            "original_readers_joined": true,
+            "original_input_writer_joined": false,
+            "lifecycle_state": "CLOSED"
+          },
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+      "config_sha256": "c8387126ed103825a6600022bc7772a2f133cd55c51ec637940091ce10540e5e",
+      "expected_head": "04e6e16d36efb4c610e33733565528778087172a",
+      "source": "@@SOURCE_ROOT@@",
+      "status": "PASS",
+      "command_quiescence": {
+        "complete": true,
+        "commands": [
+          {
+            "name": "head",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "tracked-inputs-clean",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "liveness-native-default",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "liveness-native-tagged",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "final-tracked-inputs-clean",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "final-working-status",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          }
+        ]
+      },
+      "step_inputs": [
+        {
+          "name": "tracked-inputs-clean",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "liveness-native-default",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "liveness-native-tagged",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "final-tracked-inputs-clean",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        },
+        {
+          "name": "final-working-status",
+          "files": {
+            "internal/api/liveness_task_native_windows_test.go": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+            "internal/api/liveness_task.go": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+            "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+            "internal/scheduler/scheduler_xml_create_windows.go": "8189d20e687b3d25bed74d81471a884b5b1137bb739b8a7f201772c13c912cc3",
+            "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+            "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+            "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+            "@@GO_EXE@@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "@@FUNCTIONAL_RUN_ROOT@@\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+          }
+        }
+      ],
+      "steps_received": [
+        "tracked-inputs-clean",
+        "liveness-native-default",
+        "liveness-native-tagged",
+        "final-tracked-inputs-clean",
+        "final-working-status"
+      ]
+    },
+    "root_receiving": {
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "seconds": 28.633607600000687,
+      "receipt_sha256": "760ae38e6f609f2584c1c866606b3b3bf88a7e7781448a65df39cde91f8d689b"
+    }
+  },
+  "redaction": {
+    "kind": "semantic JSON projection with explicit machine-path role substitution; original byte receipts retained privately",
+    "path_roles": [
+      "@@MODULE_CACHE@@",
+      "@@SOURCE_ROOT@@",
+      "@@FUNCTIONAL_RUN_ROOT@@",
+      "@@PYTHON_EXE@@",
+      "@@ORCHE_APP@@",
+      "@@GIT_EXE@@",
+      "@@GO_EXE@@"
+    ],
+    "source_bytes_not_changed": true
+  },
+  "limits": [
+    "not public Ensure with installed canonical name or RuntimeMcphubExecutable",
+    "not execution of supervise --ensure-alive or logon recovery",
+    "not complete installed Product lifecycle",
+    "not full strict equality of unknown XML fields",
+    "not full tests of newer002fc head; component applicability checked separately",
+    "RDC no-session is not independent outer-shell closure"
+  ]
+}

@@ -502,6 +502,8 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 	// identity-gated force fallback decision. Upgrade retains lock/port
 	// settlement and rollback because those are transaction-specific.
 	var pairReap *windowsProductPairReapRecorder
+	var originalExitWaiter process.HeldPIDExitWaiter
+	handoffCtx := ctx
 	if !pairKnownAbsent && !pairRetainedSettled {
 		if opts.priorRuntime != nil {
 			lifecycle := opts.WindowsProductPairLifecycle
@@ -522,6 +524,10 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 			}
 			if err := verifyUpgradePriorRuntimeHeld(ctx, opts.priorRuntime, held); err != nil {
 				return err
+			}
+			originalExitWaiter, err = requireUpgradeSupervisorExitWaiter(held)
+			if err != nil {
+				return fmt.Errorf("%w: %w", ErrWindowsProductPairSupervisorUnsettled, err)
 			}
 		}
 		reapDeps := api.SupervisorReapDeps(opts.Deps)
@@ -544,6 +550,15 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 			}
 			return fmt.Errorf("reap prior supervisor for upgrade: %w", err)
 		}
+		if originalExitWaiter != nil {
+			// Original exit and lock release share the established post-ACK budget.
+			var cancel context.CancelFunc
+			handoffCtx, cancel = context.WithTimeout(ctx, handoffTimeout)
+			defer cancel()
+			if err := waitUpgradeSupervisorExit(handoffCtx, originalExitWaiter); err != nil {
+				return fmt.Errorf("%w: %w", ErrWindowsProductPairSupervisorUnsettled, err)
+			}
+		}
 	}
 
 	pairForceFallback := pairReap != nil && pairReap.forceKillCalled
@@ -556,7 +571,7 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 		}
 	}
 	if !pairKnownAbsent && !pairRetainedSettled && opts.WaitSupervisorLockReleased != nil {
-		if err := opts.WaitSupervisorLockReleased(ctx, handoffTimeout); err != nil {
+		if err := opts.WaitSupervisorLockReleased(handoffCtx, handoffTimeout); err != nil {
 			if pairForceFallback {
 				return fmt.Errorf("%w: pair force fallback lock release proof failed: %v", ErrWindowsProductPairSupervisorUnsettled, err)
 			}
@@ -911,6 +926,27 @@ func mintWindowsProductQuiescenceReceipt(productPath, legacyWindowlessPath strin
 	return receipt, nil
 }
 
+func requireUpgradeSupervisorExitWaiter(held process.HeldPIDGeneration) (process.HeldPIDExitWaiter, error) {
+	waiter, ok := held.(process.HeldPIDExitWaiter)
+	if !ok || waiter == nil {
+		return nil, errors.New("original supervisor exit wait capability is unavailable")
+	}
+	return waiter, nil
+}
+
+// A known nonzero exit is still an exited original process. Reap/rollback policy
+// remains with the transaction; this observation never invents a zero-exit rule.
+func waitUpgradeSupervisorExit(ctx context.Context, waiter process.HeldPIDExitWaiter) error {
+	observed, err := waiter.WaitExit(ctx)
+	if err != nil {
+		return fmt.Errorf("wait original supervisor exit: %w", err)
+	}
+	if !observed.Exited || !observed.ExitCodeAvailable {
+		return fmt.Errorf("original supervisor exit observation is incomplete: exited=%t exit-code-available=%t", observed.Exited, observed.ExitCodeAvailable)
+	}
+	return nil
+}
+
 func settleRetainedGenerationFromObservation(ctx context.Context, opts UpgradeOpts, lifecycle *windowsProductPairLifecycleHooks, handoffTimeout time.Duration, initial *retainedGenerationObservationV1) (result *windowsProductQuiescenceObservationV1, retErr error) {
 	if lifecycle == nil || lifecycle.Retained == nil || lifecycle.Retained.Observe == nil {
 		return nil, nil
@@ -954,6 +990,10 @@ func settleRetainedGenerationFromObservation(ctx context.Context, opts UpgradeOp
 			return nil, err
 		}
 	}
+	waiter, err := requireUpgradeSupervisorExitWaiter(held)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrRetainedGenerationQuiesceUnsettled, err)
+	}
 	reobserved, err := hooks.Observe(ctx, cliPath, windowlessPath, frozen)
 	if err != nil {
 		return nil, fmt.Errorf("%w: re-observe retained generation: %v", ErrRetainedGenerationChanged, err)
@@ -986,10 +1026,15 @@ func settleRetainedGenerationFromObservation(ctx context.Context, opts UpgradeOp
 	if err := validateRetainedGenerationIPCExchange(owner, hooks.RequestVersion, "exit", exit); err != nil {
 		return nil, err
 	}
+	handoffCtx, cancel := context.WithTimeout(ctx, handoffTimeout)
+	defer cancel()
+	if err := waitUpgradeSupervisorExit(handoffCtx, waiter); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrRetainedGenerationQuiesceUnsettled, err)
+	}
 	if opts.WaitSupervisorLockReleased == nil {
 		return nil, fmt.Errorf("%w: supervisor lock release verifier is unavailable", ErrRetainedGenerationQuiesceUnsettled)
 	}
-	if err := opts.WaitSupervisorLockReleased(ctx, handoffTimeout); err != nil {
+	if err := opts.WaitSupervisorLockReleased(handoffCtx, handoffTimeout); err != nil {
 		return nil, fmt.Errorf("%w: supervisor lock remains held: %v", ErrRetainedGenerationQuiesceUnsettled, err)
 	}
 	if len(frozen) != 0 {

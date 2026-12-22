@@ -129,7 +129,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			if err != nil {
 				return err
 			}
-			a := api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
+			a := api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly(), input.installedAutostartInput())
 			defer func() {
 				if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
 					err = errors.Join(err, closeErr)
