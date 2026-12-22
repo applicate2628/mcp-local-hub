@@ -100,6 +100,31 @@ bash ./build.sh
 
 Linux and macOS have a source build path, not a current npm package. Do not assume Windows installer, scheduling, or desktop parity. The Linux and macOS task-scheduler backends are stubs; Supervisor logon autostart is a separate mechanism.
 
+## Feature & readiness matrix
+
+The npm instructions apply to the published package. This matrix describes the features in the repository. Preview features have partial runtime coverage or open compatibility work. [Review criteria](CONTRIBUTING.md#review)
+
+| Surface | Status | Scope |
+| --- | --- | --- |
+| Run on Windows | ⚠ Preview | Windows 11 x64 is the primary desktop path and the published npm target. |
+| Run on Linux | ⚠ Preview | Source builds and a systemd user-service backend are available. |
+| Run on macOS | ⚠ Preview | Source builds and a LaunchAgent backend are available. |
+| Auto-start on logon — Windows | ⚠ Preview | Uses Windows Task Scheduler. |
+| Auto-start on logon — Linux | ⚠ Preview | Uses a systemd user unit. |
+| Auto-start on logon — macOS | ⚠ Preview | Uses a LaunchAgent. |
+| Default client install | ⚠ Preview | Claude Code and Codex CLI. |
+| Opt-in client install | ⚠ Preview | Other supported clients can be selected explicitly. |
+| GUI dashboard | ⚠ Preview | Local dashboard and server controls. |
+| GUI logs viewer | ⚠ Preview | View and follow server logs. |
+| Workspace-scoped LSP lazy proxies | ⚠ Preview | Workspace registration and on-demand language-server startup. |
+| Encrypted secrets vault | ⚠ Preview | Encrypted storage for server credentials. |
+| Local manifest authoring | ⚠ Preview | Create and import local server configurations. |
+| Backups, rollback and migration | ⚠ Preview | Client configuration backups and explicit restore and migration commands. |
+| Per-server HTTP API | ⚠ Preview | Managed servers expose a local MCP endpoint. |
+| Unified health and status | ⚠ Preview | Dashboard view of managed-server state. |
+| Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
+| Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
+
 ## Documentation
 
 - [Installation and troubleshooting](INSTALL.md)
