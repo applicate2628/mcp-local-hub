@@ -60,7 +60,8 @@ func main() {
 	// One positional arg = override; no args = write all canonical
 	// destinations from outPaths.
 	targets := outPaths
-	if len(os.Args) > 1 {
+	explicitPath := len(os.Args) > 1
+	if explicitPath {
 		targets = []string{os.Args[1]}
 	}
 
@@ -76,8 +77,14 @@ func main() {
 			fmt.Fprintf(os.Stderr, "genicon: mkdir parent of %s: %v\n", p, err)
 			os.Exit(1)
 		}
-		if err := os.WriteFile(p, icoBytes, 0o644); err != nil {
-			fmt.Fprintf(os.Stderr, "genicon: write %s: %v\n", p, err)
+		var writeErr error
+		if explicitPath {
+			writeErr = os.WriteFile(p, icoBytes, 0o644)
+		} else {
+			writeErr = writeDefaultICO(p, icoBytes, os.WriteFile)
+		}
+		if writeErr != nil {
+			fmt.Fprintf(os.Stderr, "genicon: write %s: %v\n", p, writeErr)
 			os.Exit(1)
 		}
 		fmt.Printf("genicon: wrote %s (%d sizes, %d bytes)\n", p, len(iconSizes), len(icoBytes))
