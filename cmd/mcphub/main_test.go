@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -83,6 +84,13 @@ func TestPrepareInvocationNormalizedDebugBareStaysInline(t *testing.T) {
 
 	original := []string{"mcphub", cli.WindowsDebugConsolePrefix}
 	policy, normalized := cli.ResolveWindowsConsolePolicy(original)
+	if runtime.GOOS != "windows" {
+		if policy != cli.WindowsConsoleDisabled || !reflect.DeepEqual(normalized, []string{"mcphub", cli.WindowsDebugConsolePrefix}) {
+			t.Fatalf("non-Windows normalization=(%v,%q), want disabled policy and original argv", policy, normalized)
+		}
+		// Exercise the portable coordinator with the Windows normalization result.
+		policy, normalized = cli.WindowsConsoleDebugExplicit, []string{"mcphub"}
+	}
 	if policy != cli.WindowsConsoleDebugExplicit || !reflect.DeepEqual(normalized, []string{"mcphub"}) {
 		t.Fatalf("normalization premise=(%v,%q), want explicit debug and bare argv", policy, normalized)
 	}
