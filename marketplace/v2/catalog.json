@@ -25,13 +25,13 @@
     {
       "id": "git",
       "name": "Git MCP server",
-      "summary": "Read and modify the selected Git repository. Use only with a repository you trust.",
+      "summary": "Read git repo state (status, log, diff, blame).",
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
       "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/git/README.md",
       "transport": "stdio",
       "command": "uvx",
       "args": [
-        "mcp-server-git==2026.11.27",
+        "mcp-server-git==2026.6.16",
         "--repository",
         "${workspaceFolder}"
       ],
