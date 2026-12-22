@@ -36,13 +36,13 @@ const (
 
 var (
 	ErrIdempotencyConflict = errors.New("SONNET_IDEMPOTENCY_CONFLICT")
-	ErrResultPending      = errors.New("SONNET_RESULT_PENDING")
-	ErrForceRequired      = errors.New("SONNET_FORCE_REQUIRED")
-	ErrUnknownRun         = errors.New("SONNET_RUN_NOT_FOUND")
-	ErrRunStoreOwned      = errors.New("SONNET_RUN_STORE_OWNED")
-	ErrRunStoreInvalid    = errors.New("SONNET_RUN_STORE_INVALID")
-	ErrShutdownIncomplete = errors.New("SONNET_SHUTDOWN_INCOMPLETE")
-	errRunOwnerClosed     = errors.New("SONNET_RUN_OWNER_CLOSED")
+	ErrResultPending       = errors.New("SONNET_RESULT_PENDING")
+	ErrForceRequired       = errors.New("SONNET_FORCE_REQUIRED")
+	ErrUnknownRun          = errors.New("SONNET_RUN_NOT_FOUND")
+	ErrRunStoreOwned       = errors.New("SONNET_RUN_STORE_OWNED")
+	ErrRunStoreInvalid     = errors.New("SONNET_RUN_STORE_INVALID")
+	ErrShutdownIncomplete  = errors.New("SONNET_SHUTDOWN_INCOMPLETE")
+	errRunOwnerClosed      = errors.New("SONNET_RUN_OWNER_CLOSED")
 )
 
 type State string
