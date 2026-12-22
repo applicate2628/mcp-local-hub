@@ -68,8 +68,8 @@ type managedRegistrationJournalRowWire struct {
 	Before                          *managedRegistrationJournalSnapshotWire  `json:"before,omitempty"`
 	After                           *managedRegistrationJournalSnapshotWire  `json:"after,omitempty"`
 	SnapshotVerifiedWithoutMutation bool                                     `json:"snapshot_verified_without_mutation,omitempty"`
-	CodexAliasRelocationV1          *clients.ManagedRegistrationFingerprint `json:"codex_alias_relocation_v1,omitempty"`
-	CodexFirstContextV1             *clients.ManagedRegistrationFingerprint `json:"codex_first_context_v1,omitempty"`
+	CodexAliasRelocationV1          *clients.ManagedRegistrationFingerprint  `json:"codex_alias_relocation_v1,omitempty"`
+	CodexFirstContextV1             *clients.ManagedRegistrationFingerprint  `json:"codex_first_context_v1,omitempty"`
 }
 
 type managedRegistrationJournalSnapshotWire struct {

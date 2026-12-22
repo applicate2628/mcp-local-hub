@@ -22,7 +22,9 @@ type managedCodexRepeatOwnersObservation struct {
 // They are not apply admission, proof of live autostart, or a later writer lease.
 func observeManagedCodexRepeatOwners(ctx context.Context, source managedCodexFirstSource, release managedRegistrationReleaseIdentity, logical, daemon string, client clients.Client, desired clients.MCPEntry, expected managedRegistrationCodexAliasOriginObservation) (managedCodexRepeatOwnersObservation, error) {
 	var observed managedCodexRepeatOwnersObservation
-	refused := func() error { return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil) }
+	refused := func() error {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
 	// Routed installs have another owner between manifest and intent.
 	if IsSerenaServer(logical) || !managedRegistrationSafeIdentifier(daemon) || source.revision == "" {
 		return observed, refused()

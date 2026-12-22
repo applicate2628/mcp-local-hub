@@ -296,7 +296,7 @@ type Plan struct {
 	// clientConfigSettlements is populated only by a lower locked writer after
 	// exact readback. It is never a planning prediction or wire field.
 	clientConfigSettlements []ClientConfigSettlementV1
-	managedCodexActivation *managedInstallCodexActivation
+	managedCodexActivation  *managedInstallCodexActivation
 	managedCodexFirstSource managedCodexFirstSource
 	Notices                 []string
 	// FullInstall is true when BuildPlan was called with an empty daemonFilter
