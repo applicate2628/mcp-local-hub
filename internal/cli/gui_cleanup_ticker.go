@@ -1,8 +1,8 @@
 // internal/cli/gui_cleanup_ticker.go
 //
 // Background ticker that periodically POSTs to the GUI's
-// /api/cleanup/orphans endpoint to reap orphan mcp-language-server
-// processes accumulated from un-migrated agent direct-stdio.
+// /api/cleanup/orphans endpoint to observe possible orphan MCP servers.
+// Discovery alone does not authorize unattended process termination.
 //
 // Design notes:
 //
@@ -16,14 +16,14 @@
 //     guarantees a single code path: any future change to
 //     /api/cleanup/orphans applies to the auto-ticker too.
 //   - Opt-out via env var MCPHUB_DISABLE_AUTO_CLEANUP. The env var is
-//     consulted PER TICK so an operator can disable the ticker live
-//     (set the env var, no restart needed) without killing the GUI.
+//     consulted PER TICK in the GUI process environment. User-level
+//     environment changes apply to a GUI started with the new environment.
 //   - Tick cadence: 5 minutes. Tunable only via the package constant;
 //     not a user-facing setting (operators who want different cadence
 //     run cleanup from a scheduled task or the Dashboard button).
-//   - Observability: each tick that kills/skips at least one process
+//   - Observability: a tick with any preview candidates
 //     emits an auto-cleanup-tick event to hub-mcp.log at info level.
-//     Quiet ticks (killed=0, skipped=0) downgrade to debug to avoid
+//     Quiet ticks (candidates=0) downgrade to debug to avoid
 //     polluting the log with no-op records. Failed POSTs emit warn.
 //
 // The handler at internal/gui/cleanup.go already enforces:
@@ -50,11 +50,7 @@ import (
 	"mcp-local-hub/internal/api"
 )
 
-// autoCleanupInterval is the cadence between cleanup ticks. 5 min is
-// a compromise: short enough that orphan accumulation stays bounded
-// (a heavy agent session that spawns 4-5 orphan mcp-language-server
-// per minute caps at ~20-25 between ticks), long enough that the
-// cleanup overhead is invisible on a quiet machine.
+// autoCleanupInterval is the cadence between read-only scans.
 const autoCleanupInterval = 5 * time.Minute
 
 // autoCleanupOptOutEnv is the env var operators set to disable the
@@ -62,18 +58,9 @@ const autoCleanupInterval = 5 * time.Minute
 // Any other value (including empty/unset) leaves the ticker enabled.
 const autoCleanupOptOutEnv = "MCPHUB_DISABLE_AUTO_CLEANUP"
 
-// autoCleanupTickerResponse mirrors the success-path JSON shape of
-// /api/cleanup/orphans (cleanupResponse in internal/gui/cleanup.go).
-// Duplicated here because internal/cli importing internal/gui would
-// create a cycle.
-type autoCleanupTickerResponse struct {
-	Killed  int `json:"killed"`
-	Skipped int `json:"skipped"`
-}
-
 // runAutoCleanupTicker fires a tick every autoCleanupInterval until
 // ctx is cancelled. Each tick POSTs to the GUI's own
-// /api/cleanup/orphans with {"apply": true}, then emits an
+// /api/cleanup/orphans in preview mode, then emits an
 // observability event. The ticker does NOT fire an immediate startup
 // tick — the first tick fires after the interval elapses, so a fresh
 // GUI launch doesn't compete with agent-side daemon spawns during the
@@ -88,11 +75,18 @@ type autoCleanupTickerResponse struct {
 func runAutoCleanupTicker(ctx context.Context, port int) {
 	t := time.NewTicker(autoCleanupInterval)
 	defer t.Stop()
+	runAutoCleanupTicks(ctx, port, t.C)
+}
+
+func runAutoCleanupTicks(ctx context.Context, port int, ticks <-chan time.Time) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case _, open := <-ticks:
+			if !open {
+				return
+			}
 			if autoCleanupOptedOut() {
 				continue
 			}
@@ -104,8 +98,7 @@ func runAutoCleanupTicker(ctx context.Context, port int) {
 // autoCleanupOptedOut reads MCPHUB_DISABLE_AUTO_CLEANUP and returns
 // true when the operator has disabled the ticker. Recognized values
 // are "1" and "true" (case-insensitive after TrimSpace). Reading the
-// env var per-tick (instead of once at start) lets an operator flip
-// the toggle without restarting the GUI.
+// process environment per tick does not reload the user registry.
 func autoCleanupOptedOut() bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(autoCleanupOptOutEnv)))
 	return v == "1" || v == "true"
@@ -123,7 +116,9 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 	reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	body := `{"apply":true}`
+	// A scan may nominate a live client-owned server. Only a creator with
+	// release authority may retire it; this ticker has no such proof.
+	body := `{"apply":false,"summary_only":true}`
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost,
 		fmt.Sprintf("http://127.0.0.1:%d/api/cleanup/orphans", port),
 		strings.NewReader(body))
@@ -161,29 +156,37 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 			map[string]any{"skipped_reason": "not_supported_on_this_os"})
 		return
 	}
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode != http.StatusOK {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
 			map[string]any{"error": fmt.Sprintf("HTTP %d", resp.StatusCode)})
 		return
 	}
 
-	var out autoCleanupTickerResponse
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&out); err != nil {
+	var out struct {
+		Candidates *int `json:"candidates"`
+	}
+	const maxSummaryBytes = 64 * 1024
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxSummaryBytes+1))
+	if err != nil || len(payload) > maxSummaryBytes || json.Unmarshal(payload, &out) != nil {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
-			map[string]any{"error": "decode response: " + err.Error()})
+			map[string]any{"error": "invalid or oversized preview summary"})
 		return
 	}
 
-	// Downgrade quiet ticks to debug so an idle machine doesn't
-	// accrue an info-level record every 5 min. Active ticks (any
-	// kill or skip) emit at info so operators can audit the
-	// auto-cleanup activity in mcphub hub-mcp status.
+	if out.Candidates == nil || *out.Candidates < 0 {
+		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick", map[string]any{"error": "invalid preview candidate count"})
+		return
+	}
+
+	// Preview outcomes are never terminations.
 	level := "info"
-	if out.Killed == 0 && out.Skipped == 0 {
+	if *out.Candidates == 0 {
 		level = "debug"
 	}
 	_ = api.LogHubMcpEvent(level, "auto-cleanup-tick", map[string]any{
-		"killed":  out.Killed,
-		"skipped": out.Skipped,
+		"killed":       0,
+		"skipped":      0,
+		"preview_only": true,
+		"candidates":   *out.Candidates,
 	})
 }

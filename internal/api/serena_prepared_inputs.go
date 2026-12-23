@@ -81,6 +81,21 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if ctx == nil || manifest == nil || manifest.Name != SerenaServerName || !preparedSerenaDigest(rawManifestSHA) || !preparedSerenaID(admission.OperationID) || !preparedSerenaID(admission.GenerationID) || admission.EnvironmentSource == nil {
 		return result, errors.New("SERENA_PREPARATION_INPUT_INVALID")
 	}
+	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
+		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
+	}
+	source := manifest.BaseArgs[1]
+	release, err := bundledSerenaPythonRelease()
+	if err != nil {
+		return result, err
+	}
+	if source != release.sourceArgument {
+		return result, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_SOURCE_MISMATCH")
+	}
+	pythonArgs, err := policy.pythonFindArgs()
+	if err != nil {
+		return result, err
+	}
 	end := time.Now().Add(policy.WorkLimit)
 	if deadline, ok := ctx.Deadline(); ok && deadline.Before(end) {
 		end = deadline
@@ -96,12 +111,12 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if rootErr = rootObservation.Validate(work, namespace); rootErr != nil {
 		return result, rootErr
 	}
-	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
-		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
-	}
 	projection, execution, err := BuildSerenaBuildEnvironmentProjection(ctx, admission.EnvironmentSource, policy)
 	if err != nil {
 		return result, err
+	}
+	if projection.PackageManifestProjectionSHA256 != release.projectionSHA {
+		return result, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_SOURCE_MISMATCH")
 	}
 	projectionSHA, err := projection.SHA256()
 	if err != nil {
@@ -112,7 +127,6 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if err != nil {
 		return result, err
 	}
-	source := manifest.BaseArgs[1]
 	at := strings.LastIndex(source, "@")
 	if at < 0 {
 		return result, errors.New("SERENA_PREPARED_SOURCE_INVALID")
@@ -201,7 +215,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if versionErr := validateSerenaUVProbe(version, admission.OperationID, policy, err); versionErr != nil {
 		return result, versionErr
 	}
-	found, err := run(policy.pythonFindArgs())
+	found, err := run(pythonArgs)
 	result.pythonFindProbe = &found
 	if err != nil || !found.Closure.complete(admission.OperationID) || !found.Closure.RootExitKnown || found.Closure.RootExitCode != 0 {
 		return result, errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
@@ -222,7 +236,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if err != nil || !lastClosure.complete(admission.OperationID) || !lastClosure.RootExitKnown || lastClosure.RootExitCode != 0 || abiErr != nil {
 		return result, errors.Join(err, abiErr, errors.New("SERENA_PREPARATION_INTERPRETER_ABI_INVALID"))
 	}
-	if err = policy.validatePythonVersion(abi.VersionInfo); err != nil {
+	if err = policy.validatePythonVersion(abi.VersionInfo, abi.prerelease); err != nil {
 		return result, err
 	}
 	if !filepath.IsAbs(abi.Stdlib) || filepath.Clean(abi.Stdlib) != abi.Stdlib {
@@ -329,9 +343,11 @@ type serenaInterpreterABI struct {
 	Machine     string `json:"machine"`
 	SOABI       string `json:"soabi"`
 	Stdlib      string `json:"stdlib"`
+
+	prerelease bool // Derived from Version; not a second wire field.
 }
 
-var serenaPythonVersion = regexp.MustCompile(`^([0-9]+\.[0-9]+\.[0-9]+)(?:(?:a|b|rc)[0-9]+)?(?:\+[A-Za-z0-9.-]+)?$`)
+var serenaPythonVersion = regexp.MustCompile(`^([0-9]+\.[0-9]+\.[0-9]+)((?:a|b|rc)[0-9]+)?(?:\+[A-Za-z0-9.-]+)?$`)
 
 func decodeSerenaInterpreterABI(raw []byte) (serenaInterpreterABI, error) {
 	var abi serenaInterpreterABI
@@ -370,5 +386,6 @@ func decodeSerenaInterpreterABI(raw []byte) (serenaInterpreterABI, error) {
 	if e != nil || numeric != [3]int{abi.VersionInfo[0], abi.VersionInfo[1], abi.VersionInfo[2]} {
 		return abi, errors.Join(e, errors.New("SERENA_PREPARATION_INTERPRETER_ABI_VERSION_CONTRADICTORY"))
 	}
+	abi.prerelease = match[2] != ""
 	return abi, nil
 }

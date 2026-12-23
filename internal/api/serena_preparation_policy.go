@@ -6,7 +6,11 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"gopkg.in/yaml.v3"
+	"mcp-local-hub/servers"
 )
 
 // SerenaPreparationPolicyV1 is a historical codec only. Its original field
@@ -59,10 +63,102 @@ func (p SerenaPreparationPolicyV1) IdentitySHA256() (string, error) {
 	return preparedSerenaHash(raw), nil
 }
 
-// The security floor applies before ordinary uv installation effects. The
-// Python source floor is owned here alongside discovery and tuple admission.
+// Preserve the existing live minimums; the package's declared compatibility
+// may narrow selection, but never lowers a toolchain floor.
 const serenaUVSecurityMinimum = "0.13.4"
-const serenaPythonSourceMinimum = "3.11"
+const serenaPythonPolicyMinimum = "3.11"
+
+type serenaPythonBounds struct {
+	minimum, maximumExclusive         [3]int
+	minimumText, maximumExclusiveText string
+}
+
+type serenaPythonRelease struct {
+	sourceArgument string
+	projectionSHA  string
+	python         serenaPythonBounds
+}
+
+var bundledSerenaPythonRelease = sync.OnceValues(func() (serenaPythonRelease, error) {
+	var d struct {
+		SchemaVersion int    `yaml:"schema_version"`
+		Repository    string `yaml:"upstream_repository"`
+		Commit        string `yaml:"commit"`
+		Python        string `yaml:"requires_python"`
+	}
+	raw, err := servers.SerenaReleaseMetadata()
+	if err != nil {
+		return serenaPythonRelease{}, err
+	}
+	if err = yaml.Unmarshal(raw, &d); err != nil || d.SchemaVersion != 1 || d.Repository == "" || len(d.Commit) != 40 {
+		return serenaPythonRelease{}, errors.Join(err, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_INVALID"))
+	}
+	bounds, err := parseSerenaPythonBounds(d.Python)
+	if err != nil {
+		return serenaPythonRelease{}, err
+	}
+	sha, err := serenaPackageManifestProjectionSHA256(d.Repository, d.Commit)
+	if err != nil {
+		return serenaPythonRelease{}, err
+	}
+	return serenaPythonRelease{"git+" + d.Repository + "@" + d.Commit, sha, bounds}, nil
+})
+
+// The release descriptor projects a numeric inclusive floor and, only when
+// the package declares one, a numeric exclusive ceiling.
+func parseSerenaPythonBounds(value string) (serenaPythonBounds, error) {
+	var b serenaPythonBounds
+	minimum, maximum, bounded := strings.Cut(value, ",")
+	invalid := errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_INVALID")
+	var ok bool
+	if b.minimumText, ok = strings.CutPrefix(strings.TrimSpace(minimum), ">="); !ok {
+		return b, invalid
+	}
+	var err error
+	if b.minimum, err = serenaNumericVersion(b.minimumText, 2); err != nil {
+		return b, errors.Join(invalid, err)
+	}
+	if !bounded {
+		return b, nil
+	}
+	if b.maximumExclusiveText, ok = strings.CutPrefix(strings.TrimSpace(maximum), "<"); !ok {
+		return b, invalid
+	}
+	if b.maximumExclusive, err = serenaNumericVersion(b.maximumExclusiveText, 2); err != nil || serenaVersionCompare(b.minimum, b.maximumExclusive) >= 0 {
+		return b, errors.Join(invalid, err)
+	}
+	return b, nil
+}
+
+func (b serenaPythonBounds) withMinimum(minimum string) (serenaPythonBounds, error) {
+	min, err := serenaNumericVersion(minimum, 2)
+	if err != nil {
+		return b, err
+	}
+	if serenaVersionCompare(min, b.minimum) > 0 {
+		b.minimum, b.minimumText = min, minimum
+	}
+	if b.maximumExclusiveText != "" && serenaVersionCompare(b.minimum, b.maximumExclusive) >= 0 {
+		return b, errors.New("SERENA_PREPARATION_PYTHON_MINIMUM_INCOMPATIBLE_WITH_PACKAGE")
+	}
+	return b, nil
+}
+
+func (b serenaPythonBounds) uvSpecifier() string {
+	spec := ">=" + b.minimumText
+	if b.maximumExclusiveText != "" {
+		spec += ",<" + b.maximumExclusiveText
+	}
+	return spec
+}
+
+func (p SerenaPreparationPolicyV2) pythonBounds() (serenaPythonBounds, error) {
+	release, err := bundledSerenaPythonRelease()
+	if err != nil {
+		return serenaPythonBounds{}, err
+	}
+	return release.python.withMinimum(p.PythonMinimumVersion)
+}
 
 type SerenaPreparationPolicyV2 struct {
 	Version              int              `json:"version"`
@@ -74,7 +170,7 @@ type SerenaPreparationPolicyV2 struct {
 }
 
 func DefaultSerenaPreparationPolicy() SerenaPreparationPolicyV2 {
-	return SerenaPreparationPolicyV2{Version: 2, UVMinimumVersion: serenaUVSecurityMinimum, PythonMinimumVersion: serenaPythonSourceMinimum, WorkLimit: 300 * time.Second, CleanupLimit: 45 * time.Second, OwnedTreeLimits: DefaultSerenaTreeLimits()}
+	return SerenaPreparationPolicyV2{Version: 2, UVMinimumVersion: serenaUVSecurityMinimum, PythonMinimumVersion: serenaPythonPolicyMinimum, WorkLimit: 300 * time.Second, CleanupLimit: 45 * time.Second, OwnedTreeLimits: DefaultSerenaTreeLimits()}
 }
 
 // A present override is complete. Missing values are never filled from defaults.
@@ -128,11 +224,12 @@ func (p SerenaPreparationPolicyV2) Validate() error {
 		return errors.New("SERENA_PREPARATION_UV_MINIMUM_INVALID")
 	}
 	py, _ := serenaNumericVersion(p.PythonMinimumVersion, 2)
-	pyfloor, _ := serenaNumericVersion(serenaPythonSourceMinimum, 2)
+	pyfloor, _ := serenaNumericVersion(serenaPythonPolicyMinimum, 2)
 	if serenaVersionCompare(py, pyfloor) < 0 {
 		return errors.New("SERENA_PREPARATION_PYTHON_MINIMUM_INVALID")
 	}
-	return nil
+	_, err := p.pythonBounds()
+	return err
 }
 
 // Historical bodies retain their canonical identity independently of today's
@@ -168,8 +265,14 @@ func (p SerenaPreparationPolicyV2) canonicalIdentitySHA256() (string, error) {
 	}
 	return preparedSerenaHash(raw), nil
 }
-func (p SerenaPreparationPolicyV2) pythonFindArgs() []string {
-	return []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", ">=" + p.PythonMinimumVersion}
+func (p SerenaPreparationPolicyV2) pythonFindArgs() ([]string, error) {
+	bounds, err := p.pythonBounds()
+	if err != nil {
+		return nil, err
+	}
+	// --system excludes virtual environments only. Prefer system installations
+	// from the qualified bootstrap PATH, while retaining managed Python fallback.
+	return []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", "--python-preference", "system", bounds.uvSpecifier()}, nil
 }
 
 // The token grammar accepts stable, pre-release and build versions. A release
@@ -203,15 +306,20 @@ func (p SerenaPreparationPolicyV2) validateUVVersion(raw []byte) error {
 	}
 	return nil
 }
-func (p SerenaPreparationPolicyV2) validatePythonVersion(actual []int) error {
-	floor, e := serenaNumericVersion(p.PythonMinimumVersion, 2)
-	if e != nil {
-		return e
+func (p SerenaPreparationPolicyV2) validatePythonVersion(actual []int, prerelease bool) error {
+	bounds, err := p.pythonBounds()
+	if err != nil {
+		return err
 	}
 	if len(actual) != 3 || actual[0] < 0 || actual[1] < 0 || actual[2] < 0 || [3]int{actual[0], actual[1], actual[2]} == [3]int{} {
 		return errors.New("SERENA_PREPARATION_INTERPRETER_VERSION_EVIDENCE_INVALID")
 	}
-	if serenaVersionCompare([3]int{actual[0], actual[1], actual[2]}, floor) < 0 {
+	// A prerelease of the minimum is below the corresponding final release;
+	// a prerelease of the package's exclusive ceiling is excluded as well.
+	version := [3]int{actual[0], actual[1], actual[2]}
+	comparison := serenaVersionCompare(version, bounds.minimum)
+	if comparison < 0 || comparison == 0 && prerelease ||
+		bounds.maximumExclusiveText != "" && serenaVersionCompare(version, bounds.maximumExclusive) >= 0 {
 		return errors.New("SERENA_PREPARATION_INTERPRETER_UNSUPPORTED")
 	}
 	return nil
