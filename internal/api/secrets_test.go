@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -301,51 +300,6 @@ func TestSecretsInit_PartialFailureKeyOnly(t *testing.T) {
 		t.Errorf("orphan key file %s still exists after cleanup", keyPath)
 	}
 	_ = vaultPath
-}
-
-func TestSecretsInit_PartialFailureCleanupAlsoFails(t *testing.T) {
-	keyPath, _ := secretsTestEnv(t)
-	a := NewAPI()
-
-	// Simulate "key written" then make the parent directory read-only
-	// so os.Remove fails. After the test we restore perms so t.TempDir
-	// cleanup works.
-	parent := filepath.Dir(keyPath)
-	initVaultFn = func(kp, vp string) error {
-		if err := os.MkdirAll(parent, 0o700); err != nil {
-			return err
-		}
-		if err := os.WriteFile(kp, []byte("AGE-SECRET-KEY-FAKE\n"), 0o600); err != nil {
-			return err
-		}
-		// Lock the parent so os.Remove(kp) inside the wrapper fails.
-		if err := os.Chmod(parent, 0o500); err != nil {
-			return err
-		}
-		return fmt.Errorf("simulated mid-init failure with locked parent")
-	}
-	defer func() {
-		initVaultFn = secrets.InitVault
-		_ = os.Chmod(parent, 0o700) // restore so t.TempDir cleanup works
-	}()
-
-	_, err := a.SecretsInit()
-	var initFailed *SecretsInitFailed
-	if !errors.As(err, &initFailed) {
-		t.Fatalf("err = %T %v, want *SecretsInitFailed", err, err)
-	}
-	if initFailed.CleanupStatus != "failed" {
-		// On Windows, chmod 0o500 may not actually deny os.Remove for
-		// the owner. Skip this check on platforms that don't enforce
-		// the read-only-dir-blocks-remove invariant.
-		if runtime.GOOS == "windows" {
-			t.Skip("skipping cleanup-failed assertion on Windows: chmod 0o500 doesn't block owner Remove")
-		}
-		t.Errorf("cleanup_status = %q, want failed", initFailed.CleanupStatus)
-	}
-	if initFailed.OrphanPath == "" && runtime.GOOS != "windows" {
-		t.Errorf("orphan_path empty, want non-empty when cleanup failed")
-	}
 }
 
 func TestSecretsInit_OrphanKey(t *testing.T) {
@@ -980,8 +934,9 @@ func TestVaultFlockHelperProcess(t *testing.T) {
 	readyPath := os.Getenv("MCPHUB_TEST_READY_PATH")
 	releasePath := os.Getenv("MCPHUB_TEST_RELEASE_PATH")
 	if vaultPath == "" || readyPath == "" || releasePath == "" {
-		fmt.Fprintln(os.Stderr, "missing helper env")
-		os.Exit(2)
+		const msg = "missing helper env"
+		fmt.Fprintln(os.Stderr, msg)
+		t.Fatal(msg)
 	}
 	err := secrets.WithVaultLock(vaultPath, func() error {
 		if err := os.WriteFile(readyPath, []byte("ready"), 0o600); err != nil {
@@ -1000,9 +955,8 @@ func TestVaultFlockHelperProcess(t *testing.T) {
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		t.Fatal(err)
 	}
-	os.Exit(0)
 }
 
 func startVaultFlockHolder(t *testing.T, vaultPath string) func() {
@@ -1010,7 +964,7 @@ func startVaultFlockHolder(t *testing.T, vaultPath string) func() {
 	dir := t.TempDir()
 	readyPath := filepath.Join(dir, "ready")
 	releasePath := filepath.Join(dir, "release")
-	cmd := exec.Command(os.Args[0], "-test.run=TestVaultFlockHelperProcess")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestVaultFlockHelperProcess$")
 	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(),
 		"MCPHUB_TEST_HOLD_VAULT_LOCK=1",

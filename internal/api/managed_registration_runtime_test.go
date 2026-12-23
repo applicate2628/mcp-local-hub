@@ -12,7 +12,7 @@ import (
 // a constructor that fills frozen install facts from a manifest, state file, or
 // other ambient source instead of rejecting incomplete input before any write.
 func TestW10_ManagedRegistrationFrozenInstallRuntimeRejectsIncompleteInput(t *testing.T) {
-	valid := w10FrozenRuntimeInput()
+	valid := w10FrozenRuntimeInput(t)
 	cases := []struct {
 		name   string
 		mutate func(*managedRegistrationFrozenInstallInput)
@@ -43,7 +43,7 @@ func TestW10_ManagedRegistrationFrozenInstallRuntimeRejectsIncompleteInput(t *te
 // runtime that retains caller-owned maps or slices and can therefore change
 // after plan capture without another explicit composition step.
 func TestW10_ManagedRegistrationFrozenInstallRuntimeClonesCapturedInput(t *testing.T) {
-	in := w10FrozenRuntimeInput()
+	in := w10FrozenRuntimeInput(t)
 	runtime, err := newManagedRegistrationRuntime(in)
 	if err != nil {
 		t.Fatalf("newManagedRegistrationRuntime: %v", err)
@@ -66,13 +66,15 @@ func TestW10_ManagedRegistrationFrozenInstallRuntimeClonesCapturedInput(t *testi
 	}
 }
 
-func w10FrozenRuntimeInput() managedRegistrationFrozenInstallInput {
+func w10FrozenRuntimeInput(t *testing.T) managedRegistrationFrozenInstallInput {
+	t.Helper()
+	root := t.TempDir()
 	return managedRegistrationFrozenInstallInput{
 		Server:                     "serena",
 		ReleaseIdentity:            managedRegistrationReleaseIdentity{Version: "0.4.36", Commit: "test-commit"},
 		CapturedAtUTC:              time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC),
-		StateRoot:                  "C:\\state",
-		JournalRoot:                "C:\\state",
+		StateRoot:                  root,
+		JournalRoot:                root,
 		BackupIO:                   &w10RuntimeBackupIO{},
 		ClientPopulation:           map[string]clients.Client{},
 		ClientConstructionFailures: []string{"claude-code"},
