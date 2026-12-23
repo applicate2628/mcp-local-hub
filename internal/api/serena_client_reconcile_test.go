@@ -1482,7 +1482,7 @@ func TestSerenaClientReconcile_Antigravity_RelayUpstreamIsRouter(t *testing.T) {
 		Ping:           okPing,
 		VerifyIdentity: okGUIIdentity,
 		ClientsInclude: []string{"antigravity"},
-		McphubExePath:  filepath.Join(home, "mcphub-test-bin"), // abs path required by the adapter
+		McphubExePath:  filepath.Join(home, "mcphub-test-bin-9121"), // port text in the command path is unrelated
 	})
 	if err != nil {
 		t.Fatalf("reconcile: %v", err)
@@ -1494,20 +1494,24 @@ func TestSerenaClientReconcile_Antigravity_RelayUpstreamIsRouter(t *testing.T) {
 		t.Fatalf("expected one applied antigravity row, got %+v", report.Applied)
 	}
 
-	// Read the raw config back and assert the relay args carry --url <router>
-	// and do NOT carry the legacy --server/--daemon manifest-lookup form
-	// (which would resolve to the dead 9121 daemon).
+	// Verify the persisted relay argv, not unrelated text in the config.
+	// The exact --url form excludes the legacy --server/--daemon route.
 	raw, err := os.ReadFile(agPath)
 	if err != nil {
 		t.Fatalf("read antigravity config: %v", err)
 	}
-	s := string(raw)
-	wantURL := "http://127.0.0.1:9141/serena/mcp"
-	if !strings.Contains(s, "--url") || !strings.Contains(s, wantURL) {
-		t.Errorf("antigravity relay args should carry --url %q; got:\n%s", wantURL, s)
+	var config struct {
+		Servers map[string]struct {
+			Args []string `json:"args"`
+		} `json:"mcpServers"`
 	}
-	if strings.Contains(s, "9121") {
-		t.Errorf("antigravity relay must NOT point at legacy 9121; got:\n%s", s)
+	if err := json.Unmarshal(raw, &config); err != nil {
+		t.Fatalf("parse antigravity config: %v", err)
+	}
+	wantURL := "http://127.0.0.1:9141/serena/mcp"
+	args := config.Servers["serena"].Args
+	if len(args) != 3 || args[0] != "relay" || args[1] != "--url" || args[2] != wantURL {
+		t.Errorf("antigravity relay argv = %q, want [relay --url %s]", args, wantURL)
 	}
 
 	// And through the adapter's own GetEntry reconstruction.
