@@ -851,6 +851,10 @@ func TestMCPFrontV3_SerenaConflictClassifierMutationTable(t *testing.T) {
 			if err := api.WriteStateFileAtomic(reportPath, report); err != nil {
 				t.Fatal(err)
 			}
+			reportBefore, readErr := os.ReadFile(reportPath)
+			if readErr != nil {
+				t.Fatalf("read seeded recovery report: %v", readErr)
+			}
 			wantValidationErr := test.wantValidationErr
 			if wantValidationErr == "" {
 				wantValidationErr = "has an invalid authority shape"
@@ -858,6 +862,7 @@ func TestMCPFrontV3_SerenaConflictClassifierMutationTable(t *testing.T) {
 			if _, err := readMCPFrontReconcileReport(reportPath); err == nil || !strings.Contains(err.Error(), wantValidationErr) {
 				t.Fatalf("read=%v, want domain validation failure %q", err, wantValidationErr)
 			}
+			assertMCPFrontBytesEqual(t, reportPath, reportBefore, "recovery report after read refusal")
 			readerCalls := 0
 			err := runRollbackMCPFrontWithReader(newMCPFrontTestCmd(), api.NewAPI(), reportPath, func(context.Context, string, []string, string) ([]byte, error) {
 				readerCalls++
@@ -866,6 +871,7 @@ func TestMCPFrontV3_SerenaConflictClassifierMutationTable(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), wantValidationErr) {
 				t.Fatalf("rollback=%v, want domain validation failure %q", err, wantValidationErr)
 			}
+			assertMCPFrontBytesEqual(t, reportPath, reportBefore, "recovery report after rollback refusal")
 			if readerCalls != 0 {
 				t.Fatalf("invalid Serena conflict shape reached pin reader %d time(s)", readerCalls)
 			}

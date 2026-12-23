@@ -1,11 +1,14 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
 
 	"github.com/gofrs/flock"
+
+	"mcp-local-hub/internal/clients"
 )
 
 // ErrLockReleaseUnconfirmed classifies an API lock release this process could
@@ -112,6 +115,41 @@ func releaseAndJoinApplied(err *error, release func() error, what string, applie
 			*err = markAppliedLockReleaseUnconfirmed(*err)
 		}
 	}
+}
+
+var errExistingLedgeredStateReadBusy = errors.New("existing state read owner is busy")
+
+// withExistingLedgeredStateRead borrows the same leaf as the writer through
+// the existing non-creating native reader. Only that owner's unconfirmed
+// release poisons its ledger entry, never a nested visitor failure.
+func withExistingLedgeredStateRead(ctx context.Context, path string, maxBytes int64, visit func([]byte) error) error {
+	return withExistingLedgeredStateReadUsing(ctx, path, maxBytes, visit, withExistingLockedConfig)
+}
+
+type existingLockedStateRead func(context.Context, string, int64, func([]byte) error) error
+
+func withExistingLedgeredStateReadUsing(ctx context.Context, path string, maxBytes int64, visit func([]byte) error, read existingLockedStateRead) error {
+	if ctx == nil || visit == nil || read == nil {
+		return errors.New("existing state read requires a context and visitor")
+	}
+	lockPath := supervisorIntentLockPath(path)
+	gate := ledgeredLeafGate(lockPath)
+	if !gate.TryLock() {
+		return errExistingLedgeredStateReadBusy
+	}
+	defer gate.Unlock()
+	if err := unconfirmedLockRelease(lockPath); err != nil {
+		return err
+	}
+	var bodyErr error
+	readErr := read(ctx, path, maxBytes, func(raw []byte) error {
+		bodyErr = visit(raw)
+		return nil
+	})
+	if errors.Is(readErr, clients.ErrConfigLockReleaseUnconfirmed) {
+		readErr = recordUnconfirmedLockRelease(lockPath, readErr)
+	}
+	return errors.Join(readErr, bodyErr, ctx.Err())
 }
 
 func lockLeafLedgered(lockPath string) (func() error, error) {

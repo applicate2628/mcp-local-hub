@@ -8,6 +8,7 @@
 package flock
 
 import (
+	"context"
 	"errors"
 	"os"
 
@@ -152,6 +153,18 @@ func (f *Flock) TryRLock() (bool, error) {
 	return f.try(&f.r, unix.LOCK_SH, false)
 }
 
+// WithOwnedTryRLockObserved takes sole ownership of file, including on error.
+// The caller must transfer a fresh, exclusively owned regular lock descriptor
+// already admitted under the caller's held parent, not a borrowed descriptor.
+// This call has no pathname, opens nothing, and makes one shared lock attempt.
+// The body runs only with the lock held. Nil error requires confirmed original
+// unlock and close; native contention returns EWOULDBLOCK only after close.
+func WithOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() error) (ReleaseObservation, error) {
+	return withOwnedTryRLockObserved(ctx, file, body, func(f *Flock) (bool, error) {
+		return f.tryOpenedDescriptorLocked(&f.r, unix.LOCK_SH)
+	}, unix.EWOULDBLOCK)
+}
+
 func (f *Flock) try(locked *bool, flag int, original bool) (bool, error) {
 	f.m.Lock()
 	defer f.m.Unlock()
@@ -174,14 +187,9 @@ func (f *Flock) try(locked *bool, flag int, original bool) (bool, error) {
 	var retried bool
 
 retry:
-	err := unix.Flock(int(f.fh.Fd()), flag|unix.LOCK_NB)
-
-	switch {
-	case errors.Is(err, unix.EWOULDBLOCK):
-		return false, nil
-	case err == nil:
-		*locked = true
-		return true, nil
+	acquired, err := f.tryOpenedDescriptorLocked(locked, flag)
+	if err == nil {
+		return acquired, nil
 	}
 
 	if !retried {
@@ -195,6 +203,21 @@ retry:
 	}
 
 	return false, err
+}
+
+// tryOpenedDescriptorLocked makes one native attempt on f.fh with f.m held.
+// It never opens, replaces, or closes the descriptor.
+func (f *Flock) tryOpenedDescriptorLocked(locked *bool, flag int) (bool, error) {
+	err := unix.Flock(int(f.fh.Fd()), flag|unix.LOCK_NB)
+	switch {
+	case errors.Is(err, unix.EWOULDBLOCK):
+		return false, nil
+	case err == nil:
+		*locked = true
+		return true, nil
+	default:
+		return false, err
+	}
 }
 
 // reopenFDOnError determines whether we should reopen the file handle in readwrite mode and try again.
