@@ -25,27 +25,6 @@ func newAPITestChildTempParent() (string, error) {
 	return os.MkdirTemp(base, "mcphub-api-test-child-*")
 }
 
-func apiTestChildTempParent() string {
-	if len(os.Args) != 2 {
-		return ""
-	}
-	switch os.Args[1] {
-	case "-test.run=^TestFrozenStdioBridgeAdmissionHelper$":
-		if os.Getenv(stdioBridgeAdmissionHelperEnv) != "" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	case "-test.run=^TestAdoptLeaseRaceChild$":
-		if os.Getenv("MCPHUB_A2_ROLE") == "crash" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	case "-test.run=^TestUpgradeFenceReacquiresAfterHolderProcessDeath$":
-		if os.Getenv("MCPHUB_TEST_UPGRADE_FENCE_HOLDER") == "1" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	}
-	return ""
-}
-
 // TestMain installs the supervisor IPC test-pipe discriminator for the whole
 // internal/api test binary. Without it, SupervisorIPCAddress resolves the
 // kernel-authoritative user SID first (supervisor_ipc_address_windows.go) and
@@ -126,11 +105,7 @@ func TestMain(m *testing.M) {
 	priorMimoCodeDisable, hadMimoCodeDisable := os.LookupEnv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP")
 	_ = os.Setenv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP", "1")
 
-	helperParent := apiTestChildTempParent()
-	if helperParent != "" && !filepath.IsAbs(helperParent) {
-		panic("internal/api TestMain: helper temp parent is not absolute")
-	}
-	tmp, err := os.MkdirTemp(helperParent, "mcphub-api-test-state-*")
+	tmp, err := os.MkdirTemp(dispatch.tempParent, "mcphub-api-test-state-*")
 	if err != nil {
 		panic("internal/api TestMain: create global test-state temp dir: " + err.Error())
 	}

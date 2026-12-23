@@ -42,22 +42,28 @@ func TestClassifyAPITestHelperDispatch(t *testing.T) {
 		},
 		{
 			name: "fence child", selector: "^TestUpgradeFenceReacquiresAfterHolderProcessDeath$",
-			env:  map[string]string{"MCPHUB_TEST_UPGRADE_FENCE_HOLDER": "1", "MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR": root},
-			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: true},
+			env:  map[string]string{"MCPHUB_TEST_UPGRADE_FENCE_HOLDER": "1", "MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR": root, apiTestChildTempParentEnv: root},
+			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: true, tempParent: root},
 		},
 	}
 	for _, role := range []string{"A-settle-window", "wait-try", "wait-try-hold", "try", "crash"} {
+		env := map[string]string{"MCPHUB_A2_ROLE": role, "MCPHUB_A2_STATE": root, "MCPHUB_A2_ENTRY": "owned-entry"}
+		want := apiTestHelperDispatch{runSelectedTest: true}
+		if role == "crash" {
+			env[apiTestChildTempParentEnv] = root
+			want = apiTestHelperDispatch{runSelectedTest: true, mustExit: true, tempParent: root}
+		}
 		tests = append(tests, testCase{
 			name: "adopt " + role, selector: "^TestAdoptLeaseRaceChild$",
-			env:  map[string]string{"MCPHUB_A2_ROLE": role, "MCPHUB_A2_STATE": root, "MCPHUB_A2_ENTRY": "owned-entry"},
-			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: role == "crash"},
+			env:  env,
+			want: want,
 		})
 	}
 	for _, mode := range []string{"ready", "legacy", "hang"} {
 		tests = append(tests, testCase{
 			name: "stdio " + mode, selector: "^TestFrozenStdioBridgeAdmissionHelper$",
-			env:  map[string]string{stdioBridgeAdmissionHelperEnv: mode, stdioBridgeAdmissionHelperPortEnv: "12345"},
-			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: true},
+			env:  map[string]string{stdioBridgeAdmissionHelperEnv: mode, stdioBridgeAdmissionHelperPortEnv: "12345", apiTestChildTempParentEnv: root},
+			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: true, tempParent: root},
 		})
 	}
 	for _, tt := range tests {
@@ -86,9 +92,9 @@ func TestClassifyAPITestHelperDispatchRejectsUnsafeInputs(t *testing.T) {
 	}{
 		{"oracle", "^TestIntentAudit_CallerStartTimeAgainstIndependentOracle$", map[string]string{callerStartTimeChildStateDirEnv: root, callerStartTimeChildDelayEnv: "3000"}},
 		{"vault", "^TestVaultFlockHelperProcess$", map[string]string{"MCPHUB_TEST_HOLD_VAULT_LOCK": "1", "MCPHUB_TEST_VAULT_PATH": filepath.Join(root, "vault"), "MCPHUB_TEST_READY_PATH": filepath.Join(root, "ready"), "MCPHUB_TEST_RELEASE_PATH": filepath.Join(root, "release")}},
-		{"fence", "^TestUpgradeFenceReacquiresAfterHolderProcessDeath$", map[string]string{"MCPHUB_TEST_UPGRADE_FENCE_HOLDER": "1", "MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR": root}},
-		{"adopt", "^TestAdoptLeaseRaceChild$", map[string]string{"MCPHUB_A2_ROLE": "try", "MCPHUB_A2_STATE": root, "MCPHUB_A2_ENTRY": "owned-entry"}},
-		{"stdio", "^TestFrozenStdioBridgeAdmissionHelper$", map[string]string{stdioBridgeAdmissionHelperEnv: "ready", stdioBridgeAdmissionHelperPortEnv: "12345"}},
+		{"fence", "^TestUpgradeFenceReacquiresAfterHolderProcessDeath$", map[string]string{"MCPHUB_TEST_UPGRADE_FENCE_HOLDER": "1", "MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR": root, apiTestChildTempParentEnv: root}},
+		{"adopt crash", "^TestAdoptLeaseRaceChild$", map[string]string{"MCPHUB_A2_ROLE": "crash", "MCPHUB_A2_STATE": root, "MCPHUB_A2_ENTRY": "owned-entry", apiTestChildTempParentEnv: root}},
+		{"stdio", "^TestFrozenStdioBridgeAdmissionHelper$", map[string]string{stdioBridgeAdmissionHelperEnv: "ready", stdioBridgeAdmissionHelperPortEnv: "12345", apiTestChildTempParentEnv: root}},
 		{"canonical manifest", "^TestCanonicalManifestDirHelperProcess$", map[string]string{canonicalManifestDirHelperEnv: filepath.Join(root, "canonical-bin", "mcphub.exe")}},
 	}
 	reject := func(t *testing.T, args []string, env map[string]string) {
@@ -138,11 +144,14 @@ func TestClassifyAPITestHelperDispatchRejectsUnsafeInputs(t *testing.T) {
 		{1, "MCPHUB_TEST_RELEASE_PATH", []string{"", "relative"}},
 		{2, "MCPHUB_TEST_UPGRADE_FENCE_HOLDER", []string{"2"}},
 		{2, "MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR", []string{"", "relative"}},
+		{2, apiTestChildTempParentEnv, []string{"", "relative"}},
 		{3, "MCPHUB_A2_ROLE", []string{"unknown", "wait-try-unowned"}},
 		{3, "MCPHUB_A2_STATE", []string{"", "relative"}},
 		{3, "MCPHUB_A2_ENTRY", []string{"", "../escape", "owned.lease", "NUL"}},
+		{3, apiTestChildTempParentEnv, []string{"", "relative"}},
 		{4, stdioBridgeAdmissionHelperEnv, []string{"unknown"}},
 		{4, stdioBridgeAdmissionHelperPortEnv, []string{"", "0", "-1", "65536", "not-an-integer"}},
+		{4, apiTestChildTempParentEnv, []string{"", "relative"}},
 		{5, canonicalManifestDirHelperEnv, []string{"relative", root + "\x00", root + string(filepath.Separator) + ".."}},
 	} {
 		fixture := fixtures[tt.fixture]

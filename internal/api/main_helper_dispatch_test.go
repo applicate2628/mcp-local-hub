@@ -11,6 +11,7 @@ type apiTestHelperDispatch struct {
 	runSelectedTest         bool
 	mustExit                bool
 	callerStartTimeStateDir string
+	tempParent              string
 }
 
 // classifyAPITestHelperDispatch validates only the child invocations issued
@@ -103,6 +104,14 @@ func classifyAPITestHelperDispatch(args []string, getenv func(string) string) ap
 	if active == 0 {
 		switch selector {
 		case "^TestVaultFlockHelperProcess$", "^TestAdoptLeaseRaceChild$", "^TestFrozenStdioBridgeAdmissionHelper$":
+			return apiTestHelperDispatch{invalid: true}
+		}
+	}
+	if selected.mustExit {
+		// These children cannot clean their sandbox on exit. The invoking
+		// test creates and removes the directory that contains it.
+		selected.tempParent = getenv(apiTestChildTempParentEnv)
+		if !validAPITestHelperPath(selected.tempParent) {
 			return apiTestHelperDispatch{invalid: true}
 		}
 	}
