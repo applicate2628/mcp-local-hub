@@ -1822,7 +1822,10 @@ func TestProductionSpawnFn_SuccessEmitsAuditEvent(t *testing.T) {
 	}
 	defer events.Close()
 
-	spawnFn := makeProductionSpawnFn(events, NewDaemonRuntimeTracker())
+	ctx, cancel := context.WithCancel(context.Background())
+	workers := &fixtureSpawnWorkers{}
+	defer settleFixtureSpawnWorkers(t, workers, cancel)
+	spawnFn := makeProductionSpawnFnWithWorkers(events, NewDaemonRuntimeTracker(), "", nil, "", nil, ctx, nil, false, workers)
 
 	command, args := portableNoopCommand()
 	descriptor := api.SupervisorDaemon{
