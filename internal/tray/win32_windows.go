@@ -35,28 +35,28 @@ var (
 	shell32  = windows.NewLazySystemDLL("shell32.dll")
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
 
-	procRegisterClassExW          = user32.NewProc("RegisterClassExW")
-	procCreateWindowExW           = user32.NewProc("CreateWindowExW")
-	procDestroyWindow             = user32.NewProc("DestroyWindow")
-	procDefWindowProcW            = user32.NewProc("DefWindowProcW")
-	procGetMessageW               = user32.NewProc("GetMessageW")
-	procTranslateMessage          = user32.NewProc("TranslateMessage")
-	procDispatchMessageW          = user32.NewProc("DispatchMessageW")
-	procPostMessageW              = user32.NewProc("PostMessageW")
-	procPostQuitMessage           = user32.NewProc("PostQuitMessage")
-	procSendMessageW              = user32.NewProc("SendMessageW")
-	procLoadCursorW               = user32.NewProc("LoadCursorW")
-	procCreateIconFromResourceEx  = user32.NewProc("CreateIconFromResourceEx")
-	procDestroyIcon               = user32.NewProc("DestroyIcon")
-	procCreatePopupMenu           = user32.NewProc("CreatePopupMenu")
-	procAppendMenuW               = user32.NewProc("AppendMenuW")
-	procDestroyMenu               = user32.NewProc("DestroyMenu")
-	procTrackPopupMenu            = user32.NewProc("TrackPopupMenu")
-	procSetForegroundWindow       = user32.NewProc("SetForegroundWindow")
-	procGetCursorPos              = user32.NewProc("GetCursorPos")
-	procGetSystemMetrics          = user32.NewProc("GetSystemMetrics")
-	procMonitorFromPoint          = user32.NewProc("MonitorFromPoint")
-	procGetMonitorInfoW           = user32.NewProc("GetMonitorInfoW")
+	procRegisterClassExW              = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW               = user32.NewProc("CreateWindowExW")
+	procDestroyWindow                 = user32.NewProc("DestroyWindow")
+	procDefWindowProcW                = user32.NewProc("DefWindowProcW")
+	procGetMessageW                   = user32.NewProc("GetMessageW")
+	procTranslateMessage              = user32.NewProc("TranslateMessage")
+	procDispatchMessageW              = user32.NewProc("DispatchMessageW")
+	procPostMessageW                  = user32.NewProc("PostMessageW")
+	procPostQuitMessage               = user32.NewProc("PostQuitMessage")
+	procSendMessageW                  = user32.NewProc("SendMessageW")
+	procLoadCursorW                   = user32.NewProc("LoadCursorW")
+	procCreateIconFromResourceEx      = user32.NewProc("CreateIconFromResourceEx")
+	procDestroyIcon                   = user32.NewProc("DestroyIcon")
+	procCreatePopupMenu               = user32.NewProc("CreatePopupMenu")
+	procAppendMenuW                   = user32.NewProc("AppendMenuW")
+	procDestroyMenu                   = user32.NewProc("DestroyMenu")
+	procTrackPopupMenu                = user32.NewProc("TrackPopupMenu")
+	procSetForegroundWindow           = user32.NewProc("SetForegroundWindow")
+	procGetCursorPos                  = user32.NewProc("GetCursorPos")
+	procGetSystemMetrics              = user32.NewProc("GetSystemMetrics")
+	procMonitorFromPoint              = user32.NewProc("MonitorFromPoint")
+	procGetMonitorInfoW               = user32.NewProc("GetMonitorInfoW")
 	procSetProcessDpiAwarenessContext = user32.NewProc("SetProcessDpiAwarenessContext")
 
 	procShellNotifyIconW       = shell32.NewProc("Shell_NotifyIconW")
@@ -241,9 +241,9 @@ type NOTIFYICONDATAW struct {
 
 // NOTIFYICONIDENTIFIER for Shell_NotifyIconGetRect.
 type NOTIFYICONIDENTIFIER struct {
-	CbSize uint32
-	HWnd   uintptr
-	UID    uint32
+	CbSize   uint32
+	HWnd     uintptr
+	UID      uint32
 	GuidItem windows.GUID
 }
 
@@ -296,7 +296,7 @@ func createTrayHostWindow(className *uint16, hInstance uintptr) (uintptr, error)
 	//     Alt+Tab and the taskbar. Required so a stray repaint can't
 	//     accidentally surface a 0x0 ghost.
 	const (
-		WS_POPUP        = uintptr(0x80000000)
+		WS_POPUP         = uintptr(0x80000000)
 		WS_EX_TOOLWINDOW = uintptr(0x00000080)
 	)
 	r, _, e := procCreateWindowExW.Call(
@@ -468,8 +468,8 @@ func createIconFromResourceEx(data []byte, w, h int32) (uintptr, error) {
 	r, _, e := procCreateIconFromResourceEx.Call(
 		uintptr(unsafe.Pointer(&payload[0])),
 		uintptr(len(payload)),
-		1,           // fIcon (TRUE = icon, not cursor)
-		0x00030000,  // dwVersion
+		1,          // fIcon (TRUE = icon, not cursor)
+		0x00030000, // dwVersion
 		uintptr(w),
 		uintptr(h),
 		0, // LR_DEFAULTCOLOR
