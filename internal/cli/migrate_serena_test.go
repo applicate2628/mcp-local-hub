@@ -1561,13 +1561,13 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 			{Server: "serena", Client: "cursor", URL: "https://reconcile.invalid/mixed", BackupPath: "/fake/bak"},
 		},
 		Failed: []api.FailedMigration{
-			{Server: "serena", Client: "codex-cli", Err: "raw failure for refused client"},
-			{Server: "serena", Client: "cursor", Err: "raw failure for mixed client"},
+			{Server: "serena", Client: "codex-cli", Err: "raw failure for refused client", Reason: api.MigrationFailureClientConfigChanged},
+			{Server: "serena", Client: "cursor", Err: "raw failure for mixed client", Reason: api.MigrationFailureLockReleaseUnconfirmed},
 		},
 	}
-	const refusedRow = "Reconcile result \"serena\"/\"codex-cli\": failure reported; current client state unverified\n"
+	const refusedRow = "Reconcile result \"serena\"/\"codex-cli\": failure reported; current client state unverified; client entry changed after inspection\n"
 	const mixedRows = "Reconcile result \"serena\"/\"claude-code\": rewrite reported as applied; current client state and rollback unverified\n" +
-		"Reconcile result \"serena\"/\"cursor\": rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified\n" +
+		"Reconcile result \"serena\"/\"cursor\": rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified; releasing the client lock was not confirmed\n" +
 		refusedRow
 	settlementErr := errors.New("controlled routing lease close failure")
 	for _, tc := range []struct {

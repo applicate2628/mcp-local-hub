@@ -1687,6 +1687,7 @@ func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport, failed b
 	)
 	var order []entryKey
 	flags := make(map[entryKey]uint8)
+	reasons := make(map[entryKey]api.MigrationFailureReason)
 	add := func(key entryKey, flag uint8) {
 		if flags[key] == 0 {
 			order = append(order, key)
@@ -1697,7 +1698,18 @@ func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport, failed b
 		add(entryKey{row.Server, row.Client}, applied)
 	}
 	for _, row := range report.Failed {
-		add(entryKey{row.Server, row.Client}, failure)
+		key := entryKey{row.Server, row.Client}
+		add(key, failure)
+		// Retain the first known cause, except that an unconfirmed release
+		// must take precedence so it cannot be hidden by another failure.
+		switch row.Reason {
+		case api.MigrationFailureClientConfigChanged, api.MigrationFailureConditionalMutationUnsupported:
+			if reasons[key] == api.MigrationFailureUnknown {
+				reasons[key] = row.Reason
+			}
+		case api.MigrationFailureLockReleaseUnconfirmed:
+			reasons[key] = row.Reason
+		}
 	}
 	for _, key := range order {
 		status := "failure reported; current client state unverified"
@@ -1706,6 +1718,15 @@ func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport, failed b
 			status = "rewrite reported as applied; current client state and rollback unverified"
 		case applied | failure:
 			status = "rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified"
+		}
+		// Only fixed messages leave this formatter; never render row.Err.
+		switch reasons[key] {
+		case api.MigrationFailureClientConfigChanged:
+			status += "; client entry changed after inspection"
+		case api.MigrationFailureConditionalMutationUnsupported:
+			status += "; client adapter does not support conditional updates"
+		case api.MigrationFailureLockReleaseUnconfirmed:
+			status += "; releasing the client lock was not confirmed"
 		}
 		fmt.Fprintf(w, "Reconcile result %q/%q: %s\n", key.server, key.client, status)
 	}
