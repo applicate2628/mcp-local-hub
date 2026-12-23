@@ -49,8 +49,12 @@ func TestProviderProcessIdentityWindowsRejectsScriptsAndKeepsNativeCommandArgs(t
 		t.Fatal(err)
 	}
 	extensionless := filepath.Join(cwd, "native-image")
-	if err := os.Link(native, extensionless); err != nil {
-		t.Fatalf("create extensionless native hard link: %v", err)
+	image, err := os.ReadFile(native)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(extensionless, image, 0o700); err != nil {
+		t.Fatalf("copy extensionless native image: %v", err)
 	}
 	args := []string{"provider-script.py", "--stdio"}
 	identity, err := providerProcessIdentityFromEntry(clients.ProviderMCPEntryV1{Command: extensionless, Args: args, WorkingDir: &cwd})
