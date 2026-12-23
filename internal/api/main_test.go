@@ -25,27 +25,6 @@ func newAPITestChildTempParent() (string, error) {
 	return os.MkdirTemp(base, "mcphub-api-test-child-*")
 }
 
-func apiTestChildTempParent() string {
-	if len(os.Args) != 2 {
-		return ""
-	}
-	switch os.Args[1] {
-	case "-test.run=^TestFrozenStdioBridgeAdmissionHelper$":
-		if os.Getenv(stdioBridgeAdmissionHelperEnv) != "" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	case "-test.run=^TestAdoptLeaseRaceChild$":
-		if os.Getenv("MCPHUB_A2_ROLE") == "crash" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	case "-test.run=^TestUpgradeFenceReacquiresAfterHolderProcessDeath$":
-		if os.Getenv("MCPHUB_TEST_UPGRADE_FENCE_HOLDER") == "1" {
-			return os.Getenv(apiTestChildTempParentEnv)
-		}
-	}
-	return ""
-}
-
 // TestMain installs the supervisor IPC test-pipe discriminator for the whole
 // internal/api test binary. Without it, SupervisorIPCAddress resolves the
 // kernel-authoritative user SID first (supervisor_ipc_address_windows.go) and
@@ -97,14 +76,21 @@ func apiTestChildTempParent() string {
 // os.Exit-safety: defers do NOT run after os.Exit, so cleanup is performed
 // explicitly after capturing m.Run()'s exit code.
 func TestMain(m *testing.M) {
+	dispatch := classifyAPITestHelperDispatch(os.Args, os.Getenv)
+	if dispatch.invalid {
+		_, _ = os.Stderr.WriteString("internal/api TestMain: invalid helper invocation\n")
+		os.Exit(3)
+	}
 	// caller_start_time oracle child fast-path. Sentinel-gated, short-circuits
 	// BEFORE m.Run() so the child never runs the suite. It emits one
 	// intent-audit row into a parent-chosen state dir after a deliberate delay,
 	// giving TestIntentAudit_CallerStartTimeAgainstIndependentOracle a process
 	// start time it can check against the PARENT's clock rather than against
 	// the helper under test. Body lives in intent_audit_caller_oracle_test.go.
-	if stateDir := os.Getenv(callerStartTimeChildStateDirEnv); stateDir != "" {
-		runCallerStartTimeOracleChild(stateDir)
+	if dispatch.callerStartTimeStateDir != "" {
+		runCallerStartTimeOracleChild(dispatch.callerStartTimeStateDir)
+		_, _ = os.Stderr.WriteString("internal/api TestMain: caller-start-time helper returned unexpectedly\n")
+		os.Exit(3)
 	}
 
 	EnableSupervisorIPCTestPipeIsolation()
@@ -119,11 +105,7 @@ func TestMain(m *testing.M) {
 	priorMimoCodeDisable, hadMimoCodeDisable := os.LookupEnv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP")
 	_ = os.Setenv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP", "1")
 
-	helperParent := apiTestChildTempParent()
-	if helperParent != "" && !filepath.IsAbs(helperParent) {
-		panic("internal/api TestMain: helper temp parent is not absolute")
-	}
-	tmp, err := os.MkdirTemp(helperParent, "mcphub-api-test-state-*")
+	tmp, err := os.MkdirTemp(dispatch.tempParent, "mcphub-api-test-state-*")
 	if err != nil {
 		panic("internal/api TestMain: create global test-state temp dir: " + err.Error())
 	}
@@ -285,6 +267,12 @@ func TestMain(m *testing.M) {
 	auditRestore := clients.EnforceSandboxedConfigPaths(tmp)
 
 	code := m.Run()
+	// Keep the package sandbox and cleanup for every returning helper.
+	// For a non-returning fixture the parent owns its private temp root.
+	if dispatch.runSelectedTest && dispatch.mustExit && code == 0 {
+		_, _ = os.Stderr.WriteString("internal/api TestMain: non-returning helper returned unexpectedly\n")
+		code = 3
+	}
 
 	if escapes := auditRestore(); escapes > 0 && code == 0 {
 		code = 1
