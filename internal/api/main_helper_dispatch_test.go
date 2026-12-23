@@ -59,7 +59,7 @@ func classifyAPITestHelperDispatch(args []string, getenv func(string) string) ap
 				validAPITestHelperPath(getenv("MCPHUB_TEST_VAULT_PATH")) &&
 				validAPITestHelperPath(getenv("MCPHUB_TEST_READY_PATH")) &&
 				validAPITestHelperPath(getenv("MCPHUB_TEST_RELEASE_PATH")),
-			dispatch: apiTestHelperDispatch{runSelectedTest: true, mustExit: true},
+			dispatch: apiTestHelperDispatch{runSelectedTest: true},
 		},
 		{
 			active: fenceMarker != "",

@@ -38,7 +38,7 @@ func TestClassifyAPITestHelperDispatch(t *testing.T) {
 				"MCPHUB_TEST_HOLD_VAULT_LOCK": "1", "MCPHUB_TEST_VAULT_PATH": filepath.Join(root, "vault"),
 				"MCPHUB_TEST_READY_PATH": filepath.Join(root, "ready"), "MCPHUB_TEST_RELEASE_PATH": filepath.Join(root, "release"),
 			},
-			want: apiTestHelperDispatch{runSelectedTest: true, mustExit: true},
+			want: apiTestHelperDispatch{runSelectedTest: true},
 		},
 		{
 			name: "fence child", selector: "^TestUpgradeFenceReacquiresAfterHolderProcessDeath$",
