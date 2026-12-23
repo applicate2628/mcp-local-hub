@@ -267,7 +267,10 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 		// loop below still runs.
 		intent = &api.SupervisorIntentFile{}
 	}
-	if args.Apply && !supervisorIntentMissing {
+	// Keep the repair's bounded intent-lock skip: both apply convergence
+	// steps below reacquire that same lock. Continue ordinary drift from
+	// the fresh disk snapshot and leave intent mutations to a later pass.
+	if args.Apply && !supervisorIntentMissing && serenaRepairResult.Outcome != api.SerenaIntentRepairOutcomeSkippedIntentLock {
 		imageResult, imageErr := api.ConvergeGeneratedSupervisorImage(intentPath)
 		if imageErr != nil {
 			return writeFrame(api.IPCResponse{ID: req.ID, Error: &api.IPCErr{Code: "RECONCILE_RUNTIME_IMAGE_FAILED", Message: imageErr.Error()}, Final: true}, imageErr)

@@ -800,7 +800,7 @@ func serenaAuthorityJoinHealthyInput() SerenaWorkspaceProjectionInputV1 {
 			Language: SerenaLanguageSentinel, Backend: SerenaServerName,
 			Port: proxyPort, TaskName: taskName, Languages: []string{"cpp"},
 		}},
-		SupervisorIntent: SupervisorIntentFile{Daemons: []SupervisorDaemon{{
+		SupervisorIntent: SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{{
 			TaskName: taskName, Server: SerenaServerName, Workspace: workspacePath, Port: proxyPort,
 		}}},
 		StatusRows: []DaemonStatus{{
@@ -2032,6 +2032,9 @@ func TestSerenaReconcileAppliedReleaseUnconfirmedRecordsActualChangeAndSkipsUnsa
 	}
 	if len(report.Applied) != 1 || len(report.Failed) != 1 || !report.Applied[0].restoreUnsafe {
 		t.Fatalf("report = %+v, want actual applied row marked unsafe-to-restore plus lifecycle failure", report)
+	}
+	if got := report.Failed[0].Reason; got != MigrationFailureLockReleaseUnconfirmed {
+		t.Fatalf("safe failure reason = %v, want unconfirmed lock release", got)
 	}
 	if client.removeCalls != 0 {
 		t.Fatalf("RemoveEntry calls = %d, want 0 after applied-release add", client.removeCalls)

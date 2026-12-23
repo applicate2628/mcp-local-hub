@@ -94,6 +94,12 @@ func (f *Flock) acquireObserved(ctx context.Context, single bool, attempt func()
 	if err := ctx.Err(); err != nil {
 		return AcquisitionObservation{}, err
 	}
+	return f.acquireObservedAttempt(ctx, single, attempt)
+}
+
+// acquireObservedAttempt also admits an owned-file attempt whose cancellation
+// check must follow adoption so the original close can be observed.
+func (f *Flock) acquireObservedAttempt(ctx context.Context, single bool, attempt func() (bool, error)) (AcquisitionObservation, error) {
 	f.m.Lock()
 	if f.observed != nil && (!f.observed.returned || f.observed.release == nil && (single || f.observed.singleAttempt)) {
 		f.m.Unlock()
@@ -117,7 +123,11 @@ func (f *Flock) acquireObserved(ctx context.Context, single bool, attempt func()
 	state := f.observed
 	state.returned = true
 	state.held = held
-	err := errors.Join(acquireErr, state.closeErr, ctx.Err())
+	var ctxErr error
+	if ctx != nil {
+		ctxErr = ctx.Err()
+	}
+	err := errors.Join(acquireErr, state.closeErr, ctxErr)
 	view := AcquisitionObservation{Generation: state.generation, Attempted: true, Returned: true, Held: held, FilesOpened: state.filesOpened, FileCloseAttempts: state.closeAttempts, FilesClosed: state.filesClosed, AllocatedFilesClosed: !held && state.filesOpened == state.filesClosed && state.closeErr == nil, Error: err}
 	if !held && (f.fh != nil || state.closeErr != nil) {
 		f.observedPending = errors.Join(f.observedPending, errors.New("observed acquisition resource closure incomplete"))
@@ -132,6 +142,51 @@ func (f *Flock) acquireObserved(ctx context.Context, single bool, attempt func()
 		view.Pending = f.observedPending != nil
 	}
 	return view, err
+}
+
+// withOwnedTryRLockObserved owns the one transferred file. The platform attempt
+// runs with f.m held and must never open, replace, or close f.fh.
+func withOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() error, attempt func(*Flock) (bool, error), notHeld error) (release ReleaseObservation, err error) {
+	if file == nil {
+		return release, errors.New("owned read flock file required")
+	}
+	f := new(Flock) // Fresh, pathless, and never exposed to the caller.
+	var acquisition AcquisitionObservation
+	defer func() {
+		var releaseErr error
+		release, releaseErr = f.ReleaseObserved()
+		err = errors.Join(err, releaseErr)
+		if err == nil && ctx != nil {
+			err = ctx.Err()
+		}
+		if err == nil && !acquisition.Held {
+			err = acquisition.AcquireError
+			if err == nil {
+				err = notHeld
+			}
+		}
+	}()
+	acquisition, err = f.acquireObservedAttempt(ctx, true, func() (bool, error) {
+		f.m.Lock()
+		defer f.m.Unlock()
+		f.fh = file
+		f.observed.filesOpened++ // Count the one descriptor transferred in.
+		defer f.ensureFhState()
+
+		if ctx == nil || body == nil {
+			return false, errors.New("owned read flock context and body required")
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		return attempt(f)
+	})
+	if err == nil && acquisition.Held {
+		if err = ctx.Err(); err == nil {
+			err = body()
+		}
+	}
+	return
 }
 
 // ReleaseObserved captures one native unlock and one actual close per allocated
