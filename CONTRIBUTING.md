@@ -31,7 +31,7 @@
 
 ### Style
 
-- Go: `gofmt -d ./...` (or `goimports`) clean and `go vet ./...` clean. `staticcheck ./...` is encouraged when available but not strictly required to pass — install via `go install honnef.co/go/tools/cmd/staticcheck@latest`. (`go vet` does NOT run `staticcheck`; treat them as two separate tools.) No new linter rules added without discussion.
+- Go: Run `gofmt -d` (or `goimports` in diff mode) on tracked `.go` paths present in the PR head that differ from its exact recorded base, including additions and rename destinations and excluding deletions. Any formatter error or nonempty diff fails. Report known formatting issues in unchanged files separately. `go vet ./...` must be clean. `staticcheck ./...` is encouraged when available but not strictly required to pass — install via `go install honnef.co/go/tools/cmd/staticcheck@latest`. (`go vet` does NOT run `staticcheck`; treat them as two separate tools.) No new linter rules added without discussion.
 - Frontend: `cd internal/gui/frontend && npm run typecheck && npm test -- --run` must pass. The embedded bundle (`internal/gui/assets/{index.html,app.js,style.css}`) must be regenerated via `go generate ./internal/gui/...` before commit if frontend source changed.
 - Commits: one focused commit per logical change, message starts with a conventional-commits prefix (`fix:`, `feat:`, `chore:`, `docs:`, `security:`, `refactor:`, `test:`).
 
