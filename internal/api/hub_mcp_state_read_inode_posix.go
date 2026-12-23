@@ -53,7 +53,6 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		return nil, err
 	}
 	parentPath := filepath.Dir(path)
-	basename := filepath.Base(path)
 
 	pfd, err := unix.Open(parentPath, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if err != nil {
@@ -147,22 +146,96 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 	if auditFallbacks && parentFallbacksObserved != nil {
 		parentFallbacksObserved(path, parentFallbacks)
 	}
+	return readStateFileLeafFromAdmittedParentPOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b)
+}
 
+// openExistingStateReadLeafAtPOSIX opens relative to the caller's admitted
+// parent. On success the caller owns fd and installs its closer before policy.
+func openExistingStateReadLeafAtPOSIX(ctx context.Context, b *stateFileReadBuilder, pfd int, path string) (int, error) {
 	if err := observedStateReadBoundary(ctx, b, "leaf-open"); err != nil {
-		return nil, err
+		return -1, err
 	}
-	fd, err := unix.Openat(pfd, basename, unix.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	fd, err := unix.Openat(pfd, filepath.Base(path), unix.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			missing := &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
 			if b != nil {
 				b.recordAbsence(StateFileReadLeafNotFound, err, missing)
 			}
-			return nil, missing
+			return -1, missing
 		}
 		if errors.Is(err, syscall.ELOOP) {
-			return nil, ErrIrregularFile
+			return -1, ErrIrregularFile
 		}
+		return -1, err
+	}
+	return fd, nil
+}
+
+// qualifyOpenedStateReadLeafPOSIX only inspects the supplied fd. The caller
+// still owns it after either result and uses st only on success.
+func qualifyOpenedStateReadLeafPOSIX(ctx context.Context, b *stateFileReadBuilder, fd int, st *unix.Stat_t, path string, requiresStrict func() bool, auditFallbacks bool, auditSink func(level, event string, fields map[string]any) error) error {
+	if err := unix.Fstat(fd, st); err != nil {
+		return fmt.Errorf("hub-mcp state verify: fstat: %w", err)
+	}
+	if b != nil {
+		b.identity("leaf", observedStateReadPOSIXIdentity(*st))
+	}
+	if err := observedStateReadBoundary(ctx, b, "leaf-policy"); err != nil {
+		return err
+	}
+	mode := os.FileMode(st.Mode & 0o777)
+	switch st.Mode & syscall.S_IFMT {
+	case syscall.S_IFLNK:
+		return ErrIrregularFile
+	case syscall.S_IFREG:
+		// regular file — proceed
+	default:
+		return ErrIrregularFile
+	}
+	if int(st.Uid) != os.Getuid() {
+		return fmt.Errorf("%w: path=%s uid=%d (need current uid %d)", ErrWrongOwner, path, st.Uid, os.Getuid())
+	}
+	if mode&0o022 != 0 {
+		return fmt.Errorf("%w: path=%s mode=%04o grants group/world write.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
+	}
+	if mode&0o055 != 0 {
+		if requiresStrict() {
+			return fmt.Errorf("%w: path=%s mode=%04o exposes read/exec bits to group/world.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
+		}
+		if isSecretBearingStateFilePath(path) {
+			return fmt.Errorf("%w: path=%s mode=%04o exposes read/exec bits to group/world on secret-bearing state file.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
+		}
+		if auditFallbacks {
+			_ = auditSink("warn", "hub-mcp-state-read-unhardened-file-fallback", map[string]any{
+				"path":      path,
+				"parent":    filepath.Dir(path),
+				"reason":    "default-relax-on-solo-host (file group/world read/exec bits set; write bits cleared)",
+				"file_mode": fmt.Sprintf("%04o", mode),
+			})
+		}
+	}
+	if b != nil {
+		b.view.PolicyQualified = true
+	}
+	return nil
+}
+
+// readStateFileLeafFromAdmittedParentPOSIX owns only the relative leaf. The
+// caller keeps the admitted descriptor for filepath.Dir(path) open throughout.
+func readStateFileLeafFromAdmittedParentPOSIX(pfd int, path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, ctx context.Context, b *stateFileReadBuilder) ([]byte, error) {
+	return readStateFileLeafFromAdmittedParentModePOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b, false)
+}
+
+// An exact-size request compares the final byte count with fstat on this same
+// opened leaf. Ordinary state reads keep their existing EOF semantics. An
+// optional qualification receives the same opened object's original fstat.
+func readStateFileLeafFromAdmittedParentModePOSIX(pfd int, path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, ctx context.Context, b *stateFileReadBuilder, exactOpenedSize bool, qualifyOriginal ...func(unix.Stat_t) error) ([]byte, error) {
+	if len(qualifyOriginal) > 1 || len(qualifyOriginal) == 1 && qualifyOriginal[0] == nil {
+		return nil, errors.New("invalid original state read qualification")
+	}
+	fd, err := openExistingStateReadLeafAtPOSIX(ctx, b, pfd, path)
+	if err != nil {
 		return nil, err
 	}
 	if b == nil {
@@ -173,50 +246,16 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 	}
 
 	var st unix.Stat_t
-	if err := unix.Fstat(fd, &st); err != nil {
-		return nil, fmt.Errorf("hub-mcp state verify: fstat: %w", err)
-	}
-	if b != nil {
-		b.identity("leaf", observedStateReadPOSIXIdentity(st))
-	}
-	if err := observedStateReadBoundary(ctx, b, "leaf-policy"); err != nil {
+	if err := qualifyOpenedStateReadLeafPOSIX(ctx, b, fd, &st, path, requiresStrict, auditFallbacks, auditSink); err != nil {
 		return nil, err
 	}
-	mode := os.FileMode(st.Mode & 0o777)
-	switch st.Mode & syscall.S_IFMT {
-	case syscall.S_IFLNK:
-		return nil, ErrIrregularFile
-	case syscall.S_IFREG:
-		// regular file — proceed
-	default:
-		return nil, ErrIrregularFile
-	}
-	if int(st.Uid) != os.Getuid() {
-		return nil, fmt.Errorf("%w: path=%s uid=%d (need current uid %d)", ErrWrongOwner, path, st.Uid, os.Getuid())
-	}
-	if mode&0o022 != 0 {
-		return nil, fmt.Errorf("%w: path=%s mode=%04o grants group/world write.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
-	}
-	if mode&0o055 != 0 {
-		if requiresStrict() {
-			return nil, fmt.Errorf("%w: path=%s mode=%04o exposes read/exec bits to group/world.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
+	if len(qualifyOriginal) == 1 {
+		if err := qualifyOriginal[0](st); err != nil {
+			return nil, err
 		}
-		if isSecretBearingStateFilePath(path) {
-			return nil, fmt.Errorf("%w: path=%s mode=%04o exposes read/exec bits to group/world on secret-bearing state file.%s", ErrTooLoose, path, mode, stateFileReadRemediation(path))
-		}
-		if auditFallbacks {
-			_ = auditSink("warn", "hub-mcp-state-read-unhardened-file-fallback", map[string]any{
-				"path":      path,
-				"parent":    parentPath,
-				"reason":    "default-relax-on-solo-host (file group/world read/exec bits set; write bits cleared)",
-				"file_mode": fmt.Sprintf("%04o", mode),
-			})
-		}
-	}
-	if b != nil {
-		b.view.PolicyQualified = true
 	}
 	if consume {
+		basename := filepath.Base(path)
 		// The strict parent and file gates above make the basename owner-only.
 		// A different-user actor therefore cannot rename or replace the entry. A
 		// same-user rename between revalidation and unlink remains possible with
@@ -286,6 +325,9 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		if int64(len(buf)) > maxBytes {
 			return nil, fmt.Errorf("hub-mcp state read %s: content exceeds cap %d (OOM-protection)", path, maxBytes)
 		}
+	}
+	if exactOpenedSize && int64(len(buf)) != st.Size {
+		return nil, errors.New("bounded config read changed size from original opened leaf")
 	}
 	if buf == nil {
 		buf = []byte{}

@@ -66,13 +66,25 @@ type AppliedMigration struct {
 	restoreUnsafe bool
 }
 
+// MigrationFailureReason records a safe in-process classification. It does
+// not replace or expose the underlying error text.
+type MigrationFailureReason uint8
+
+const (
+	MigrationFailureUnknown MigrationFailureReason = iota
+	MigrationFailureClientConfigChanged
+	MigrationFailureConditionalMutationUnsupported
+	MigrationFailureLockReleaseUnconfirmed
+)
+
 // FailedMigration is one (server, client) pair that could not be migrated.
-// Err is the string form of the underlying error so the report serialises
-// cleanly to JSON.
+// Err retains the existing JSON representation. Reason is an optional
+// classification for callers that cannot safely display that text.
 type FailedMigration struct {
-	Server string `json:"server"`
-	Client string `json:"client"`
-	Err    string `json:"err"`
+	Server string                 `json:"server"`
+	Client string                 `json:"client"`
+	Err    string                 `json:"err"`
+	Reason MigrationFailureReason `json:"-"`
 }
 
 // MigrateFrom rewrites stdio entries to hub-HTTP entries (or relay entries

@@ -536,6 +536,28 @@ func restoreStopIntentTaskSnapshot(
 	return before, after, !stopEntriesEqual(before, after), nil
 }
 
+// stopIntentReenableAlreadySettled compares the original raw stop maps for
+// the requested task. A running directive would write nothing only if there
+// is no stop to drop and the writer's normalization would change neither map.
+// The caller must hold the original intent scope; this says nothing about
+// the current process state.
+func stopIntentReenableAlreadySettled(original *SupervisorIntentFile, taskName string) bool {
+	taskName = canonicalIntentTaskKey(taskName)
+	if original == nil || taskName == "" || len(taskName) > IdentityFieldByteCap {
+		return false
+	}
+	normalized := SupervisorIntentFile{
+		Stops:                cloneDaemonIntentMap(original.Stops),
+		LegacyStopWatermarks: cloneDaemonIntentMap(original.LegacyStopWatermarks),
+	}
+	normalizeAbsentOnlyStopWatermarks(&normalized)
+	if _, present := normalized.Stops[taskName]; present {
+		return false
+	}
+	return stopsMapsEqual(original.Stops, normalized.Stops) &&
+		stopsMapsEqual(original.LegacyStopWatermarks, normalized.LegacyStopWatermarks)
+}
+
 // stopEntriesEqual reports whether two optional DaemonIntent snapshots are
 // equal (both nil, or both present with the same Desired/Reason/UpdatedAt).
 // Time equality uses Equal for monotonic-clock/location safety, mirroring
