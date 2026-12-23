@@ -157,6 +157,9 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 		MinAgeSec:   req.MinAgeSec,
 		Expect:      expect,
 	})
+	if !req.Apply && ctx.Err() != nil {
+		return
+	}
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{
 			"error": err.Error(),

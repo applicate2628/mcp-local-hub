@@ -41,7 +41,7 @@ func TestOrphanPreviewHandlerForwardsOnlyPreviewCancellation(t *testing.T) {
 					t.Errorf("dry=%t observed cancellation=%v; expected both to be %t", opts.DryRun, got.Err(), tc.dry)
 				}
 				if tc.dry {
-					return nil, got.Err()
+					return []api.OrphanProcess{{PID: 321, Server: "fixture"}}, nil
 				}
 				return []api.OrphanProcess{}, nil
 			}}}
@@ -49,7 +49,11 @@ func TestOrphanPreviewHandlerForwardsOnlyPreviewCancellation(t *testing.T) {
 			if !called {
 				t.Fatalf("handler never reached backend; status=%d", rec.Code)
 			}
-			if !tc.dry && (rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"orphans":[]`)) {
+			if tc.dry {
+				if rec.Body.Len() != 0 {
+					t.Fatalf("canceled %s published a response: %s", tc.name, rec.Body.String())
+				}
+			} else if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"orphans":[]`) {
 				t.Fatalf("manual apply response: %d %s", rec.Code, rec.Body.String())
 			}
 		})
