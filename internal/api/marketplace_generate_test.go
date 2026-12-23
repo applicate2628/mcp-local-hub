@@ -484,3 +484,14 @@ func TestGenerateDraftManifest_SensitiveEnvLeftVerbatim(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateDraftManifestRefusesUnprovisionedManagedRecipe(t *testing.T) {
+	catalog, err := ParseMarketplaceCatalog([]byte(`{"schema_version":"3","entries":[{"id":"trail-code","name":"Trail Code","transport":"stdio","managed_recipe":"official-trail"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, warnings, err := GenerateDraftManifest(&catalog.Entries[0], GenerateOpts{WorkspaceFolder: t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "managed recipe") || draft != "" || len(warnings) != 0 {
+		t.Fatalf("managed recipe must refuse with no draft or warnings; error=%v draft_bytes=%d warnings=%d", err, len(draft), len(warnings))
+	}
+}
