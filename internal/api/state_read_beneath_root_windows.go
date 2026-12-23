@@ -45,13 +45,6 @@ func readStateFileBeneathRootNoFollow(
 	}, step)
 }
 
-// Only final stat and close are injected per invocation. The public readers
-// always supply the native operations; no process-global hook is retained.
-type stateReadBeneathRootNative struct {
-	statFinal func(windows.Handle, *windows.ByHandleFileInformation) error
-	close     func(windows.Handle) error
-}
-
 func readStateFileBeneathRootNoFollowWithPolicy(
 	ctx context.Context,
 	root string,
@@ -59,18 +52,18 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
 ) (result []byte, retErr error) {
-	return readStateFileBeneathRootNoFollowWithNative(ctx, root, relativeComponents, policy, step, stateReadBeneathRootNative{
-		statFinal: windows.GetFileInformationByHandle, close: windows.CloseHandle,
-	})
+	return readStateFileBeneathRootWithCustody(ctx, root, relativeComponents, policy, step, &stateReadProcessCustody, nil, windows.GetFileInformationByHandle)
 }
 
-func readStateFileBeneathRootNoFollowWithNative(
+func readStateFileBeneathRootWithCustody(
 	ctx context.Context,
 	root string,
 	relativeComponents []string,
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
-	native stateReadBeneathRootNative,
+	custody *stateReadHandleCustody,
+	beforeClose stateReadBeforeCloseFunc,
+	statFinal func(windows.Handle, *windows.ByHandleFileInformation) error,
 ) (result []byte, retErr error) {
 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
 		return nil, err
@@ -78,14 +71,15 @@ func readStateFileBeneathRootNoFollowWithNative(
 	if err := ctx.Err(); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorCanceled, "before-root-open", "", err)
 	}
+	if err := custody.admit(); err != nil {
+		return nil, err
+	}
 	rootHandle, err := ntOpenStateReadRoot(root)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
-	currentHandle := rootHandle
-	defer func() {
-		result, retErr = completeStateReadClose(result, retErr, "close-parent", "", native.close(currentHandle))
-	}()
+	owned := stateReadHandles{custody: custody, current: &serenaTreeHandle{handle: rootHandle}, beforeClose: beforeClose}
+	defer func() { result, retErr = owned.finish(result, retErr) }()
 	if err := refuseReparsePointHandle(rootHandle); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
@@ -99,19 +93,19 @@ func readStateFileBeneathRootNoFollowWithNative(
 		}); err != nil {
 			return nil, err
 		}
-		nextHandle, openErr := ntOpenStateReadRelative(currentHandle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
+		nextHandle, openErr := ntOpenStateReadRelative(owned.current.handle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
 		if openErr != nil {
 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, openErr)
 		}
+		owned.other = &serenaTreeHandle{handle: nextHandle}
+		owned.otherOperation, owned.otherComponent = "close-parent", component
 		if infoErr := refuseReparsePointHandle(nextHandle); infoErr != nil {
-			primary := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, infoErr)
-			return completeStateReadClose(nil, primary, "close-parent", component, native.close(nextHandle))
+			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, infoErr)
 		}
-		previousHandle := currentHandle
-		currentHandle = nextHandle
-		if closeErr := native.close(previousHandle); closeErr != nil {
+		if closeErr := owned.close(owned.current, "close-parent", component); closeErr != nil {
 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", component, closeErr)
 		}
+		owned.current, owned.other = owned.other, nil
 	}
 	finalComponent := relativeComponents[len(relativeComponents)-1]
 	if err := ctx.Err(); err != nil {
@@ -122,15 +116,14 @@ func readStateFileBeneathRootNoFollowWithNative(
 	}); err != nil {
 		return nil, err
 	}
-	finalHandle, err := ntOpenStateReadRelative(currentHandle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
+	finalHandle, err := ntOpenStateReadRelative(owned.current.handle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
 	}
-	defer func() {
-		result, retErr = completeStateReadClose(result, retErr, "close-final", finalComponent, native.close(finalHandle))
-	}()
+	owned.other = &serenaTreeHandle{handle: finalHandle}
+	owned.otherOperation, owned.otherComponent = "close-final", finalComponent
 	var info windows.ByHandleFileInformation
-	if err := native.statFinal(finalHandle, &info); err != nil {
+	if err := statFinal(finalHandle, &info); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "stat-final", finalComponent, err)
 	}
 	if info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 || info.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {

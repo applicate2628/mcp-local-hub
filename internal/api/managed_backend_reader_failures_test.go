@@ -21,7 +21,7 @@ func TestPrepareOwnedBackendCompensationRejectsIncompleteAbsence(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			closeErr := errors.New("injected compensation-reader close failure")
-			faults := &stateReadNativeFaults{}
+			faults := &stateReadNativeFaults{t: t}
 			if injectCloseFailure {
 				faults.closeErrors = []error{closeErr}
 			}
@@ -42,7 +42,7 @@ func TestPrepareOwnedBackendCompensationRejectsIncompleteAbsence(t *testing.T) {
 			}
 			faults.check(t, 1, 0)
 			if injectCloseFailure {
-				if !errors.Is(err, closeErr) || !errors.Is(err, os.ErrNotExist) {
+				if !faults.reportsCause(err, closeErr) || !stateReadMixedRetainsMissing(err) {
 					t.Errorf("compensation consumer lost a combined read/close cause: %v", err)
 				}
 				entries, readErr := os.ReadDir(root)
@@ -94,7 +94,7 @@ func TestAcquireNoManagedBackendConsumersRetainsReadCloseFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeErr := errors.New("injected consumer-scan reader close failure")
-	faults := &stateReadNativeFaults{closeErrors: []error{closeErr}}
+	faults := &stateReadNativeFaults{t: t, closeErrors: []error{closeErr}}
 	var capsuleReads, inverseReads int
 	readBackup := func(ctx context.Context, gotRoot string, parts []string, expected string) ([]byte, error) {
 		if gotRoot != root || len(parts) != 1 || expected != "" {
@@ -118,7 +118,7 @@ func TestAcquireNoManagedBackendConsumersRetainsReadCloseFailure(t *testing.T) {
 	if capsuleReads != 1 || inverseReads != 1 {
 		t.Errorf("consumer oracle not reached: capsule reads=%d inverse reads=%d error=%v", capsuleReads, inverseReads, err)
 	}
-	if !errors.Is(err, closeErr) || !errors.Is(err, os.ErrNotExist) {
+	if !faults.reportsCause(err, closeErr) || !stateReadMixedRetainsMissing(err) {
 		t.Errorf("consumer replaced the combined read/close failure with a pending-consumer diagnostic: %v", err)
 	}
 	faults.check(t, 1, 0)

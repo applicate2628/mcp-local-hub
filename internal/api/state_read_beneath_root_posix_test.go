@@ -306,11 +306,12 @@ func TestReadStateFileBeneathRootNoFollowPOSIXSecurityMatrix(t *testing.T) {
 
 func TestReadStateFileBeneathRootNoFollowPOSIXClosesDescriptorsOnEveryReturn(t *testing.T) {
 	for _, test := range []struct {
-		name     string
-		expected []byte
+		name             string
+		expected         []byte
+		checksumMismatch bool
 	}{
 		{name: "success", expected: []byte(`{"ok":true}`)},
-		{name: "checksum-failure", expected: []byte(`{"other":true}`)},
+		{name: "checksum-failure", expected: []byte(`{"other":true}`), checksumMismatch: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -319,13 +320,18 @@ func TestReadStateFileBeneathRootNoFollowPOSIXClosesDescriptorsOnEveryReturn(t *
 			if err := os.WriteFile(path, payload, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			_, _ = ReadStateFileBeneathRootNoFollow(context.Background(), root, []string{"baseline.json"}, stateReadDigest(test.expected))
-			renamed := filepath.Join(root, "baseline-renamed.json")
-			if err := os.Rename(path, renamed); err != nil {
-				t.Fatalf("reader retained a final descriptor after %s: %v", test.name, err)
-			}
-			if err := os.Remove(renamed); err != nil {
-				t.Fatalf("reader retained a final descriptor after %s: %v", test.name, err)
+			faults := &stateReadNativeFaults{}
+			got, err := readStateBeneathRootWithNativeFaults(context.Background(), root, []string{"baseline.json"}, stateReadBeneathRootPolicy{
+				maxBytes: maxStateFileBytes, expectedSHA256: stateReadDigest(test.expected),
+			}, nil, faults)
+			faults.check(t, 2, 1)
+			if test.checksumMismatch {
+				if got != nil {
+					t.Errorf("checksum mismatch released bytes: %q", got)
+				}
+				requireStateReadCategory(t, err, StateFileReadErrorChecksumMismatch)
+			} else if err != nil || !bytes.Equal(got, payload) {
+				t.Errorf("verified read = %q, %v; want %q, nil", got, err, payload)
 			}
 		})
 	}

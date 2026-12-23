@@ -7,14 +7,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
-// These fixtures have at most two distinct, simultaneously open handles. A
-// failed close is injected only AFTER closing the owned native handle once.
-// A repeated attempt records the defect without passing a consumed number
-// back to the OS, where it might already refer to an unrelated resource.
+// POSIX injects close errors after consuming each descriptor once. Windows
+// observes close errors from the original owned handles via its custody fixture.
 type stateReadNativeFaults struct {
+	t            *testing.T
+	closeCauses  []error
 	statErr      error
 	closeErrors  []error
 	statCalls    int
@@ -41,6 +42,36 @@ func (f *stateReadNativeFaults) close(handle uintptr, nativeClose func() error) 
 		return f.closeErrors[index]
 	}
 	return nil
+}
+
+// On Windows the requested faults select close attempts; compare the returned
+// causes with the native error from each corresponding original owner.
+func (f *stateReadNativeFaults) reportsCause(err, cause error) bool {
+	for i, requested := range f.closeErrors {
+		if requested == cause && i < len(f.closeCauses) {
+			native := f.closeCauses[i]
+			return native != nil && errors.Is(err, native)
+		}
+	}
+	return errors.Is(err, cause)
+}
+
+func stateReadMixedRetainsMissing(err error) bool {
+	if runtime.GOOS != "windows" {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	var original *StateFileReadError
+	if errors.Is(err, os.ErrNotExist) || !errors.As(err, &original) || original == nil ||
+		original.Category != StateFileReadErrorUnsafeObjectOrIO {
+		return false
+	}
+	switch original.Operation {
+	case "open-root", "open-component", "open-final":
+		mixed, ok := original.Cause.(*stateReadCleanupCause)
+		return ok && mixed != nil && stateReadOpenCauseIsNotExist(mixed.primary)
+	default:
+		return false
+	}
 }
 
 func (f *stateReadNativeFaults) check(t *testing.T, wantCloses, wantStats int) {
@@ -81,7 +112,7 @@ func TestReadStateBeneathRootRetainsPrimaryAndCloseFailures(t *testing.T) {
 			stepErr := errors.New("injected read-step failure")
 			finalErr := errors.New("injected final close failure")
 			parentErr := errors.New("injected parent close failure")
-			faults := &stateReadNativeFaults{closeErrors: make([]error, 2)}
+			faults := &stateReadNativeFaults{t: t, closeErrors: make([]error, 2)}
 			var causes []error
 			if test.finalFail {
 				faults.closeErrors[0] = finalErr
@@ -128,7 +159,7 @@ func TestReadStateBeneathRootRetainsPrimaryAndCloseFailures(t *testing.T) {
 				t.Errorf("first typed failure=%+v, want operation %s", primary, test.operation)
 			}
 			for _, cause := range causes {
-				if !errors.Is(err, cause) {
+				if !faults.reportsCause(err, cause) {
 					t.Errorf("returned error lost cause %q: %v", cause, err)
 				}
 			}
@@ -147,11 +178,11 @@ func TestReadStateBeneathRootParentCloseConsumedOnce(t *testing.T) {
 	}
 	previousErr := errors.New("injected previous-parent close failure")
 	nextErr := errors.New("injected next-parent close failure")
-	faults := &stateReadNativeFaults{closeErrors: []error{previousErr, nextErr}}
+	faults := &stateReadNativeFaults{t: t, closeErrors: []error{previousErr, nextErr}}
 	result, err := readStateBeneathRootWithNativeFaults(context.Background(), root, []string{"child", "missing.json"}, stateReadBeneathRootPolicy{
 		maxBytes: maxStateFileBytes, expectedSHA256: stateReadDigest(nil),
 	}, nil, faults)
-	if result != nil || !errors.Is(err, previousErr) || !errors.Is(err, nextErr) {
+	if result != nil || !faults.reportsCause(err, previousErr) || !faults.reportsCause(err, nextErr) {
 		t.Errorf("parent handoff result=%v error=%v; want no bytes and both close causes", result, err)
 	}
 	requireStateReadCategory(t, err, StateFileReadErrorUnsafeObjectOrIO)
@@ -195,11 +226,11 @@ func TestStateReadBeneathRootAbsenceRequiresOnlyMissing(t *testing.T) {
 
 func TestReadStateBeneathRootMissingRetainsParentCloseFailure(t *testing.T) {
 	closeErr := errors.New("injected missing-read parent close failure")
-	faults := &stateReadNativeFaults{closeErrors: []error{closeErr}}
+	faults := &stateReadNativeFaults{t: t, closeErrors: []error{closeErr}}
 	result, err := readStateBeneathRootWithNativeFaults(context.Background(), t.TempDir(), []string{"missing.json"}, stateReadBeneathRootPolicy{
 		maxBytes: MaxClientConfigBackupBytes, allowEmptyExpectedSHA256: true,
 	}, nil, faults)
-	if result != nil || !errors.Is(err, os.ErrNotExist) || !errors.Is(err, closeErr) {
+	if result != nil || !stateReadMixedRetainsMissing(err) || !faults.reportsCause(err, closeErr) {
 		t.Errorf("missing read result=%v error=%v; want no bytes and both causes", result, err)
 	}
 	if stateReadBeneathRootAbsent(err) {
