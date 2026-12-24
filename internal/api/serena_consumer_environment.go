@@ -43,6 +43,13 @@ func NewSerenaConsumerEnvironmentObservation(ctx context.Context, source SerenaP
 	if !ok || s == nil || s.issuer == nil || s.consumer == nil || ctx == nil || ctx.Err() != nil || s.consumer.task != task || s.consumer.rawManifestSHA != rawSHA {
 		return nil, errors.New("SERENA_CONSUMER_ENVIRONMENT_SOURCE_UNAVAILABLE")
 	}
+	release, err := bundledSerenaPythonRelease()
+	if err != nil {
+		return nil, err
+	}
+	if s.packageManifestSHA256 != release.projectionSHA {
+		return nil, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_SOURCE_MISMATCH")
+	}
 	if err := validateConsumerSourceReads(s.consumer.reads); err != nil {
 		return nil, err
 	}
@@ -122,7 +129,7 @@ func (c *serenaPreparationContext) qualification(r PreparedSerenaRequest) (Prepa
 	if e != nil {
 		return q, e
 	}
-	if e = c.policy.validatePythonVersion(decoded.VersionInfo); e != nil {
+	if e = c.policy.validatePythonVersion(decoded.VersionInfo, decoded.prerelease); e != nil {
 		return q, e
 	}
 	q = PreparedSerenaInterpreterQualificationV1{ProbeStdout: string(abi.Stdout), ClosureReceiptSHA256: abi.Closure.ReceiptSHA256, InterpreterSHA256: r.Interpreter.SHA256}
@@ -163,10 +170,10 @@ func selectedSerenaPolicy(record PreparedSerenaRuntimeRecord, op PreparedSerenaO
 		if e != nil {
 			return c, e
 		}
-		if e = p.validatePythonVersion(abi.VersionInfo); e != nil {
+		if e = p.validatePythonVersion(abi.VersionInfo, abi.prerelease); e != nil {
 			return c, e
 		}
-		if e = current.validatePythonVersion(abi.VersionInfo); e != nil {
+		if e = current.validatePythonVersion(abi.VersionInfo, abi.prerelease); e != nil {
 			return c, e
 		}
 		c.limits = p.OwnedTreeLimits
@@ -184,7 +191,7 @@ func selectedSerenaPolicy(record PreparedSerenaRuntimeRecord, op PreparedSerenaO
 		if e != nil {
 			return c, e
 		}
-		if e = current.validatePythonVersion(version[:]); e != nil {
+		if e = current.validatePythonVersion(version[:], false); e != nil {
 			return c, e
 		}
 		c.limits = p.OwnedTreeLimits
