@@ -78,7 +78,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -143,7 +143,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 }
 
 func TestDialSupervisorIPCReconcileTarget_Roundtrip(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-08-02T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -309,7 +309,7 @@ func TestIPCReconcilePartial(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)

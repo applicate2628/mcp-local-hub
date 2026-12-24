@@ -38,6 +38,8 @@ type managedRegistrationJournalRow struct {
 	Before                          clients.ManagedRegistrationEntrySnapshot `json:"before"`
 	After                           clients.ManagedRegistrationEntrySnapshot `json:"after"`
 	SnapshotVerifiedWithoutMutation bool                                     `json:"snapshot_verified_without_mutation,omitempty"`
+	CodexAliasRelocationV1          clients.ManagedRegistrationFingerprint   `json:"codex_alias_relocation_v1,omitempty"`
+	CodexFirstContextV1             clients.ManagedRegistrationFingerprint   `json:"codex_first_context_v1,omitempty"`
 }
 
 // The clients package deliberately rejects an empty fingerprint string. The
@@ -66,6 +68,8 @@ type managedRegistrationJournalRowWire struct {
 	Before                          *managedRegistrationJournalSnapshotWire  `json:"before,omitempty"`
 	After                           *managedRegistrationJournalSnapshotWire  `json:"after,omitempty"`
 	SnapshotVerifiedWithoutMutation bool                                     `json:"snapshot_verified_without_mutation,omitempty"`
+	CodexAliasRelocationV1          *clients.ManagedRegistrationFingerprint  `json:"codex_alias_relocation_v1,omitempty"`
+	CodexFirstContextV1             *clients.ManagedRegistrationFingerprint  `json:"codex_first_context_v1,omitempty"`
 }
 
 type managedRegistrationJournalSnapshotWire struct {
@@ -110,7 +114,19 @@ func (file *managedRegistrationJournalFile) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// A relocation witness survives only an uninterrupted normal settlement.
+func (row managedRegistrationJournalRow) retainsCodexAliasRelocation() bool {
+	return row.Settlement == clients.ManagedRegistrationSettlementSettled &&
+		row.Phase == ManagedRegistrationPhaseSettlement && row.FailureID == ""
+}
+
 func (row managedRegistrationJournalRow) MarshalJSON() ([]byte, error) {
+	if !row.retainsCodexAliasRelocation() {
+		row.CodexAliasRelocationV1 = clients.ManagedRegistrationFingerprint{}
+	}
+	if row.CodexAliasRelocationV1.String() == "" {
+		row.CodexFirstContextV1 = clients.ManagedRegistrationFingerprint{}
+	}
 	return json.Marshal(managedRegistrationJournalRowWire{
 		ClientID:                        row.ClientID,
 		Owner:                           row.Owner,
@@ -126,6 +142,8 @@ func (row managedRegistrationJournalRow) MarshalJSON() ([]byte, error) {
 		Before:                          managedRegistrationJournalSnapshotToWire(row.Before),
 		After:                           managedRegistrationJournalSnapshotToWire(row.After),
 		SnapshotVerifiedWithoutMutation: row.SnapshotVerifiedWithoutMutation,
+		CodexAliasRelocationV1:          managedRegistrationFingerprintPointer(row.CodexAliasRelocationV1),
+		CodexFirstContextV1:             managedRegistrationFingerprintPointer(row.CodexFirstContextV1),
 	})
 }
 
@@ -152,6 +170,14 @@ func (row *managedRegistrationJournalRow) UnmarshalJSON(data []byte) error {
 		Before:                          managedRegistrationJournalSnapshotFromWire(wire.Before),
 		After:                           managedRegistrationJournalSnapshotFromWire(wire.After),
 		SnapshotVerifiedWithoutMutation: wire.SnapshotVerifiedWithoutMutation,
+	}
+	// A prior writer may have left the witness in a transitional row. Do not
+	// let recovery carry it into a newly settled row.
+	if row.retainsCodexAliasRelocation() {
+		row.CodexAliasRelocationV1 = managedRegistrationFingerprintValue(wire.CodexAliasRelocationV1)
+		if row.CodexAliasRelocationV1.String() != "" {
+			row.CodexFirstContextV1 = managedRegistrationFingerprintValue(wire.CodexFirstContextV1)
+		}
 	}
 	return nil
 }
@@ -241,6 +267,10 @@ func (s managedRegistrationJournalStore) read(ctx context.Context) (managedRegis
 	if err := ctx.Err(); err != nil {
 		return managedRegistrationJournalFile{}, err
 	}
+	return decodeManagedRegistrationJournalFile(raw)
+}
+
+func decodeManagedRegistrationJournalFile(raw []byte) (managedRegistrationJournalFile, error) {
 	var file managedRegistrationJournalFile
 	if err := json.Unmarshal(raw, &file); err != nil {
 		return managedRegistrationJournalFile{}, newManagedRegistrationFailure(ManagedRegistrationFailureBackupReferenceInvalid, err)
@@ -249,6 +279,30 @@ func (s managedRegistrationJournalStore) read(ctx context.Context) (managedRegis
 		return managedRegistrationJournalFile{}, err
 	}
 	return file, nil
+}
+
+// withExistingRead borrows the journal writer's original canonical sidecar.
+// Ordinary writer and recovery semantics are unchanged. No mkdir/create,
+// truncation, new generation or post-close authorization belongs here.
+func (s managedRegistrationJournalStore) withExistingRead(ctx context.Context, visit func(managedRegistrationJournalFile) error) error {
+	return s.withExistingReadUsing(ctx, visit, withExistingLockedConfig)
+}
+
+func (s managedRegistrationJournalStore) withExistingReadUsing(ctx context.Context, visit func(managedRegistrationJournalFile) error, read existingLockedStateRead) error {
+	if ctx == nil || visit == nil || read == nil || !managedRegistrationCleanAbsolutePath(s.path) || filepath.Base(s.path) != managedRegistrationJournalLeaf {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	err := withExistingLedgeredStateReadUsing(ctx, s.path, maxStateFileBytes, func(raw []byte) error {
+		file, err := decodeManagedRegistrationJournalFile(raw)
+		if err != nil {
+			return err
+		}
+		return visit(file)
+	}, read)
+	if err == errExistingLedgeredStateReadBusy {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	return err
 }
 
 func (s managedRegistrationJournalStore) write(ctx context.Context, file managedRegistrationJournalFile) error {
@@ -298,6 +352,48 @@ func validateManagedRegistrationJournalFile(file managedRegistrationJournalFile)
 		seen[identity] = struct{}{}
 	}
 	return nil
+}
+
+// managedRegistrationCodexAliasRelocationV1 derives the journal's path-free
+// origin witness for a settled first relocation. A reader must also require
+// a recorded equal witness, the uniquely matched current projection, a fully
+// settled journal, and the unchanged locked client/layer observations.
+func managedRegistrationCodexAliasRelocationV1(file managedRegistrationJournalFile, row managedRegistrationJournalRow, logical, physical string) (clients.ManagedRegistrationFingerprint, error) {
+	after := row.After
+	if file.Schema != managedRegistrationJournalSchema || !managedRegistrationSafeIdentifier(file.GenerationID) ||
+		!managedRegistrationSafeIdentifier(logical) || physical != logical+"-mcphub" ||
+		row.ClientID != "codex-cli" || row.Owner != "hub-supervisor" ||
+		row.Transport != clients.ManagedRegistrationTransportHTTP || row.IdentityState != clients.ManagedRegistrationIdentityManagedHTTP ||
+		(row.EnabledState != clients.ManagedRegistrationEnabled && row.EnabledState != clients.ManagedRegistrationDisabled) ||
+		!row.retainsCodexAliasRelocation() || !row.SnapshotVerifiedWithoutMutation || row.BackupID.String() != "" ||
+		!row.Exists || row.Before != after || !after.Exists || after.ClientID != row.ClientID ||
+		after.Transport != row.Transport || after.EnabledState != row.EnabledState || after.IdentityState != row.IdentityState {
+		return clients.ManagedRegistrationFingerprint{}, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	for _, value := range []clients.ManagedRegistrationFingerprint{
+		file.ReleaseIdentitySHA256, row.TargetGroupIdentitySHA256, after.ConfigSHA256, after.EntrySHA256,
+		after.DesiredProjectionSHA256, after.ConfigPathSHA256, after.EntryKeySHA256, after.TargetIdentitySHA256,
+	} {
+		if !managedRegistrationFingerprintValid(value) {
+			return clients.ManagedRegistrationFingerprint{}, newManagedRegistrationFailure(ManagedRegistrationFailureFingerprintInvalid, nil)
+		}
+	}
+	return managedRegistrationFingerprintFromHex(managedRegistrationRuntimeHash(
+		"managed-registration/codex-alias-relocation/v1", file.GenerationID, file.ReleaseIdentitySHA256.String(),
+		row.ClientID, row.Owner, logical, physical, string(row.EnabledState), row.TargetGroupIdentitySHA256.String(),
+		after.ConfigSHA256.String(), after.EntrySHA256.String(), after.DesiredProjectionSHA256.String(),
+		after.ConfigPathSHA256.String(), after.EntryKeySHA256.String(), after.TargetIdentitySHA256.String(),
+	))
+}
+
+// Supplement, never reinterpret, the existing immutable origin. A projection's
+// InstalledAt may change during recovery; it is not part of this binding.
+func (row managedRegistrationJournalRow) codexFirstContext(firstInput string) string {
+	if _, err := managedRegistrationFingerprintFromHex(firstInput); err != nil ||
+		!row.retainsCodexAliasRelocation() || !managedRegistrationFingerprintValid(row.CodexAliasRelocationV1) {
+		return ""
+	}
+	return managedRegistrationRuntimeHash("managed-registration/codex-first-context/v1", row.CodexAliasRelocationV1.String(), firstInput)
 }
 
 func managedRegistrationJournalRowIdentity(row managedRegistrationJournalRow) string {

@@ -94,7 +94,7 @@ func resetResolverSnapshot(t *testing.T) {
 func TestGroupsPhase3_PublishSeamPopulatesSnapshotFromManifests(t *testing.T) {
 	seedManifestDir(t)
 	resetResolverSnapshot(t)
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	restoreState := api.SetDaemonStateRootForTest(stateDir)
 	t.Cleanup(restoreState)
 	startReadySupervisorFixture(t, stateDir, nil)

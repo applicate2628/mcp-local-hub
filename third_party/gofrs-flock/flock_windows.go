@@ -8,7 +8,9 @@
 package flock
 
 import (
+	"context"
 	"errors"
+	"os"
 
 	"golang.org/x/sys/windows"
 )
@@ -145,6 +147,20 @@ func (f *Flock) TryRLock() (bool, error) {
 	return f.try(&f.r, winLockfileSharedLock, false)
 }
 
+// WithOwnedTryRLockObserved takes sole ownership of file even on error. Transfer
+// only an already-admitted, freshly opened synchronous regular lock file with
+// no outstanding I/O, never a borrowed handle. The body runs under the original
+// shared lock; a pending native operation is not evidence of ordinary contention.
+func WithOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() error) (ReleaseObservation, error) {
+	return withOwnedTryRLockObserved(ctx, file, body, func(f *Flock) (bool, error) {
+		held, err := f.tryOpenedDescriptorLocked(&f.r, winLockfileSharedLock, true)
+		if raw := f.observed.nativeAcquireErr; errors.Is(raw, windows.ERROR_IO_PENDING) {
+			f.observedPending = raw // Closing the file does not prove the I/O settled.
+		}
+		return held, err
+	}, errors.New("owned Windows read flock refused without native status"))
+}
+
 func (f *Flock) try(locked *bool, flag uint32, original bool) (bool, error) {
 	f.m.Lock()
 	defer f.m.Unlock()
@@ -164,6 +180,12 @@ func (f *Flock) try(locked *bool, flag uint32, original bool) (bool, error) {
 		defer f.ensureFhState()
 	}
 
+	return f.tryOpenedDescriptorLocked(locked, flag, original)
+}
+
+// tryOpenedDescriptorLocked makes the original nonblocking attempt on f.fh
+// with f.m held. It cannot open, replace, or close the descriptor.
+func (f *Flock) tryOpenedDescriptorLocked(locked *bool, flag uint32, original bool) (bool, error) {
 	err := windows.LockFileEx(windows.Handle(f.fh.Fd()), flag|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &windows.Overlapped{})
 	f.recordSingleNativeAcquire(original, err)
 	if err != nil && !errors.Is(err, windows.Errno(0)) {
