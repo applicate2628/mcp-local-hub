@@ -1,11 +1,21 @@
 package perftools
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"mcp-local-hub/internal/process"
+)
+
+const (
+	versionProbeTimeout     = 5 * time.Second
+	versionProbeWaitDelay   = time.Second
+	versionProbeOutputLimit = 64 << 10
 )
 
 // ToolInfo describes whether a perf tool is available on this host,
@@ -61,9 +71,12 @@ func probe(bin string, versionExtract func(string) string) *ToolInfo {
 	if err != nil {
 		return &ToolInfo{Installed: false, Error: fmt.Sprintf("not on PATH: %v", err)}
 	}
-	cmd := exec.Command(bin, "--version")
+	ctx, cancel := context.WithTimeout(context.Background(), versionProbeTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, path, "--version")
 	process.NoConsole(cmd) // suppress console flash on windowsgui parent
-	out, err := cmd.CombinedOutput()
+	cmd.WaitDelay = versionProbeWaitDelay
+	out, err := runVersionProbe(ctx, cmd, cmd.Run)
 	if err != nil {
 		return &ToolInfo{
 			Installed: false,
@@ -76,6 +89,40 @@ func probe(bin string, versionExtract func(string) string) *ToolInfo {
 		Path:      path,
 		Version:   versionExtract(string(out)),
 	}
+}
+
+// runVersionProbe uses the stock command's cancellation and wait, and shares
+// a bounded buffer as CombinedOutput does. The caller supplies a single-use
+// CommandContext and its Run method; tests can supply an in-process Run.
+func runVersionProbe(ctx context.Context, cmd *exec.Cmd, run func() error) ([]byte, error) {
+	out := cappedBuffer{limit: versionProbeOutputLimit}
+	// os/exec serializes writes to the same comparable writer.
+	cmd.Stdout, cmd.Stderr = &out, &out
+
+	cancel := cmd.Cancel
+	var acknowledged atomic.Bool
+	cmd.Cancel = func() error {
+		err := cancel()
+		if err == nil {
+			acknowledged.Store(true)
+		}
+		return err
+	}
+
+	err := run()
+	if out.exceeded {
+		return nil, errOutputLimitExceeded
+	}
+	if err != nil {
+		// A late context error alone does not explain a settled wait.
+		if acknowledged.Load() {
+			if cause := ctx.Err(); cause != nil && !errors.Is(err, cause) {
+				return nil, errors.Join(err, cause)
+			}
+		}
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
 
 // firstLine trims the tool's --version output to a single user-friendly
