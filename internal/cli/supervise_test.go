@@ -721,7 +721,7 @@ func TestSuperviseCommand_StatusIPC_ReconcileReady(t *testing.T) {
 	// secure-write pipeline. The state-dir override target must
 	// pass the parent-dir gate; apitest.HardenedTempDir installs
 	// the allowlist-conforming DACL/mode.
-	tmpHome := apitest.HardenedTempDir(t)
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
 	exitCh := make(chan struct{}, 1)
