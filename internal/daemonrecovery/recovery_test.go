@@ -1173,7 +1173,11 @@ func TestExecuteBlockingPortProbeReturnsOnContextDeadlineAndClosesHeldGeneration
 
 		ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
 		defer cancel()
+		callerDeadline, _ := ctx.Deadline()
 		_, err := ExecuteWithDependencies(ctx, d.TaskName, Options{Confirmed: true}, deps)
+		if elapsed := time.Now().Sub(callerDeadline); elapsed > 100*time.Millisecond {
+			t.Fatalf("ExecuteWithDependencies returned %s after caller deadline; want at most 100ms", elapsed)
+		}
 
 		if probeCount != 2 || !errors.Is(probeDeadlineErr, context.DeadlineExceeded) {
 			t.Fatalf("boundary port probe: calls=%d error=%v, want two calls and a context deadline", probeCount, probeDeadlineErr)
