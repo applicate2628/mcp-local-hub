@@ -1134,47 +1134,50 @@ func TestExecuteCancellationDuringSuccessfulBoundaryProbeAuditsOnceAndDoesNotTer
 }
 
 func TestExecuteBlockingPortProbeReturnsOnContextDeadlineAndClosesHeldGeneration(t *testing.T) {
-	d := recoveryDescriptor()
-	const ownerPID = 44000
-	calls := &recoveryCallLog{}
-	deps := recoveryDependencies(t, calls, d)
-	probeStarted := make(chan struct{})
-	releaseProbe := make(chan struct{})
-	probeCount := 0
-	deps.PortOwner = func(probeCtx context.Context, _ int) (int, bool, error) {
-		probeCount++
-		if probeCount == 1 {
-			return ownerPID, true, nil
+	synctest.Test(t, func(t *testing.T) {
+		d := recoveryDescriptor()
+		const ownerPID = 44000
+		const probeTimeout = 20 * time.Millisecond
+		calls := &recoveryCallLog{}
+		deps := recoveryDependencies(t, calls, d)
+		probeCount := 0
+		var probeDeadlineErr error
+		deps.PortOwner = func(probeCtx context.Context, _ int) (int, bool, error) {
+			probeCount++
+			if probeCount == 1 {
+				return ownerPID, true, nil
+			}
+			if err := probeCtx.Err(); err != nil {
+				return 0, false, err
+			}
+			// The fake waits on the caller's deadline; the bubble controls the clock.
+			watchdog := time.NewTimer(2 * probeTimeout)
+			defer watchdog.Stop()
+			select {
+			case <-probeCtx.Done():
+				probeDeadlineErr = probeCtx.Err()
+				return 0, false, probeDeadlineErr
+			case <-watchdog.C:
+				return 0, false, errors.New("boundary port probe did not observe its deadline")
+			}
 		}
-		close(probeStarted)
-		select {
-		case <-probeCtx.Done():
-			return 0, false, probeCtx.Err()
-		case <-releaseProbe:
-			return ownerPID, true, nil
+		held := &fakeHeldPIDGeneration{pid: ownerPID}
+		terminateCalls := 0
+		held.terminate = func() (bool, error) {
+			terminateCalls++
+			return false, errors.New("terminate called after the governing context expired")
 		}
-	}
-	held := &fakeHeldPIDGeneration{pid: ownerPID}
-	held.terminate = func() (bool, error) {
-		t.Fatal("terminate called after the governing context expired")
-		return false, nil
-	}
-	deps.HoldProcess = func(int) (process.HeldPIDGeneration, error) {
-		return held, nil
-	}
+		deps.HoldProcess = func(int) (process.HeldPIDGeneration, error) {
+			return held, nil
+		}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancel()
-	done := make(chan error, 1)
-	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+		defer cancel()
 		_, err := ExecuteWithDependencies(ctx, d.TaskName, Options{Confirmed: true}, deps)
-		done <- err
-	}()
-	<-probeStarted
-	<-ctx.Done()
 
-	select {
-	case err := <-done:
+		if probeCount != 2 || !errors.Is(probeDeadlineErr, context.DeadlineExceeded) {
+			t.Fatalf("boundary port probe: calls=%d error=%v, want two calls and a context deadline", probeCount, probeDeadlineErr)
+		}
 		requireFailureKind(t, err, FailureBoundaryProbeTimeout)
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("error = %v, want context deadline", err)
@@ -1182,14 +1185,10 @@ func TestExecuteBlockingPortProbeReturnsOnContextDeadlineAndClosesHeldGeneration
 		if held.closeCalls != 1 {
 			t.Fatalf("held generation close calls = %d, want 1", held.closeCalls)
 		}
-		if len(calls.terminate) != 0 || len(calls.respawn) != 0 {
-			t.Fatalf("deadline side effects: terminate=%d respawn=%d", len(calls.terminate), len(calls.respawn))
+		if terminateCalls != 0 || len(calls.terminate) != 0 || len(calls.respawn) != 0 {
+			t.Fatalf("deadline side effects: terminate=%d respawn=%d", terminateCalls+len(calls.terminate), len(calls.respawn))
 		}
-	case <-time.After(100 * time.Millisecond):
-		close(releaseProbe)
-		<-done
-		t.Fatal("blocking port-owner probe ignored the governing context deadline")
-	}
+	})
 }
 
 func TestExecuteCancellationAfterPointOfNoReturnStillAttemptsDetachedRespawn(t *testing.T) {
