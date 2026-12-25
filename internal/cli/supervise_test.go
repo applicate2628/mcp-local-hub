@@ -887,7 +887,7 @@ func TestSuperviseCommand_StatusIPC_UnknownCommand(t *testing.T) {
 	// secure-write pipeline. The state-dir override target must
 	// pass the parent-dir gate; apitest.HardenedTempDir installs
 	// the allowlist-conforming DACL/mode.
-	tmpHome := apitest.HardenedTempDir(t)
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
 	exitCh := make(chan struct{}, 1)
@@ -1467,7 +1467,7 @@ func TestSupervisorIPCRefusesMutatingCommandsBeforeReady(t *testing.T) {
 // frames — an immediate `{accepted: true}` then a final
 // `{drained, still_running, final: true}` after the drain returns.
 func TestSupervise_IPC_QuiesceTimersTwoFrames(t *testing.T) {
-	tmpHome := apitest.HardenedTempDir(t)
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
 	fake := &fakeQuiesceDrainer{
@@ -1543,7 +1543,7 @@ func TestSupervise_IPC_QuiesceTimersTwoFrames(t *testing.T) {
 // P1 #1 contract that `still_running` is populated when the drain
 // goroutine is still working past the requested timeout.
 func TestSupervise_IPC_QuiesceTimersDrainTimeout(t *testing.T) {
-	tmpHome := apitest.HardenedTempDir(t)
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
 	fake := &fakeQuiesceDrainer{
