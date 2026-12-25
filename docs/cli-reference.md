@@ -91,6 +91,20 @@ its plugin-owned activation and repointing path; `server.cjs` still needs the
 owning package/script identity. Capture those facts before proposing adoption;
 their presence in a client config does not prove a managed installation.
 
+### Define a stopped project service
+
+For an existing Codex project entry, use `--client codex-cli`,
+`--project-source <absolute-path>`, `--project-service graphify` (or `graft`),
+`--project-service-intent define-stopped`, and a positive Go duration for
+`--action-timeout`.
+
+Omit `--yes` to preview. Add `--yes` to save the stopped definition without
+starting a backend or repointing clients. This path rejects `attach-target`,
+`detach-target`, and `retire`: they require a bound receiver.
+
+On Windows, preview may migrate an eligible legacy adopt lease namespace
+even though it does not save the stopped definition.
+
 ## Supervisor lifecycle
 
 | Command | Short | Long |
