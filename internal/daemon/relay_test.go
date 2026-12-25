@@ -234,6 +234,182 @@ func TestRelay_SSEResponseOnPOST(t *testing.T) {
 	}
 }
 
+func TestRelaySSECommitsDelimitedFrames(t *testing.T) {
+	const first = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"
+	const second = "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"
+	const complete = "id: delivered\ndata: " + first + "\n\n"
+	const pending = "id: pending\ndata: " + second + "\n"
+	for _, tc := range []struct {
+		name   string
+		body   string
+		finite bool
+		id     string
+		out    string
+		err    error
+	}{
+		{name: "clean-end", body: complete + ": comment\n", id: "delivered", out: first + "\n"},
+		{name: "ordinary-incomplete", body: complete + pending, id: "delivered", out: first + "\n", err: io.ErrUnexpectedEOF},
+		{name: "finite-legacy-end", body: complete + pending, finite: true, id: "pending", out: first + "\n" + second + "\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			reader := strings.NewReader(tc.body)
+			var stdout bytes.Buffer
+			var id string
+			var err error
+			if tc.finite {
+				id, err = readRelaySSE(ctx, reader, "start", maxStdinLineBytes, func(payload []byte) (bool, error) {
+					stdout.Write(payload)
+					stdout.WriteByte('\n')
+					return false, nil
+				})
+			} else {
+				relay := &HTTPToStdioRelay{Stdout: &stdout}
+				id, _, err = relay.readSSEStream(ctx, reader, "start")
+			}
+			if id != tc.id || stdout.String() != tc.out || !errors.Is(err, tc.err) {
+				t.Fatalf("cursor=%q output=%q error=%v; want %q, %q, %v", id, stdout.String(), err, tc.id, tc.out, tc.err)
+			}
+		})
+	}
+}
+
+type relayGETFixtureBody struct {
+	read     func([]byte) (int, error)
+	closeErr error
+	reads    int
+	closes   int
+}
+
+func (b *relayGETFixtureBody) Read(p []byte) (int, error) {
+	b.reads++
+	return b.read(p)
+}
+
+func (b *relayGETFixtureBody) Close() error {
+	b.closes++
+	return b.closeErr
+}
+
+// Match the shape of a transport timeout that advertises DeadlineExceeded,
+// without making its leaf the context sentinel or even a comparable value.
+type relayGETFixtureTimeout []byte
+
+func (e relayGETFixtureTimeout) Error() string { return string(e) }
+func (e relayGETFixtureTimeout) Timeout() bool { return true }
+func (e relayGETFixtureTimeout) Is(err error) bool {
+	return err == context.DeadlineExceeded
+}
+
+func TestRelayGETSettlesOwnedBody(t *testing.T) {
+	idle := fmt.Errorf("body timeout: %w", context.DeadlineExceeded)
+	badRead := errors.New("independent read error")
+	badClose := errors.New("independent close error")
+	const complete = "id: delivered\n\n"
+	const pending = "id: pending\n"
+
+	for _, tc := range []struct {
+		name     string
+		status   int
+		stream   string
+		readErr  error
+		closeErr error
+		canceled bool
+		wantID   string
+		wantErrs []error
+	}{
+		{name: "clean-resume", status: http.StatusOK, stream: complete, wantID: "delivered"},
+		{name: "idle-resume", status: http.StatusOK, stream: complete, readErr: idle, wantID: "delivered"},
+		{name: "pending-timeout", status: http.StatusOK, stream: complete + pending, readErr: idle, wantID: "delivered", wantErrs: []error{idle}},
+		{name: "read-and-close", status: http.StatusOK, readErr: idle, closeErr: badClose, wantID: "start", wantErrs: []error{idle, badClose}},
+		{name: "mixed-timeout", status: http.StatusOK, readErr: errors.Join(idle, badRead), wantID: "start", wantErrs: []error{idle, badRead}},
+		{name: "method-not-allowed", status: http.StatusMethodNotAllowed, wantID: "start"},
+		{name: "other-non-OK", status: http.StatusNotFound, wantID: "start"},
+		{name: "cancel-only", status: http.StatusOK, readErr: fmt.Errorf("read: %w", context.Canceled), closeErr: errors.Join(context.Canceled, context.Canceled), canceled: true, wantID: "start"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if tc.canceled {
+				cancel()
+			}
+			reader := strings.NewReader(tc.stream)
+			body := &relayGETFixtureBody{
+				read: func(p []byte) (int, error) {
+					n, err := reader.Read(p)
+					if err == io.EOF && tc.readErr != nil {
+						return n, tc.readErr
+					}
+					return n, err
+				},
+				closeErr: tc.closeErr,
+			}
+			r := &HTTPToStdioRelay{Stdout: io.Discard}
+			id, err := r.settleGETBody(ctx, body, tc.status, "start")
+			if body.closes != 1 || (body.reads != 0) != (tc.status == http.StatusOK) || id != tc.wantID {
+				t.Fatalf("reads=%d closes=%d cursor=%q; want closes=1 cursor=%q", body.reads, body.closes, id, tc.wantID)
+			}
+			if len(tc.wantErrs) == 0 && err != nil {
+				t.Fatalf("settlement error=%v, want nil", err)
+			}
+			for _, want := range tc.wantErrs {
+				if !errors.Is(err, want) {
+					t.Fatalf("settlement error=%v, missing %v", err, want)
+				}
+			}
+		})
+	}
+
+	t.Run("deadline-keeps-independent-timeout", func(t *testing.T) {
+		ctx, cancel := context.WithDeadline(context.Background(), time.Time{})
+		defer cancel()
+		independent := relayGETFixtureTimeout("independent body timeout")
+		if ctx.Err() != context.DeadlineExceeded || !errors.Is(independent, context.DeadlineExceeded) {
+			t.Fatal("fixture requires two distinct errors advertising the same deadline")
+		}
+		closeDeadline := fmt.Errorf("body close canceled: %w", context.DeadlineExceeded)
+		body := &relayGETFixtureBody{
+			read: func([]byte) (int, error) {
+				return 0, errors.Join(context.DeadlineExceeded, independent)
+			},
+			closeErr: closeDeadline,
+		}
+		r := &HTTPToStdioRelay{Stdout: io.Discard}
+		id, err := r.settleGETBody(ctx, body, http.StatusOK, "start")
+		var actual relayGETFixtureTimeout
+		if body.reads != 1 || body.closes != 1 || id != "start" || !errors.As(err, &actual) || actual.Error() != independent.Error() || errors.Is(err, closeDeadline) {
+			t.Fatalf("reads=%d closes=%d cursor=%q error=%v; want independent read timeout only", body.reads, body.closes, id, err)
+		}
+	})
+
+	t.Run("joined-after-cancel", func(t *testing.T) {
+		stdinErr := errors.New("independent input error")
+		stdin := &relayGETFixtureBody{read: func([]byte) (int, error) { return 0, stdinErr }}
+		body := &relayGETFixtureBody{
+			read: func(p []byte) (int, error) {
+				return copy(p, pending), errors.Join(context.Canceled, badRead)
+			},
+			closeErr: errors.Join(context.Canceled, badClose),
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		r := &HTTPToStdioRelay{Stdin: stdin, Stdout: io.Discard}
+		err := r.runRelayIO(ctx, cancel, func(ctx context.Context) error {
+			<-ctx.Done()
+			_, err := r.settleGETBody(ctx, body, http.StatusOK, "start")
+			return err
+		})
+		if body.closes != 1 || stdin.closes != 0 {
+			t.Fatalf("GET body closes=%d; borrowed stdin closes=%d", body.closes, stdin.closes)
+		}
+		for _, want := range []error{stdinErr, badRead, badClose} {
+			if !errors.Is(err, want) {
+				t.Fatalf("joined Run error=%v, missing %v", err, want)
+			}
+		}
+	})
+}
+
 // TestRelay_HTTPErrorSynthesizesJSONRPCError ensures the relay does not
 // hang the client when POST fails: a JSON-RPC error response with the
 // original request's id is emitted to stdout.

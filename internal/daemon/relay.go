@@ -79,24 +79,10 @@ const (
 
 var errStdinLineTooLong = errors.New("stdin line exceeds maxStdinLineBytes")
 
-// Run starts the relay. It returns when stdin reaches EOF (client detached)
-// or ctx is canceled, whichever comes first, after issuing a best-effort
-// DELETE /mcp to the server for graceful session termination.
-//
-// Errors from either goroutine propagate; the first error wins. Context
-// cancellation is not an error — clean client detach returns nil.
-//
-// Lifecycle rules:
-//   - stdin pump reads lines and dispatches POSTs in parallel goroutines
-//     tracked by postWG.
-//   - When stdin returns (EOF or read error), Run first waits for all
-//     in-flight POSTs to drain so the last response reaches stdout before
-//     the SSE listener is canceled and DELETE /mcp is sent.
-//   - If external ctx cancels, SSE listener exits immediately and POST
-//     goroutines either complete (if their HTTP response was already
-//     in flight) or abort with ctx.Canceled. In-flight responses from
-//     concurrent POSTs race with cancel but we prefer clean shutdown
-//     over forcing completion.
+// Run keeps borrowed stdin on the calling goroutine. After input settles it
+// drains accepted POSTs, cancels and joins ordinary GET, then sends best-effort
+// DELETE /mcp. It returns material input and GET failures after that join.
+// Context cancellation cannot interrupt an arbitrary borrowed reader or writer.
 func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	if r.URL == "" {
 		return errors.New("relay: URL is required")
@@ -115,11 +101,16 @@ func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	err := r.runRelayIO(runCtx, cancel, r.sseListener)
+	r.terminateSession()
+	return err
+}
+
+func (r *HTTPToStdioRelay) runRelayIO(runCtx context.Context, cancel context.CancelFunc, listen func(context.Context) error) error {
 	var postWG sync.WaitGroup
 	sseErrCh := make(chan error, 1)
-
 	go func() {
-		sseErrCh <- r.sseListener(runCtx)
+		sseErrCh <- listen(runCtx)
 	}()
 
 	stdinErr := r.stdinPump(runCtx, &postWG)
@@ -128,17 +119,17 @@ func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	// drop the last responses the client is waiting for.
 	postWG.Wait()
 
-	// Shut down SSE listener by canceling runCtx, then wait for it.
+	// Cancellation stops context-aware GET; the result arrives after its owned
+	// response body is settled. A GET error never closes or interrupts stdin.
 	cancel()
-	<-sseErrCh
-
-	// Best-effort session termination — don't block caller on failure.
-	r.terminateSession()
-
-	if stdinErr != nil && !errors.Is(stdinErr, io.EOF) && !errors.Is(stdinErr, context.Canceled) {
+	sseErr := <-sseErrCh
+	if stdinErr == nil || errors.Is(stdinErr, io.EOF) || errors.Is(stdinErr, context.Canceled) {
+		return sseErr
+	}
+	if sseErr == nil {
 		return stdinErr
 	}
-	return nil
+	return errors.Join(stdinErr, sseErr)
 }
 
 // stdinPump reads JSON-RPC lines from stdin and POSTs each to /mcp.
@@ -262,8 +253,8 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 }
 
 // sseListener opens a long-lived GET /mcp SSE stream and forwards each
-// event's JSON payload to stdout. Reconnects once after a 1 s pause on
-// stream drop.
+// event's JSON payload to stdout. A settled response can be resumed; a
+// material response-body failure ends this listener.
 func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 	var lastEventID string
 	attempts := 0
@@ -310,13 +301,15 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			continue
 		}
 
+		nextID, err := r.settleGETBody(ctx, resp.Body, resp.StatusCode, lastEventID)
+		if err != nil {
+			return err
+		}
 		if resp.StatusCode == http.StatusMethodNotAllowed {
 			// Server doesn't support server-initiated SSE (spec §allows).
-			resp.Body.Close()
 			return nil
 		}
 		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
 			r.logErr("GET SSE non-2xx: status=%d", resp.StatusCode)
 			if !sleepOrDone(ctx, time.Second) {
 				return nil
@@ -324,36 +317,115 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			continue
 		}
 
-		lastEventID = r.readSSEStream(ctx, resp.Body, lastEventID)
-		resp.Body.Close()
-
-		// Stream ended cleanly (server closed). Reconnect after brief pause.
+		lastEventID = nextID
+		// Clean EOF or an idle timeout at a frame boundary can be resumed.
 		if !sleepOrDone(ctx, time.Second) {
 			return nil
 		}
-		attempts = 0 // reset on clean close
+		attempts = 0
 	}
 }
 
-// readSSEStream reads an SSE response body until EOF or ctx cancel,
-// forwarding each `data:` event's JSON payload to stdout. Returns the
-// last observed event ID so the caller may resume.
-func (r *HTTPToStdioRelay) readSSEStream(ctx context.Context, body io.Reader, startID string) string {
-	lastID, _ := readRelaySSE(ctx, body, startID, 0, func(payload []byte) (bool, error) {
+// settleGETBody owns the single Close for a response acquired by the
+// ordinary GET listener. A successfully closed idle stream can retry at the
+// last delimited frame, but a timeout with pending data is not idle.
+func (r *HTTPToStdioRelay) settleGETBody(ctx context.Context, body io.ReadCloser, status int, startID string) (string, error) {
+	lastID := startID
+	var pending bool
+	var readErr, readCtxErr error
+	if status == http.StatusOK {
+		lastID, pending, readErr = r.readSSEStream(ctx, body, startID)
+		readCtxErr = ctx.Err()
+	}
+	closeErr := body.Close()
+	closeCtxErr := ctx.Err()
+
+	if relayGETDetached(readErr, readCtxErr) {
+		readErr = nil
+	}
+	if relayGETDetached(closeErr, closeCtxErr) {
+		closeErr = nil
+	}
+	if readCtxErr == nil && closeCtxErr == nil && !pending && closeErr == nil && relayGETOnly(readErr, func(err error) bool {
+		timeout, ok := err.(interface{ Timeout() bool })
+		return ok && timeout.Timeout()
+	}) {
+		readErr = nil
+	}
+	if readErr != nil {
+		readErr = fmt.Errorf("GET SSE read: %w", readErr)
+	}
+	if closeErr != nil {
+		closeErr = fmt.Errorf("GET SSE close: %w", closeErr)
+	}
+	return lastID, errors.Join(readErr, closeErr)
+}
+
+// relayGETDetached accepts the exact context sentinel observed at the end of
+// this operation, not a distinct timeout that happens to implement Is for it.
+func relayGETDetached(err, phaseErr error) bool {
+	switch phaseErr {
+	case context.Canceled:
+		return relayGETOnly(err, func(leaf error) bool { return leaf == context.Canceled })
+	case context.DeadlineExceeded:
+		return relayGETOnly(err, func(leaf error) bool { return leaf == context.DeadlineExceeded })
+	default:
+		return false
+	}
+}
+
+// relayGETOnly checks every cause before treating an outcome as expected.
+// A joined cancellation or timeout must not hide an independent failure.
+func relayGETOnly(err error, match func(error) bool) bool {
+	if err == nil {
+		return false
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		causes := joined.Unwrap()
+		for _, cause := range causes {
+			if !relayGETOnly(cause, match) {
+				return false
+			}
+		}
+		return len(causes) != 0
+	}
+	if cause := errors.Unwrap(err); cause != nil {
+		return relayGETOnly(cause, match)
+	}
+	return match(err)
+}
+
+// readSSEStream returns the last delimited ID, whether a frame remains
+// unfinished, and the read outcome. It does not attest stdout writes or Close.
+func (r *HTTPToStdioRelay) readSSEStream(ctx context.Context, body io.Reader, startID string) (string, bool, error) {
+	return readRelaySSEFrames(ctx, body, startID, 0, relaySSEDelimited, func(payload []byte) (bool, error) {
 		r.writeLine(payload)
 		return false, nil
 	})
-	return lastID
 }
 
-// The legacy relay and finite observed exchange share the same SSE framing.
-// A matched response can stop an observed POST without claiming body EOF.
+type relaySSEFramePolicy uint8
+
+const (
+	relaySSELegacyEOF relaySSEFramePolicy = iota
+	relaySSEDelimited
+)
+
+// readRelaySSE retains the finite observed exchange's existing EOF behavior.
+// A matched reply can stop that exchange without claiming body EOF.
 func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventBytes int, receive func([]byte) (bool, error)) (string, error) {
+	lastID, _, err := readRelaySSEFrames(ctx, body, startID, maxEventBytes, relaySSELegacyEOF, receive)
+	return lastID, err
+}
+
+func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, maxEventBytes int, policy relaySSEFramePolicy, receive func([]byte) (bool, error)) (string, bool, error) {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxStdinLineBytes)
 
 	var dataBuf strings.Builder
 	lastID := startID
+	pendingID := startID
+	awaitingDelimiter := false
 
 	flush := func() (bool, error) {
 		if dataBuf.Len() == 0 {
@@ -368,16 +440,27 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 	}
 
 	for scanner.Scan() {
-		if ctx.Err() != nil {
-			return lastID, ctx.Err()
+		if err := ctx.Err(); err != nil {
+			if readErr := scanner.Err(); policy == relaySSEDelimited && readErr != nil {
+				// A read can report both a token and a failure. Don't replace
+				// an already observed ordinary failure with cancellation.
+				return lastID, awaitingDelimiter, readErr
+			}
+			return lastID, awaitingDelimiter, err
 		}
 		line := scanner.Text()
 		switch {
 		case line == "":
-			if stop, err := flush(); stop || err != nil {
-				return lastID, err
+			stop, err := flush()
+			if policy == relaySSEDelimited && err == nil {
+				lastID = pendingID
+				awaitingDelimiter = false
+			}
+			if stop || err != nil {
+				return lastID, awaitingDelimiter, err
 			}
 		case strings.HasPrefix(line, "data:"):
+			awaitingDelimiter = true
 			// Per SSE spec the value is everything after the first colon,
 			// optionally with one leading space stripped.
 			val := strings.TrimPrefix(line, "data:")
@@ -387,10 +470,16 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 			}
 			dataBuf.WriteString(val)
 			if maxEventBytes > 0 && dataBuf.Len() > maxEventBytes {
-				return lastID, errStdinLineTooLong
+				return lastID, awaitingDelimiter, errStdinLineTooLong
 			}
 		case strings.HasPrefix(line, "id:"):
-			lastID = strings.TrimSpace(strings.TrimPrefix(line, "id:"))
+			id := strings.TrimSpace(strings.TrimPrefix(line, "id:"))
+			if policy == relaySSEDelimited {
+				pendingID = id
+				awaitingDelimiter = true
+			} else {
+				lastID = id
+			}
 		default:
 			// Other SSE field lines (event:, retry:, comment lines starting
 			// with ':', or unrecognized fields) are ignored — the relay is
@@ -398,10 +487,19 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return lastID, err
+		return lastID, awaitingDelimiter, err
+	}
+	if policy == relaySSEDelimited {
+		if err := ctx.Err(); err != nil {
+			return lastID, awaitingDelimiter, err
+		}
+		if awaitingDelimiter {
+			return lastID, true, io.ErrUnexpectedEOF
+		}
+		return lastID, false, nil
 	}
 	_, err := flush()
-	return lastID, err
+	return lastID, false, err
 }
 
 // pipeSSE handles the rare case where POST /mcp returns an SSE stream
@@ -409,7 +507,7 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 // case, but a separate code path keeps the POST handler focused on
 // request-scoped responses.
 func (r *HTTPToStdioRelay) pipeSSE(ctx context.Context, body io.Reader) error {
-	r.readSSEStream(ctx, body, "")
+	_, _, _ = r.readSSEStream(ctx, body, "")
 	return nil
 }
 
