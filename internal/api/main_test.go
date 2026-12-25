@@ -15,6 +15,10 @@ import (
 
 const apiTestChildTempParentEnv = "MCPHUB_API_TEST_CHILD_TEMP_PARENT"
 
+// apiTestMainRoot owns immutable fixtures shared by tests only while m.Run is
+// active. Their lifetime ends with the existing package-root cleanup below.
+var apiTestMainRoot string
+
 // Keep an abrupt helper's TestMain sandbox in scratch owned and cleaned by its
 // parent. The fixture's separate state namespace is unchanged.
 func newAPITestChildTempParent() (string, error) {
@@ -266,7 +270,9 @@ func TestMain(m *testing.M) {
 	// internal/clients/config_path_sandbox_audit.go.
 	auditRestore := clients.EnforceSandboxedConfigPaths(tmp)
 
+	apiTestMainRoot = tmp
 	code := m.Run()
+	apiTestMainRoot = ""
 	// Keep the package sandbox and cleanup for every returning helper.
 	// For a non-returning fixture the parent owns its private temp root.
 	if dispatch.runSelectedTest && dispatch.mustExit && code == 0 {
