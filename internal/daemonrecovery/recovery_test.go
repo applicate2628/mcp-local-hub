@@ -2068,6 +2068,10 @@ func TestExecuteStaticRespawnReservationRefusalHasDedicatedKind(t *testing.T) {
 }
 
 func TestExecutePermittedGUIIdentityAndProbeLatencyPreservesFullDetachedReserve(t *testing.T) {
+	synctest.Test(t, testExecutePermittedGUIIdentityAndProbeLatencyPreservesFullDetachedReserve)
+}
+
+func testExecutePermittedGUIIdentityAndProbeLatencyPreservesFullDetachedReserve(t *testing.T) {
 	d := recoveryDescriptor()
 	const ownerPID = 44000
 	calls := &recoveryCallLog{}
@@ -2133,6 +2137,10 @@ func TestExecutePermittedGUIIdentityAndProbeLatencyPreservesFullDetachedReserve(
 }
 
 func TestExecuteCommittedKillPortNeverFreesStillRespawnsOnceAndReportsPortWaitOutcome(t *testing.T) {
+	synctest.Test(t, testExecuteCommittedKillPortNeverFreesStillRespawnsOnceAndReportsPortWaitOutcome)
+}
+
+func testExecuteCommittedKillPortNeverFreesStillRespawnsOnceAndReportsPortWaitOutcome(t *testing.T) {
 	d := recoveryDescriptor()
 	const ownerPID = 44000
 	calls := &recoveryCallLog{}
