@@ -426,6 +426,7 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
         no_sections=True,
         allow_unvalidated=False,
         exclude_background=exclude_background,
+        require_validation_pass=True,
     )
     mesh_path = Path(extracted["mesh_path"])
     validation_path = Path(extracted["validation_path"])
