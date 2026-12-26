@@ -1134,18 +1134,59 @@ func TestExecuteCancellationDuringSuccessfulBoundaryProbeAuditsOnceAndDoesNotTer
 }
 
 func TestExecuteBlockingPortProbeReturnsOnContextDeadlineAndClosesHeldGeneration(t *testing.T) {
+	const wholeReturnLimit = 100 * time.Millisecond
+	callerCanceled := make(chan struct{})
+	executeReturned := make(chan struct{})
+	stopWatchdog := make(chan struct{})
+	watchdogDone := make(chan struct{})
+	// Run the whole-return watchdog outside the bubble's virtual clock.
+	go func() {
+		defer close(watchdogDone)
+		select {
+		case <-callerCanceled:
+		case <-stopWatchdog:
+			return
+		}
+		select {
+		case <-executeReturned:
+			return
+		default:
+		}
+
+		watchdog := time.NewTimer(wholeReturnLimit)
+		defer watchdog.Stop()
+		select {
+		case <-executeReturned:
+		case <-stopWatchdog:
+		case <-watchdog.C:
+			select {
+			case <-executeReturned:
+			default:
+				t.Error("ExecuteWithDependencies did not return within " + wholeReturnLimit.String() + " after observing caller cancellation")
+			}
+		}
+	}()
+	defer func() {
+		close(stopWatchdog)
+		<-watchdogDone
+	}()
+
 	synctest.Test(t, func(t *testing.T) {
 		d := recoveryDescriptor()
 		const ownerPID = 44000
 		const probeTimeout = 20 * time.Millisecond
 		calls := &recoveryCallLog{}
 		deps := recoveryDependencies(t, calls, d)
+		probeStarted := make(chan struct{})
 		probeCount := 0
 		var probeDeadlineErr error
 		deps.PortOwner = func(probeCtx context.Context, _ int) (int, bool, error) {
 			probeCount++
 			if probeCount == 1 {
 				return ownerPID, true, nil
+			}
+			if probeCount == 2 {
+				close(probeStarted)
 			}
 			if err := probeCtx.Err(); err != nil {
 				return 0, false, err
@@ -1174,9 +1215,25 @@ func TestExecuteBlockingPortProbeReturnsOnContextDeadlineAndClosesHeldGeneration
 		ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
 		defer cancel()
 		callerDeadline, _ := ctx.Deadline()
+		finished := make(chan struct{})
+		defer close(finished)
+		go func() {
+			select {
+			case <-probeStarted:
+			case <-finished:
+				return
+			}
+			select {
+			case <-ctx.Done():
+				close(callerCanceled)
+			case <-finished:
+			}
+		}()
+
 		_, err := ExecuteWithDependencies(ctx, d.TaskName, Options{Confirmed: true}, deps)
-		if elapsed := time.Now().Sub(callerDeadline); elapsed > 100*time.Millisecond {
-			t.Fatalf("ExecuteWithDependencies returned %s after caller deadline; want at most 100ms", elapsed)
+		close(executeReturned)
+		if elapsed := time.Now().Sub(callerDeadline); elapsed > wholeReturnLimit {
+			t.Fatalf("ExecuteWithDependencies returned %s after caller deadline; want at most %s", elapsed, wholeReturnLimit)
 		}
 
 		if probeCount != 2 || !errors.Is(probeDeadlineErr, context.DeadlineExceeded) {
