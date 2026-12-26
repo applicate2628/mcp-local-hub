@@ -793,7 +793,7 @@ func TestGroups_LiveRepublishCarriesGroupBinding(t *testing.T) {
 	// drives the REAL publishResolverSnapshotForHubBind seam, which walks the
 	// client registry. Its siblings stub the seam and never admit an adapter.
 	sandboxClientConfigHome(t)
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	restore := api.SetDaemonStateRootForTest(stateDir)
 	t.Cleanup(restore)
 	startReadySupervisorFixture(t, stateDir, nil)
