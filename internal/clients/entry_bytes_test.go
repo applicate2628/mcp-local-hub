@@ -497,7 +497,7 @@ func TestDirectCleanupReceipt_MalformedCurrentBytesFailClosed(t *testing.T) {
 // Pure lexical coverage only. Native captures, locks and source receiving remain
 // the distinct accepted native/functional oracles; this fixture creates no file.
 func TestCodexSharedStdioReplayLexicalInverse(t *testing.T) {
-	original := []byte("# operator heading\n[mcp_servers.demo]\nenabled = false\ncommand = \"original-tool\" # command-note\nargs = [\"--original\"]\ncustom = \"untouched\"\n\n[mcp_servers.other]\ntag = \"before\"\n")
+	original := []byte("# operator heading\n[mcp_servers.demo]\nenabled = false\nbearer_token_env_var = 'SYNTHETIC_REFERENCE'\ncommand = \"original-tool\" # command-note\nargs = [\"--original\"]\ncustom = \"untouched\"\n\n[mcp_servers.other]\ntag = \"before\"\n")
 	target := MCPEntry{Name: "demo", RelayExePath: "mcphub", RelayURL: "http://127.0.0.1:1/mcp"}
 	before, applied, err := PrepareCodexSharedStdioTransportTokens(original, "demo", target)
 	if err != nil {

@@ -529,9 +529,18 @@ func extractTOMLEntryPhysicalTokenWithOwnedFooter(configBytes []byte, section, n
 // and, for relocation, the selected key in its contiguous named-table block.
 // Unknown fields are never interpreted or re-encoded.
 func replaceCodexTransportBytes(configBytes []byte, source, target string, entry MCPEntry) ([]byte, error) {
-	return replaceCodexTransportBytesForKind(configBytes, source, target, entry, CodexTransportHTTP)
+	return renderCodexTransportBytes(configBytes, source, target, entry, codexRenderHTTP)
 }
-func replaceCodexTransportBytesForKind(configBytes []byte, source, target string, entry MCPEntry, kind CodexTransport) ([]byte, error) {
+
+type codexTransportRenderMode uint8
+
+const (
+	codexRenderHTTP codexTransportRenderMode = iota
+	codexRenderSharedStdio
+	codexPreIsolationHTTPProof // Inverse comparison only.
+)
+
+func renderCodexTransportBytes(configBytes []byte, source, target string, entry MCPEntry, mode codexTransportRenderMode) ([]byte, error) {
 	token, present, err := extractTOMLEntryPhysicalToken(configBytes, "mcp_servers", source)
 	if err != nil || !present {
 		return nil, fmt.Errorf("%w: selected transport table is not byte-editable: %v", ErrCodexLayerParseFailed, err)
@@ -542,12 +551,16 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 	}
 	servers := document["mcp_servers"].(map[string]any)
 	raw := servers[source].(map[string]any)
-	expectedEntry := codexHTTPReplacement(raw, entry)
+	ownsField := codexHTTPTransportField
 	transportFields := codexHTTPTransportFields(entry)
-	if kind == CodexTransportStdio {
-		expectedEntry = codexSharedStdioReplacement(raw, entry)
+	switch mode {
+	case codexRenderSharedStdio:
+		ownsField = codexTransportField
 		transportFields = codexSharedStdioTransportFields(entry)
+	case codexPreIsolationHTTPProof:
+		ownsField = codexTransportField
 	}
+	expectedEntry := codexReplacedTransport(raw, transportFields, ownsField)
 	if source == target && reflect.DeepEqual(raw, expectedEntry) {
 		return append([]byte(nil), configBytes...), nil
 	}
@@ -603,7 +616,7 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 				return nil, fmt.Errorf("%w: selected table block changed", ErrCodexLayerParseFailed)
 			}
 			lineStart := bytes.LastIndexByte(block[:keys[0].Raw.Offset], '\n') + 1
-			if len(table) > 2 && codexTransportField(table[2]) {
+			if len(table) > 2 && ownsField(table[2]) {
 				start := lineStart + bytes.IndexByte(block[lineStart:int(keys[0].Raw.Offset)], '[')
 				end := int(keys[len(keys)-1].Raw.Offset + keys[len(keys)-1].Raw.Length)
 				end += bytes.IndexByte(block[end:], ']') + 1
@@ -636,10 +649,10 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 		if expression.Kind != unstable.KeyValue {
 			continue
 		}
-		remove := len(table) > 2 && codexTransportField(table[2])
+		remove := len(table) > 2 && ownsField(table[2])
 		if len(table) == 2 {
 			keys := expression.Key()
-			remove = keys.Next() && codexTransportField(string(keys.Node().Data))
+			remove = keys.Next() && ownsField(string(keys.Node().Data))
 		}
 		if remove {
 			start := int(expression.Raw.Offset)
@@ -1043,16 +1056,7 @@ func codexSharedStdioTransportFields(entry MCPEntry) map[string]any {
 	return map[string]any{"command": "mcphub", "args": []any{"relay", "--url", entry.RelayURL}}
 }
 func codexSharedStdioReplacement(source map[string]any, entry MCPEntry) map[string]any {
-	fields := cloneCodexRawEntry(source)
-	for key := range fields {
-		if codexTransportField(key) {
-			delete(fields, key)
-		}
-	}
-	for key, value := range codexSharedStdioTransportFields(entry) {
-		fields[key] = value
-	}
-	return fields
+	return codexReplacedTransport(source, codexSharedStdioTransportFields(entry), codexTransportField)
 }
 
 // Preparation uses the same original physical boundary/footer/editor as HTTP.
@@ -1065,7 +1069,7 @@ func PrepareCodexSharedStdioTransportTokens(originalGlobal []byte, logicalEntryN
 	if err != nil || !present {
 		return nil, nil, errors.Join(ErrCodexSharedStdioReplayEvidenceInvalid, err)
 	}
-	rendered, err := replaceCodexTransportBytesForKind(originalGlobal, logicalEntryName, logicalEntryName, target, CodexTransportStdio)
+	rendered, err := renderCodexTransportBytes(originalGlobal, logicalEntryName, logicalEntryName, target, codexRenderSharedStdio)
 	if err != nil {
 		return nil, nil, err
 	}
