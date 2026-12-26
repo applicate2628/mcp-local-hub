@@ -1,16 +1,16 @@
 // hub_mcp_request_id_test.go — Phase 3 Task 3.1 (G4 unified hub MCP).
 //
 // Tests for losslessly-canonicalized JSON-RPC id keys. Each case maps
-// directly to a numbered rule in spec §"requestIDKey" (steps 1-7 of
+// directly to a numbered rule in spec §"RequestIDKey" (steps 1-7 of
 // the canonicalization algorithm), with extra coverage for the
 // MCP-narrower null-rejection (codex r6 MED) and grammar edges the
 // json stdlib accepts but the spec rejects (leading `+`).
 //
 // Spec: docs/superpowers/specs/2026-05-12-g4-unified-hub-mcp-design-v3.md
-// §"Per-hub session model" requestIDKey definition (~lines 101-145).
+// §"Per-hub session model" RequestIDKey definition (~lines 101-145).
 // Plan: Task 3.1.
 
-package api
+package mcpcompat
 
 import (
 	"encoding/json"
@@ -20,7 +20,7 @@ import (
 // String form — `"abc"` → `s:abc`. Escape sequences resolved via
 // json.Unmarshal so the prefix is the unescaped Go string.
 func TestNewRequestIDKeyStringForm(t *testing.T) {
-	key, err := newRequestIDKey(json.RawMessage(`"abc"`))
+	key, err := NewRequestIDKey(json.RawMessage(`"abc"`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,14 +33,14 @@ func TestNewRequestIDKeyStringForm(t *testing.T) {
 // json.Unmarshal pass-through (spec rule: string canonicalization
 // passes through json.Unmarshal).
 func TestNewRequestIDKeyStringEscapes(t *testing.T) {
-	cases := map[string]requestIDKey{
-		`"a\"b"`:    `s:a"b`,
-		`"line\n"`:  "s:line\n",
-		`"é"`:  "s:é",
-		`""`:        "s:",
+	cases := map[string]RequestIDKey{
+		`"a\"b"`:   `s:a"b`,
+		`"line\n"`: "s:line\n",
+		`"é"`:      "s:é",
+		`""`:       "s:",
 	}
 	for in, want := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -61,7 +61,7 @@ func TestNewRequestIDKeyIntegerCanonical(t *testing.T) {
 	// the decoder accepts them).
 	cases := []string{`1`, `1.0`, `1.00`, `1e0`, `1E+0`, `1E-0`}
 	for _, in := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -77,7 +77,7 @@ func TestNewRequestIDKeyIntegerCanonical(t *testing.T) {
 func TestNewRequestIDKeyZeroCanonical(t *testing.T) {
 	cases := []string{`0`, `0.0`, `0e0`, `0E+0`, `-0`, `-0.0`, `-0e0`}
 	for _, in := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -101,7 +101,7 @@ func TestNewRequestIDKeyZeroCanonical(t *testing.T) {
 // detection AND cancellation lookup. The mantissa+exponent reduction
 // is what closes that gap.
 func TestNewRequestIDKeyCrossFormBucketing(t *testing.T) {
-	groups := map[requestIDKey][]string{
+	groups := map[RequestIDKey][]string{
 		// Integer 1 in every plausible JSON-RPC encoding.
 		"n:1": {
 			`1`, `1.0`, `1.00`, `1e0`, `1E+0`, `10e-1`, `100e-2`,
@@ -123,7 +123,7 @@ func TestNewRequestIDKeyCrossFormBucketing(t *testing.T) {
 	}
 	for want, members := range groups {
 		for _, in := range members {
-			got, err := newRequestIDKey(json.RawMessage(in))
+			got, err := NewRequestIDKey(json.RawMessage(in))
 			if err != nil {
 				t.Errorf("%s: %v", in, err)
 				continue
@@ -143,13 +143,13 @@ func TestNewRequestIDKeyCrossFormBucketing(t *testing.T) {
 // is well below int32's range. codex bot r7 P1 closure on PR #157.
 func TestNewRequestIDKeyRejectsExtremeExponent(t *testing.T) {
 	cases := []string{
-		`1e99999999`,           // 8-digit exponent body
-		`1e9999999999`,         // longer
-		`1e1048577`,            // 1<<20 + 1
+		`1e99999999`,   // 8-digit exponent body
+		`1e9999999999`, // longer
+		`1e1048577`,    // 1<<20 + 1
 		`1e-99999999`,
 	}
 	for _, in := range cases {
-		if _, err := newRequestIDKey(json.RawMessage(in)); err == nil {
+		if _, err := NewRequestIDKey(json.RawMessage(in)); err == nil {
 			t.Errorf("must reject extreme exponent %s", in)
 		}
 	}
@@ -161,12 +161,12 @@ func TestNewRequestIDKeyRejectsExtremeExponent(t *testing.T) {
 // the boundary behavior so a future tightening of the limit doesn't
 // silently regress this contract.
 func TestNewRequestIDKeyExponentBoundary(t *testing.T) {
-	cases := map[string]requestIDKey{
+	cases := map[string]RequestIDKey{
 		`1e1048576`:  "n:1e1048576",  // exactly at the bound — accepted
 		`1e-1048576`: "n:1e-1048576", // negative bound — accepted
 	}
 	for in, want := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: unexpected error: %v", in, err)
 			continue
@@ -182,7 +182,7 @@ func TestNewRequestIDKeyExponentBoundary(t *testing.T) {
 // quadrant. codex r7 NIT closure on PR #157. Each pair below denotes
 // the same mathematical value via different fracPart/expPart splits.
 func TestNewRequestIDKeyNegativeFractionalExponentShift(t *testing.T) {
-	groups := map[requestIDKey][]string{
+	groups := map[RequestIDKey][]string{
 		// -1.5e-3 = -0.0015 = -15e-4 = -150e-5 = -1500e-6
 		"n:-15e-4": {`-1.5e-3`, `-15e-4`, `-150e-5`, `-1500e-6`, `-0.0015`},
 		// -0.001 = -1e-3 = -10e-4 = -100e-5
@@ -197,7 +197,7 @@ func TestNewRequestIDKeyNegativeFractionalExponentShift(t *testing.T) {
 	}
 	for want, members := range groups {
 		for _, in := range members {
-			got, err := newRequestIDKey(json.RawMessage(in))
+			got, err := NewRequestIDKey(json.RawMessage(in))
 			if err != nil {
 				t.Errorf("%s: %v", in, err)
 				continue
@@ -226,7 +226,7 @@ func TestNewRequestIDKeyZeroDropsNonZeroExponent(t *testing.T) {
 		`0e10`, `-0e1`,
 	}
 	for _, in := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -242,7 +242,7 @@ func TestNewRequestIDKeyZeroDropsNonZeroExponent(t *testing.T) {
 // r7 P1 closure on PR #157: the prior decimal-preserving form let
 // `1.5` and `15e-1` (both denote 1.5) map to distinct keys.
 func TestNewRequestIDKeyFractionalPreserves(t *testing.T) {
-	cases := map[string]requestIDKey{
+	cases := map[string]RequestIDKey{
 		`1.5`:   "n:15e-1",
 		`1.50`:  "n:15e-1",
 		`1.5e0`: "n:15e-1",
@@ -250,7 +250,7 @@ func TestNewRequestIDKeyFractionalPreserves(t *testing.T) {
 		`1.05`:  "n:105e-2",
 	}
 	for in, want := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -264,14 +264,14 @@ func TestNewRequestIDKeyFractionalPreserves(t *testing.T) {
 // Negative numbers preserve sign through mantissa+exponent
 // canonicalization (codex bot r7 P1 closure on PR #157).
 func TestNewRequestIDKeyNegative(t *testing.T) {
-	cases := map[string]requestIDKey{
-		`-1`:    "n:-1",
-		`-1.0`:  "n:-1",
-		`-1.5`:  "n:-15e-1",
-		`-1e1`:  "n:-1e1",
+	cases := map[string]RequestIDKey{
+		`-1`:   "n:-1",
+		`-1.0`: "n:-1",
+		`-1.5`: "n:-15e-1",
+		`-1e1`: "n:-1e1",
 	}
 	for in, want := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -286,11 +286,11 @@ func TestNewRequestIDKeyNegative(t *testing.T) {
 // MUST NOT collapse onto 9007199254740992; float64 would conflate them
 // and that's exactly the bug this canonicalizer prevents.
 func TestNewRequestIDKeyBigIntegerStaysDistinct(t *testing.T) {
-	k1, err := newRequestIDKey(json.RawMessage(`9007199254740992`))
+	k1, err := NewRequestIDKey(json.RawMessage(`9007199254740992`))
 	if err != nil {
 		t.Fatalf("9007199254740992: %v", err)
 	}
-	k2, err := newRequestIDKey(json.RawMessage(`9007199254740993`))
+	k2, err := NewRequestIDKey(json.RawMessage(`9007199254740993`))
 	if err != nil {
 		t.Fatalf("9007199254740993: %v", err)
 	}
@@ -309,11 +309,11 @@ func TestNewRequestIDKeyBigIntegerStaysDistinct(t *testing.T) {
 // without precision loss.
 func TestNewRequestIDKeyHugeIntegerPreserved(t *testing.T) {
 	huge := "999999999999999999999999999999"
-	key, err := newRequestIDKey(json.RawMessage(huge))
+	key, err := NewRequestIDKey(json.RawMessage(huge))
 	if err != nil {
 		t.Fatalf("%s: %v", huge, err)
 	}
-	want := requestIDKey("n:" + huge)
+	want := RequestIDKey("n:" + huge)
 	if key != want {
 		t.Errorf("got %q want %q", key, want)
 	}
@@ -325,7 +325,7 @@ func TestNewRequestIDKeyHugeIntegerPreserved(t *testing.T) {
 // mantissa+exp form via trailing-zero strip (`1.5e2` → `n:15e1`,
 // equivalent to `150`). codex bot r7 P1 closure on PR #157.
 func TestNewRequestIDKeyExponentNormalize(t *testing.T) {
-	cases := map[string]requestIDKey{
+	cases := map[string]RequestIDKey{
 		`1e10`:    "n:1e10",
 		`1E10`:    "n:1e10",
 		`1E+10`:   "n:1e10",
@@ -337,7 +337,7 @@ func TestNewRequestIDKeyExponentNormalize(t *testing.T) {
 		`1.500E2`: "n:15e1",
 	}
 	for in, want := range cases {
-		key, err := newRequestIDKey(json.RawMessage(in))
+		key, err := NewRequestIDKey(json.RawMessage(in))
 		if err != nil {
 			t.Errorf("%s: %v", in, err)
 			continue
@@ -350,7 +350,7 @@ func TestNewRequestIDKeyExponentNormalize(t *testing.T) {
 
 // Reject null — MCP narrower than JSON-RPC base (codex r6 MED closure).
 func TestNewRequestIDKeyRejectsNull(t *testing.T) {
-	if _, err := newRequestIDKey(json.RawMessage(`null`)); err == nil {
+	if _, err := NewRequestIDKey(json.RawMessage(`null`)); err == nil {
 		t.Errorf("must reject null")
 	}
 }
@@ -358,7 +358,7 @@ func TestNewRequestIDKeyRejectsNull(t *testing.T) {
 // Reject array / object / boolean — MCP inherits JSON-RPC grammar.
 func TestNewRequestIDKeyRejectsArrayObjectBoolean(t *testing.T) {
 	for _, in := range []string{`[]`, `{}`, `[1,2]`, `{"a":1}`, `true`, `false`} {
-		if _, err := newRequestIDKey(json.RawMessage(in)); err == nil {
+		if _, err := NewRequestIDKey(json.RawMessage(in)); err == nil {
 			t.Errorf("must reject %s", in)
 		}
 	}
@@ -368,7 +368,7 @@ func TestNewRequestIDKeyRejectsArrayObjectBoolean(t *testing.T) {
 // stdlib decoder accepts/rejects vary, the canonicalizer must reject
 // explicitly to be defensive).
 func TestNewRequestIDKeyRejectsLeadingPlus(t *testing.T) {
-	if _, err := newRequestIDKey(json.RawMessage(`+1`)); err == nil {
+	if _, err := NewRequestIDKey(json.RawMessage(`+1`)); err == nil {
 		t.Errorf("must reject leading +")
 	}
 }
@@ -376,7 +376,7 @@ func TestNewRequestIDKeyRejectsLeadingPlus(t *testing.T) {
 // Reject empty / whitespace-only — neither is a valid JSON-RPC id.
 func TestNewRequestIDKeyRejectsEmpty(t *testing.T) {
 	for _, in := range []string{``, ` `, "\t", "\n"} {
-		if _, err := newRequestIDKey(json.RawMessage(in)); err == nil {
+		if _, err := NewRequestIDKey(json.RawMessage(in)); err == nil {
 			t.Errorf("must reject empty/whitespace %q", in)
 		}
 	}
@@ -407,7 +407,7 @@ func TestNewRequestIDKeyRejectsTrailingTokens(t *testing.T) {
 		`1.5x`,   // garbage after number
 	}
 	for _, in := range cases {
-		if _, err := newRequestIDKey(json.RawMessage(in)); err == nil {
+		if _, err := NewRequestIDKey(json.RawMessage(in)); err == nil {
 			t.Errorf("must reject trailing-data input %s", in)
 		}
 	}
@@ -417,7 +417,7 @@ func TestNewRequestIDKeyRejectsTrailingTokens(t *testing.T) {
 // json grammar refuses these; canonicalizer surfaces a parse error.
 func TestNewRequestIDKeyRejectsMalformedNumber(t *testing.T) {
 	for _, in := range []string{`1.`, `.5`, `1e`, `1e+`, `0x10`, `--1`, `1.5.6`, `1ee5`} {
-		if _, err := newRequestIDKey(json.RawMessage(in)); err == nil {
+		if _, err := NewRequestIDKey(json.RawMessage(in)); err == nil {
 			t.Errorf("must reject malformed number %s", in)
 		}
 	}
@@ -426,11 +426,11 @@ func TestNewRequestIDKeyRejectsMalformedNumber(t *testing.T) {
 // String-vs-number discriminator — `"1"` and `1` MUST NOT collapse.
 // Strings get `s:`, numbers get `n:`.
 func TestNewRequestIDKeyStringNumberDistinct(t *testing.T) {
-	str, err := newRequestIDKey(json.RawMessage(`"1"`))
+	str, err := NewRequestIDKey(json.RawMessage(`"1"`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	num, err := newRequestIDKey(json.RawMessage(`1`))
+	num, err := NewRequestIDKey(json.RawMessage(`1`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -448,7 +448,7 @@ func TestNewRequestIDKeyStringNumberDistinct(t *testing.T) {
 // Trailing whitespace inside a numeric input is tolerated by bytes.TrimSpace.
 // (We trim leading + trailing whitespace before discriminating.)
 func TestNewRequestIDKeyTrimsWhitespace(t *testing.T) {
-	key, err := newRequestIDKey(json.RawMessage(`  42  `))
+	key, err := NewRequestIDKey(json.RawMessage(`  42  `))
 	if err != nil {
 		t.Fatal(err)
 	}
