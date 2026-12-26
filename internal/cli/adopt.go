@@ -129,7 +129,7 @@ func newAdoptCmdWithDepsAndPlanBuilder(newAPI func() *api.API, leaseOwner api.Ad
 	cmd.Flags().StringVar(&clientFlag, "client", "", "source client ("+strings.Join(api.AdoptSupportedClients(), " | ")+")")
 	cmd.Flags().StringVar(&providerPluginFlag, "provider-plugin", "", "explicit provider-owned plugin reference")
 	cmd.Flags().StringVar(&projectServiceFlag, "project-service", "", "explicit project service: graphify or graft")
-	cmd.Flags().StringVar(&projectServiceIntentFlag, "project-service-intent", "", "explicit project operation: define-stopped, attach-target, detach-target or retire")
+	cmd.Flags().StringVar(&projectServiceIntentFlag, "project-service-intent", "", "supported project operation: define-stopped")
 	cmd.Flags().StringVar(&projectSourceFlag, "project-source", "", "absolute project root containing the Codex source entry")
 	cmd.Flags().StringVar(&nameFlag, "name", "", "manifest name (default: entry name; v1 requires it to match)")
 	cmd.Flags().IntVar(&portFlag, "port", 0, "hub daemon port (default: first free 9300-9399)")
