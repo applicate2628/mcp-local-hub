@@ -114,21 +114,7 @@ func (w *windowsBackend) Enable(opts Options) error {
 	if err := sched.Delete(WindowsTaskName); err != nil {
 		return fmt.Errorf("delete prior task: %w", err)
 	}
-	spec := scheduler.TaskSpec{
-		Name:         WindowsTaskName,
-		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
-		Command:      cmd,
-		Args:         args,
-		LogonTrigger: true,
-		// RestartOnFailure intentionally false: the supervisor's own
-		// crash policy is handled by the supervise runtime (Job
-		// Object child reaping + watchdog tick). Task Scheduler's
-		// RestartOnFailure historically races with our recovery
-		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
-		// section on RestartOnFailure / IgnoreNew); we keep that
-		// decision narrow to the watchdog task and out of autostart.
-		RestartOnFailure: false,
-	}
+	spec := windowsAutostartTaskSpec(cmd, args)
 	if err := sched.Create(spec); err != nil {
 		return fmt.Errorf("create task: %w", err)
 	}
@@ -154,6 +140,96 @@ func (w *windowsBackend) Enable(opts Options) error {
 			err, legacyWatchdogTaskName)
 	}
 	return nil
+}
+
+// ErrWindowsGUIAutostartDefinitionMismatch identifies only a successful full
+// definition comparison that did not match. It is a read-only observation,
+// never authority to replace, enable, or run a Task. Other errors stay distinct.
+var ErrWindowsGUIAutostartDefinitionMismatch = errors.New("existing GUI autostart definition does not match")
+
+// VerifyExistingWindowsGUIAutostart observes one enabled, fully matching GUI
+// autostart registration. It never creates, repairs, runs, or removes a Task.
+// Success is a current observation, not custody over a later registration.
+func VerifyExistingWindowsGUIAutostart(opts Options) error {
+	if opts.OwnerMode != "" && opts.OwnerMode != OwnerModeGUI {
+		return fmt.Errorf("GUI autostart observation requires GUI owner mode, got %q", opts.OwnerMode)
+	}
+	args, err := superviseArgs(opts)
+	if err != nil {
+		return err
+	}
+	sched, err := schedulerFactoryFn()
+	if err != nil {
+		return fmt.Errorf("scheduler factory: %w", err)
+	}
+	cmd, err := resolveWindowsOwnedEntrypoint(opts)
+	if err != nil {
+		return err
+	}
+	observed, err := observeWindowsAutostartDefinition(sched)
+	if err != nil {
+		return err
+	}
+	if len(observed) == 0 {
+		return fmt.Errorf("observe GUI autostart task %s: %w", WindowsTaskName, scheduler.ErrTaskNotFound)
+	}
+	return checkExistingWindowsAutostart(sched, observed, windowsAutostartTaskSpec(cmd, args))
+}
+
+func windowsAutostartTaskSpec(cmd string, args []string) scheduler.TaskSpec {
+	return scheduler.TaskSpec{
+		Name:         WindowsTaskName,
+		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
+		Command:      cmd,
+		Args:         args,
+		LogonTrigger: true,
+		// RestartOnFailure intentionally false: the supervisor's own
+		// crash policy is handled by the supervise runtime (Job
+		// Object child reaping + watchdog tick). Task Scheduler's
+		// RestartOnFailure historically races with our recovery
+		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
+		// section on RestartOnFailure / IgnoreNew); we keep that
+		// decision narrow to the watchdog task and out of autostart.
+		RestartOnFailure: false,
+	}
+}
+
+func checkExistingWindowsAutostart(sched scheduler.Scheduler, observed []byte, spec scheduler.TaskSpec) error {
+	match, err := scheduler.WindowsTaskSpecMatchesXML(observed, spec)
+	if err != nil {
+		return fmt.Errorf("compare existing autostart definition: %w", err)
+	}
+	if !match {
+		return ErrWindowsGUIAutostartDefinitionMismatch
+	}
+	status, err := sched.Status(WindowsTaskName)
+	if err != nil {
+		return fmt.Errorf("observe existing autostart runtime state: %w", err)
+	}
+	if status.RuntimeState == scheduler.TaskRuntimeDisabled || strings.EqualFold(status.State, "Disabled") {
+		return errors.New("existing GUI autostart task is disabled")
+	}
+	switch status.RuntimeState {
+	case scheduler.TaskRuntimeReady, scheduler.TaskRuntimeRunning, scheduler.TaskRuntimeQueued:
+		// This is an enabled observation, not ownership of the registration.
+		return nil
+	default:
+		return errors.New("existing GUI autostart task runtime state is unknown")
+	}
+}
+
+func observeWindowsAutostartDefinition(sched scheduler.Scheduler) ([]byte, error) {
+	raw, err := sched.ExportXML(WindowsTaskName)
+	if errors.Is(err, scheduler.ErrTaskNotFound) && len(raw) == 0 {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("observe autostart task %s: %w", WindowsTaskName, err)
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("observe autostart task %s: %w: empty XML", WindowsTaskName, scheduler.ErrTaskCorrupt)
+	}
+	return raw, nil
 }
 
 func resolveWindowsOwnedEntrypoint(opts Options) (string, error) {
