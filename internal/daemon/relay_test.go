@@ -234,6 +234,22 @@ func TestRelay_SSEResponseOnPOST(t *testing.T) {
 	}
 }
 
+func TestRelayPOSTSSEDoesNotEmitUnterminatedTail(t *testing.T) {
+	const first = `{"jsonrpc":"2.0","id":1,"result":{}}`
+	const tail = `{"jsonrpc":"2.0","id":2,"result":{}}`
+	sseBody := "data: " + first + "\n\n" +
+		"data: " + tail + "\n"
+	var stdout bytes.Buffer
+	relay := &HTTPToStdioRelay{Stdout: &stdout}
+	if err := relay.pipeSSE(context.Background(), strings.NewReader(sseBody)); err != nil {
+		t.Fatalf("pipe POST SSE: %v", err)
+	}
+	want := first + "\n"
+	if got := stdout.String(); got != want {
+		t.Fatalf("stdout = %q, want %q", got, want)
+	}
+}
+
 func TestRelaySSECommitsDelimitedFrames(t *testing.T) {
 	const first = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"
 	const second = "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"
