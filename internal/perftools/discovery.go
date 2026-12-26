@@ -71,11 +71,8 @@ func probe(bin string, versionExtract func(string) string) *ToolInfo {
 	if err != nil {
 		return &ToolInfo{Installed: false, Error: fmt.Sprintf("not on PATH: %v", err)}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), versionProbeTimeout)
+	ctx, cancel, cmd := newVersionProbeCommand(path)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, "--version")
-	process.NoConsole(cmd) // suppress console flash on windowsgui parent
-	cmd.WaitDelay = versionProbeWaitDelay
 	out, err := runVersionProbe(ctx, cmd, cmd.Run)
 	if err != nil {
 		return &ToolInfo{
@@ -89,6 +86,16 @@ func probe(bin string, versionExtract func(string) string) *ToolInfo {
 		Path:      path,
 		Version:   versionExtract(string(out)),
 	}
+}
+
+// newVersionProbeCommand configures the existing version invocation for the
+// resolved executable. The caller owns cancellation.
+func newVersionProbeCommand(path string) (context.Context, context.CancelFunc, *exec.Cmd) {
+	ctx, cancel := context.WithTimeout(context.Background(), versionProbeTimeout)
+	cmd := exec.CommandContext(ctx, path, "--version")
+	process.NoConsole(cmd) // suppress console flash on windowsgui parent
+	cmd.WaitDelay = versionProbeWaitDelay
+	return ctx, cancel, cmd
 }
 
 // runVersionProbe uses the stock command's cancellation and wait, and shares
