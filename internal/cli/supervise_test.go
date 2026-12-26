@@ -1602,7 +1602,7 @@ func TestSupervise_IPC_QuiesceTimersDrainTimeout(t *testing.T) {
 // must (a) reply with a Final=true frame carrying
 // graceful_exit_initiated=true, and (b) actually exit afterwards.
 func TestSupervise_IPC_ExitGracefulInitiates(t *testing.T) {
-	tmpHome := apitest.HardenedTempDir(t)
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
 	// We do NOT install the test-exit channel — the IPC exit verb
