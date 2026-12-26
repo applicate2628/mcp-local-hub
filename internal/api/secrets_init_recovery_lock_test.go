@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -96,5 +97,34 @@ func TestSecretsInitRecoveryLockSettlement(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestSecretsInitRecoveryLockAcquireFailure(t *testing.T) {
+	owner, _ := recoveryFixture(t)
+	lockPath := filepath.Join(owner.root, "secrets-init-recovery.lock")
+	if err := os.Mkdir(lockPath, 0700); err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	err := owner.locked(func() error { called = true; return nil })
+	if err == nil || called || errors.Is(err, ErrLockReleaseUnconfirmed) {
+		t.Fatalf("failed acquisition = %v, operation called=%t", err, called)
+	}
+}
+
+func TestSecretsInitRecoveryLockReleasesOnPanic(t *testing.T) {
+	owner, _ := recoveryFixture(t)
+	marker := new(int)
+	func() {
+		defer func() {
+			if got := recover(); got != marker {
+				t.Errorf("panic = %v, want original marker", got)
+			}
+		}()
+		_ = owner.locked(func() error { panic(marker) })
+	}()
+	if err := owner.locked(func() error { return nil }); err != nil {
+		t.Fatalf("panic stranded recovery lock: %v", err)
 	}
 }
