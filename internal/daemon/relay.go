@@ -440,6 +440,19 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, maxEventBytes int, policy relaySSEFramePolicy, receive func([]byte) (bool, error)) (string, bool, error) {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxStdinLineBytes)
+	var incompleteLine bool
+	if policy == relaySSEDelimited {
+		scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+			advance, token, err := bufio.ScanLines(data, atEOF)
+			if atEOF && advance > 0 && data[advance-1] != '\n' {
+				// ScanLines also emits trailing fragments, trimming a bare
+				// CR to an empty token. Neither is a complete SSE line.
+				incompleteLine = true
+				token = nil
+			}
+			return advance, token, err
+		})
+	}
 
 	var dataBuf strings.Builder
 	lastID := startID
@@ -506,12 +519,12 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return lastID, framePending, err
+		return lastID, framePending || incompleteLine, err
 	}
 	if policy == relaySSEDelimited {
 		// A clean EOF discards an unfinished frame and keeps the last
 		// committed ID. Only an actual read failure can be a transport error.
-		return lastID, framePending, ctx.Err()
+		return lastID, framePending || incompleteLine, ctx.Err()
 	}
 	_, err := flush()
 	return lastID, false, err
