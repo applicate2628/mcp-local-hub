@@ -35,7 +35,7 @@ func TestCodexTransportReplacementPreservesOperatorEntry(t *testing.T) {
 		{
 			name: "global-http-alias-omitted-timeouts", source: "code.graph", target: "code.graph-hub",
 			transport: CodexTransportHTTP,
-			body:      "[mcp_servers.\"code.graph\"] # entry note\nurl = 'http://127.0.0.1:9000/old' # URL note\n" + policy + "[mcp_servers.\"code.graph\".http_headers] # header table\nX-Old = 'synthetic' # header note\n[mcp_servers.\"code.graph\".future]\nmode = 'keep' # future note\n",
+			body:      "[mcp_servers.\"code.graph\"] # entry note\nurl = 'http://127.0.0.1:9000/old' # URL note\nbearer_token_env_var = 'SOURCE_TOKEN'\nhttp_headers_helper = 'source-helper'\n" + policy + "[mcp_servers.\"code.graph\".env_http_headers]\nX = 'SOURCE_HEADER'\n[mcp_servers.\"code.graph\".http_headers] # header table\nX-Old = 'synthetic' # header note\n[mcp_servers.\"code.graph\".future]\nmode = 'keep' # future note\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,6 +102,11 @@ func TestCodexTransportReplacementPreservesOperatorEntry(t *testing.T) {
 				}
 			} else if raw["startup_timeout_sec"] != 30.0 || raw["tool_timeout_sec"] != int64(90) || !bytes.Contains(after, []byte(tc.timeouts)) {
 				t.Errorf("explicit timeouts or their bytes changed: %#v", raw)
+			}
+			for _, key := range []string{"bearer_token_env_var", "env_http_headers", "http_headers_helper"} {
+				if _, present := raw[key]; present {
+					t.Errorf("source credential field %s remains", key)
+				}
 			}
 			if _, present := raw["command"]; present {
 				t.Error("old command remains")
@@ -376,5 +381,44 @@ func TestCodexProvenanceInverseRestoresSelectedBytes(t *testing.T) {
 	got, err := os.ReadFile(path)
 	if err != nil || !bytes.Contains(got, []byte(selected)) || !bytes.HasSuffix(got, []byte("\n[mcp_servers.sibling]\ncommand = 'after' # later sibling\n")) || bytes.Contains(got, []byte("proof.receiver")) {
 		t.Fatalf("legacy inverse lost selected bytes or sibling: %v\n%s", err, got)
+	}
+}
+
+func TestCodexProvenanceInverseOfPreIsolationHTTPAlias(t *testing.T) {
+	const policy = "enabled = false # policy\nbearer_token_env_var = 'SYNTHETIC_SOURCE'\n"
+	original := []byte("[mcp_servers.old]\nurl = 'https://source.invalid/mcp'\n" + policy)
+	// The previous writer replaced the URL and retained the source token reference.
+	applied := "[mcp_servers.hub]\nurl = 'http://127.0.0.1:9300/mcp'\n\n" + policy
+	path := setupCodexConfig(t, applied)
+	adapter := newLockingClient(&codexCLI{path: path}).(CodexTransportClient)
+	servers, err := codexLayerServersFromBytes(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := CodexHTTPInverseRelocation{
+		SourceEntryName: "old", TargetEntryName: "hub",
+		Target:         MCPEntry{Name: "hub", URL: "http://127.0.0.1:9300/mcp"},
+		SourceSnapshot: servers["old"].(map[string]any),
+	}
+	hash := fmt.Sprintf("%x", sha256.Sum256(original))
+	drift := strings.Replace(applied, "SYNTHETIC_SOURCE", "SYNTHETIC_EDIT", 1)
+	if err := os.WriteFile(path, []byte(drift), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := adapter.RestoreRelocatedHTTPEntryFromProvenance(req, original, hash); !errors.Is(err, ErrCodexTargetNameConflict) {
+		t.Fatalf("credential drift = %v, want refusal", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != drift {
+		t.Fatalf("refused inverse changed alias: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(applied), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := adapter.RestoreRelocatedHTTPEntryFromProvenance(req, original, hash); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("legacy inverse did not restore source: %v", err)
 	}
 }
