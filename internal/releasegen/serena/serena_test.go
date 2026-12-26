@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -314,11 +315,9 @@ transport: stdio-bridge
 daemons: [{name: default, port: 9133}]
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "fetch", "README.md"), "stale fetch release metadata\n")
-	writeFetchCatalogs(t, root, []string{"mcp-server-fetch==2026.6.4"}, "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/fetch/README.md")
+	writeActiveFetchCatalog(t, root, []string{"mcp-server-fetch==2026.6.4"}, "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/fetch/README.md")
 
-	if err := Generate(root); err != nil {
-		t.Fatalf("Generate: %v", err)
-	}
+	generatePreservingFrozenCatalog(t, root)
 	manifest, err := os.ReadFile(filepath.Join(root, "servers", "fetch", "manifest.yaml"))
 	if err != nil {
 		t.Fatalf("read generated Fetch manifest: %v", err)
@@ -331,9 +330,6 @@ daemons: [{name: default, port: 9133}]
 	if bytes.Contains(manifest, []byte("mcp==1.28.1")) || bytes.Contains(manifest, []byte("2026.7.10")) {
 		t.Fatalf("generated Fetch manifest retained a stale selection: %s", manifest)
 	}
-	assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), "fetch",
-		[]string{"--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
-		"https://raw.githubusercontent.com/modelcontextprotocol/servers/644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md")
 	assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "fetch",
 		[]string{"--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
 		"https://raw.githubusercontent.com/modelcontextprotocol/servers/644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md")
@@ -456,7 +452,7 @@ base_args:
 daemons: [{name: default, port: 9124}]
 `)
 			writeTestFile(t, filepath.Join(root, "servers", "sequential-thinking", "README.md"), "stale Sequential Thinking release metadata\n")
-			writeSequentialCatalogs(t, root, []string{"-y", "@modelcontextprotocol/server-sequential-thinking@2025.12.18"}, "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/sequentialthinking/README.md")
+			writeActiveSequentialCatalog(t, root, []string{"-y", "@modelcontextprotocol/server-sequential-thinking@2025.12.18"}, "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/sequentialthinking/README.md")
 
 			if tc.wantError {
 				if err := Generate(root); err == nil || !strings.Contains(err.Error(), "Sequential descriptor repository or version is not an exact release") {
@@ -464,9 +460,7 @@ daemons: [{name: default, port: 9124}]
 				}
 				return
 			}
-			if err := Generate(root); err != nil {
-				t.Fatalf("Generate: %v", err)
-			}
+			generatePreservingFrozenCatalog(t, root)
 			manifest, err := os.ReadFile(filepath.Join(root, "servers", "sequential-thinking", "manifest.yaml"))
 			if err != nil {
 				t.Fatalf("read generated Sequential manifest: %v", err)
@@ -474,11 +468,9 @@ daemons: [{name: default, port: 9124}]
 			if !bytes.Contains(manifest, []byte(packageArg(tc.version))) || bytes.Contains(manifest, []byte("2025.12.18")) {
 				t.Fatalf("generated Sequential manifest retained a stale release: %s", manifest)
 			}
-			for _, relative := range []string{"marketplace/v1/catalog.json", "marketplace/v2/catalog.json"} {
-				assertGeneratedCatalogEntry(t, filepath.Join(root, filepath.FromSlash(relative)), "sequential-thinking",
-					[]string{"-y", packageArg(tc.version)},
-					"https://raw.githubusercontent.com/modelcontextprotocol/servers/6dd0a683e198783e30feabf7abaf42f925bd18b1/src/sequentialthinking/README.md")
-			}
+			assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "sequential-thinking",
+				[]string{"-y", packageArg(tc.version)},
+				"https://raw.githubusercontent.com/modelcontextprotocol/servers/6dd0a683e198783e30feabf7abaf42f925bd18b1/src/sequentialthinking/README.md")
 			readme, err := os.ReadFile(filepath.Join(root, "servers", "sequential-thinking", "README.md"))
 			if err != nil {
 				t.Fatalf("read generated Sequential README: %v", err)
@@ -527,7 +519,7 @@ readme_path: README.md
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), manifest)
 
 	catalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md")
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), catalog)
+	writeFrozenCatalogFixture(t, root, testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/"+oldCommit+"/README.md"))
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 
 	if err := Generate(root); err != nil {
@@ -566,14 +558,52 @@ readme_path: README.md
 `)
 	manifest := "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, " + newSource + ", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n"
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), manifest)
-	currentCatalog := testCatalog(newSource, "https://raw.githubusercontent.com/oraios/serena/"+newCommit+"/README.md")
 	staleCatalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md")
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), currentCatalog)
-	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), staleCatalog)
+	active := filepath.Join(root, "marketplace", "v2", "catalog.json")
+	writeTestFile(t, active, staleCatalog)
 
-	if err := Generate(root); err != nil {
-		t.Fatalf("Generate: %v", err)
+	// Keep valid historical pins in V1 even when the active projection changes.
+	oldReadme := "https://raw.githubusercontent.com/oraios/serena/" + oldCommit + "/README.md"
+	frozenCatalog := testCatalog(oldSource, oldReadme)
+	for _, tc := range []struct {
+		name, from, to, wantError string
+	}{
+		{"duplicate-fetch", `"entries": [`, `"entries": [{"id":"fetch"},`, "duplicate fetch catalog rows"},
+		{"serena-without-revision", oldSource, strings.TrimSuffix(oldSource, oldCommit), "frozen Serena catalog must pin a Git revision"},
+		{"serena-readme-for-other-revision", oldReadme, strings.Replace(oldReadme, oldCommit, newCommit, 1), "frozen Serena catalog README must match its Git revision"},
+		{"fetch-without-release", "mcp-server-fetch@2026.8.18", "mcp-server-fetch@", "frozen Fetch catalog must pin Fetch and MCP SDK releases"},
+		{"fetch-with-sdk-range", "mcp==1.29.0", "mcp>=1.29.0", "frozen Fetch catalog must pin Fetch and MCP SDK releases"},
+		{"fetch-with-floating-readme", "644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md", "main/src/fetch/README.md", "frozen Fetch catalog must pin its README"},
+		{"sequential-with-npm-tag", "server-sequential-thinking@2026.7.4", "server-sequential-thinking@latest", "frozen Sequential Thinking catalog must pin an npm release"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			invalid := strings.Replace(frozenCatalog, tc.from, tc.to, 1)
+			if invalid == frozenCatalog {
+				t.Fatal("frozen catalog fixture mutation did not apply")
+			}
+			writeFrozenCatalogFixture(t, root, invalid)
+			before := snapshotExistingProjectionTargets(t, root)
+			for _, run := range []func(string) error{Check, Generate} {
+				if err := run(root); err == nil || !strings.Contains(err.Error(), frozenCatalogPath) || !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("expected frozen catalog refusal %q: %v", tc.wantError, err)
+				}
+				after := snapshotExistingProjectionTargets(t, root)
+				if len(after) != len(before) {
+					t.Fatal("invalid frozen catalog changed the declared projections")
+				}
+				for path, want := range before {
+					if got, ok := after[path]; !ok || !bytes.Equal(got, want) {
+						t.Fatalf("invalid frozen catalog changed %s", path)
+					}
+				}
+			}
+		})
 	}
+	writeFrozenCatalogFixture(t, root, frozenCatalog)
+	if err := Check(root); err == nil || !strings.Contains(err.Error(), "marketplace/v2/catalog.json") {
+		t.Fatalf("Check must report the stale active catalog: %v", err)
+	}
+	generatePreservingFrozenCatalog(t, root)
 	gotManifest, err := os.ReadFile(filepath.Join(root, "servers", "serena", "manifest.yaml"))
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
@@ -588,6 +618,88 @@ readme_path: README.md
 
 // TestGenerateNormalizesV2CatalogLineEndings keeps the generated Serena row
 // safe for plain git diff --check without reformatting other catalog rows.
+func TestGenerateUpdatesOnlyOwnedActiveCatalogFields(t *testing.T) {
+	root := t.TempDir()
+	writeCurrentSerenaFixture(t, root)
+	v1 := filepath.Join(root, filepath.FromSlash(frozenCatalogPath))
+	v2 := filepath.Join(root, "marketplace", "v2", "catalog.json")
+	v3 := filepath.Join(root, "marketplace", "v3", "catalog.json")
+	const unselectedV3 = "{\"schema_version\":\"3\",\"entries\":[]}\n"
+	writeTestFile(t, v3, unselectedV3)
+	read := func(path string) []byte {
+		t.Helper()
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+
+	frozen := read(v1)
+	// Use the existing formatter to obtain canonical spacing, then introduce
+	// drift in just the two named values without changing their owner.
+	if err := Generate(root); err != nil {
+		t.Fatal(err)
+	}
+	catalog := read(v2)
+	stale, want := catalog, catalog
+	const staleReadme = "https://example.invalid/historical/README.md"
+	for _, tc := range []struct {
+		id       string
+		argIndex int
+		staleArg string
+	}{
+		{"serena", 1, "git+https://github.com/oraios/serena@f0a3a279b7c48d28b9e7e4aea1ed9caed846906b"},
+		{"fetch", 2, "mcp-server-fetch@2026.8.17"},
+	} {
+		row, entry, err := catalogRow(catalog, tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entry.Args) <= tc.argIndex {
+			t.Fatalf("missing expected argument for %s fixture", tc.id)
+		}
+		oldArg := []byte(strconv.Quote(entry.Args[tc.argIndex]))
+		oldReadme := []byte(strconv.Quote(entry.ReadmeURL))
+		if bytes.Count(row, oldArg) != 1 || bytes.Count(row, oldReadme) != 1 {
+			t.Fatalf("ambiguous fixture for %s", tc.id)
+		}
+		drifted := bytes.Replace(row, oldArg, []byte(strconv.Quote(tc.staleArg)), 1)
+		drifted = bytes.Replace(drifted, oldReadme, []byte(strconv.Quote(staleReadme)), 1)
+
+		// Earlier nested lookalikes are benign data, even when their values
+		// match the stale top-level values.
+		nestedArg := tc.staleArg
+		if tc.id == "serena" {
+			// Preserve the existing one-Git-source guard for Serena.
+			nestedArg = "unrelated metadata"
+		}
+		metadata := []byte("{\n      \"notes\": {\"args\": [" + strconv.Quote(nestedArg) +
+			"], \"readme_url\": " + strconv.Quote(staleReadme) + "},")
+		addMetadata := func(row []byte) []byte {
+			return append(append([]byte(nil), metadata...), row[1:]...)
+		}
+		stale = bytes.Replace(stale, row, addMetadata(drifted), 1)
+		want = bytes.Replace(want, row, addMetadata(row), 1)
+	}
+	writeTestFile(t, v2, string(stale))
+	if err := Check(root); err == nil || !strings.Contains(err.Error(), "marketplace/v2/catalog.json") {
+		t.Fatalf("Check must report named V2 field drift: %v", err)
+	}
+	if err := Generate(root); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(read(v2), want) {
+		t.Fatal("Generate changed bytes outside the owned V2 fields or left drift")
+	}
+	if !bytes.Equal(read(v1), frozen) || string(read(v3)) != unselectedV3 {
+		t.Fatal("Generate changed frozen V1 or unselected V3")
+	}
+	if err := Check(root); err != nil {
+		t.Fatalf("Check must accept repaired active V2 fields: %v", err)
+	}
+}
+
 func TestGenerateNormalizesV2CatalogLineEndings(t *testing.T) {
 	root := t.TempDir()
 	writeCurrentNonSerenaFixtures(t, root)
@@ -603,7 +715,7 @@ readme_path: README.md
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, "+newSource+", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n")
 	v1Catalog := strings.Replace(testCatalog(newSource, "https://raw.githubusercontent.com/oraios/serena/"+newCommit+"/README.md"), "  \"entries\": [\n", "  \"entries\": [\n    {\n      \"id\": \"other\"\n    },\n", 1)
 	v2Catalog := strings.ReplaceAll(v1Catalog, "\n", "\r\n")
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), v1Catalog)
+	writeFrozenCatalogFixture(t, root, v1Catalog)
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), v2Catalog)
 
 	if err := Check(root); err == nil || !strings.Contains(err.Error(), "Serena catalog row must use LF line endings") {
@@ -935,6 +1047,29 @@ func TestRestorePublishedJoinsRestoreAndTempCleanupFailures(t *testing.T) {
 	}
 }
 
+func writeFrozenCatalogFixture(t *testing.T, root, catalog string) {
+	t.Helper()
+	catalog = strings.Replace(catalog, "{", `{"schema_version":"1",`, 1)
+	writeTestFile(t, filepath.Join(root, filepath.FromSlash(frozenCatalogPath)), catalog)
+}
+
+func generatePreservingFrozenCatalog(t *testing.T, root string) {
+	t.Helper()
+	path := filepath.Join(root, filepath.FromSlash(frozenCatalogPath))
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = Generate(root)
+	after, readErr := os.ReadFile(path)
+	if readErr != nil || !bytes.Equal(before, after) {
+		t.Fatalf("Generate changed the frozen v1 catalog (read error: %v)", readErr)
+	}
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+}
+
 func testCatalog(source, readmeURL string) string {
 	return fmt.Sprintf(`{
   "entries": [
@@ -977,7 +1112,7 @@ readme_path: README.md
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, "+source+", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n")
 	writeCurrentNonSerenaFixtures(t, root)
 	catalog := testCatalog(source, "https://raw.githubusercontent.com/oraios/serena/"+commit+"/README.md")
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), catalog)
+	writeFrozenCatalogFixture(t, root, catalog)
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 }
 
@@ -1079,7 +1214,7 @@ base_args: ["-y", "@modelcontextprotocol/server-sequential-thinking@2026.7.4"]
 	writeTestFile(t, filepath.Join(root, "servers", "sequential-thinking", "README.md"), string(renderSequentialReadme(sequentialDescriptor)))
 }
 
-func writeFetchCatalogs(t *testing.T, root string, args []string, readmeURL string) {
+func writeActiveFetchCatalog(t *testing.T, root string, args []string, readmeURL string) {
 	t.Helper()
 	commit := "949a27ef1e5fda1a6e7b561e777bcece345c6ffd"
 	serenaSource := "git+https://github.com/oraios/serena@" + commit
@@ -1119,11 +1254,10 @@ func writeFetchCatalogs(t *testing.T, root string, args []string, readmeURL stri
   ]
 }
 `, commit, serenaSource, readmeURL, argsJSON)
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), catalog)
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 }
 
-func writeSequentialCatalogs(t *testing.T, root string, args []string, readmeURL string) {
+func writeActiveSequentialCatalog(t *testing.T, root string, args []string, readmeURL string) {
 	t.Helper()
 	commit := "949a27ef1e5fda1a6e7b561e777bcece345c6ffd"
 	serenaSource := "git+https://github.com/oraios/serena@" + commit
@@ -1163,7 +1297,6 @@ func writeSequentialCatalogs(t *testing.T, root string, args []string, readmeURL
   ]
 }
 `, commit, serenaSource, readmeURL, argsJSON)
-	writeTestFile(t, filepath.Join(root, "marketplace", "v1", "catalog.json"), catalog)
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 }
 
@@ -1197,7 +1330,7 @@ func assertGeneratedCatalogEntry(t *testing.T, path, id string, wantArgs []strin
 
 func snapshotExistingProjectionTargets(t *testing.T, root string) map[string][]byte {
 	t.Helper()
-	paths := append([]string(nil), releaseCatalogPaths[:]...)
+	paths := append([]string{frozenCatalogPath}, releaseCatalogPaths[:]...)
 	for _, registration := range declaredReleaseProjections {
 		paths = append(paths, registration.manifestPath)
 		if registration.readmePath != "" {
