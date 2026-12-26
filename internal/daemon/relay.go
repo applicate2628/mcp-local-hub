@@ -256,8 +256,9 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 // event's JSON payload to stdout. A settled response can be resumed; a
 // material response-body failure ends this listener.
 func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
+	const maxAttempts = 3
 	var lastEventID string
-	attempts := 0
+	attempts, failedBodies := 0, 0
 
 	for {
 		if ctx.Err() != nil {
@@ -292,7 +293,7 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 				return nil
 			}
 			r.logErr("GET SSE: %v", err)
-			if attempts >= 3 {
+			if attempts >= maxAttempts {
 				return err
 			}
 			if !sleepOrDone(ctx, time.Second) {
@@ -301,9 +302,21 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			continue
 		}
 
-		nextID, err := r.settleGETBody(ctx, resp.Body, resp.StatusCode, lastEventID)
+		nextID, framePending, closedLive, err := r.settleGETBody(ctx, resp.Body, resp.StatusCode, lastEventID)
+		healthy := err == nil
 		if err != nil {
-			return err
+			if !closedLive || !relayGETOnly(err, relayGETTransientRead) {
+				return err
+			}
+			// A timeout at a frame boundary can be normal idle, unlike a
+			// truncated body or a timeout while assembling a frame.
+			healthy = !framePending && relayGETOnly(err, relayGETReadTimeout)
+			if !healthy {
+				failedBodies++
+				if failedBodies >= maxAttempts {
+					return fmt.Errorf("GET SSE body retry budget exhausted: %w", err)
+				}
+			}
 		}
 		if resp.StatusCode == http.StatusMethodNotAllowed {
 			// Server doesn't support server-initiated SSE (spec §allows).
@@ -318,27 +331,30 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 		}
 
 		lastEventID = nextID
-		// Clean EOF or an idle timeout at a frame boundary can be resumed.
+		// Resume after a clean EOF or a verified transient read and Close.
 		if !sleepOrDone(ctx, time.Second) {
 			return nil
 		}
-		attempts = 0
+		if healthy {
+			attempts, failedBodies = 0, 0
+		}
 	}
 }
 
-// settleGETBody owns the single Close for a response acquired by the
-// ordinary GET listener. A successfully closed idle stream can retry at the
-// last delimited frame, but a timeout with pending data is not idle.
-func (r *HTTPToStdioRelay) settleGETBody(ctx context.Context, body io.ReadCloser, status int, startID string) (string, error) {
+// settleGETBody closes the response acquired by the ordinary GET listener.
+// It reports the last delimited ID, whether a frame was pending, whether
+// Close succeeded while both phases were live, and any independent error.
+func (r *HTTPToStdioRelay) settleGETBody(ctx context.Context, body io.ReadCloser, status int, startID string) (string, bool, bool, error) {
 	lastID := startID
-	var pending bool
+	var framePending bool
 	var readErr, readCtxErr error
 	if status == http.StatusOK {
-		lastID, pending, readErr = r.readSSEStream(ctx, body, startID)
+		lastID, framePending, readErr = r.readSSEStream(ctx, body, startID)
 		readCtxErr = ctx.Err()
 	}
 	closeErr := body.Close()
 	closeCtxErr := ctx.Err()
+	closedLive := closeErr == nil && readCtxErr == nil && closeCtxErr == nil
 
 	if relayGETDetached(readErr, readCtxErr) {
 		readErr = nil
@@ -346,19 +362,22 @@ func (r *HTTPToStdioRelay) settleGETBody(ctx context.Context, body io.ReadCloser
 	if relayGETDetached(closeErr, closeCtxErr) {
 		closeErr = nil
 	}
-	if readCtxErr == nil && closeCtxErr == nil && !pending && closeErr == nil && relayGETOnly(readErr, func(err error) bool {
-		timeout, ok := err.(interface{ Timeout() bool })
-		return ok && timeout.Timeout()
-	}) {
-		readErr = nil
-	}
 	if readErr != nil {
 		readErr = fmt.Errorf("GET SSE read: %w", readErr)
 	}
 	if closeErr != nil {
 		closeErr = fmt.Errorf("GET SSE close: %w", closeErr)
 	}
-	return lastID, errors.Join(readErr, closeErr)
+	return lastID, framePending, closedLive, errors.Join(readErr, closeErr)
+}
+
+func relayGETTransientRead(err error) bool {
+	return err == io.ErrUnexpectedEOF || relayGETReadTimeout(err)
+}
+
+func relayGETReadTimeout(err error) bool {
+	timeout, ok := err.(interface{ Timeout() bool })
+	return ok && timeout.Timeout()
 }
 
 // relayGETDetached accepts the exact context sentinel observed at the end of
@@ -395,8 +414,8 @@ func relayGETOnly(err error, match func(error) bool) bool {
 	return match(err)
 }
 
-// readSSEStream returns the last delimited ID, whether a frame remains
-// unfinished, and the read outcome. It does not attest stdout writes or Close.
+// readSSEStream reports the last delimited ID, whether a frame was pending,
+// and the read outcome. It does not attest stdout writes or Close.
 func (r *HTTPToStdioRelay) readSSEStream(ctx context.Context, body io.Reader, startID string) (string, bool, error) {
 	return readRelaySSEFrames(ctx, body, startID, 0, relaySSEDelimited, func(payload []byte) (bool, error) {
 		r.writeLine(payload)
@@ -425,7 +444,7 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 	var dataBuf strings.Builder
 	lastID := startID
 	pendingID := startID
-	awaitingDelimiter := false
+	framePending := false
 
 	flush := func() (bool, error) {
 		if dataBuf.Len() == 0 {
@@ -444,9 +463,9 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 			if readErr := scanner.Err(); policy == relaySSEDelimited && readErr != nil {
 				// A read can report both a token and a failure. Don't replace
 				// an already observed ordinary failure with cancellation.
-				return lastID, awaitingDelimiter, readErr
+				return lastID, framePending, readErr
 			}
-			return lastID, awaitingDelimiter, err
+			return lastID, framePending, err
 		}
 		line := scanner.Text()
 		switch {
@@ -454,13 +473,13 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 			stop, err := flush()
 			if policy == relaySSEDelimited && err == nil {
 				lastID = pendingID
-				awaitingDelimiter = false
+				framePending = false
 			}
 			if stop || err != nil {
-				return lastID, awaitingDelimiter, err
+				return lastID, framePending, err
 			}
 		case strings.HasPrefix(line, "data:"):
-			awaitingDelimiter = true
+			framePending = true
 			// Per SSE spec the value is everything after the first colon,
 			// optionally with one leading space stripped.
 			val := strings.TrimPrefix(line, "data:")
@@ -470,13 +489,13 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 			}
 			dataBuf.WriteString(val)
 			if maxEventBytes > 0 && dataBuf.Len() > maxEventBytes {
-				return lastID, awaitingDelimiter, errStdinLineTooLong
+				return lastID, framePending, errStdinLineTooLong
 			}
 		case strings.HasPrefix(line, "id:"):
 			id := strings.TrimSpace(strings.TrimPrefix(line, "id:"))
 			if policy == relaySSEDelimited {
 				pendingID = id
-				awaitingDelimiter = true
+				framePending = true
 			} else {
 				lastID = id
 			}
@@ -487,16 +506,12 @@ func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, max
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return lastID, awaitingDelimiter, err
+		return lastID, framePending, err
 	}
 	if policy == relaySSEDelimited {
-		if err := ctx.Err(); err != nil {
-			return lastID, awaitingDelimiter, err
-		}
-		if awaitingDelimiter {
-			return lastID, true, io.ErrUnexpectedEOF
-		}
-		return lastID, false, nil
+		// A clean EOF discards an unfinished frame and keeps the last
+		// committed ID. Only an actual read failure can be a transport error.
+		return lastID, framePending, ctx.Err()
 	}
 	_, err := flush()
 	return lastID, false, err
