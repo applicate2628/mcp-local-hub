@@ -612,7 +612,7 @@ func checkFrozenCatalog(root string) error {
 		if err != nil {
 			return err
 		}
-		if bytes.IndexByte(row, '\r') >= 0 {
+		if bytes.IndexByte(bytes.ReplaceAll(row, []byte("\r\n"), []byte("\n")), '\r') >= 0 {
 			return fmt.Errorf("%s catalog row must use LF line endings", id)
 		}
 		switch id {

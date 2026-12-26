@@ -701,6 +701,15 @@ func TestGenerateUpdatesOnlyOwnedActiveCatalogFields(t *testing.T) {
 }
 
 func TestGenerateNormalizesV2CatalogLineEndings(t *testing.T) {
+	testGenerateNormalizesV2CatalogLineEndings(t, "\n")
+}
+
+func TestGeneratePreservesFrozenV1CRLF(t *testing.T) {
+	testGenerateNormalizesV2CatalogLineEndings(t, "\r\n")
+}
+
+func testGenerateNormalizesV2CatalogLineEndings(t *testing.T, frozenLineEnding string) {
+	t.Helper()
 	root := t.TempDir()
 	writeCurrentNonSerenaFixtures(t, root)
 	newCommit := "949a27ef1e5fda1a6e7b561e777bcece345c6ffd"
@@ -715,10 +724,19 @@ readme_path: README.md
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, "+newSource+", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n")
 	v1Catalog := strings.Replace(testCatalog(newSource, "https://raw.githubusercontent.com/oraios/serena/"+newCommit+"/README.md"), "  \"entries\": [\n", "  \"entries\": [\n    {\n      \"id\": \"other\"\n    },\n", 1)
 	v2Catalog := strings.ReplaceAll(v1Catalog, "\n", "\r\n")
-	writeFrozenCatalogFixture(t, root, v1Catalog)
+	writeFrozenCatalogFixture(t, root, strings.ReplaceAll(v1Catalog, "\n", frozenLineEnding))
+	frozenPath := filepath.Join(root, filepath.FromSlash(frozenCatalogPath))
+	frozenBefore, err := os.ReadFile(frozenPath)
+	if err != nil {
+		t.Fatalf("read frozen catalog before repair: %v", err)
+	}
+	if frozenLineEnding == "\r\n" && !bytes.Contains(frozenBefore, []byte("\r\n")) {
+		t.Fatal("frozen catalog fixture did not have CRLF line endings")
+	}
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), v2Catalog)
 
-	if err := Check(root); err == nil || !strings.Contains(err.Error(), "Serena catalog row must use LF line endings") {
+	if err := Check(root); err == nil || !strings.Contains(err.Error(), "marketplace/v2/catalog.json") ||
+		!strings.Contains(err.Error(), "Serena catalog row must use LF line endings") {
 		t.Fatalf("Check must reject a CRLF v2 catalog before generation: %v", err)
 	}
 	if err := Generate(root); err != nil {
@@ -743,6 +761,10 @@ readme_path: README.md
 	}
 	if err := Check(root); err != nil {
 		t.Fatalf("generated repository must pass Check: %v", err)
+	}
+	frozenAfter, err := os.ReadFile(frozenPath)
+	if err != nil || !bytes.Equal(frozenAfter, frozenBefore) {
+		t.Fatalf("frozen V1 catalog bytes changed (read error: %v)", err)
 	}
 }
 
