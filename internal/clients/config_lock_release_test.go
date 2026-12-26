@@ -77,7 +77,7 @@ func TestPruneContentFailureRemainsBestEffort(t *testing.T) {
 	failPath := backups[2]
 	laterPath := backups[1]
 	var attempts []string
-	pruneOldTimestampedWithRemove(livePath, 1, func(path string) error {
+	pruneOldTimestampedWithRemove(livePath, 1, "", func(path string) error {
 		attempts = append(attempts, path)
 		if path == failPath {
 			return errors.New("injected timestamped backup removal failure")
