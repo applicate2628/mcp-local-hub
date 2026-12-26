@@ -22,7 +22,7 @@
     "happy-dom": "^20.10.4",
     "tailwindcss": "^4.3.1",
     "typescript": "^6.0.3",
-    "vite": "^8.0.16",
-    "vitest": "^4.1.9"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
