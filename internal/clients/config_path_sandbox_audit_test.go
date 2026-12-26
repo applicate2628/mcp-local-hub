@@ -36,6 +36,12 @@ func installReportModeAudit(t *testing.T, roots ...string) func() int {
 func TestSandboxAudit_FlagsAdapterResolvedOutsideSandbox(t *testing.T) {
 	// A sandbox that contains nothing: every real adapter path is an escape.
 	sandbox := t.TempDir()
+	codexHome := t.TempDir()
+	t.Setenv("CODEX_HOME", codexHome)
+	// Keep the audit temp allowance scoped to the test sandbox.
+	t.Setenv("TMPDIR", sandbox)
+	t.Setenv("TMP", sandbox)
+	t.Setenv("TEMP", sandbox)
 	escapes := installReportModeAudit(t, sandbox)
 
 	// AllClients is the seam production code uses; it must be audited.
