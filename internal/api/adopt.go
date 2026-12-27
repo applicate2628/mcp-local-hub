@@ -1470,18 +1470,14 @@ func (a *API) buildProjectAdoptRepeatPlan(opts AdoptOpts, rec *AdoptProvenanceRe
 	if err != nil || projectEntry == nil || projectEntry.Disabled {
 		return nil, ErrProjectAdoptRepeatStateInconsistent
 	}
+	bindingIndex := slices.IndexFunc(bindings, func(binding config.ClientBinding) bool { return binding.Client == "codex-cli" })
 	var projectBinding config.ClientBinding
-	foundBinding := false
-	for _, binding := range bindings {
-		if binding.Client == "codex-cli" {
-			projectBinding = binding
-			foundBinding = true
-			break
-		}
+	if bindingIndex >= 0 {
+		projectBinding = bindings[bindingIndex]
 	}
 	expected := &config.ServerManifest{Name: rec.ManifestName, Daemons: []config.DaemonSpec{{Name: adoptDefaultDaemonName, Port: rec.Port}}}
 	matched, _ := liveEntryMatchesManifestBinding(projectEntry, rec.SourceEntryName, projectBinding, expected)
-	if !foundBinding || !matched {
+	if bindingIndex < 0 || !matched {
 		return nil, ErrProjectAdoptRepeatStateInconsistent
 	}
 	projectClient, ok := clientRecords["codex-cli"]
