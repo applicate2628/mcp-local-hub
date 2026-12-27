@@ -22,6 +22,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -29,12 +30,12 @@ type upgradeCommittedRecoveryDeps struct {
 	ReadJournal      func(context.Context, string, WindowsProductJournalAllowance) ([]byte, *api.StateFileReadObservation, error)
 	AcquireExecuting func(context.Context) (*binaryadmission.WindowsCanonicalEntrySetV2, error)
 	currentRegistry  bool
-	AdmitProduct    func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error)
-	BuildInfo       func() (string, string, string)
-	Recover         func(windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error)
-	AcquireFence    func(context.Context, string) (upgradeCommittedFence, error)
-	LstatJournal    func(string) (os.FileInfo, error)
-	ValidatePending func(windowsProductRecoveryRequest, windowsProductRecoveryJournalV3) error
+	AdmitProduct     func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error)
+	BuildInfo        func() (string, string, string)
+	Recover          func(windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error)
+	AcquireFence     func(context.Context, string) (upgradeCommittedFence, error)
+	LstatJournal     func(string) (os.FileInfo, error)
+	ValidatePending  func(windowsProductRecoveryRequest, windowsProductRecoveryJournalV3) error
 }
 
 type windowsRecoveryCommandPolicy uint8
@@ -143,6 +144,15 @@ func pendingReservationAbsenceProjection(cause error) string {
 		return ""
 	}
 	message := "; absence_check=" + string(absence.check)
+	if absence.check == windowsProductAbsenceProcessIdentity {
+		stage, code, hasCode := process.PIDHandleObservationFailure(absence.cause)
+		if stage != "" {
+			message += "; identity_stage=" + stage
+			if hasCode {
+				message += fmt.Sprintf("; identity_win32=%d", code)
+			}
+		}
+	}
 	switch {
 	case errors.Is(absence.cause, context.DeadlineExceeded):
 		message += "; absence_reason=DEADLINE_EXCEEDED"
