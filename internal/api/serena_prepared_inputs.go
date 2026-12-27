@@ -155,7 +155,9 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	// Search the qualified build PATH before installation hints. Presence is
 	// only a candidate, followed by anchored hash identity and original-owner
 	// version receiving below.
-	uvPath, err := discoverPreparedSerenaUV(work, execution, binary_discovery.DefaultHints())
+	uvPath, err := discoverPreparedSerenaUV(work, execution, func() []string {
+		return binary_discovery.ResolvedDefaultHints(preparedSerenaUVHintResolver(os.LookupEnv))
+	})
 	if err != nil {
 		return result, err
 	}
@@ -275,7 +277,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 
 // execution is issued by BuildSerenaBuildEnvironmentProjection after bootstrap
 // qualification. Its PATH owns discovery; the ambient PATH is not a fallback.
-func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEnvironment, fallbackHints []string) (string, error) {
+func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEnvironment, fallbackHints func() []string) (string, error) {
 	path := preparedSerenaEnvironmentMap(execution.values)["PATH"]
 	names := []string{"uv"}
 	if runtime.GOOS == "windows" {
@@ -297,15 +299,87 @@ func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEn
 			}
 		}
 	}
-	discovered, err := binary_discovery.Discover(ctx, []string{"uv"}, fallbackHints)
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	var hints []string
+	if fallbackHints != nil {
+		hints = fallbackHints()
+	}
+	uvPath, err := findPreparedSerenaUVHint(ctx, hints, names, func(candidate string) bool {
+		info, err := os.Stat(candidate)
+		return err == nil && !info.IsDir()
+	})
 	if err != nil {
 		return "", err
 	}
-	uvPath := discovered["uv"]
 	if uvPath == "" {
 		return "", errors.Join(&exec.Error{Name: "uv", Err: exec.ErrNotFound}, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
 	}
-	return filepath.Abs(uvPath)
+	return uvPath, nil
+}
+
+func cleanPreparedSerenaUVHint(path string) bool {
+	return filepath.IsAbs(path) && filepath.Clean(path) == path && !strings.ContainsRune(path, 0)
+}
+
+// preparedSerenaUVHintResolver binds the standard catalog's root variables
+// once, before the platform expands any directory. A missing or unsupported
+// root omits that hint. Substituted values are literal, not new templates.
+func preparedSerenaUVHintResolver(lookup func(string) (string, bool)) func(string) string {
+	roots := make(map[string]string)
+	return func(template string) string {
+		if !strings.HasPrefix(template, "$") {
+			if cleanPreparedSerenaUVHint(template) {
+				return template
+			}
+			return ""
+		}
+		separator := strings.IndexByte(template, os.PathSeparator)
+		if separator < 0 {
+			return ""
+		}
+		suffix := template[separator+1:]
+		if !filepath.IsLocal(suffix) || filepath.Clean(suffix) != suffix {
+			return ""
+		}
+		var root string
+		expanded := 0
+		prefix := os.Expand(template[:separator], func(key string) string {
+			expanded++
+			value, seen := roots[key]
+			if !seen {
+				if candidate, found := lookup(key); found && cleanPreparedSerenaUVHint(candidate) {
+					value = candidate
+				}
+				roots[key] = value
+			}
+			root = value
+			return value
+		})
+		if expanded != 1 || root == "" || prefix != root {
+			return ""
+		}
+		return filepath.Join(root, suffix)
+	}
+}
+
+func findPreparedSerenaUVHint(ctx context.Context, hints, names []string, exists func(string) bool) (string, error) {
+	for _, directory := range hints {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if !cleanPreparedSerenaUVHint(directory) {
+			continue
+		}
+		for _, name := range names {
+			candidate := filepath.Join(directory, name)
+			if exists(candidate) {
+				return candidate, nil
+			}
+		}
+	}
+	return "", ctx.Err()
 }
 
 func preparedSerenaInstallSettings(settings []string, network *serenaPackageNetworkPolicy) ([]string, error) {
