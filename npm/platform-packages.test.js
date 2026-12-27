@@ -5,6 +5,7 @@ const assert = require("node:assert");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { parseNpmPackResult } = require("./read-pack-result");
 
 const ROOT = path.resolve(__dirname, "..");
 const SCRATCH = path.join(ROOT, ".scratch");
@@ -195,6 +196,24 @@ test("generator rejects a stale generated target directory", () => {
   });
 });
 
+test("pack result admits one exact archive identity in either npm JSON shape", () => {
+  for (const name of ["mcp-local-hub", "@applicate2628/mcp-local-hub-win32-x64"]) {
+    const version = "1.2.3";
+    const filename = `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
+    const expected = { name, version, filename };
+    const row = { ...expected, files: [] };
+    for (const result of [[row], { [name]: row }]) {
+      assert.deepStrictEqual(parseNpmPackResult(JSON.stringify(result), expected), row);
+    }
+    for (const result of [
+      null, [], [row, row], { [name]: row, other: row }, { other: row }, { [name]: null },
+      [{ ...row, name: "other" }], [{ ...row, version: "4.5.6" }], [{ ...row, filename: "unverified.tgz" }],
+    ]) {
+      assert.throws(() => parseNpmPackResult(JSON.stringify(result), expected), /Unexpected npm pack result/);
+    }
+  }
+});
+
 test("npm pack includes the nested Windows x64 runtime and excludes unlisted payloads", () => {
   withScratch("npm-platform-pack-", (fixtureRoot) => {
     const npmDir = generateFixture(fixtureRoot);
@@ -237,21 +256,18 @@ test("npm pack includes the nested Windows x64 runtime and excludes unlisted pay
         encoding: "utf8",
       });
       assert.strictEqual(packed.status, 0, packed.stderr || packed.stdout);
-      const packedResult = JSON.parse(packed.stdout);
-      if (!Array.isArray(packedResult)) {
-        assert.deepStrictEqual(Object.keys(packedResult), [manifest.name]);
-      }
-      const result = Array.isArray(packedResult)
-        ? packedResult
-        : [packedResult[manifest.name]];
-      assert.strictEqual(result.length, 1);
-      const actualNative = result[0].files
+      const result = parseNpmPackResult(packed.stdout, {
+        name: manifest.name,
+        version: manifest.version,
+        filename: `applicate2628-mcp-local-hub-win32-x64-${manifest.version}.tgz`,
+      });
+      const actualNative = result.files
         .map((entry) => entry.path)
         .filter((entry) => entry.startsWith("bin/"))
         .sort();
       assert.deepStrictEqual(actualNative, expectedNative, target);
       assert.deepStrictEqual(
-        result[0].files.map((entry) => entry.path).sort(),
+        result.files.map((entry) => entry.path).sort(),
         ["README.md", ...expectedNative, "package.json"],
       );
       const metaPack = spawnSync(process.execPath, [npmCli, "pack", "--dry-run", "--json", "--ignore-scripts"], {
@@ -259,9 +275,12 @@ test("npm pack includes the nested Windows x64 runtime and excludes unlisted pay
         encoding: "utf8",
       });
       assert.strictEqual(metaPack.status, 0, metaPack.stderr || metaPack.stdout);
-      const metaResult = JSON.parse(metaPack.stdout);
       const metaManifest = JSON.parse(fs.readFileSync(path.join(npmDir, "package.json"), "utf8"));
-      const meta = Array.isArray(metaResult) ? metaResult[0] : metaResult[metaManifest.name];
+      const meta = parseNpmPackResult(metaPack.stdout, {
+        name: metaManifest.name,
+        version: metaManifest.version,
+        filename: `mcp-local-hub-${metaManifest.version}.tgz`,
+      });
       // This fixture intentionally contains no shim payload; the exact Product
       // allowlist is checked separately from the fixture's available files.
       assert.deepStrictEqual(metaManifest.files, [
