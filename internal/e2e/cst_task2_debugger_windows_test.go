@@ -70,6 +70,33 @@ func TestCSTPostTokenInjectedContinueFailureRetainsHeldOwner(t *testing.T) {
 	}
 }
 
+func TestCSTPostTokenInjectedDetachFailureFollowsOneContinue(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	var event cstB2DebugEvent
+	event.Code, event.ProcessID, event.ThreadID, event.Data[0] = cstB2ExceptionEvent, 101, 202, cstB2Breakpoint
+	proof := &cstB2HeldProof{event: event, ownerThread: windows.GetCurrentThreadId(), targetPID: 101, held: true}
+	continues, stops := 0, 0
+	stopErr := errors.New("injected DebugActiveProcessStop failure")
+	err := proof.continueHeldWithCalls(func(pid, thread, status uint32) error {
+		continues++
+		if pid != 101 || thread != 202 || status != cstB2ContinueStatus {
+			t.Fatalf("detach fault continued wrong event: pid=%d thread=%d status=%#x", pid, thread, status)
+		}
+		return nil
+	}, func(pid uint32) error {
+		stops++
+		if pid != 101 {
+			t.Fatalf("detach fault stopped wrong target: pid=%d", pid)
+		}
+		return stopErr
+	})
+	if !errors.Is(err, stopErr) || continues != 1 || stops != 1 || proof.heldNow() {
+		t.Fatalf("detach fault skipped Continue or falsely retained held event: continue=%d stop=%d held=%v err=%v",
+			continues, stops, proof.heldNow(), err)
+	}
+}
+
 // TestCSTB2TargetOnlyHeldEventPipeProbe uses the same target at-create owner
 // as B1/B2. READY and both echo controls are worker output on its existing
 // stdout; the target's independent main start event stays closed throughout.
@@ -376,8 +403,22 @@ func cstB2AttachHeld(targetPID uint32, wait time.Duration) (proof *cstB2HeldProo
 // continueHeld is the exactly-one continuation of the final held event.
 // It is used by the target-only echo oracle and continued-before-barrier cell.
 func (p *cstB2HeldProof) continueHeld() error {
-	return p.continueHeldWith(func(pid, thread, status uint32) error {
-		result, _, callErr := cstB2ContinueProc.Call(uintptr(pid), uintptr(thread), uintptr(status))
+	return p.continueHeldWith(cstB2ContinueDebugEvent)
+}
+
+func cstB2ContinueDebugEvent(pid, thread, status uint32) error {
+	result, _, callErr := cstB2ContinueProc.Call(uintptr(pid), uintptr(thread), uintptr(status))
+	if result == 0 {
+		return callErr
+	}
+	return nil
+}
+
+// continueHeldWith is the tagged per-call Continue result injection seam.
+// A failed call leaves the actual held event and sole debugger owner intact.
+func (p *cstB2HeldProof) continueHeldWith(continueCall func(uint32, uint32, uint32) error) error {
+	return p.continueHeldWithCalls(continueCall, func(pid uint32) error {
+		result, _, callErr := cstB2StopProc.Call(uintptr(pid))
 		if result == 0 {
 			return callErr
 		}
@@ -385,19 +426,18 @@ func (p *cstB2HeldProof) continueHeld() error {
 	})
 }
 
-// continueHeldWith is the tagged per-call Continue result injection seam.
-// A failed call leaves the actual held event and sole debugger owner intact.
-func (p *cstB2HeldProof) continueHeldWith(continueCall func(uint32, uint32, uint32) error) error {
-	if !p.heldNow() || continueCall == nil {
-		return errors.New("B2 debug continue lacks real held owner or call")
+// continueHeldWithCalls injects only the two existing owning-thread API
+// results. A failed Stop cannot resurrect an event already continued.
+func (p *cstB2HeldProof) continueHeldWithCalls(continueCall func(uint32, uint32, uint32) error, stopCall func(uint32) error) error {
+	if !p.heldNow() || continueCall == nil || stopCall == nil {
+		return errors.New("B2 debug continue/detach lacks real held owner or call")
 	}
 	if err := continueCall(p.event.ProcessID, p.event.ThreadID, cstB2ContinueStatus); err != nil {
 		return fmt.Errorf("ContinueDebugEvent: %w", err)
 	}
 	p.held = false
-	result, _, callErr := cstB2StopProc.Call(uintptr(p.targetPID))
-	if result == 0 {
-		return fmt.Errorf("DebugActiveProcessStop after continue: %w", callErr)
+	if err := stopCall(p.targetPID); err != nil {
+		return fmt.Errorf("DebugActiveProcessStop after continue: %w", err)
 	}
 	return nil
 }
