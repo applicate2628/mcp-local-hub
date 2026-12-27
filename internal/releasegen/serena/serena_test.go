@@ -704,6 +704,33 @@ func TestGenerateNormalizesV2CatalogLineEndings(t *testing.T) {
 	testGenerateNormalizesV2CatalogLineEndings(t, "\n")
 }
 
+func TestActiveCatalogRejectsAmbiguousSelection(t *testing.T) {
+	const row = `{"id":"fixture","command":"fixture-tool","transport":"stdio","args":["old"],"readme_url":"readme"}`
+	const ordinary = `{"entries":[` + row + `]}`
+	args := []string{"old"}
+	if err := checkPackageCatalog([]byte(ordinary), "fixture", "fixture-tool", args, "readme"); err != nil {
+		t.Fatalf("ordinary selection: %v", err)
+	}
+
+	shadowed := strings.Replace(row, `"id":"fixture"`, `"id":"fixture","id":"sibling"`, 1)
+	for _, tc := range []struct {
+		name string
+		data string
+	}{
+		{name: "duplicate root collection", data: `{"entries":[],"entries":[` + row + `]}`},
+		{name: "ambiguous target identifier", data: `{"entries":[` + shadowed + `,` + row + `]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := checkPackageCatalog([]byte(tc.data), "fixture", "fixture-tool", args, "readme"); err == nil {
+				t.Fatal("check accepted ambiguous selection")
+			}
+			if got, err := generatePackageCatalog([]byte(tc.data), "fixture", "fixture-tool", args, "readme"); err == nil || got != nil {
+				t.Fatalf("generate must reject without output: bytes=%d, err=%v", len(got), err)
+			}
+		})
+	}
+}
+
 func TestGeneratePreservesFrozenV1CRLF(t *testing.T) {
 	testGenerateNormalizesV2CatalogLineEndings(t, "\r\n")
 }

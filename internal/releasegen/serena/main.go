@@ -1160,6 +1160,35 @@ type catalogEntry struct {
 	Args      []string `json:"args"`
 }
 
+type activeCatalogEntries struct {
+	rows []json.RawMessage
+	seen bool
+}
+
+func (e *activeCatalogEntries) UnmarshalJSON(data []byte) error {
+	if e.seen {
+		return errors.New("duplicate entries catalog field")
+	}
+	e.seen = true
+	return json.Unmarshal(data, &e.rows)
+}
+
+type activeCatalogID struct {
+	target  string
+	value   string
+	count   int
+	matches bool
+}
+
+func (id *activeCatalogID) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &id.value); err != nil {
+		return err
+	}
+	id.count++
+	id.matches = id.matches || id.value == id.target
+	return nil
+}
+
 func checkPackageCatalog(data []byte, serverID, command string, args []string, readmeURL string) error {
 	projection, err := activeCatalogRow(data, serverID)
 	if err != nil {
@@ -1195,11 +1224,27 @@ func catalogRow(data []byte, serverID string) ([]byte, catalogEntry, error) {
 	if err := json.Unmarshal(data, &document); err != nil {
 		return nil, catalogEntry{}, err
 	}
+	return selectCatalogRow(document.Entries, serverID, false)
+}
+
+func selectCatalogRow(rows []json.RawMessage, serverID string, requireUniqueID bool) ([]byte, catalogEntry, error) {
 	var row []byte
 	var entry catalogEntry
-	for _, raw := range document.Entries {
+	for _, raw := range rows {
 		var candidate catalogEntry
-		if err := json.Unmarshal(raw, &candidate); err != nil {
+		if requireUniqueID {
+			input := struct {
+				*catalogEntry
+				ID activeCatalogID `json:"id"`
+			}{catalogEntry: &candidate, ID: activeCatalogID{target: serverID}}
+			if err := json.Unmarshal(raw, &input); err != nil {
+				return nil, catalogEntry{}, err
+			}
+			if input.ID.matches && input.ID.count > 1 {
+				return nil, catalogEntry{}, fmt.Errorf("ambiguous id in %s catalog row", serverID)
+			}
+			candidate.ID = input.ID.value
+		} else if err := json.Unmarshal(raw, &candidate); err != nil {
 			return nil, catalogEntry{}, err
 		}
 		if candidate.ID != serverID {
@@ -1230,7 +1275,13 @@ type activeCatalogProjection struct {
 // activeCatalogRow binds edits to the owned top-level values, not matching
 // text in unrelated metadata. The frozen catalog keeps its own validation.
 func activeCatalogRow(data []byte, serverID string) (activeCatalogProjection, error) {
-	row, entry, err := catalogRow(data, serverID)
+	var document struct {
+		Entries activeCatalogEntries `json:"entries"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		return activeCatalogProjection{}, err
+	}
+	row, entry, err := selectCatalogRow(document.Entries.rows, serverID, true)
 	if err != nil {
 		return activeCatalogProjection{}, err
 	}
