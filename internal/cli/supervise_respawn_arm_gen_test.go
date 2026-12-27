@@ -164,3 +164,88 @@ func TestRespawnArmGen_RemoveReregisterNoABA(t *testing.T) {
 	}
 	assertEventInLog(t, eventsPath, "daemon-respawn-timer-superseded")
 }
+
+// The timer passes its producer-side epoch check before the controller can
+// handle it. Deterministically advance the epoch in that window, or while
+// the watcher is deferring the timer for a disappearing descriptor.
+func TestRespawnArmGen_QueuedAndDeferredTimerKeepsOrigin(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		rearmBeforeRead   bool
+		rearmBeforeReplay bool
+		wantSpawns        int
+	}{
+		{name: "superseded in queue", rearmBeforeRead: true},
+		{name: "superseded while deferred", rearmBeforeReplay: true},
+		{name: "current timer replay", wantSpawns: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			loop := api.NewEventLoop(16)
+			delivered := make(chan api.LoopEvent, 4)
+			loop.RegisterHandler(func(ev api.LoopEvent) {
+				select {
+				case delivered <- ev:
+				case <-ctx.Done():
+				}
+			})
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				loop.Run(ctx)
+			}()
+			defer func() { cancel(); <-done }()
+
+			receiveTimer := func() api.LoopEvent {
+				t.Helper()
+				select {
+				case ev := <-delivered:
+					if ev.Kind != api.EvTimerDue {
+						t.Fatalf("delivered event = %v, want a respawn timer", ev.Kind)
+					}
+					return ev
+				case <-ctx.Done():
+					t.Fatalf("respawn timer was not delivered: %v", ctx.Err())
+					return api.LoopEvent{}
+				}
+			}
+
+			task := canonicalSupervisorTaskName("synthetic-restart")
+			d := api.SupervisorDaemon{TaskName: task, Command: "synthetic"}
+			spawns := 0
+			c := &supervisorController{
+				ctx: ctx, eventLoop: loop, intentCache: newIntentCache(),
+				daemonIntent: newDaemonIntentCache(),
+				spawn:        func(api.SupervisorDaemon) error { spawns++; return nil },
+			}
+			c.smStates.Store(task, api.StBackoffWaiting)
+			c.pendingReap.Store(task, &d)
+			c.reapShadow.Store(task, &d)
+			c.armRespawnBackoffTimer(d, task, time.Millisecond)
+			due := receiveTimer()
+			if tc.rearmBeforeRead {
+				c.nextRespawnArmGen(task)
+			}
+			c.handleLoopEvent(due)
+			_, deferred := c.reapDeferredTimerDue.Load(task)
+			if tc.rearmBeforeRead {
+				if deferred || spawns != 0 {
+					t.Fatalf("superseded queued timer acted on the current task: deferred=%t spawns=%d", deferred, spawns)
+				}
+				return
+			}
+			if !deferred || spawns != 0 {
+				t.Fatalf("current timer was not deferred by pending reap: deferred=%t spawns=%d", deferred, spawns)
+			}
+			if tc.rearmBeforeReplay {
+				c.nextRespawnArmGen(task)
+			}
+			reappeared := &api.SupervisorIntentFile{Daemons: []api.SupervisorDaemon{d}}
+			c.handleReapScan(nil, reappeared, nil)
+			c.handleLoopEvent(receiveTimer())
+			if spawns != tc.wantSpawns {
+				t.Fatalf("watcher replay created %d processes, want %d", spawns, tc.wantSpawns)
+			}
+		})
+	}
+}
