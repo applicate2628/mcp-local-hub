@@ -2,9 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
-	"encoding/json"
 	"regexp"
 	"strings"
 	"testing"
@@ -174,6 +174,18 @@ func TestEvidenceDirRejectsSymlinkIntoCheckout(t *testing.T) {
 	}
 	if _, err := resolveEvidenceDir(resolvedRepo, filepath.Join(link, "evidence")); err == nil {
 		t.Fatal("evidence through symlink into checkout accepted")
+	}
+}
+
+func TestEvidenceDirOrdinaryPathsAndClaims(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	if err := os.Mkdir(repo, 0700); err != nil {
+		t.Fatal(err)
+	}
+	resolvedRepo, err := resolveExistingDir(repo)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if _, err := resolveEvidenceDir(resolvedRepo, filepath.Join(repo, "evidence")); err == nil {
 		t.Fatal("evidence inside checkout accepted")
