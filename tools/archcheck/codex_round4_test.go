@@ -2,10 +2,13 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/archguard"
 )
 
 func TestPathMatchesAnySupportsRecursiveDoubleStar(t *testing.T) {
@@ -52,8 +55,23 @@ func TestRunBaselineWritesRequestedReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(jsonBody, []byte("mutable_global")) {
-		t.Fatalf("json report=%s", jsonBody)
+	var inventory archguard.Report
+	if err := json.Unmarshal(jsonBody, &inventory); err != nil {
+		t.Fatalf("read JSON inventory: %v", err)
+	}
+	baseline, err := archguard.LoadBaseline(write(t, "generated-baseline.yaml", out.String()))
+	if err != nil {
+		t.Fatalf("read generated baseline: %v", err)
+	}
+	if baseline.GeneratedFrom != "abc" || len(baseline.Entries) != 1 || len(inventory.Violations) != 1 {
+		t.Fatalf("source=%q baseline entries=%d inventory violations=%d", baseline.GeneratedFrom, len(baseline.Entries), len(inventory.Violations))
+	}
+	entry := baseline.Entries[0]
+	if entry.Violation != inventory.Violations[0] || entry.Kind != archguard.KindMutableGlobal || entry.Location.Path != "internal/x/x.go" {
+		t.Fatalf("baseline entry and source inventory disagree: entry=%+v inventory=%+v", entry.Violation, inventory.Violations[0])
+	}
+	if entry.Owner != "architecture" || entry.WorkPackage != "WP-11" || entry.RemoveBy != "2027-01-01" || entry.Reason != "legacy" {
+		t.Fatalf("baseline entry lost its observed owner rule: %+v", entry)
 	}
 	if !bytes.Contains(markdownBody, []byte("# Architecture Report")) {
 		t.Fatalf("markdown report=%s", markdownBody)
