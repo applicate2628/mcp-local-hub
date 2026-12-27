@@ -49,8 +49,10 @@
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
       "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/c799c8552b0f27b7a33a7b9233773da144dddcf5/src/fetch/README.md",
       "transport": "stdio",
-      "command": "uvx",
+      "command": "uv",
       "args": [
+        "tool",
+        "run",
         "--with",
         "mcp==2.3.0",
         "mcp-server-fetch@2026.11.18"

@@ -723,6 +723,10 @@ func TestSuperviseCommand_StatusIPC_ReconcileReady(t *testing.T) {
 	// the allowlist-conforming DACL/mode.
 	tmpHome := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
+	// The IPC fixture uses TestMain's no-op daemon spawn. Supply the image
+	// path for the route descriptor because Windows rejects the console test
+	// binary as a Product image.
+	t.Cleanup(api.SetTestCanonicalMcphubPath(filepath.Join(tmpHome, api.MCPHubBinaryName())))
 
 	exitCh := make(chan struct{}, 1)
 	cleanup := setSuperviseTestExitCh(exitCh)
@@ -738,18 +742,23 @@ func TestSuperviseCommand_StatusIPC_ReconcileReady(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Execute() }()
 
-	// Drain the supervisor at test end via the test-exit seam. Done
-	// here as a defer so a mid-test failure (t.Fatalf) still unblocks
-	// the goroutine — otherwise the test binary would hang on exit.
+	// Join before the exit channel and image-path override are restored,
+	// including after a fatal assertion or the shutdown timeout.
 	defer func() {
 		select {
 		case exitCh <- struct{}{}:
 		default:
 		}
+		var err error
 		select {
-		case <-done:
+		case err = <-done:
 		case <-time.After(3 * time.Second):
-			t.Log("supervise did not exit on test-exit signal within 3s")
+			t.Error("supervise did not exit on test-exit signal within 3s")
+			// The go test process deadline bounds the final wait.
+			err = <-done
+		}
+		if err != nil {
+			t.Errorf("supervise exit: %v", err)
 		}
 	}()
 

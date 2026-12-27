@@ -183,7 +183,7 @@ func TestRelay_SessionHeaderEchoedOnSubsequentPOSTs(t *testing.T) {
 		observed = append(observed, sid)
 		if fake.postCount.Load() == 1 {
 			return 200, "application/json",
-				[]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`)
+				[]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}`)
 		}
 		return 202, "", nil
 	}
@@ -237,14 +237,20 @@ func TestRelay_SSEResponseOnPOST(t *testing.T) {
 
 func TestRelayPOSTSSEDoesNotEmitUnterminatedTail(t *testing.T) {
 	const first = `{"jsonrpc":"2.0","id":1,"result":{}}`
-	const tail = `{"jsonrpc":"2.0","id":2,"result":{}}`
-	sseBody := "data: " + first + "\n\n" +
-		"data: " + tail + "\n"
+	const tail = `{"jsonrpc":"2.0","method":"notifications/progress"}`
+	sseBody := "data: " + first + "\n\n" + "data: " + tail + "\n"
 	var stdout bytes.Buffer
-	relay := &HTTPToStdioRelay{Stdout: &stdout}
-	if err := relay.pipeSSE(context.Background(), strings.NewReader(sseBody)); err != nil {
-		t.Fatalf("pipe POST SSE: %v", err)
+	relay := &HTTPToStdioRelay{
+		URL: "http://fixture.invalid/mcp", Stdout: &stdout, Stderr: io.Discard,
+		HTTPClient: &http.Client{Transport: qualificationFakeHTTP(func(*http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"text/event-stream"}},
+				Body:       io.NopCloser(strings.NewReader(sseBody)),
+			}, nil
+		})},
 	}
+	relay.handlePOST(t.Context(), []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call"}`))
 	want := first + "\n"
 	if got := stdout.String(); got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
@@ -634,7 +640,7 @@ func TestRelay_GracefulShutdownSendsDELETE(t *testing.T) {
 	fake.onPOST = func(body []byte, sid string) (int, string, []byte) {
 		if fake.postCount.Load() == 1 {
 			return 200, "application/json",
-				[]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`)
+				[]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}`)
 		}
 		return 202, "", nil
 	}
@@ -661,7 +667,7 @@ func TestRelay_ShutdownReleasesOwnedSessionReference(t *testing.T) {
 			fake := newFakeServer(t)
 			fake.deleteStatus = test.deleteStatus
 			fake.onPOST = func(body []byte, sid string) (int, string, []byte) {
-				return http.StatusOK, "application/json", []byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"relay-control"}]}}`)
+				return http.StatusOK, "application/json", []byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","tools":[{"name":"relay-control"}]}}`)
 			}
 			server := httptest.NewServer(fake.handler())
 			defer server.Close()
@@ -676,6 +682,9 @@ func TestRelay_ShutdownReleasesOwnedSessionReference(t *testing.T) {
 			}
 			if err := relay.Run(context.Background()); err != nil {
 				t.Fatalf("relay Run: %v stderr=%s", err, stderr.String())
+			}
+			if got, want := strings.Contains(stderr.String(), "DELETE /mcp:"), test.deleteStatus != http.StatusOK; got != want {
+				t.Fatalf("DELETE status %d diagnostics = %q", test.deleteStatus, stderr.String())
 			}
 
 			controlRequest, err := http.NewRequest(http.MethodPost, server.URL, strings.NewReader(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`))
