@@ -109,6 +109,33 @@ describe("DashboardScreen — supervisor Restart confirmation", () => {
     cleanup();
   });
 
+  it.each([
+    { unconfirmed: 1, complete: false, killed: 0, role: "alert", status: "incomplete" },
+    { unconfirmed: 0, complete: true, killed: 1, role: "status", status: "complete" },
+  ])("reports $status process cleanup after the existing recovery action", async ({ unconfirmed, complete, killed, role, status }) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url === "/api/status") return Promise.resolve(statusResponse([runningRow]));
+      if (url === "/api/cleanup/orphans") {
+        return Promise.resolve(jsonResponse(200, {
+          killed, skipped: 0, unconfirmed, settlement_complete: complete,
+          orphans: complete ? [] : [{ pid: 42, kill_err: "termination requested; exit unconfirmed" }],
+        }));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    const view = render(<DashboardScreen />);
+    fireEvent.click(await view.findByTestId("recovery-toggle"));
+    fireEvent.click(view.getByRole("button", { name: "Clean up orphans" }));
+    const message = await view.findByTestId("recovery-msg");
+    expect(message.getAttribute("role")).toBe(role);
+    expect(message.textContent).toContain(`Killed ${killed}, skipped 0, unconfirmed ${unconfirmed}. Settlement ${status}.`);
+    if (!complete) expect(message.textContent).toContain("PID 42: termination requested; exit unconfirmed");
+    expect(fetchSpy.mock.calls.filter(([input]) => input === "/api/cleanup/orphans")).toEqual([[
+      "/api/cleanup/orphans", expect.objectContaining({ method: "POST", body: JSON.stringify({ apply: true }) }),
+    ]]);
+  });
+
   it("normal recovery: first click and Cancel send no POST; Confirm sends one and retains busy/result/reload", async () => {
     let statusCalls = 0;
     let resolveRestart!: (response: Response) => void;

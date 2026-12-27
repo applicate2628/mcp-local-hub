@@ -165,10 +165,9 @@ describe("SectionMaintenance — kill_err visibility on apply (Cloud bot P2 on 7
     const errCell = card.querySelector("td.maintenance-error");
     expect(errCell?.textContent).toMatch(/snapshot start-time unknown/);
 
-    // The killed row reads "killed" (no kill_err).
-    const killedCells = Array.from(card.querySelectorAll("td"))
-      .filter((td) => td.textContent === "killed");
-    expect(killedCells.length).toBe(1);
+    const legacyResult = card.querySelectorAll("tbody tr")[1].querySelector("td:last-child");
+    expect(legacyResult?.textContent).toBe("Settlement detail unavailable (legacy response)");
+    expect(legacyResult?.classList.contains("maintenance-error")).toBe(true);
   });
 
   it("preview shows per-row reap_verdict and Clean counts only eligible rows (bot PR #520 P2)", async () => {
@@ -240,7 +239,7 @@ describe("SectionMaintenance — kill_err visibility on apply (Cloud bot P2 on 7
     expect(spy.mock.calls[1][1]).toEqual([{ pid: 1234, started_at: "2026-01-01T00:00:00Z" }]);
   });
 
-  it("does NOT render Result column when no row has kill_err (e.g. all-clean apply)", async () => {
+  it("shows unavailable settlement for a legacy apply without row errors", async () => {
     vi.spyOn(api, "cleanupOrphans").mockImplementation(async () => ({
       orphans: [
         { pid: 1234, parent_pid: 1, server: "fs", cmdline_display: "uvx",
@@ -261,12 +260,12 @@ describe("SectionMaintenance — kill_err visibility on apply (Cloud bot P2 on 7
       ).toBeTruthy(),
     );
     clickConfirmModal(container as HTMLElement);
-    // Wait for the "Done" banner to appear so we know apply completed.
-    await waitFor(() =>
-      expect(card.querySelector(".maintenance-status")?.textContent).toMatch(/Done/),
-    );
+    await waitFor(() => {
+      const status = card.querySelector(".maintenance-status.maintenance-error");
+      expect(status?.textContent).toContain("Settlement status unavailable (legacy response)");
+    });
     const headers = Array.from(card.querySelectorAll("th")).map((h) => h.textContent);
-    expect(headers).not.toContain("Result");
+    expect(headers).toContain("Result");
   });
 
   it("renders OS-friendly error when backend returns 501 not_supported_on_this_os", async () => {
@@ -908,10 +907,10 @@ describe("SectionMaintenance — finding R1 (modal snapshot) + A2 (no cmdline fa
     clickConfirmModal(container as HTMLElement);
 
     await waitFor(() => expect(applyCount).toBe(1));
-    // After apply, snapshot is cleared; opening the modal again would
-    // need fresh preview rows. Done banner indicates apply finished.
+    // Apply finished. The legacy mock omits the settlement fields.
     await waitFor(() =>
-      expect(card.querySelector(".maintenance-status")?.textContent).toMatch(/Done/),
+      expect(card.querySelector(".maintenance-status.maintenance-error")?.textContent)
+        .toContain("Settlement status unavailable (legacy response)"),
     );
   });
 
@@ -1182,57 +1181,38 @@ describe("SectionMaintenance — aggressive cleanup card", () => {
 
   // --- bot #373 R2 Finding 1: preview-token contract ----------------------
 
-  it("captures the dry-run token and replays it on apply (preview-token contract)", async () => {
-    const spy = vi.spyOn(api, "cleanupAggressive").mockImplementation(async (apply) => ({
-      orphans: [
-        { pid: 7777, parent_pid: 1, server: "", cmdline_display: "node.exe", age_sec: 300, ram_bytes: 50 * 1024 * 1024, match_source: "codex" },
-      ],
-      killed: apply ? 1 : 0,
+  function previewFixture() {
+    let revision = 0;
+    return (orphans: api.OrphanProcess[]): api.AggressiveCleanupResponse => ({
+      orphans,
+      killed: 0,
       skipped: 0,
-      // The dry-run carries the token; the apply call must echo it back.
-      token: apply ? undefined : "abc123def4567890",
-    }));
-    const { container } = render(<SectionMaintenance />);
-    const card = container.querySelector('[data-card="aggressive-cleanup"]')!;
+      token: String(++revision),
+    });
+  }
 
-    fireEvent.click(card.querySelector('[data-testid="aggressive-preview-button"]')!);
-    await waitFor(() => expect(card.querySelector("table")).toBeTruthy());
-    fireEvent.click(card.querySelector('[data-testid="aggressive-clean-button"]')!);
-    await waitFor(() => expect(activeModal(container)).toBeTruthy());
-    clickConfirmModal(container as HTMLElement);
-
-    await waitFor(() => expect(spy.mock.calls.some((c) => c[0] === true)).toBe(true));
-    // The apply call (4th positional arg) must carry the dry-run's token.
-    const applyCall = spy.mock.calls.find((c) => c[0] === true)!;
-    expect(applyCall[3]).toBe("abc123def4567890");
-  });
-
-  it("on a 409 token-mismatch: shows a re-Preview notice, kills nothing, renders the FRESH candidate set", async () => {
-    const freshCandidate = {
-      pid: 8888, parent_pid: 1, server: "", cmdline_display: "python.exe",
-      age_sec: 400, ram_bytes: 30 * 1024 * 1024, match_source: "codex",
+  it("captures the dry-run token and replays it on apply (preview-token contract)", async () => {
+    const candidate: api.OrphanProcess = {
+      pid: 7777, parent_pid: 1, server: "", cmdline_display: "node.exe", age_sec: 300,
+      ram_bytes: 50 * 1024 * 1024, match_source: "codex",
     };
+    const issuePreview = previewFixture();
+    const preview = issuePreview([candidate]);
     const spy = vi.spyOn(api, "cleanupAggressive").mockImplementation(async (apply) => {
-      if (apply) {
-        // Simulate jsonOrThrow's thrown error for a 409 body.
-        const err: any = new Error("conflict");
-        err.status = 409;
-        err.body = {
-          orphans: [freshCandidate],
-          killed: 0,
-          skipped: 0,
-          token: "newtoken00000000",
-          code: api.CLEANUP_AGGRESSIVE_TOKEN_MISMATCH,
-        };
-        throw err;
-      }
+      if (!apply) return preview;
       return {
-        orphans: [
-          { pid: 7777, parent_pid: 1, server: "", cmdline_display: "node.exe", age_sec: 300, ram_bytes: 50 * 1024 * 1024, match_source: "codex" },
-        ],
+        orphans: [{
+          ...candidate,
+          kill_err: "termination requested; exit confirmed; handle close unconfirmed",
+          action_settlement: {
+            version: 1, action: "acquired", exit: "confirmed", handle: "unconfirmed",
+            issues: ["handle-close-unconfirmed"],
+          },
+        }],
         killed: 0,
         skipped: 0,
-        token: "oldtoken00000000",
+        unconfirmed: 1,
+        settlement_complete: false,
       };
     });
     const { container } = render(<SectionMaintenance />);
@@ -1244,20 +1224,78 @@ describe("SectionMaintenance — aggressive cleanup card", () => {
     await waitFor(() => expect(activeModal(container)).toBeTruthy());
     clickConfirmModal(container as HTMLElement);
 
-    // The mismatch notice appears...
+    await waitFor(() => expect(spy.mock.calls.some((c) => c[0] === true)).toBe(true));
+    const applyCall = spy.mock.calls.find((c) => c[0] === true)!;
+    expect(preview.token).toBeTruthy();
+    expect(applyCall[3]).toBe(preview.token);
+    await waitFor(() => {
+      const status = card.querySelector(".maintenance-status.maintenance-error");
+      expect(status?.textContent).toContain("Killed 0, skipped 0, unconfirmed 1. Settlement incomplete.");
+      expect(card.querySelector("tbody td.maintenance-error")?.textContent)
+        .toBe("termination requested; exit confirmed; handle close unconfirmed");
+    });
+  });
+
+  it("refreshes a changed candidate set after a 409 and confirms with its fresh token", async () => {
+    const freshCandidate = {
+      pid: 8888, parent_pid: 1, server: "", cmdline_display: "python.exe",
+      age_sec: 400, ram_bytes: 30 * 1024 * 1024, match_source: "codex",
+    };
+    const issuePreview = previewFixture();
+    const originalPreview = issuePreview([
+      { pid: 7777, parent_pid: 1, server: "", cmdline_display: "node.exe", age_sec: 300,
+        ram_bytes: 50 * 1024 * 1024, match_source: "codex" },
+    ]);
+    const refreshedPreview = issuePreview([freshCandidate]);
+    let currentPreview = originalPreview;
+    const spy = vi.spyOn(api, "cleanupAggressive").mockImplementation(async (apply) => {
+      if (!apply) return currentPreview;
+      if (currentPreview === originalPreview) {
+        currentPreview = refreshedPreview;
+        // Simulate jsonOrThrow's thrown error for a 409 body.
+        throw Object.assign(new Error("conflict"), {
+          status: 409,
+          body: { ...refreshedPreview, code: api.CLEANUP_AGGRESSIVE_TOKEN_MISMATCH },
+        });
+      }
+      return {
+        orphans: [{ ...freshCandidate, action_settlement: {
+          version: 1, action: "acquired", exit: "confirmed", handle: "closed",
+        } }],
+        killed: 1,
+        skipped: 0,
+        unconfirmed: 0,
+        settlement_complete: true,
+      };
+    });
+    const { container } = render(<SectionMaintenance />);
+    const card = container.querySelector('[data-card="aggressive-cleanup"]')!;
+    const previewButton = () => card.querySelector('[data-testid="aggressive-preview-button"]')!;
+    const cleanButton = () => card.querySelector('[data-testid="aggressive-clean-button"]')!;
+    const applyTokens = () => spy.mock.calls.filter(([apply]) => apply).map((call) => call[3]);
+
+    fireEvent.click(previewButton());
+    await waitFor(() => expect(card.querySelector("table")).toBeTruthy());
+    fireEvent.click(cleanButton());
+    await waitFor(() => expect(activeModal(container)).toBeTruthy());
+    clickConfirmModal(container as HTMLElement);
+
     await waitFor(() =>
       expect(card.querySelector('[data-testid="aggressive-token-mismatch-notice"]')?.textContent).toMatch(/changed since Preview/),
     );
-    // ...the apply was attempted exactly once and no successful kill happened
-    // (the 409 threw before any "applied" state)...
-    expect(spy.mock.calls.filter((c) => c[0] === true).length).toBe(1);
-    expect(card.querySelector(".maintenance-status")?.textContent ?? "").not.toMatch(/Done\. Killed/);
-    // ...and the FRESH candidate set (python.exe, PID 8888) is now rendered,
-    // replacing the previewed one (node.exe, PID 7777).
-    await waitFor(() => {
-      const cmd = card.querySelector("td.maintenance-cmd");
-      expect(cmd?.textContent).toBe("python.exe");
-    });
+    expect(applyTokens()).toEqual([originalPreview.token]);
+    expect(card.querySelector(".maintenance-status")?.textContent ?? "").not.toMatch(/Done\. Killed|Cleanup result/);
+    await waitFor(() => expect(card.querySelector("td.maintenance-cmd")?.textContent).toBe("python.exe"));
+
+    fireEvent.click(previewButton());
+    await waitFor(() => expect(cleanButton()).toBeTruthy());
+    fireEvent.click(cleanButton());
+    await waitFor(() => expect(activeModal(container)).toBeTruthy());
+    clickConfirmModal(container as HTMLElement);
+    await waitFor(() => expect(card.querySelector(".maintenance-status")?.textContent)
+      .toContain("Killed 1, skipped 0, unconfirmed 0. Settlement complete."));
+    expect(refreshedPreview.token).not.toBe(originalPreview.token);
+    expect(applyTokens()).toEqual([originalPreview.token, refreshedPreview.token]);
   });
 
   // --- bot #373 R2 Finding 2: discard in-flight (stale) previews ----------
