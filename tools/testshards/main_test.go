@@ -130,6 +130,8 @@ func TestReportCountsNestedPassWithoutConfusingRoot(t *testing.T) {
 }
 
 func TestEnvironmentIsolatesTestMainAndDisablesNetworkFetch(t *testing.T) {
+	t.Setenv("GOPRIVATE", "example.invalid/private")
+	t.Setenv("GONOPROXY", "example.invalid/private")
 	dir := t.TempDir()
 	env, err := isolatedEnv(dir)
 	if err != nil {
@@ -149,7 +151,8 @@ func TestEnvironmentIsolatesTestMainAndDisablesNetworkFetch(t *testing.T) {
 		}
 	}
 	for key, want := range map[string]string{
-		"GOPROXY": "off", "GOTOOLCHAIN": "local", "GOSUMDB": "off",
+		"GONOPROXY": "none",
+		"GOPROXY":   "off", "GOTOOLCHAIN": "local", "GOSUMDB": "off",
 		"GOENV": "off", "GOVCS": "*:off", "GOFLAGS": "", "MCPHUB_E2E_SCHEDULER": "none",
 	} {
 		if values[key] != want {

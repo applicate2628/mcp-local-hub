@@ -161,7 +161,7 @@ func isolatedEnv(root string) ([]string, error) {
 		"TEMP": paths["TMP"], "TMP": paths["TMP"], "TMPDIR": paths["TMP"],
 		"GOTMPDIR": paths["TMP"], "HOME": paths["HOME"], "USERPROFILE": paths["HOME"],
 		"APPDATA": paths["APPDATA"], "LOCALAPPDATA": paths["LOCALAPPDATA"],
-		"GOENV": "off", "GOPROXY": "off", "GOSUMDB": "off", "GOVCS": "*:off",
+		"GOENV": "off", "GOPROXY": "off", "GONOPROXY": "none", "GOSUMDB": "off", "GOVCS": "*:off",
 		"GOTOOLCHAIN": "local", "GOWORK": "off", "GOFLAGS": "", "MCPHUB_E2E_SCHEDULER": "none",
 	}
 	env := make([]string, 0, len(os.Environ())+len(overrides))
@@ -465,7 +465,9 @@ func execute() error {
 	if err != nil || listedHead != head {
 		return errors.New("source changed during test inventory")
 	}
-	version, err := exec.Command(*goBinary, "version").Output()
+	versionCmd := exec.Command(*goBinary, "version")
+	versionCmd.Dir, versionCmd.Env = repo, env
+	version, err := versionCmd.Output()
 	if err != nil {
 		return fmt.Errorf("read Go version: %w", err)
 	}
@@ -517,6 +519,13 @@ func execute() error {
 		result := analyzeLog(raw, part, code)
 		digest := sha256.Sum256(raw)
 		result.LogSHA256 = hex.EncodeToString(digest[:])
+		if result.Valid {
+			// Bind a passing result to the planned clean checkout before publication.
+			newHead, err := gitInfo(repo)
+			if err != nil || newHead != head {
+				return errors.New("source changed during verification")
+			}
+		}
 		results = append(results, result)
 		if err := jsonWrite(filepath.Join(out, "results.json"), results); err != nil {
 			return err
@@ -525,10 +534,6 @@ func execute() error {
 			result.Valid, result.Completed, result.Expected, len(result.Skipped), code)
 		if !result.Valid {
 			return fmt.Errorf("shard %d failed; see %s", part.Index, log)
-		}
-		newHead, err := gitInfo(repo)
-		if err != nil || newHead != head {
-			return errors.New("source changed during verification")
 		}
 	}
 	fmt.Printf("DIAGNOSTIC_SHARDS_EXECUTED=%d/%d; ORIGINAL_UNSHARDED_GATE_NOT_REPLACED\n", len(results), len(shards))
