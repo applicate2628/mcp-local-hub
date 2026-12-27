@@ -103,6 +103,21 @@ const cancellationCheckInterval = 4096
 // and not of a library default that could change.
 const readChunkBytes = 64 << 10 // 64 KiB
 
+// traceReadErrorReader records an error from a source read that bufio may
+// otherwise defer until after returning a delimited line.
+type traceReadErrorReader struct {
+	source    io.Reader
+	sourceErr error
+}
+
+func (r *traceReadErrorReader) Read(p []byte) (int, error) {
+	n, err := r.source.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.sourceErr = err
+	}
+	return n, err
+}
+
 // parseTraceStream parses json-v1 JSON Lines defensively AS IT READS, under
 // the MaxTraceBytes / MaxLineBytes / MaxParsedRecords ceilings.
 //
@@ -128,7 +143,8 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 	lim = lim.normalized()
 
 	// +1 so consuming exactly MaxTraceBytes is not itself reported as a trip.
-	limited := &io.LimitedReader{R: r, N: lim.MaxTraceBytes + 1}
+	refill := &traceReadErrorReader{source: r}
+	limited := &io.LimitedReader{R: refill, N: lim.MaxTraceBytes + 1}
 	br := bufio.NewReaderSize(limited, readChunkBytes)
 	consumed := int64(0)
 	lineNo := 0
@@ -141,7 +157,10 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 		}
 		lineNo++
 
-		raw, n, tooLong, err := readLine(ctx, br, lim.MaxLineBytes)
+		raw, n, tooLong, err := readLine(ctx, br, refill, lim.MaxLineBytes)
+		if refill.sourceErr != nil {
+			return parseResult{}, refill.sourceErr
+		}
 		consumed += int64(n)
 		if consumed > lim.MaxTraceBytes {
 			res.hitByteLimit = true
@@ -265,7 +284,7 @@ func retainedTraceRecordBytes(tl traceLine) int64 {
 // arrives as a sequence of readChunkBytes-sized pieces that are counted,
 // discarded once the ceiling trips, and never concatenated. Peak retention is
 // therefore maxBytes + readChunkBytes regardless of how long the line is.
-func readLine(ctx context.Context, br *bufio.Reader, maxBytes int) (line string, consumed int, tooLong bool, err error) {
+func readLine(ctx context.Context, br *bufio.Reader, refill *traceReadErrorReader, maxBytes int) (line string, consumed int, tooLong bool, err error) {
 	var b strings.Builder
 	overflowed := false
 	for {
@@ -274,6 +293,9 @@ func readLine(ctx context.Context, br *bufio.Reader, maxBytes int) (line string,
 		}
 		chunk, readErr := br.ReadSlice('\n')
 		consumed += len(chunk)
+		if refill.sourceErr != nil {
+			return "", consumed, overflowed, refill.sourceErr
+		}
 		if !overflowed {
 			if b.Len()+len(chunk) > maxBytes {
 				overflowed = true
