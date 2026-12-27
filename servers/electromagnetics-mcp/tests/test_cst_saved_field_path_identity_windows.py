@@ -150,3 +150,99 @@ def test_saved_field_local_nofollow_boundary() -> None:
                     role=role,
                 )
             assert raised.value.failure_id == "cst_saved_field.path_identity_ambiguous"
+            assert raised.value.stage == role
+
+
+@pytest.mark.parametrize("entry", ("absolute", "relative", "component", "prove"))
+def test_cst_malformed_unicode_maps_to_existing_namespace_id_and_stage(entry: str) -> None:
+    module = _policy()
+    component = "sensitive_" + chr(0xD800)
+    calls = 0
+    role = "source" if entry == "prove" else "project_relative"
+
+    class Provider:
+        def prove(self, *_args, **_kwargs):
+            nonlocal calls
+            calls += 1
+            raise AssertionError("malformed path reached provider")
+
+    with pytest.raises(module.PolicyFailure) as raised:
+        if entry == "absolute":
+            module.validate_windows_path_lexical("C:\\" + component, absolute=True, role=role)
+        elif entry == "relative":
+            module.validate_windows_path_lexical(component, absolute=False, role=role)
+        elif entry == "component":
+            module._validate_component(component, stage=role)
+        else:
+            module.prove_windows_path("C:\\" + component, provider=Provider(), kind="file", role=role)
+    assert raised.value.failure_id == "cst_saved_field.path_namespace_invalid"
+    assert raised.value.stage == role
+    assert "sensitive_" not in str(raised.value)
+    assert calls == 0
+
+
+def test_cst_valid_unicode_remains_lexically_accepted() -> None:
+    module = _policy()
+    assert module.validate_windows_path_lexical("C:\\é\\𝄞.aedt", absolute=True, role="source") == (
+        "é",
+        "𝄞.aedt",
+    )
+
+
+@pytest.mark.parametrize(
+    ("role", "kind", "streams", "accepted"),
+    [
+        ("root", "file", ("::$DATA",), False),
+        ("root", "file", (), True),
+        ("root", "directory", ("::$DATA",), False),
+        ("root", "directory", (), True),
+        ("source", "file", ("::$DATA",), True),
+        ("source", "file", (), False),
+        ("source", "directory", ("::$DATA",), True),
+        ("source", "directory", (), False),
+    ],
+)
+def test_cst_role_controls_legacy_stream_shape_independent_of_provider_kind(
+    role: str, kind: str, streams: tuple[str, ...], accepted: bool
+) -> None:
+    module = _policy()
+    raw = r"C:\allowed\source.aedt"
+    evidence = module.WindowsPathIdentityV1(
+        canonical_path=raw,
+        volume_serial=7,
+        file_id="f" * 32,
+        link_count=1,
+        reparse=False,
+        streams=streams,
+        long_name_exact=True,
+        short_name_present=False,
+    )
+    expected_kind = kind
+
+    class Provider:
+        def prove(self, path: Path, *, kind: str):
+            assert str(path) == raw
+            assert kind == expected_kind
+            return evidence
+
+    if accepted:
+        assert module.prove_windows_path(raw, provider=Provider(), kind=kind, role=role) == evidence
+    else:
+        with pytest.raises(module.PolicyFailure) as raised:
+            module.prove_windows_path(raw, provider=Provider(), kind=kind, role=role)
+        assert raised.value.failure_id == "cst_saved_field.path_identity_ambiguous"
+        assert raised.value.stage == role
+
+
+def test_cst_platform_legacy_bounded_read_and_oserror_failure(tmp_path: Path) -> None:
+    policy = _policy()
+    source = tmp_path / "policy.json"
+    source.write_bytes(b"bounded-policy")
+    platform = policy.WindowsPolicyPlatform()
+
+    evidence, content, restricted = platform.read_verified_file(source, maximum=64)
+    assert evidence.canonical_path == str(source)
+    assert content == b"bounded-policy"
+    assert isinstance(restricted, bool)
+    with pytest.raises(OSError):
+        platform.read_verified_file(source, maximum=3)
