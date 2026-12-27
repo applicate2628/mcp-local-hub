@@ -981,9 +981,14 @@ func runInstallUpgradePreflightGuards(cmd *cobra.Command) (curExe, target string
 
 	guiTargets := []string{target}
 	if runtime.GOOS == "windows" {
-		// The split install runs the GUI from the nested Product. Older
-		// installs can still run it directly from the canonical launcher path.
-		guiTargets = append(guiTargets, filepath.Join(filepath.Dir(target), filepath.FromSlash(binaryadmission.WindowsCanonicalProductRelativePathV1)))
+		// Both admitted layouts use the V1 executable paths. Keep checking
+		// the launcher when the transaction owner must rule on the target.
+		targets, projectionErr := binaryadmission.CanonicalEntryTargetsV1(target)
+		if projectionErr != nil {
+			fmt.Fprintf(errOut, "⚠ GUI Product path detection failed (best-effort): %v\n", projectionErr)
+		} else {
+			guiTargets = append(guiTargets, targets.ProductPath)
+		}
 	}
 	guiProcs, guiErr := findRunningGUIsOnTargetContext(ctx, a, guiTargets...)
 	if ctxErr := ctx.Err(); ctxErr != nil {
