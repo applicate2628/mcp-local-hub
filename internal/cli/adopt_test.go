@@ -143,7 +143,8 @@ API_KEY = "` + fixtureKey + `"
 	cmd := NewRootCmd()
 	var out bytes.Buffer
 	cmd.SetOut(&out)
-	cmd.SetArgs([]string{"adopt", "mui-dry-cli", "--client", "codex-cli", "--port", "9313"})
+	// Let the real planner choose an available port for the dry run.
+	cmd.SetArgs([]string{"adopt", "mui-dry-cli", "--client", "codex-cli"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("adopt dry-run: %v\n%s", err, out.String())
 	}

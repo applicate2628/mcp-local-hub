@@ -983,7 +983,7 @@ args = ["version"]
 		EntryName:    entry,
 		Client:       "codex-cli",
 		ManifestName: entry,
-		Port:         9316,
+		Port:         nextBindableAdoptPortForTest(t, collectUsedAdoptPorts()),
 		Clients:      []string{"codex-cli"},
 	})
 	if err != nil {
@@ -1003,7 +1003,7 @@ args = ["version"]
 		EntryName:    entry,
 		Client:       "codex-cli",
 		ManifestName: entry,
-		Port:         9316,
+		Port:         plan.Port,
 		Clients:      []string{"codex-cli"},
 	}); err != nil {
 		t.Fatalf("BuildAdoptPlan after failed adopt: %v", err)
@@ -1084,7 +1084,7 @@ API_TOKEN = "`+literalToken+`"
 		EntryName:    entry,
 		Client:       "codex-cli",
 		ManifestName: entry,
-		Port:         9310,
+		Port:         nextBindableAdoptPortForTest(t, collectUsedAdoptPorts()),
 	})
 	if err != nil {
 		t.Fatalf("BuildAdoptPlan: %v", err)
