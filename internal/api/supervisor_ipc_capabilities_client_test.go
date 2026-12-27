@@ -9,7 +9,7 @@ import (
 )
 
 func TestProbeSupervisorControlCapabilities_AuthenticatedCurrentSupervisor(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-09-01T00:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -28,7 +28,7 @@ func TestProbeSupervisorControlCapabilities_AuthenticatedCurrentSupervisor(t *te
 }
 
 func TestProbeSupervisorControlCapabilities_HistoricalV0432UnknownCommandIsTyped(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-09-01T00:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -57,7 +57,7 @@ func TestVerifySupervisorControlGeneration_RefusesChangedSidecarBeforeStatus(t *
 }
 
 func TestProbeSupervisorControlCapabilities_PartialReplyRefusesBeforeMutation(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-09-01T00:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)

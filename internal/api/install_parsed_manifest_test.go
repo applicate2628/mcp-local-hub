@@ -23,6 +23,11 @@ import (
 
 const testExactManifestHash = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 
+// These install-foundation fixtures exercise dynamic-pool intent, audit and
+// lock behavior. Real Serena additionally requires an issued preparation owner;
+// its preparation and invocation admission tests retain the name "serena".
+const parsedInstallFixtureServer = "parsed-install-fixture"
+
 func TestRuntimeImageErrorsReachTimerFanoutAndDryRunWithoutMutation(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Product admission failure oracle is Windows-specific")
@@ -552,7 +557,7 @@ func TestInstallParsedManifest_NoSchedulerOnNoWork(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -589,7 +594,7 @@ func TestInstallParsedManifest_DefersDaemonSpawn(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -693,7 +698,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	gotPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -718,7 +723,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 	var siblingFound bool
 	for _, d := range written.Daemons {
 		switch d.Server {
-		case "serena":
+		case m.Name:
 			serenaRows = append(serenaRows, d)
 		case "memory":
 			siblingFound = true
@@ -833,7 +838,7 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsBeta), WorkspacePath: wsBeta, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9402},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -871,8 +876,9 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 		installFakeScheduler(t, f)
 		// Fail every server-install audit append → the pre-mutation audit must
 		// fail-close and abort the install before any intent mutation.
+		inducedAuditFailure := errors.New("induced audit failure")
 		r := &recordingAuditWriter{failActions: map[string]error{
-			AuditActionServerInstall: errors.New("induced audit failure"),
+			AuditActionServerInstall: inducedAuditFailure,
 		}}
 		installRecordingAudit(t, r)
 
@@ -881,15 +887,16 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsAlpha), WorkspacePath: wsAlpha, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		_, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
-			Writer:     &buf,
-			Workspaces: workspaces,
+			ManifestHash: testExactManifestHash,
+			Writer:       &buf,
+			Workspaces:   workspaces,
 		})
-		if err == nil {
-			t.Fatalf("InstallParsedManifest must fail when the pre-mutation audit fails; got nil error")
+		if !errors.Is(err, inducedAuditFailure) {
+			t.Fatalf("InstallParsedManifest must retain the original pre-mutation audit failure; got %v", err)
 		}
 		// No supervisor-intent.json may exist — the abort happened before the
 		// intent write (no daemon rows committed). The intent was never
@@ -1040,15 +1047,16 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 
 	disabled := false
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	targetTimer := MaintenanceTimer{
-		Name:    "\\mcp-local-hub-serena-weekly-refresh",
+		Name:    "\\mcp-local-hub-" + m.Name + "-weekly-refresh",
 		Kind:    "server-weekly-refresh",
-		Server:  "serena", // same server the install targets
+		Server:  m.Name, // same server the install targets
 		Command: "mcphub.exe",
-		Args:    []string{"restart", "--server", "serena"},
+		Args:    []string{"restart", "--server", m.Name},
 		Enabled: &disabled, // operator-disabled; must survive verbatim
 	}
 	siblingTimer := MaintenanceTimer{
@@ -1079,7 +1087,6 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest() // Name "serena"
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1341,11 +1348,12 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 	daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	// Seed an existing serena scheduler task for a registered workspace. If the
 	// prune ran (the bug), executeInstallTo would Delete it because it is
 	// absent from the empty planned set.
 	wsExisting := t.TempDir()
-	seededTaskBare := "mcp-local-hub-serena-" + WorkspaceKey(wsExisting)
+	seededTaskBare := "mcp-local-hub-" + m.Name + "-" + WorkspaceKey(wsExisting)
 	f.listSeed = []scheduler.TaskStatus{{Name: "\\" + seededTaskBare}}
 	installFakeScheduler(t, f)
 
@@ -1357,7 +1365,6 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1375,7 +1382,7 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		}
 	}
 	// And it still appears in a subsequent List (Delete removes from listSeed).
-	remaining, _ := f.List("mcp-local-hub-serena-")
+	remaining, _ := f.List("mcp-local-hub-" + m.Name + "-")
 	var stillThere bool
 	for _, t2 := range remaining {
 		if strings.TrimPrefix(t2.Name, "\\") == seededTaskBare {
@@ -1417,7 +1424,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1435,7 +1442,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 	}
 	var serenaRows []SupervisorDaemon
 	for _, d := range written.Daemons {
-		if d.Server == "serena" {
+		if d.Server == m.Name {
 			serenaRows = append(serenaRows, d)
 		}
 	}
@@ -1675,10 +1682,10 @@ func TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning(t *
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1785,10 +1792,10 @@ func TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingL
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1840,10 +1847,10 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	// Zero-value SupervisorLockBypass (omitted) — exactly the 14 existing sites.
@@ -1864,112 +1871,77 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 	}
 }
 
-// TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches
-// is the in-gate Crux-3 guard: a token minted from a lock whose leaf does NOT
-// match the gate's own stateDir/supervisor.lock is REJECTED — the gate treats it
-// as no-bypass, the probe runs, and the spec-bearing write REFUSES. This folds
-// the path-mismatch check INTO the gate so a misconfigured Phase-2 call site
-// (wrong resolver) cannot silently re-open the split-brain.
+// A live token from another state directory must fail even when the target lock is free.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
-	preparePreflightBinaryChecks(t)
-	f := newInstallFakeScheduler()
-	installFakeScheduler(t, f)
-
-	// Hold the gate's REAL lock so the probe reports running (the gate must
-	// refuse because the token does not match — not because no supervisor runs).
-	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	other, err := AcquireSupervisorLock(filepath.Join(t.TempDir(), "supervisor.lock"))
 	if err != nil {
-		t.Fatalf("acquire gate supervisor lock: %v", err)
+		t.Fatal(err)
 	}
-	defer gateLk.Release()
+	defer other.Release()
 
-	// Mint a token from a lock on a DIFFERENT leaf (a sibling temp dir). Its
-	// .path does not equal the gate's stateDir/supervisor.lock, so the identity
-	// check must reject it.
-	otherDir := t.TempDir()
-	otherLk, err := AcquireSupervisorLock(filepath.Join(otherDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("acquire mismatched supervisor lock: %v", err)
-	}
-	defer otherLk.Release()
-
-	ws := t.TempDir()
-	workspaces := []WorkspaceEntry{{
-		WorkspaceKey:  WorkspaceKey(ws),
-		WorkspacePath: ws,
-		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
-		Port:          9401,
-	}}
-	m := serenaTemplateManifest()
-	a := NewAPI()
-	var buf bytes.Buffer
-	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
-		ManifestHash:         testExactManifestHash,
-		Writer:               &buf,
-		Workspaces:           workspaces,
-		SupervisorLockBypass: otherLk.AllowSpecBearingWriteBypass(),
-	})
-	if err == nil {
-		t.Fatal("expected §7.1 refuse when the bypass token's lock leaf mismatches the gate path, got nil")
-	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (path-mismatch token must NOT bypass)", err.Error())
-	}
+	// Noncanonical whitespace exposes a rewrite even if the decoded intent is unchanged.
+	prior := []byte("{ \"version\": 1, \"daemons\": [] }\n")
+	assertParsedInstallRefusesInvalidToken(t, stateDir, other.AllowSpecBearingWriteBypass(), prior)
 }
 
-// TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased
-// proves the identity check verifies the lock is STILL HELD, not merely that the
-// handle once existed. A token minted from a matching lock that is then released
-// (Release() nils .fl) is stale and must be REJECTED — the gate falls through to
-// the probe and refuses.
+// A new holder of the right lock cannot revive the released holder's original token.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
+	path := filepath.Join(stateDir, "supervisor.lock")
+	lk, err := AcquireSupervisorLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := lk.AllowSpecBearingWriteBypass()
+	lk.Release()
+	replacement, err := AcquireSupervisorLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer replacement.Release()
+	assertParsedInstallRefusesInvalidToken(t, stateDir, token, nil)
+}
+
+func assertParsedInstallRefusesInvalidToken(t *testing.T, stateDir string, token InstallParsedManifestBypass, prior []byte) {
+	t.Helper()
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
-
-	lk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("acquire supervisor lock: %v", err)
+	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
+	if prior != nil {
+		if err := os.WriteFile(intentPath, prior, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	// Mint the token while the lock is held, then release it — the token is now
-	// stale (its .fl is nil).
-	token := lk.AllowSpecBearingWriteBypass()
-	lk.Release()
-
-	// Re-hold the gate's lock from a fresh acquire so the probe still reports
-	// running (otherwise the refuse could be attributed to "no supervisor"
-	// rather than to the stale token being rejected).
-	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("re-acquire supervisor lock after release: %v", err)
-	}
-	defer gateLk.Release()
-
 	ws := t.TempDir()
-	workspaces := []WorkspaceEntry{{
-		WorkspaceKey:  WorkspaceKey(ws),
-		WorkspacePath: ws,
-		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
-		Port:          9401,
-	}}
-	m := serenaTemplateManifest()
-	a := NewAPI()
-	var buf bytes.Buffer
-	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+	gotPath, err := NewAPI().InstallParsedManifest(context.Background(), serenaTemplateManifest(), InstallParsedManifestOpts{
 		ManifestHash:         testExactManifestHash,
-		Writer:               &buf,
-		Workspaces:           workspaces,
-		SupervisorLockBypass: token, // stale: minted then released
+		Writer:               io.Discard,
+		Workspaces:           []WorkspaceEntry{{WorkspaceKey: WorkspaceKey(ws), WorkspacePath: ws, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401}},
+		SupervisorLockBypass: token,
 	})
-	if err == nil {
-		t.Fatal("expected §7.1 refuse when the bypass token's lock was already released, got nil")
+	var refusal *AdmissionError
+	if gotPath != "" || !errors.As(err, &refusal) || refusal.ID != "canonical-mcphub" || !strings.Contains(refusal.Reason, "runtime product supervisor exclusion") {
+		t.Fatalf("want early runtime Product lock admission refusal and no intent path; got %q, %v", gotPath, err)
 	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (released token must NOT bypass)", err.Error())
+	got, err := os.ReadFile(intentPath)
+	if prior == nil {
+		if !os.IsNotExist(err) {
+			t.Fatalf("missing intent must stay absent: %v", err)
+		}
+	} else if err != nil || !bytes.Equal(got, prior) {
+		t.Fatalf("early refusal changed prior intent bytes: %v", err)
+	}
+	if f.createCount != 0 || f.runCount != 0 || len(f.deleteNames) != 0 {
+		t.Errorf("unexpected scheduler mutation: create=%d run=%d delete=%v", f.createCount, f.runCount, f.deleteNames)
+	}
+	log, err := os.ReadFile(filepath.Join(stateDir, SupervisorEventLogFileLeaf))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if bytes.Contains(log, []byte("spec-bearing-install-refused")) || bytes.Contains(log, []byte("spec-bearing-write-allowed-under-caller-lock")) {
+		t.Error("early refusal must not emit a later spec-bearing write-gate event")
 	}
 }
 

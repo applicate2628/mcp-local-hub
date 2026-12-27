@@ -750,6 +750,39 @@ func TestEnsureAlive_HeadlessFleet_AlternatePathVerifiedRecovers(t *testing.T) {
 	assertSupervisorEventBody(t, stateDir, "liveness-relaunched-gui-headless-fleet", `"owner_class":"alternate_path_verified"`)
 }
 
+func TestEnsureAlive_HeadlessFleet_IntentionalGUIStopIsNotRelaunchFailure(t *testing.T) {
+	stateDir := ensureAliveTestStateDir(t)
+	lk, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	if err != nil {
+		t.Fatalf("acquire supervisor lock: %v", err)
+	}
+	defer lk.Release()
+	rewriteEnsureAliveSupervisorLockOwnerStartedAt(t, stateDir, time.Now().Add(-2*time.Minute))
+	noLiveGUIOwner(t)
+
+	relaunches := 0
+	t.Cleanup(setLivenessRelaunchFnForTest(func() error {
+		relaunches++
+		return nil
+	}))
+	stopped, err := api.NewAPI().RecordGUIStop(context.Background(), strings.Repeat("c", 64), "tray-quit")
+	if err != nil || !stopped.Applied || stopped.Control.RunDesired != api.GUIRunStopped {
+		t.Fatalf("record desired stopped: result=%#v err=%v", stopped, err)
+	}
+
+	var out bytes.Buffer
+	if err := runEnsureAlive(stateDir, &out); err != nil {
+		t.Errorf("intentional GUI stop returned a recovery error: %v", err)
+	}
+	if relaunches != 0 {
+		t.Errorf("relaunch seam called %d times after intentional stop; want zero", relaunches)
+	}
+	if got := countSupervisorEventBody(t, stateDir, "liveness-gui-headless-relaunch-failed", ""); got != 0 {
+		t.Errorf("intentional stop emitted %d relaunch-failure events; want zero", got)
+	}
+	assertSupervisorEventBody(t, stateDir, "gui-headless-fleet-relaunch-suppressed", `"reason":"user-stopped"`)
+}
+
 func TestEnsureAlive_HeadlessFleet_SchedulerFailureReturnsError(t *testing.T) {
 	stateDir := ensureAliveTestStateDir(t)
 	lk, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))

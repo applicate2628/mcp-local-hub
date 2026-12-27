@@ -71,7 +71,7 @@ func setupGUIAdoptTestEnv(t *testing.T, entryName, codexBody string) (codexPath,
 	}
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", manifestRoot)
 
-	stateRoot = apitest.HardenedTempDir(t)
+	stateRoot = apitest.ShortHardenedTempDir(t)
 	t.Cleanup(api.SetDaemonStateRootForTest(stateRoot))
 	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(manifestRoot, entryName)) })
 	return codexPath, manifestRoot, stateRoot

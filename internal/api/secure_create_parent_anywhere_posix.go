@@ -27,6 +27,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -39,6 +40,41 @@ func secureCreateParentDirAnywhereImpl(dir string, skipParentGate bool) error {
 }
 
 func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate, createMissing bool) (bool, error) {
+	return secureParentDirAnywhereModeVisit(ctx, dir, skipParentGate, createMissing, nil)
+}
+
+// secureParentDirAnywhereModeVisit borrows the admitted final parent only for
+// the synchronous visitor. The visitor neither owns nor may retain its fd.
+func secureParentDirAnywhereModeVisit(ctx context.Context, dir string, skipParentGate, createMissing bool, visit func(int) error) (bool, error) {
+	return walkSecurePosixParentDir(ctx, dir, skipParentGate, createMissing, visit, nil)
+}
+
+// takeSecureExistingPosixStateRoot transfers the final descriptor of the
+// same strict walk only after its other descriptors have settled. It does
+// not create a directory, follow an ancestor symlink, or reopen the result.
+func takeSecureExistingPosixStateRoot(ctx context.Context, dir string) (int, error) {
+	if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || filepath.Dir(dir) == dir {
+		return -1, errors.New("secure state root requires a canonical non-volume-root directory")
+	}
+	fd := -1
+	found, err := walkSecurePosixParentDir(ctx, dir, false, false, nil, &fd)
+	if err != nil {
+		return -1, err
+	}
+	if !found {
+		return -1, &os.PathError{Op: "open", Path: dir, Err: os.ErrNotExist}
+	}
+	if fd < 0 {
+		return -1, errors.New("secure state root walk did not transfer a descriptor")
+	}
+	return fd, nil
+}
+
+func walkSecurePosixParentDir(ctx context.Context, dir string, skipParentGate, createMissing bool, visit func(int) error, takeStateRoot *int) (exists bool, retErr error) {
+	settleWalk := visit != nil || takeStateRoot != nil
+	if settleWalk && (ctx == nil || skipParentGate || createMissing || (visit != nil && takeStateRoot != nil)) {
+		return false, errors.New("secure mkparent: parent visit requires strict existing-only mode and context")
+	}
 	if ctx != nil && ctx.Err() != nil {
 		return false, ctx.Err()
 	}
@@ -69,7 +105,24 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 	if err != nil {
 		return false, fmt.Errorf("secure mkparent: open volume-root anchor /: %w", err)
 	}
-	defer unix.Close(anchorFd)
+	var walkCloseErr error
+	anchorOpen := true
+	closeAnchor := func() error {
+		if !anchorOpen {
+			return nil
+		}
+		anchorOpen = false
+		return unix.Close(anchorFd)
+	}
+	defer func() {
+		if err := closeAnchor(); settleWalk && err != nil {
+			walkCloseErr = errors.Join(walkCloseErr, fmt.Errorf("secure mkparent: close volume-root anchor /: %w", err))
+		}
+		if walkCloseErr != nil {
+			exists = false
+			retErr = errors.Join(retErr, walkCloseErr)
+		}
+	}()
 
 	// Descend every component fd-relative, creating each missing one. curFd is
 	// always an open fd on the current real directory. gated tracks that the
@@ -82,7 +135,9 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 	curFd := anchorFd
 	closeCur := func() {
 		if curFd != anchorFd {
-			_ = unix.Close(curFd)
+			if err := unix.Close(curFd); settleWalk && err != nil {
+				walkCloseErr = errors.Join(walkCloseErr, fmt.Errorf("secure mkparent: close walked parent: %w", err))
+			}
 		}
 	}
 	curPath := "/"
@@ -101,6 +156,20 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 			nextPath = "/" + comp
 		} else {
 			nextPath = curPath + "/" + comp
+		}
+
+		if takeStateRoot != nil && nextPath == cleaned {
+			// Preserve the ordinary state-root owner's ancestor policy without
+			// re-resolving it by name. The root itself still passes the strict gate.
+			var st unix.Stat_t
+			if err := unix.Fstat(curFd, &st); err != nil {
+				closeCur()
+				return false, fmt.Errorf("fstat state root parent %s: %w", curPath, err)
+			}
+			if err := posixDirSanityCheckAttributes(curPath, st.Mode&unix.S_IFMT == unix.S_IFDIR, uint32(st.Mode)&0o777, int(st.Uid), true); err != nil {
+				closeCur()
+				return false, err
+			}
 		}
 
 		// mkdirat IS the atomic existence probe + create. EEXIST → the component
@@ -168,6 +237,12 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 		closeCur()
 		curFd = nextFd
 		curPath = nextPath
+		if walkCloseErr != nil {
+			// The preceding fd was already closed once. Settle its successor
+			// once as well, then return both outcomes via the anchor finalizer.
+			closeCur()
+			return false, nil
+		}
 	}
 
 	// `dir` fully existed (nothing created) and strict mode requested but the
@@ -180,6 +255,45 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 			closeCur()
 			return false, wrapParentGateRefusal(curPath, verr)
 		}
+	}
+	if takeStateRoot != nil {
+		if curFd == anchorFd {
+			return false, errors.New("secure mkparent: cannot transfer the volume root")
+		}
+		if err := ctx.Err(); err != nil {
+			closeCur()
+			return false, err
+		}
+		if err := closeAnchor(); err != nil {
+			closeCur()
+			return false, fmt.Errorf("secure mkparent: close volume-root anchor /: %w", err)
+		}
+		if err := ctx.Err(); err != nil {
+			closeCur()
+			return false, err
+		}
+		*takeStateRoot = curFd
+		return true, nil
+	}
+	if visit != nil {
+		if curFd != anchorFd {
+			defer func() {
+				if err := unix.Close(curFd); err != nil {
+					exists = false
+					retErr = errors.Join(retErr, fmt.Errorf("secure mkparent: close admitted parent %s: %w", curPath, err))
+				}
+			}()
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		if err := visit(curFd); err != nil {
+			return false, err
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		return true, nil
 	}
 	closeCur()
 	return true, nil

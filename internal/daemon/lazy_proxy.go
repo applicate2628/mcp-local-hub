@@ -389,9 +389,7 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 
 // Handler returns the http.Handler for the proxy. Exposed for tests so they
 // can fire requests via httptest.NewRecorder without real port binding.
-// Registered routes:
-//   - POST /mcp | /: JSON-RPC over HTTP (primary client path)
-//   - GET  /mcp | /: SSE keepalive stream (reserved for future bridge use)
+// Both /mcp and / accept JSON-RPC over POST and return 405 on GET.
 func (p *LazyProxy) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp", p.handleMCP)
@@ -536,14 +534,11 @@ func (p *LazyProxy) inflightKey() string {
 
 // handleMCP is the per-request dispatch.
 func (p *LazyProxy) handleMCP(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		// SSE path — let the SSE handler apply its own admission
-		// (loopback + Accept) so headers commit cleanly.
-		p.handleSSE(w, r)
-		return
-	}
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		if r.Method == http.MethodGet && rejectUnsafeLoopbackRequest(w, r) {
+			return
+		}
+		writeMCPMethodNotAllowed(w, http.MethodPost)
 		return
 	}
 	// Content-Type is a syntactic gate (415 Unsupported Media Type) and
@@ -1251,25 +1246,6 @@ func endpointBackendAlive(ep MCPEndpoint) bool {
 		return pr.BackendAlive()
 	}
 	return true
-}
-
-// handleSSE answers GET /mcp. v1 minimal behavior: before materialization,
-// write an empty event stream with a keepalive comment and hold the
-// connection open until the client cancels. Post-materialization a future
-// revision will bridge upstream SSE frames through the endpoint adapter.
-func (p *LazyProxy) handleSSE(w http.ResponseWriter, r *http.Request) {
-	if rejectUnsafeLoopbackRequest(w, r) {
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	flusher, _ := w.(http.Flusher)
-	_, _ = fmt.Fprint(w, ": keepalive\n\n")
-	if flusher != nil {
-		flusher.Flush()
-	}
-	<-r.Context().Done()
 }
 
 // --- materialization -------------------------------------------------------

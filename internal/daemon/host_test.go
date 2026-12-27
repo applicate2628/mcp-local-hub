@@ -38,7 +38,7 @@ func setSessionForNonInitialize(t *testing.T, req *http.Request, body, sid strin
 	}
 }
 
-func TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE(t *testing.T) {
+func TestStdioHostLoopbackGuardRejectsHostilePOSTAndGET(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	h, err := NewStdioHost(HostConfig{Command: echoSubprocCommand(t), Args: echoSubprocArgs()})
@@ -71,13 +71,13 @@ func TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE(t *testing.T) {
 			secFetchSite: "cross-site",
 		},
 		{
-			name:         "sse hostile host same-origin fetch",
+			name:         "get hostile host same-origin fetch",
 			method:       http.MethodGet,
 			host:         "evil.example",
 			secFetchSite: "same-origin",
 		},
 		{
-			name:         "sse hostile origin cross-site fetch",
+			name:         "get hostile origin cross-site fetch",
 			method:       http.MethodGet,
 			origin:       "https://evil.example",
 			secFetchSite: "cross-site",
@@ -668,69 +668,6 @@ func TestHostStopUnblocksPendingHandlers(t *testing.T) {
 	}
 }
 
-// TestHostStopUnblocksSSE verifies that calling Stop() while an SSE client
-// is subscribed unblocks the handler quickly instead of hanging forever.
-func TestHostStopUnblocksSSE(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	h, err := NewStdioHost(HostConfig{Command: echoSubprocCommand(t), Args: echoSubprocArgs()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := h.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
-
-	ts := httptest.NewServer(h.HTTPHandler())
-	defer ts.Close()
-
-	// Open an SSE subscription in background; it will block reading.
-	sseDone := make(chan struct{})
-	go func() {
-		defer close(sseDone)
-		req, _ := http.NewRequest("GET", ts.URL+"/mcp", nil)
-		req.Header.Set("Accept", "text/event-stream")
-		req.Header.Set("Mcp-Session-Id", acquireSessionID(t, h))
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return
-		}
-		defer resp.Body.Close()
-		// Drain body until connection closes.
-		io.Copy(io.Discard, resp.Body)
-	}()
-
-	// Let the SSE handler enter the stream loop.
-	time.Sleep(200 * time.Millisecond)
-
-	// Stop should unblock the SSE handler quickly. Budget 4s rather than
-	// the theoretical 2s (childExited 1s + h.wg.Wait 1s) because the
-	// watcher's out-of-line cmd.Wait creates Windows-specific resource
-	// contention under heavy parallel test load. Real-world stop latency
-	// is still ms when not under contention; the budget here is a
-	// defensive ceiling.
-	stopAt := time.Now()
-	if stopErr := h.Stop(); stopErr != nil {
-		// Codex CLI xhigh review on e26209a: must assert on Stop's
-		// error so the new leaked-daemon contract is exercised. SIGKILL
-		// on the python echo child should always succeed within budget;
-		// an error here would mean teardown regression.
-		t.Errorf("Stop returned unexpected error on healthy child: %v", stopErr)
-	}
-	unblocked := time.Since(stopAt)
-	if unblocked > 4*time.Second {
-		t.Errorf("Stop did not unblock SSE handler quickly: took %v", unblocked)
-	}
-
-	select {
-	case <-sseDone:
-		// Handler exited — good.
-	case <-time.After(3 * time.Second):
-		t.Error("SSE handler did not return within 3s after Stop")
-	}
-}
-
 // TestStdioHost_ChildExitsUnexpectedly_UnblocksPendingRequest verifies that
 // when the subprocess dies while an HTTP client is waiting for a reply, the
 // handler returns quickly with 502 (not after the 30s subprocess-response
@@ -843,55 +780,6 @@ func TestStdioHost_Stop_DoesNotRaceWithChildExit(t *testing.T) {
 	}
 }
 
-// TestStdioHost_SSE_ChildExitUnblocksStream verifies that an active SSE
-// subscriber is released when the subprocess dies, rather than being held
-// open until the client disconnects. This mirrors the POST handler's
-// child-exit path for the streaming side.
-func TestStdioHost_SSE_ChildExitUnblocksStream(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	h, err := NewStdioHost(HostConfig{
-		Command: daemonTestPython(t),
-		Args:    []string{"-u", "-c", "import sys, time\ntime.sleep(0.5)\nsys.exit(0)"},
-	})
-	if err != nil {
-		t.Fatalf("NewStdioHost: %v", err)
-	}
-	if err := h.Start(ctx); err != nil {
-		t.Fatalf("Start: %v", err)
-	}
-	defer h.Stop()
-
-	ts := httptest.NewServer(h.HTTPHandler())
-	defer ts.Close()
-
-	sseDone := make(chan struct{})
-	go func() {
-		defer close(sseDone)
-		req, _ := http.NewRequest("GET", ts.URL+"/mcp", nil)
-		req.Header.Set("Accept", "text/event-stream")
-		req.Header.Set("Mcp-Session-Id", acquireSessionID(t, h))
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return
-		}
-		defer resp.Body.Close()
-		io.Copy(io.Discard, resp.Body)
-	}()
-
-	// Wait for the SSE handler to enter the stream loop, then for the child
-	// to self-exit after its 0.5s sleep. The handler should observe
-	// childExited and return cleanly; the HTTP server then closes the
-	// response body, which unblocks the goroutine's io.Copy.
-	select {
-	case <-sseDone:
-		// Good — stream released when child exited.
-	case <-time.After(5 * time.Second):
-		t.Error("SSE handler did not return after child exit within 5s")
-	}
-}
-
 // TestHostDELETETerminates verifies DELETE /mcp is accepted.
 func TestHostDELETETerminates(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -915,32 +803,6 @@ func TestHostDELETETerminates(t *testing.T) {
 	}
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
 		t.Errorf("DELETE: got %d, want 200 or 204", resp.StatusCode)
-	}
-}
-
-func TestHostSSERequiresSessionID(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	h, err := NewStdioHost(HostConfig{Command: echoSubprocCommand(t), Args: echoSubprocArgs()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := h.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
-	defer h.Stop()
-	ts := httptest.NewServer(h.HTTPHandler())
-	defer ts.Close()
-
-	req, _ := http.NewRequest("GET", ts.URL+"/mcp", nil)
-	req.Header.Set("Accept", "text/event-stream")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("GET /mcp without session id: got %d want %d", resp.StatusCode, http.StatusBadRequest)
 	}
 }
 

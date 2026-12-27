@@ -296,6 +296,8 @@ type Plan struct {
 	// clientConfigSettlements is populated only by a lower locked writer after
 	// exact readback. It is never a planning prediction or wire field.
 	clientConfigSettlements []ClientConfigSettlementV1
+	managedCodexActivation  *managedInstallCodexActivation
+	managedCodexFirstSource managedCodexFirstSource
 	Notices                 []string
 	// FullInstall is true when BuildPlan was called with an empty daemonFilter
 	// — i.e. the plan covers the whole manifest. Only a full install can
@@ -514,9 +516,31 @@ func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, recei
 	if err := validateInstallProjectClientCreate(opts); err != nil {
 		return err
 	}
-	return withInstallManifestLease(opts, func(opts InstallOpts) error {
-		return a.installWithAdoptLeaseHeld(ctx, opts, receipt)
+	return withInstallManifestLease(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
+		return a.installWithAdoptLeaseHeld(ctx, opts, receipt, borrow)
 	})
+}
+
+// installManifestLeaseBorrow names the real lease already owned by the
+// enclosing Install. It is synchronous and is revoked by that owner before
+// settlement. It is not a copyable permission or a settlement handle.
+type installManifestLeaseBorrow struct {
+	manifest string
+	original *AdoptManifestLease
+	self     *installManifestLeaseBorrow
+}
+
+func (b *installManifestLeaseBorrow) holds(manifest string) bool {
+	return b != nil && b.self == b && b.original != nil && b.original.impl != nil && b.manifest == manifest
+}
+
+// buildPlan still uses the single ordinary planner. Keep the original lease
+// tied to the exact parsed manifest at the point where the plan is frozen.
+func (b *installManifestLeaseBorrow) buildPlan(m *config.ServerManifest, opts BuildPlanOpts, raw []byte) (*Plan, error) {
+	if b != nil && (m == nil || !b.holds(m.Name)) {
+		return nil, newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false)
+	}
+	return buildRawManifestInstallPlan(m, opts, raw)
 }
 
 // withInstallManifestLease excludes adopt/de-adopt before the authoritative
@@ -524,14 +548,18 @@ func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, recei
 // outlive provenance close and mistake the missing receipt for an unrelated
 // server. Keep the existing outermost lease through apply and rollback; previews
 // remain read-only. Callers already inside adopt use the lease-held body.
-func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts) error) (err error) {
+func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error) error {
+	return withInstallManifestLeaseUsing(opts, apply, manifestMutationLeaseOwner{})
+}
+
+func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner) (err error) {
 	if err := checkManifestName(opts.Server); err != nil {
 		return err
 	}
 	if opts.DryRun {
-		return apply(opts)
+		return apply(opts, nil)
 	}
-	lease, acquired, leaseErr := acquireAdoptLeaseForApply(manifestMutationLeaseOwner{}, opts.Server)
+	lease, acquired, leaseErr := acquireAdoptLeaseForApply(owner, opts.Server)
 	if leaseErr != nil || !acquired {
 		if leaseErr == nil {
 			leaseErr = newLeaseFailure(adoptLeaseFailureBusy, true, false)
@@ -544,7 +572,16 @@ func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts) error) (
 	}
 	terminal := &installCompletionWriter{Writer: w}
 	opts.Writer = terminal
+	var borrow *installManifestLeaseBorrow
+	if original, ok := lease.(*AdoptManifestLease); ok && original != nil &&
+		!IsSerenaServer(opts.Server) && opts.ProjectClientCreate == nil {
+		borrow = &installManifestLeaseBorrow{manifest: opts.Server, original: original}
+		borrow.self = borrow
+	}
 	defer func() {
+		if borrow != nil {
+			borrow.original = nil
+		}
 		if unlockErr := lease.Unlock(); unlockErr != nil {
 			err = errors.Join(err, fmt.Errorf("install: release per-manifest lease for %q: %w", opts.Server, unlockErr))
 		}
@@ -552,7 +589,7 @@ func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts) error) (
 			printInstallCompletion(w, terminal.withWarnings)
 		}
 	}()
-	return apply(opts)
+	return apply(opts, borrow)
 }
 
 // Progress and rollback diagnostics stream normally; terminal success waits for
@@ -576,7 +613,7 @@ func printInstallCompletion(w io.Writer, withWarnings bool) {
 
 // installWithAdoptLeaseHeld loads and applies one plan while its caller owns
 // the canonical manifest lease (or is performing a read-only dry run).
-func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1)) error {
+func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow) error {
 	w := opts.Writer
 	if w == nil {
 		w = os.Stderr
@@ -623,11 +660,10 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 		return err
 	}
 	// 3. Build plan (opts resolved by the shared single owner).
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(opts))
+	plan, err := borrow.buildPlan(m, a.installBuildPlanOpts(opts), data)
 	if err != nil {
 		return err
 	}
-	bindPlanSupervisorIntentManifestHash(plan, ManifestHashContent(data))
 	return a.installFrozenPlanCore(ctx, m, plan, opts, authorityRequest, w, receipt)
 }
 
@@ -668,9 +704,6 @@ func (a *API) installFrozenPlanCoreWithManagedDeps(ctx context.Context, m *confi
 	frozen := frozenInstallMutationReceipt(plan, opts)
 	defer func() {
 		frozen.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), plan.clientConfigSettlements...)
-		if !opts.DryRun && err == nil {
-			frozen.Committed = true
-		}
 		if receipt != nil {
 			receipt(frozen)
 		}
@@ -905,12 +938,12 @@ func (a *API) installFromManifestDir(opts InstallOpts, manifestDir string) error
 }
 
 func (a *API) installFromManifestDirWithReceipt(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1)) error {
-	return withInstallManifestLease(opts, func(opts InstallOpts) error {
-		return a.installFromManifestDirWithAdoptLeaseHeld(opts, manifestDir, receipt)
+	return withInstallManifestLease(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
+		return a.installFromManifestDirWithAdoptLeaseHeld(opts, manifestDir, receipt, borrow)
 	})
 }
 
-func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1)) error {
+func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow) error {
 	w := opts.Writer
 	if w == nil {
 		w = os.Stderr
@@ -935,12 +968,26 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 	if err := preflightWithScope(m, installScopeFromOpts(opts)); err != nil {
 		return err
 	}
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(opts))
+	plan, err := borrow.buildPlan(m, a.installBuildPlanOpts(opts), data)
 	if err != nil {
 		return err
 	}
-	bindPlanSupervisorIntentManifestHash(plan, ManifestHashContent(data))
 	return a.installFrozenPlanCore(context.Background(), m, plan, opts, authorityRequest, w, receipt)
+}
+
+// Called after parsing the same raw manifest and passing preflight. A semantic
+// preview alone never supplies the original source or declared project scope.
+func buildRawManifestInstallPlan(m *config.ServerManifest, opts BuildPlanOpts, raw []byte) (*Plan, error) {
+	plan, err := BuildPlanWithOpts(m, opts)
+	if err != nil {
+		return nil, err
+	}
+	revision := ManifestHashContent(raw)
+	bindPlanSupervisorIntentManifestHash(plan, revision)
+	if len(raw) != 0 && opts.ProjectClientCreate == nil {
+		plan.managedCodexFirstSource = managedCodexFirstSource{revision, opts.CodexProjectRoot, opts.CodexWorkingDir}
+	}
+	return plan, nil
 }
 
 func bindPlanSupervisorIntentManifestHash(plan *Plan, manifestHash string) {
@@ -3946,7 +3993,7 @@ clientUpdates:
 				TargetEntryName: u.EntryName,
 				Entry:           entry,
 				ExpectedSource:  expectedSource,
-				WriteConfig:     configWriter,
+				WriteConfig:     p.managedCodexActivation.firstProjectWriter(m.Name, u.EntryName, expectedSource, configWriter),
 			})
 			if relocateErr != nil {
 				return failAfterRollback(fmt.Errorf("relocate Codex entry %s to %s: %w", m.Name, u.EntryName, relocateErr))
@@ -3969,6 +4016,9 @@ clientUpdates:
 				}
 				fmt.Fprintf(w, "  rollback: restored Codex logical %s from target %s\n", m.Name, targetName)
 			})
+			if p.managedCodexActivation != nil {
+				p.managedCodexActivation.observe(result)
+			}
 			settlement, settlementErr := NewClientConfigSettlementOwnerV1().Accept(ClientConfigOperationInstall, result)
 			if settlement != (ClientConfigSettlementV1{}) {
 				p.clientConfigSettlements = append(p.clientConfigSettlements, settlement)

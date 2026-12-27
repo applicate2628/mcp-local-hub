@@ -609,7 +609,7 @@ func (h *HubMcpHandler) handleInitialize(w http.ResponseWriter, r *http.Request,
 	// Capture the current resolver snapshot for the new session.
 	snap := LoadResolverSnapshot()
 
-	sess, err := h.sessions.Create(scopeKey, negotiatedVersion, snap)
+	sess, err := h.sessions.create(scopeKey, negotiatedVersion, snap, true)
 	if err != nil {
 		if errors.Is(err, ErrSessionCapExceeded) {
 			w.Header().Set("Retry-After", "30")
@@ -619,21 +619,10 @@ func (h *HubMcpHandler) handleInitialize(w http.ResponseWriter, r *http.Request,
 		writeJSONRPCErrorStatus(w, reqID, http.StatusInternalServerError, -32603, "internal error: "+err.Error(), nil)
 		return
 	}
+	defer sess.initializing.Store(false)
 	sess.mu.Lock()
 	sess.InstanceID = r.Header.Get("X-Mcphub-Instance-Id")
 	sess.mu.Unlock()
-
-	// Populate IntendedParticipants from the snapshot's bindings for
-	// this scope key. AggregateInitialize fans out to every binding.
-	// For a /clients/ request scopeKey is the bare client id (unchanged
-	// behavior); for a /g/ request it is "g:<group>", so the SAME lookup
-	// selects the group's member-server daemons (the tool-visibility
-	// narrowing — groups/namespaces Phase 4b).
-	if snap != nil {
-		participants := make([]canonicalDaemonRef, len(snap.Bindings[scopeKey]))
-		copy(participants, snap.Bindings[scopeKey])
-		sess.IntendedParticipants = participants
-	}
 
 	respBody, aerr := AggregateInitialize(r.Context(), sess, reqID)
 	if aerr != nil {
@@ -651,19 +640,9 @@ func (h *HubMcpHandler) handleInitialize(w http.ResponseWriter, r *http.Request,
 	writeRawJSON(w, respBody)
 }
 
-// handleDelete terminates a hub session + fans out best-effort
-// DELETE /mcp to every daemon-side session in InitSuccesses. Always
-// returns 204 on a known session (idempotent on a re-delete) and 404
-// on an unknown one.
-//
-// Spec §"Client-origin lifecycle methods" — F-G4 fix.
-//
-// codex bot phase4 r1 P1 closure on PR #158: DELETE MUST enforce
-// gate 7 (MCP-Protocol-Version) just like every other non-initialize
-// method. The pre-r2 path validated token / instance / session /
-// client binding but skipped the version header, so a valid session
-// holder could terminate a session without negotiating the matching
-// version. Same shape as handlePost lines 273-286.
+// handleDelete applies the normal Hub authentication gates, then checks the
+// front session's scope and negotiated protocol before revoking that exact row.
+// A 204 acknowledges front revocation. Backend cleanup is best effort.
 func (h *HubMcpHandler) handleDelete(w http.ResponseWriter, r *http.Request, scopeKey string) {
 	sid := r.Header.Get("Mcp-Session-Id")
 	if sid == "" {
@@ -696,120 +675,11 @@ func (h *HubMcpHandler) handleDelete(w http.ResponseWriter, r *http.Request, sco
 		return
 	}
 
-	// Mark DELETE-started and snapshot init successes under the same session mu.
-	// Detached reinit cache attempts use this lifecycle flag to avoid caching a
-	// fresh daemon session after this DELETE's snapshot.
-	daemonSessions := sess.markDeleteStartedAndSnapshotDaemonSessions()
-
-	// codex bot phase4 r6 P1 closure on PR #158: invalidate the hub
-	// session BEFORE the daemon fan-out. The fan-out can block up to
-	// ~5s on per-daemon timeouts; during that window a concurrent
-	// POST with the same Mcp-Session-Id would still pass gate 6 and
-	// execute tools/call against an in-process-terminated session.
-	// Deleting first gives the client immediate-revocation
-	// semantics while preserving best-effort downstream cleanup.
-	h.sessions.Delete(sid)
-
-	// Best-effort fan-out: ignore errors. Even if every fan-out fails
-	// we still return 204 — the client considers the session
-	// terminated regardless of daemon-side state.
-	//
-	// codex bot phase4 r7 P2 closure on PR #158: derive per-iteration
-	// ctx from context.Background() rather than r.Context(). A client
-	// that disconnects right after sending DELETE would otherwise
-	// cancel r.Context() immediately, short-circuiting every per-
-	// daemon fan-out call before it attempts the DELETE — daemon-side
-	// MCP sessions would then leak until their own idle-sweeper kicks
-	// in. The 5-second budget remains; we just stop letting the
-	// client steer it.
-	//
-	// codex bot phase4 r12 P2 closure on PR #158: give EACH daemon
-	// its own 5 s budget rather than sharing one fanCtx across all
-	// daemons. The shared budget would let a single slow/unreachable
-	// daemon (a stuck `mcphub.exe daemon X` on its way to crashing)
-	// consume the entire 5 s, causing every subsequent
-	// bestEffortDeleteDaemonSession to short-circuit on its own
-	// timeout-check without firing the DELETE — daemon-side sessions
-	// on the FAST daemons would leak too. Per-iteration ctx makes
-	// each participant's best-effort attempt independent.
-	//
-	// codex bot phase4 r18 P2 closure on PR #158: parallelize the
-	// fan-out. Sequential per-daemon (r12) bounded each daemon's
-	// share to 5 s but still made total DELETE latency = N × 5 s
-	// in the worst case (every daemon unreachable). With 4 daemons
-	// that's 20 s before the client gets its 204; clients would
-	// time out and retry while the hub-side session was already
-	// deleted. Goroutine-per-daemon under a single overall 5 s
-	// deadline: total latency stays at ~5 s regardless of N, and a
-	// single slow daemon doesn't serialize the others.
-	if len(daemonSessions) > 0 {
-		// Issue #159 concurrency lane #2 closure: replace
-		// sync.WaitGroup + closer goroutine with a buffered
-		// completion channel sized to the worker count. The
-		// closer goroutine in the previous design leaked when
-		// one worker wedged in a non-cancellable syscall —
-		// wg.Wait() blocked forever inside it. With a buffered
-		// chan sized exactly to len(daemonSessions), every
-		// worker can ALWAYS write its completion sentinel and
-		// exit cleanly without the supervising goroutine.
-		// Workers that wedge inside http.Client.Do are still
-		// long-lived, but the fan-out coordinator itself has no
-		// extra goroutine that depends on every worker
-		// finishing.
-		done := make(chan struct{}, len(daemonSessions))
-		for ref, state := range daemonSessions {
-			go func(ref canonicalDaemonRef, state daemonInitState) {
-				// defer signals completion to the buffered
-				// chan; never blocks because cap == worker
-				// count.
-				defer func() { done <- struct{}{} }()
-				fanCtx, fanCancel := context.WithTimeout(context.Background(), 5*time.Second)
-				defer fanCancel()
-				_ = bestEffortDeleteDaemonSession(fanCtx, ref, state.SessionID, state.ProtocolVersion)
-			}(ref, state)
-		}
-		// Bound the total wait at 5 s + small slack. Workers
-		// that finish in time tick the chan; the deadline path
-		// stops waiting once 5500ms elapses.
-		total := len(daemonSessions)
-		deadline := time.After(5500 * time.Millisecond)
-		got := 0
-		for got < total {
-			select {
-			case <-done:
-				got++
-			case <-deadline:
-				got = total // exit loop without closing/draining
-			}
-		}
+	if !h.sessions.delete(sid, sess) {
+		w.WriteHeader(http.StatusNotFound)
+		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// bestEffortDeleteDaemonSession issues DELETE http://127.0.0.1:<port>/mcp
-// with Mcp-Session-Id: <daemonSID>. Errors are returned to the caller
-// but swallowed at the call site (the spec contract is "best-effort
-// fan-out; 204 regardless").
-func bestEffortDeleteDaemonSession(ctx context.Context, ref canonicalDaemonRef, daemonSID, protoVer string) error {
-	u := clients.HubLoopbackURL(ref.Port, "/mcp")
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u, nil)
-	if err != nil {
-		return err
-	}
-	if daemonSID != "" {
-		req.Header.Set("Mcp-Session-Id", daemonSID)
-	}
-	if protoVer != "" {
-		req.Header.Set("MCP-Protocol-Version", protoVer)
-	}
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
-	return nil
 }
 
 // hubScopeKind discriminates the two URL prefixes this handler serves.

@@ -121,13 +121,6 @@ type StdioHost struct {
 	// machinery without duplication.
 	bridge *ProtocolBridge
 
-	// SSE subscribers: GET /mcp opens a server-sent-events stream. We do not
-	// broadcast unrouted subprocess output because it cannot be attributed to
-	// a specific HTTP caller safely.
-	sseMu      sync.Mutex
-	sseClients []chan []byte
-	sseActive  atomic.Int32
-
 	// HTTP sessions are adapter-owned and intentionally independent from the
 	// one shared stdio subprocess session. Every successful HTTP initialize
 	// mints a distinct client token bound to the negotiated protocol version.
@@ -686,9 +679,7 @@ func (h *StdioHost) Stop() error {
 		return nil
 	}
 	h.stopped = true
-	h.sessionMu.Lock()
-	h.sessions = nil
-	h.sessionMu.Unlock()
+	h.retireHTTPSessions()
 	close(h.done) // unblock any pending HTTP handlers waiting on the subprocess
 	_ = h.stdin.Close()
 	if h.cmd != nil && h.cmd.Process != nil {
@@ -999,9 +990,8 @@ func (h *StdioHost) readStdoutLoop() {
 	}
 }
 
-// HTTPHandler returns the http.Handler for /mcp implementing the
-// Streamable HTTP MCP transport: POST for JSON-RPC requests, GET for SSE
-// subscription, DELETE for client-side session termination.
+// HTTPHandler serves JSON-RPC over POST /mcp and retires sessions on DELETE.
+// Subprocess output is routed to the matching POST, so a valid GET returns 405.
 func (h *StdioHost) HTTPHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
@@ -1012,18 +1002,27 @@ func (h *StdioHost) HTTPHandler() http.Handler {
 		case http.MethodPost:
 			h.handlePOST(w, r)
 		case http.MethodDelete:
-			sid, ok := h.validateRequestSession(w, r)
+			sid, session, ok := h.validateRequestSession(w, r)
 			if !ok {
 				return
 			}
-			h.deleteSession(sid)
+			h.sessionMu.Lock()
+			deleted := h.retireHTTPSessionLocked(sid, session.sequence)
+			h.sessionMu.Unlock()
+			if !deleted {
+				http.Error(w, "unknown session id", http.StatusNotFound)
+				return
+			}
 			// The subprocess stays alive because it is shared across HTTP
 			// sessions; only this adapter-owned session is terminated.
 			w.WriteHeader(http.StatusNoContent)
 		case http.MethodGet:
-			h.handleSSE(w, r)
+			if _, ok := h.validateRequestProtocolVersion(w, r); !ok {
+				return
+			}
+			fallthrough
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
 		}
 	})
 	return mux
@@ -1114,7 +1113,7 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 			http.Error(w, "initialize must not include a session id", http.StatusBadRequest)
 			return
 		}
-	} else if _, ok := h.validateRequestSession(w, r); !ok {
+	} else if _, _, ok := h.validateRequestSession(w, r); !ok {
 		return
 	}
 
@@ -1472,9 +1471,19 @@ func (h *StdioHost) lookupSession(sid string) (stdioHTTPSession, bool) {
 	return session, ok
 }
 
-func (h *StdioHost) deleteSession(sid string) {
-	h.sessionMu.Lock()
+// Check the sequence so a delayed DELETE cannot retire a replacement session.
+func (h *StdioHost) retireHTTPSessionLocked(sid string, sequence uint64) bool {
+	session, ok := h.sessions[sid]
+	if !ok || session.sequence != sequence {
+		return false
+	}
 	delete(h.sessions, sid)
+	return true
+}
+
+func (h *StdioHost) retireHTTPSessions() {
+	h.sessionMu.Lock()
+	h.sessions = nil
 	h.sessionMu.Unlock()
 }
 
@@ -1487,94 +1496,33 @@ func (h *StdioHost) validateRequestProtocolVersion(w http.ResponseWriter, r *htt
 	return protocolVersion, true
 }
 
-func (h *StdioHost) validateRequestSession(w http.ResponseWriter, r *http.Request) (string, bool) {
+func (h *StdioHost) validateRequestSession(w http.ResponseWriter, r *http.Request) (string, stdioHTTPSession, bool) {
 	protocolVersion, ok := h.validateRequestProtocolVersion(w, r)
 	if !ok {
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
 	sid := r.Header.Get("Mcp-Session-Id")
 	if sid == "" {
 		http.Error(w, "missing session id", http.StatusBadRequest)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
 	session, ok := h.lookupSession(sid)
 	if !ok {
 		http.Error(w, "unknown session id", http.StatusNotFound)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
 	if protocolVersion != "" && protocolVersion != session.protocolVersion {
 		http.Error(w, "protocol version does not match session", http.StatusBadRequest)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
-	return sid, true
+	return sid, session, true
 }
 
-const maxSSESubscribers = 32
+const stdioHTTPAllowedMethods = http.MethodPost + ", " + http.MethodDelete
 
-// handleSSE keeps a scoped SSE stream open for the active session until the
-// client disconnects, host stops, or the child exits.
-func (h *StdioHost) handleSSE(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.validateRequestSession(w, r); !ok {
-		return
-	}
-	h.serveStdioSSE(w, r)
-}
-
-func (h *StdioHost) serveStdioSSE(w http.ResponseWriter, r *http.Request) {
-	var retired <-chan struct{}
-	if h.private != nil {
-		retired = h.private.revoked
-	}
-	if h.sseActive.Add(1) > maxSSESubscribers {
-		h.sseActive.Add(-1)
-		http.Error(w, "too many SSE subscribers", http.StatusTooManyRequests)
-		return
-	}
-	defer h.sseActive.Add(-1)
-
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	_, _ = fmt.Fprint(w, ": keepalive\n\n")
-	flusher.Flush()
-
-	ch := make(chan []byte, 32)
-	h.sseMu.Lock()
-	h.sseClients = append(h.sseClients, ch)
-	h.sseMu.Unlock()
-	defer func() {
-		h.sseMu.Lock()
-		for i, c := range h.sseClients {
-			if c == ch {
-				h.sseClients = append(h.sseClients[:i], h.sseClients[i+1:]...)
-				break
-			}
-		}
-		h.sseMu.Unlock()
-	}()
-
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-retired:
-			return
-		case <-h.done:
-			return
-		case <-h.childExited:
-			// Child died — nothing more will be emitted on this stream.
-			// Return cleanly so the HTTP server can close the connection.
-			return
-		case line := <-ch:
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", line)
-			flusher.Flush()
-		}
-	}
+func writeMCPMethodNotAllowed(w http.ResponseWriter, allowedMethods string) {
+	w.Header().Set("Allow", allowedMethods)
+	http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 }
 
 func randomSessionID() (string, error) {

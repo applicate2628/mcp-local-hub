@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 
 	"github.com/spf13/cobra"
 	"net"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -328,6 +330,225 @@ func TestStallDumpRequestNeverBlocksWhenCaptureBusy(t *testing.T) {
 	var nilTrig *stallDumpTrigger
 	nilTrig.Request(req)
 	nilTrig.maybeArmOnHello(ipcAcceptTiming{acceptedAt: time.Now().Add(-time.Hour)}, nil)
+}
+
+func TestSupervisorShutdownRejectsUnsettledStallCapture(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		pending  string
+		cause    error
+		wantExit bool
+	}{
+		{name: "capture_pending", pending: "capture"},
+		{name: "sentinel_pending", pending: "sentinel"},
+		{name: "both_settled", wantExit: true},
+		{name: "parent_cancelled", cause: context.Canceled},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps, logPath := makeTestDeps(t)
+			stderrPath := filepath.Join(deps.stateDir, "fixture-stderr.log")
+			stderr, err := os.Create(stderrPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stderr.Close()
+
+			var shutdownErr, loopErr error
+			var elapsed time.Duration
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(context.Background())
+				entered, release := make(chan struct{}), make(chan struct{})
+				captureDone, sentinelDone := make(chan struct{}), make(chan struct{})
+				switch tc.pending {
+				case "capture":
+					close(sentinelDone)
+					trig := newStallDumpTrigger(deps.stateDir, deps.events)
+					go func() {
+						defer close(captureDone)
+						trig.run(ctx, func(stallDumpRequest) {
+							close(entered)
+							<-release
+						})
+					}()
+					trig.Request(stallDumpRequest{Reason: stallDumpReasonOperator})
+				case "sentinel":
+					close(captureDone)
+					go func() {
+						defer close(sentinelDone)
+						close(entered)
+						<-release
+					}()
+				default:
+					close(captureDone)
+					close(sentinelDone)
+				}
+				defer func() {
+					cancel()
+					close(release)
+					<-captureDone
+					<-sentinelDone
+				}()
+				if tc.pending != "" {
+					<-entered
+				}
+
+				reason := "test-exit"
+				if tc.cause != nil {
+					reason = "context-cancel"
+				}
+				// A pending worker remains held while the already-expired
+				// shared deadline is observed; no wall clock race.
+				start := time.Now()
+				shutdownErr = finishSupervisorShutdown(reason, tc.cause, cancel, func(string) {},
+					&supervisorStderrSink{file: stderr}, deps.events,
+					supervisorStallCompletions{capture: captureDone, sentinel: sentinelDone},
+					start.Add(-time.Nanosecond))
+				elapsed = time.Since(start)
+				loopErr = ctx.Err()
+			})
+
+			events, err := os.ReadFile(logPath)
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(string(events), `"event":"supervisor-exit"`); got != tc.wantExit {
+				t.Errorf("successful exit record = %v, want %v", got, tc.wantExit)
+			}
+			if tc.wantExit && !strings.Contains(string(events), `"exit_code":0`) {
+				t.Error("successful exit record did not include exit code zero")
+			}
+			banner, err := os.ReadFile(stderrPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := strings.Contains(string(banner), "graceful-exit="), tc.pending == ""; got != want {
+				t.Errorf("graceful exit banner = %v, want %v", got, want)
+			}
+			if loopErr != context.Canceled {
+				t.Errorf("diagnostic worker context = %v, want context.Canceled", loopErr)
+			}
+			if tc.pending != "" {
+				if elapsed != 0 {
+					t.Errorf("already-expired shutdown waited %v of virtual time", elapsed)
+				}
+				if !errors.Is(shutdownErr, context.DeadlineExceeded) {
+					t.Errorf("shutdown with %s still in flight: error = %v, want deadline exceeded", tc.pending, shutdownErr)
+				}
+			} else if shutdownErr != tc.cause {
+				t.Errorf("shutdown error = %v, want original %v", shutdownErr, tc.cause)
+			}
+		})
+	}
+
+	t.Run("settle_both_before_deadline", func(t *testing.T) {
+		deps, logPath := makeTestDeps(t)
+		stderrPath := filepath.Join(deps.stateDir, "fixture-stderr.log")
+		stderr, err := os.Create(stderrPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer stderr.Close()
+
+		var shutdownErr, interimLogErr, interimBannerErr error
+		var earlyReturn bool
+		var elapsed time.Duration
+		var interimLog, interimBanner []byte
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			trig := newStallDumpTrigger(deps.stateDir, deps.events)
+			captureEntered, captureRelease, sentinelRelease := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			releaseCapture := sync.OnceFunc(func() { close(captureRelease) })
+			releaseSentinel := sync.OnceFunc(func() { close(sentinelRelease) })
+			captureDone, sentinelDone := make(chan struct{}), make(chan struct{})
+			go func() {
+				defer close(captureDone)
+				trig.run(ctx, func(stallDumpRequest) {
+					close(captureEntered)
+					<-captureRelease
+				})
+			}()
+			go func() {
+				defer close(sentinelDone)
+				<-sentinelRelease
+			}()
+			defer releaseCapture()
+			defer releaseSentinel()
+
+			trig.Request(stallDumpRequest{Reason: stallDumpReasonOperator})
+			<-captureEntered
+			start := time.Now()
+			const budget = 10 * time.Millisecond
+			const maintenanceTime = 3 * time.Millisecond
+			const delayBetweenReleases = 2 * time.Millisecond
+			maintenanceDone := make(chan struct{})
+			finished := make(chan error, 1)
+			go func() {
+				finished <- finishSupervisorShutdown("test-exit", nil, cancel, func(string) {
+					time.Sleep(maintenanceTime)
+					close(maintenanceDone)
+				}, &supervisorStderrSink{file: stderr}, deps.events,
+					supervisorStallCompletions{capture: captureDone, sentinel: sentinelDone}, start.Add(budget))
+			}()
+			<-maintenanceDone
+			releaseCapture()
+			<-captureDone
+			synctest.Wait()
+			select {
+			case shutdownErr = <-finished:
+				earlyReturn = true
+			default:
+			}
+			interimLog, interimLogErr = os.ReadFile(logPath)
+			interimBanner, interimBannerErr = os.ReadFile(stderrPath)
+
+			time.Sleep(delayBetweenReleases)
+			releaseSentinel()
+			if !earlyReturn {
+				shutdownErr = <-finished
+			}
+			elapsed = time.Since(start)
+		})
+
+		if interimLogErr != nil && !os.IsNotExist(interimLogErr) {
+			t.Fatal(interimLogErr)
+		}
+		if interimBannerErr != nil {
+			t.Fatal(interimBannerErr)
+		}
+		if earlyReturn || strings.Contains(string(interimLog), `"event":"supervisor-exit"`) ||
+			strings.Contains(string(interimBanner), "graceful-exit=") {
+			t.Error("shutdown returned or recorded success while the sentinel worker was still held")
+		}
+		if shutdownErr != nil || elapsed != 5*time.Millisecond {
+			t.Errorf("shutdown after both workers released = %v after virtual %v, want nil after 5ms", shutdownErr, elapsed)
+		}
+		log, err := os.ReadFile(logPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(log), `"event":"supervisor-exit"`) ||
+			!strings.Contains(string(log), `"exit_code":0`) {
+			t.Error("successful exit was not recorded after both workers settled")
+		}
+		banner, err := os.ReadFile(stderrPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(banner), "graceful-exit=test-exit") {
+			t.Error("graceful exit banner missing after both workers settled")
+		}
+	})
+
+	t.Run("cancelled_with_queued_request", func(t *testing.T) {
+		trig := newStallDumpTrigger(t.TempDir(), nil)
+		ctx, cancel := context.WithCancel(context.Background())
+		trig.Request(stallDumpRequest{Reason: stallDumpReasonOperator})
+		cancel()
+		trig.run(ctx, func(stallDumpRequest) {
+			t.Error("cancelled diagnostic loop started a queued capture")
+		})
+	})
 }
 
 // TestStallDumpRetentionPrunesOldestDumps proves the bounded-disk claim: a

@@ -98,9 +98,10 @@ type InstallParsedManifestOpts struct {
 	// lock) is the default and preserves the original fail-closed behavior for
 	// every existing call site. The migrate / serena auto-register flows (Phase
 	// 2) acquire the lock around their reap+rewrite and pass the minted token
-	// here. A nil, released, or path-mismatched token is treated as NO bypass
-	// (the probe runs → fail-closed), folding the path-mismatch check into the
-	// gate itself.
+	// here. Runtime Product preflight rejects a supplied released or wrong-directory
+	// token before intent handling; the zero value is not such a claim. Once
+	// admitted, a spec-introducing write still requires the matching held lock
+	// to skip its liveness probe.
 	SupervisorLockBypass InstallParsedManifestBypass
 }
 

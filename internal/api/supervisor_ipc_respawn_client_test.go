@@ -25,7 +25,7 @@ import (
 // Short name on purpose: HardenedTempDir folds the test name into the POSIX
 // socket path, and a long name overruns the sun_path limit (~104/108 bytes).
 func TestRespawnDialHelloMismatch(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -79,7 +79,7 @@ func TestRespawnDialHelloMismatch(t *testing.T) {
 // fake supervisor server harness already used by the status-client tests),
 // not just at the unit-fixture level.
 func TestDialSupervisorIPCRespawn_SuccessCodeIsEmpty(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -113,7 +113,7 @@ func TestDialSupervisorIPCRespawn_SuccessCodeIsEmpty(t *testing.T) {
 }
 
 func TestDialSupervisorIPCRespawn_RefusalCodePropagated(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)

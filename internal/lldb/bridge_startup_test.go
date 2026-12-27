@@ -15,7 +15,7 @@ func TestWaitForPortUsesOwnedExit(t *testing.T) {
 
 	t.Run("running child can connect", func(t *testing.T) {
 		s := &spawnedLldb{done: make(chan struct{})}
-		conn, err := waitForPort(listener.Addr().String(), s)
+		conn, err := waitForPort(listener.Addr().String(), s, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,7 +26,7 @@ func TestWaitForPortUsesOwnedExit(t *testing.T) {
 		want := errors.New("fixture exit")
 		s := &spawnedLldb{done: make(chan struct{}), waitErr: want}
 		close(s.done)
-		conn, err := waitForPort(listener.Addr().String(), s)
+		conn, err := waitForPort(listener.Addr().String(), s, nil)
 		if conn != nil {
 			conn.Close()
 			t.Fatal("dialed after the original child exited")

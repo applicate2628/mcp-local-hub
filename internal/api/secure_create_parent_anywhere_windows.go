@@ -59,8 +59,15 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 }
 
 func secureParentDirAnywhereModeObserved(ctx context.Context, dir string, skipParentGate, createMissing bool, b *stateFileReadBuilder, outcome *configParentDescentOutcome) (exists bool, retErr error) {
+	return secureParentDirAnywhereModeObservedWithFinalParent(ctx, dir, skipParentGate, createMissing, b, outcome, nil)
+}
+
+func secureParentDirAnywhereModeObservedWithFinalParent(ctx context.Context, dir string, skipParentGate, createMissing bool, b *stateFileReadBuilder, outcome *configParentDescentOutcome, visit checkedConfigParentVisitor) (exists bool, retErr error) {
 	if ctx != nil && ctx.Err() != nil {
 		return false, ctx.Err()
+	}
+	if visit != nil && (ctx == nil || skipParentGate || createMissing || b == nil || outcome == nil) {
+		return false, errors.New("checked existing parent observation required")
 	}
 	cleaned := filepath.Clean(dir)
 	if cleaned == "" || cleaned == "." {
@@ -267,6 +274,14 @@ func secureParentDirAnywhereModeObserved(ctx context.Context, dir string, skipPa
 			return false, err
 		}
 		outcome.identity = &identity
+		if visit != nil {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			if err := visit(curHandle, identity); err != nil {
+				return false, err
+			}
+		}
 	}
 	return true, nil
 }

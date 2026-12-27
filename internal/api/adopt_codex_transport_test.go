@@ -11,6 +11,7 @@ import (
 )
 
 func TestAdoptCodexToolTimeoutRoundTripsBindingAndDeAdopt(t *testing.T) {
+	lookupOnlyLaunchers(t, "node")
 	const entry = "codex-adopt-timeout"
 	codexPath, _, _ := setupAdoptTestEnv(t, entry, `[mcp_servers.codex-adopt-timeout]
 command = "node"
@@ -55,6 +56,7 @@ tool_timeout_sec = 900
 }
 
 func TestAdoptNonCodexSourcePreservesMatchingCodexReceiverToolTimeout(t *testing.T) {
+	lookupOnlyLaunchers(t, "node")
 	const entry = "claude-source-codex-timeout"
 	codexPath, _, _ := setupAdoptTestEnv(t, entry, `[mcp_servers.claude-source-codex-timeout]
 command = "node"
