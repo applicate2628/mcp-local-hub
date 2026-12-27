@@ -2,6 +2,7 @@ package clients
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -397,6 +398,51 @@ args = ["serena", "start-mcp-server"]
 	if resolution.TargetEntryName != "serena-latest-mcphub" || !resolution.ExistingExactTarget {
 		t.Fatalf("resolution = %#v, want exact existing alias classification", resolution)
 	}
+	// Layer facts distinguish the global candidate from even an identical
+	// project alias. The normal resolver's decision is independent.
+	for _, tc := range []struct {
+		name      string
+		childTOML string
+		wantAlias bool
+		wantErr   bool
+	}{
+		{name: "no project alias"},
+		{name: "identical descendant alias", childTOML: global, wantAlias: true},
+		{name: "invalid descendant returns no partial facts", childTOML: "[mcp_servers", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			workingDir := filepath.Join(root, tc.name)
+			child := filepath.Join(workingDir, ".codex", "config.toml")
+			if err := os.MkdirAll(filepath.Dir(child), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if tc.childTOML != "" {
+				if err := os.WriteFile(child, []byte(tc.childTOML), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var got CodexHTTPAliasProjectObservation
+			err := WithCodexHTTPAliasProjectLayers(t.Context(), "serena-latest", root, workingDir, func(_ context.Context, _, _ string, paths []string, classify CodexHTTPAliasProjectClassifier) error {
+				var err error
+				got, err = classify(func(i int) ([]byte, bool, error) { return readCodexConfigNoReparse(paths[i]) })
+				return err
+			})
+			if tc.wantErr {
+				if !errors.Is(err, ErrCodexLayerParseFailed) || got != (CodexHTTPAliasProjectObservation{}) {
+					t.Fatalf("partial observation = %#v, %v", got, err)
+				}
+			} else if err != nil || !got.LogicalStdioPresent || got.PhysicalAliasPresent != tc.wantAlias {
+				t.Fatalf("project observation = %#v, %v; want stdio and alias=%v", got, err, tc.wantAlias)
+			}
+			if tc.childTOML == "" {
+				if _, err := os.Stat(child); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("optional child config appeared: %v", err)
+				}
+			} else {
+				assertCodexLayerRefusalDidNotMutate(t, child, []byte(tc.childTOML))
+			}
+		})
+	}
 	globalAfter, _ := os.ReadFile(globalPath)
 	projectAfter, _ := os.ReadFile(projectPath)
 	if !bytes.Equal(globalBefore, globalAfter) || !bytes.Equal(projectBefore, projectAfter) {
@@ -405,41 +451,59 @@ args = ["serena", "start-mcp-server"]
 }
 
 func TestCodexTargetRejectsUnownedExistingAlias(t *testing.T) {
-	root := t.TempDir()
-	globalPath := filepath.Join(root, "global", "config.toml")
-	projectPath := filepath.Join(root, ".codex", "config.toml")
-	global := `[mcp_servers.serena-latest-mcphub]
-url = "http://127.0.0.1:9305/mcp"
-startup_timeout_sec = 10
-`
-	project := `[mcp_servers.serena-latest]
-command = "uvx"
-`
-	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(globalPath, []byte(global), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(projectPath), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(projectPath, []byte(project), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	for _, tc := range []struct {
+		name   string
+		url    string
+		policy string
+	}{
+		{name: "different URL", url: "http://127.0.0.1:9305/mcp"},
+		{name: "matching URL with disabled policy", url: "http://127.0.0.1:9304/mcp", policy: "enabled = false\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			globalPath := filepath.Join(root, "global", "config.toml")
+			projectPath := filepath.Join(root, ".codex", "config.toml")
+			global := "[mcp_servers.serena-latest-mcphub]\nurl = \"" + tc.url + "\"\nstartup_timeout_sec = 10\n" + tc.policy
+			project := "[mcp_servers.serena-latest]\ncommand = \"uvx\"\n"
+			files := []struct {
+				path string
+				body string
+			}{
+				{globalPath, global},
+				{projectPath, project},
+			}
+			for _, file := range files {
+				if err := os.MkdirAll(filepath.Dir(file.path), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file.path, []byte(file.body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 
-	_, err := (&codexCLI{path: globalPath}).ResolveTransportTarget(CodexTransportTargetRequest{
-		LogicalEntryName: "serena-latest",
-		DesiredTransport: CodexTransportHTTP,
-		DesiredEntry: MCPEntry{
-			Name: "serena-latest-mcphub",
-			URL:  "http://127.0.0.1:9304/mcp",
-		},
-		ProjectRoot: root,
-		WorkingDir:  root,
-	})
-	if !errors.Is(err, ErrCodexTargetNameConflict) {
-		t.Fatalf("ResolveTransportTarget error = %v, want target-name conflict", err)
+			_, err := (&codexCLI{path: globalPath}).ResolveTransportTarget(CodexTransportTargetRequest{
+				LogicalEntryName: "serena-latest",
+				DesiredTransport: CodexTransportHTTP,
+				DesiredEntry: MCPEntry{
+					Name: "serena-latest-mcphub",
+					URL:  "http://127.0.0.1:9304/mcp",
+				},
+				ProjectRoot: root,
+				WorkingDir:  root,
+			})
+			if !errors.Is(err, ErrCodexTargetNameConflict) {
+				t.Fatalf("ResolveTransportTarget error = %v, want target-name conflict", err)
+			}
+			for _, file := range files {
+				got, err := os.ReadFile(file.path)
+				if err != nil || !bytes.Equal(got, []byte(file.body)) {
+					t.Errorf("target refusal changed %s: %v", file.path, err)
+				}
+				if _, err := os.Lstat(file.path + ".lock"); !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("target refusal created or could not prove absence of a lock for %s: %v", file.path, err)
+				}
+			}
+		})
 	}
 }
 

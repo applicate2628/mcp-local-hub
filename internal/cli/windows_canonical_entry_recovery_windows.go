@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -39,6 +40,7 @@ const (
 
 type windowsCanonicalJournalRecoverySource struct {
 	beforeCurrentInverse     func(context.Context) error
+	inverseMovesReceived     int
 	memberDirectories        []*binaryadmission.WindowsCanonicalEntryPayloadDirectoryV1
 	memberDirectorySnapshots map[*binaryadmission.WindowsCanonicalEntryPayloadDirectoryV1]binaryadmission.WindowsCanonicalEntryMemberDirectorySnapshotV2
 	memberResults            []binaryadmission.WindowsCanonicalEntryMoveResultV1
@@ -61,11 +63,15 @@ func (s *windowsCanonicalJournalRecoverySource) ValidateOriginalRecovery(ctx con
 	if err := s.validateOriginalRecoveryState(ctx); err != nil {
 		return err
 	}
-	current, err := s.deps.readJournalContext(ctx, s.path)
+	return s.validateOriginalRecoveryBytes(ctx, s.path, s.raw)
+}
+
+func (s *windowsCanonicalJournalRecoverySource) validateOriginalRecoveryBytes(ctx context.Context, path string, raw []byte) error {
+	current, err := s.deps.readJournalContext(ctx, path)
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(current, s.raw) {
+	if !bytes.Equal(current, raw) {
 		return fmt.Errorf("%w: original recovery journal changed", ErrWindowsProductRecoveryIdentity)
 	}
 	return ctx.Err()
@@ -104,7 +110,50 @@ func (s *windowsCanonicalJournalRecoverySource) validateOriginalRecoveryState(ct
 // Filesystem currentness is received by full protected reads at both boundaries;
 // this is neither an atomic journal snapshot nor credit for any native effect.
 func (s *windowsCanonicalJournalRecoverySource) WithCanonicalRecoveryReadScope(ctx context.Context, body func(func(context.Context) error) error) error {
-	if err := s.ValidateOriginalRecovery(ctx); err != nil {
+	return s.withCanonicalRecoveryReadScope(ctx, s.ValidateOriginalRecovery, nil, body)
+}
+
+// WithCanonicalRecoveryCleanupReadScope projects the requested bank's cleanup
+// input inside the original journal read window. It grants no effect authority.
+func (s *windowsCanonicalJournalRecoverySource) WithCanonicalRecoveryCleanupReadScope(ctx context.Context, side binaryadmission.WindowsCanonicalRecoverySideV1, purpose binaryadmission.WindowsCanonicalEntryRecoveryPurposeV2, body func(func(context.Context) error, binaryadmission.WindowsCanonicalEntryMembersRecoveryInputV2) error) error {
+	if s == nil || body == nil || (side != binaryadmission.WindowsCanonicalRecoveryPriorV1 && side != binaryadmission.WindowsCanonicalRecoverySuccessorV1) ||
+		(purpose != binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2 && (purpose != binaryadmission.WindowsCanonicalRecoveryRollbackCleanupV2 || side != binaryadmission.WindowsCanonicalRecoverySuccessorV1)) {
+		return ErrWindowsProductRecoveryIdentity
+	}
+	journal, path, raw := s.journal, s.path, s.raw
+	pinned := func() error {
+		// The source replaces its owned raw bytes and detached journal together
+		// after successful persistence. Each installed raw generation is immutable.
+		if s.path != path || len(raw) == 0 || len(s.raw) != len(raw) || &s.raw[0] != &raw[0] ||
+			s.journal.EntryBundle != journal.EntryBundle || s.journal.Phase != journal.Phase ||
+			s.journal.TransactionID != journal.TransactionID || s.purpose != windowsCanonicalRecoveryPurpose(purpose) {
+			return ErrWindowsProductRecoveryIdentity
+		}
+		return nil
+	}
+	boundaryRead := func(ctx context.Context) error {
+		if err := s.validateOriginalRecoveryState(ctx); err != nil {
+			return err
+		}
+		return s.validateOriginalRecoveryBytes(ctx, path, raw)
+	}
+	return s.withCanonicalRecoveryReadScope(ctx, boundaryRead, pinned, func(check func(context.Context) error) error {
+		if err := check(ctx); err != nil {
+			return err
+		}
+		input, err := projectCurrentRecoveryJournal(journal, purpose)
+		if err != nil {
+			return err
+		}
+		if err = check(ctx); err != nil {
+			return err
+		}
+		return body(check, input)
+	})
+}
+
+func (s *windowsCanonicalJournalRecoverySource) withCanonicalRecoveryReadScope(ctx context.Context, boundaryRead func(context.Context) error, pinned func() error, body func(func(context.Context) error) error) error {
+	if err := boundaryRead(ctx); err != nil {
 		return err
 	}
 	if body == nil || s.journal.EntryBundle == nil {
@@ -135,6 +184,9 @@ func (s *windowsCanonicalJournalRecoverySource) WithCanonicalRecoveryReadScope(c
 		if s.journal.EntryBundle != version || s.journal.Phase != phase || s.purpose != purpose {
 			return ErrWindowsProductRecoveryIdentity
 		}
+		if pinned != nil {
+			return pinned()
+		}
 		return nil
 	}
 	check := func(useCtx context.Context) error {
@@ -153,7 +205,11 @@ func (s *windowsCanonicalJournalRecoverySource) WithCanonicalRecoveryReadScope(c
 	stateErr := state(ctx)
 	receivedCheckErr := checkErr
 	mu.Unlock()
-	return errors.Join(bodyErr, receivedCheckErr, stateErr, s.ValidateOriginalRecovery(ctx))
+	closeErr := boundaryRead(ctx)
+	if pinned != nil {
+		stateErr = errors.Join(stateErr, state(ctx))
+	}
+	return errors.Join(bodyErr, receivedCheckErr, stateErr, closeErr)
 }
 
 func (s *windowsCanonicalJournalRecoverySource) WithOriginalRecoveryInput(ctx context.Context, side binaryadmission.WindowsCanonicalRecoverySideV1, use func(binaryadmission.WindowsCanonicalRecoveryTargetsV1, binaryadmission.WindowsCanonicalRecoveryLocationsV1) error) error {
@@ -809,7 +865,7 @@ func resolveCanonicalRecoveryRequest(req *windowsProductRecoveryRequest, j windo
 
 func cleanupColdCanonicalOriginals(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, path string, j *windowsProductRecoveryJournalV3) (retErr error) {
 	if j.EntryBundle != nil {
-		return cleanupColdCurrentCanonicalOriginals(req, d, path, j)
+		return cleanupColdCurrentCanonicalOriginals(req, d, path, j, nil)
 	}
 	source, err := prepareCanonicalRecoverySource(req, d, path, *j, canonicalRecoveryCommittedCleanup)
 	if err != nil {
@@ -889,11 +945,17 @@ func cleanupColdCanonicalOriginals(req windowsProductRecoveryRequest, d windowsP
 }
 
 func cloneCurrentRecoveryJournal(j windowsProductRecoveryJournalV3) (windowsProductRecoveryJournalV3, error) {
-	raw, err := encodeWindowsProductRecoveryJournalV3(j)
+	raw, err := encodeReceivedWindowsProductRecoveryJournalV3(j)
 	if err != nil {
 		return windowsProductRecoveryJournalV3{}, err
 	}
 	return decodeWindowsProductRecoveryJournalV3(raw)
+}
+
+// After a successful persistCurrent, raw and journal are detached, matching
+// snapshots. Decode the retained bytes to detach the next edit again.
+func (s *windowsCanonicalJournalRecoverySource) clonePersistedCurrentJournal() (windowsProductRecoveryJournalV3, error) {
+	return decodeWindowsProductRecoveryJournalV3(s.raw)
 }
 
 // These two callback boundaries lend detached data, never the accepted graph.
@@ -931,11 +993,11 @@ func prepareCurrentCanonicalRecoverySource(req windowsProductRecoveryRequest, d 
 	if err != nil {
 		return nil, err
 	}
-	left, err := encodeWindowsProductRecoveryJournalV3(decoded)
+	left, err := encodeReceivedWindowsProductRecoveryJournalV3(decoded)
 	if err != nil {
 		return nil, err
 	}
-	right, err := encodeWindowsProductRecoveryJournalV3(j)
+	right, err := encodeReceivedWindowsProductRecoveryJournalV3(j)
 	if err != nil {
 		return nil, err
 	}
@@ -1039,11 +1101,14 @@ func (s *windowsCanonicalJournalRecoverySource) persistCurrent(next windowsProdu
 	if err := s.ValidateOriginalRecovery(context.WithoutCancel(s.req.Context)); err != nil {
 		return err
 	}
+	if next.EntryBundle == nil || !reflect.DeepEqual(next.EntryBundle.Bundle.Retained, s.journal.EntryBundle.Bundle.Retained) {
+		return fmt.Errorf("%w: original retained member witness changed", ErrWindowsProductRecoveryIdentity)
+	}
 	owned, err := cloneCurrentRecoveryJournal(next)
 	if err != nil {
 		return err
 	}
-	raw, err := encodeWindowsProductRecoveryJournalV3(owned)
+	raw, err := encodeReceivedWindowsProductRecoveryJournalV3(owned)
 	if err != nil {
 		return err
 	}
@@ -1105,48 +1170,88 @@ func currentRecoveryMember(ctx context.Context, owner *binaryadmission.WindowsCa
 	return binaryadmission.WindowsCanonicalEntryMemberEvidenceV2{}, false, nil
 }
 
+type currentInverseStage string
+
+const (
+	currentInverseVerifyBeforeRollback currentInverseStage = "VERIFY_BEFORE_ROLLBACK_PENDING"
+	currentInversePersistRollback      currentInverseStage = "PERSIST_ROLLBACK_PENDING"
+	currentInverseVerifyAfterRollback  currentInverseStage = "VERIFY_AFTER_ROLLBACK_PENDING"
+	currentInversePrepareMove          currentInverseStage = "PREPARE_MOVE"
+	currentInverseVerifyBeforeIntent   currentInverseStage = "VERIFY_BEFORE_MOVE_INTENT"
+	currentInversePersistIntent        currentInverseStage = "PERSIST_MOVE_INTENT"
+	currentInverseVerifyAfterIntent    currentInverseStage = "VERIFY_AFTER_MOVE_INTENT"
+	currentInverseNativeMove           currentInverseStage = "NATIVE_MOVE"
+	currentInverseNativeReadback       currentInverseStage = "NATIVE_MOVE_READBACK"
+	currentInverseReadResult           currentInverseStage = "RECEIVE_MOVE_RESULT"
+	currentInversePersistResult        currentInverseStage = "PERSIST_MOVE_RESULT"
+)
+
+func isCurrentInverseStage(stage currentInverseStage) bool {
+	switch stage {
+	case currentInverseVerifyBeforeRollback, currentInversePersistRollback, currentInverseVerifyAfterRollback,
+		currentInversePrepareMove, currentInverseVerifyBeforeIntent, currentInversePersistIntent, currentInverseVerifyAfterIntent,
+		currentInverseNativeMove, currentInverseNativeReadback, currentInverseReadResult, currentInversePersistResult:
+		return true
+	default:
+		return false
+	}
+}
+
+type currentInverseRecoveryError struct {
+	stage         currentInverseStage
+	movesReceived int
+	cause         error
+}
+
+func (e *currentInverseRecoveryError) Error() string { return e.cause.Error() }
+func (e *currentInverseRecoveryError) Unwrap() error { return e.cause }
+
+func (s *windowsCanonicalJournalRecoverySource) inverseFailure(stage currentInverseStage, cause error) error {
+	return &currentInverseRecoveryError{stage: stage, movesReceived: s.inverseMovesReceived, cause: cause}
+}
+
 func (s *windowsCanonicalJournalRecoverySource) moveCurrentRecoveryOriginal(ctx context.Context, owner *binaryadmission.WindowsCanonicalEntryRecoverySetV2, prior bool, member, destination string) error {
 	if err := s.ValidateOriginalRecovery(ctx); err != nil {
-		return err
+		return s.inverseFailure(currentInversePrepareMove, err)
 	}
 	observation, present, err := currentRecoveryMember(ctx, owner, member)
 	if err != nil {
-		return err
+		return s.inverseFailure(currentInversePrepareMove, err)
 	}
 	if !present {
-		return errors.New("current recovery move has no original member")
+		return s.inverseFailure(currentInversePrepareMove, errors.New("current recovery move has no original member"))
 	}
 	plan := currentEntryMember(s.journal.EntryBundle, member)
 	if plan == nil {
-		return ErrWindowsProductRecoveryIdentity
+		return s.inverseFailure(currentInversePrepareMove, ErrWindowsProductRecoveryIdentity)
 	}
 	expected := plan.Staged
 	if prior {
 		expected = plan.Prior
 	}
 	if expected == nil || observation.NativeIdentity != expected.NativeIdentity || observation.File.SHA256 != expected.File.SHA256 || observation.Size != expected.Size || observation.Attributes != expected.Attributes {
-		return ErrWindowsProductRecoveryIdentity
+		return s.inverseFailure(currentInversePrepareMove, ErrWindowsProductRecoveryIdentity)
 	}
 	next, err := cloneCurrentRecoveryJournal(s.journal)
 	if err != nil {
-		return err
+		return s.inverseFailure(currentInversePrepareMove, err)
 	}
 	next.EntryBundle.Moves = append(next.EntryBundle.Moves, windowsCanonicalEntryMoveRecordV2{Member: member, Prior: prior, SourceRelative: observation.File.Path, DestinationRelative: destination})
 	index := len(next.EntryBundle.Moves) - 1
 	if err := s.persistCurrent(next); err != nil {
-		return err
+		return s.inverseFailure(currentInversePersistIntent, err)
 	}
 	if s.beforeCurrentInverse != nil {
 		if err := s.beforeCurrentInverse(ctx); err != nil {
-			return err
+			return s.inverseFailure(currentInverseVerifyAfterIntent, err)
 		}
 	}
 	actual, callErr := owner.MoveOriginal(ctx, member, destination)
 	s.memberResults = append(s.memberResults, actual)
 	s.memberErrors = append(s.memberErrors, callErr)
-	next, cloneErr := cloneCurrentRecoveryJournal(s.journal)
+	next, cloneErr := s.clonePersistedCurrentJournal()
 	if cloneErr != nil {
-		return errors.Join(callErr, actual.Error, actual.CloseError, cloneErr)
+		return s.inverseFailure(currentInverseReadResult, errors.Join(callErr, actual.Error, actual.CloseError, cloneErr))
 	}
 	record := currentMoveRecord(actual, prior, observation.File.Path, destination)
 	record.Member = member
@@ -1155,7 +1260,21 @@ func (s *windowsCanonicalJournalRecoverySource) moveCurrentRecoveryOriginal(ctx 
 	if actual.SourceRelative != "" && actual.SourceRelative != observation.File.Path {
 		received = errors.Join(received, ErrWindowsProductRecoveryIdentity)
 	}
-	return errors.Join(received, s.persistCurrent(next))
+	persistErr := s.persistCurrent(next)
+	if received != nil {
+		stage := currentInverseNativeMove
+		if actual.Applied {
+			stage = currentInverseNativeReadback
+		}
+		received = s.inverseFailure(stage, received)
+	}
+	if persistErr != nil {
+		persistErr = s.inverseFailure(currentInversePersistResult, persistErr)
+	}
+	if received == nil && persistErr == nil {
+		s.inverseMovesReceived++
+	}
+	return errors.Join(received, persistErr)
 }
 
 func currentCleanupIndex(e *windowsCanonicalEntrySetJournalV2, side, member string) int {
@@ -1169,8 +1288,10 @@ func currentCleanupIndex(e *windowsCanonicalEntrySetJournalV2, side, member stri
 
 func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.Context, owner *binaryadmission.WindowsCanonicalEntryRecoverySetV2, prior bool) error {
 	side := "unused-successor"
+	nativeSide := binaryadmission.WindowsCanonicalRecoverySuccessorV1
 	if prior {
 		side = "prior"
+		nativeSide = binaryadmission.WindowsCanonicalRecoveryPriorV1
 	}
 	purpose := binaryadmission.WindowsCanonicalEntryRecoveryPurposeV2(s.purpose)
 	if purpose != binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2 && purpose != binaryadmission.WindowsCanonicalRecoveryRollbackCleanupV2 {
@@ -1188,7 +1309,7 @@ func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.C
 		if expected == nil {
 			continue
 		}
-		observation, present, err := currentRecoveryMember(ctx, owner, plan.Member)
+		observation, present, err := owner.ObserveCleanupMember(ctx, nativeSide, purpose, *expected)
 		if err != nil {
 			return err
 		}
@@ -1201,7 +1322,7 @@ func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.C
 			if row.Purpose != purpose || row.TransactionID != s.journal.TransactionID || (row.State != "discard_intent" && row.State != "absence_received") {
 				return ErrWindowsProductRecoveryIdentity
 			}
-			// Ready native acquisition/Members received this exact purpose-bound
+			// The native owner received this exact purpose-bound
 			// absence. No unavailable historical syscall/status is fabricated.
 			if row.State != "absence_received" {
 				next, err := cloneCurrentRecoveryJournal(s.journal)
@@ -1215,14 +1336,15 @@ func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.C
 			}
 			continue
 		}
+		if observation.Member != plan.Member || observation.NativeIdentity != expected.NativeIdentity || observation.File.SHA256 != expected.File.SHA256 ||
+			observation.Size != expected.Size || observation.Attributes != expected.Attributes {
+			return ErrWindowsProductRecoveryIdentity
+		}
 		if observation.File.Path == plan.Member {
-			if !prior {
+			if !prior && purpose == binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2 {
 				continue
 			}
-			return errors.New("committed prior original remains at a protected final name")
-		}
-		if observation.NativeIdentity != expected.NativeIdentity || observation.File.SHA256 != expected.File.SHA256 {
-			return ErrWindowsProductRecoveryIdentity
+			return errors.New("cleanup original remains at a protected final name")
 		}
 		next, err := cloneCurrentRecoveryJournal(s.journal)
 		if err != nil {
@@ -1244,7 +1366,7 @@ func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.C
 		actual, callErr := owner.DiscardOriginal(ctx, plan.Member, observation.File.Path)
 		s.memberResults = append(s.memberResults, actual)
 		s.memberErrors = append(s.memberErrors, callErr)
-		next, cloneErr := cloneCurrentRecoveryJournal(s.journal)
+		next, cloneErr := s.clonePersistedCurrentJournal()
 		if cloneErr != nil {
 			return errors.Join(callErr, actual.Error, actual.CloseError, cloneErr)
 		}
@@ -1256,6 +1378,30 @@ func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentSide(ctx context.C
 		}
 	}
 	return nil
+}
+
+func (s *windowsCanonicalJournalRecoverySource) cleanupCurrentMembers(ctx context.Context, prior, successor *binaryadmission.WindowsCanonicalEntryRecoverySetV2) error {
+	purpose := binaryadmission.WindowsCanonicalEntryRecoveryPurposeV2(s.purpose)
+	if err := errors.Join(prior.VerifyUnchanged(ctx), successor.VerifyUnchanged(ctx)); err != nil {
+		return err
+	}
+	if purpose == binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2 {
+		if err := s.cleanupCurrentSide(ctx, prior, true); err != nil {
+			return err
+		}
+	}
+	if err := s.cleanupCurrentSide(ctx, successor, false); err != nil {
+		return err
+	}
+	if err := errors.Join(prior.VerifyUnchanged(ctx), successor.VerifyUnchanged(ctx)); err != nil {
+		return err
+	}
+	if purpose == binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2 {
+		if err := prior.VerifyCleanupAbsences(ctx, binaryadmission.WindowsCanonicalRecoveryPriorV1, purpose); err != nil {
+			return err
+		}
+	}
+	return successor.VerifyCleanupAbsences(ctx, binaryadmission.WindowsCanonicalRecoverySuccessorV1, purpose)
 }
 
 func (s *windowsCanonicalJournalRecoverySource) settleCurrentDirectories(ctx context.Context, dispose bool) error {
@@ -1289,7 +1435,7 @@ func (s *windowsCanonicalJournalRecoverySource) settleCurrentDirectories(ctx con
 					actual, callErr := owner.DisposeOriginalIfEmpty(ctx)
 					s.memberResults = append(s.memberResults, actual)
 					s.memberErrors = append(s.memberErrors, callErr)
-					next, err := cloneCurrentRecoveryJournal(s.journal)
+					next, err := s.clonePersistedCurrentJournal()
 					if err != nil {
 						effectErr = errors.Join(callErr, actual.Error, actual.CloseError, err)
 					} else {
@@ -1401,7 +1547,7 @@ func currentRollbackRecoveryPurpose(j windowsProductRecoveryJournalV3) windowsCa
 	return canonicalRecoveryRollback
 }
 
-func cleanupColdCurrentCanonicalOriginals(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, path string, j *windowsProductRecoveryJournalV3) (retErr error) {
+func cleanupColdCurrentCanonicalOriginals(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, path string, j *windowsProductRecoveryJournalV3, finish func(*windowsCanonicalJournalRecoverySource) error) (retErr error) {
 	s, err := prepareCurrentCanonicalRecoverySource(req, d, path, *j, canonicalRecoveryCommittedCleanup)
 	if err != nil {
 		return err
@@ -1421,16 +1567,37 @@ func cleanupColdCurrentCanonicalOriginals(req windowsProductRecoveryRequest, d w
 		return err
 	}
 	ctx := context.WithoutCancel(req.Context)
-	if err := s.cleanupCurrentSide(ctx, prior, true); err != nil {
-		return err
-	}
-	if err := s.cleanupCurrentSide(ctx, successor, false); err != nil {
-		return err
+	if err := s.cleanupCurrentMembers(ctx, prior, successor); err != nil {
+		return errors.Join(ErrWindowsProductCleanupPending, err)
 	}
 	if err := s.closeCurrentMembers(prior, successor); err != nil {
 		return err
 	}
-	return s.settleCurrentDirectories(ctx, false)
+	if err := s.settleCurrentDirectories(ctx, false); err != nil {
+		return err
+	}
+	if finish != nil {
+		return finish(s)
+	}
+	return nil
+}
+
+// The settled path already completed member cleanup. It still must receive
+// the exact retained witness before reconciling the receipt or retiring state.
+func verifySettledCurrentRetention(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, path string, j windowsProductRecoveryJournalV3) (retErr error) {
+	s, err := prepareCurrentCanonicalRecoverySource(req, d, path, j, canonicalRecoveryCommittedCleanup)
+	if err != nil {
+		return err
+	}
+	successor, err := s.acquireCurrentSide(req.Context, binaryadmission.WindowsCanonicalRecoverySuccessorV1)
+	defer func() {
+		retErr = errors.Join(retErr, s.closeCurrentMembers(successor), s.closeCurrentDirectories())
+		s.active = false
+	}()
+	if err != nil {
+		return err
+	}
+	return s.ValidateOriginalRecovery(req.Context)
 }
 
 // This is a detached data projection only. The private fenced source validates
@@ -1458,6 +1625,12 @@ func projectCurrentRecoveryJournal(j windowsProductRecoveryJournalV3, purpose bi
 		return &copy
 	}
 	result = binaryadmission.WindowsCanonicalEntryMembersRecoveryInputV2{Targets: targets, BeforeKind: e.Bundle.BeforeKind, Expected: e.Expected, TransactionID: j.TransactionID, Purpose: purpose}
+	if retained := e.Bundle.Retained; retained != nil {
+		result.Retained = &binaryadmission.WindowsCanonicalEntryRetainedMembersV2{
+			MembersSHA256: retained.MembersSHA256,
+			Singletons:    slices.Clone(retained.Singletons),
+		}
+	}
 	result.Expected.IdentityBytes = append([]byte(nil), e.Expected.IdentityBytes...)
 	result.Expected.RuntimePayloadBytes = append([]byte(nil), e.Expected.RuntimePayloadBytes...)
 	result.Expected.BundleInventory = append([]binaryadmission.RuntimeObjectV1(nil), e.Expected.BundleInventory...)
@@ -1551,39 +1724,39 @@ func rollbackCurrentCanonicalEntryRecovery(req windowsProductRecoveryRequest, d 
 			return nil, errors.Join(ErrWindowsProductRecoveryPending, err, errors.New("current successor quiescence unavailable"))
 		}
 		if err = q.VerifyForInverse(req.Context); err != nil {
-			return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
+			return nil, errors.Join(ErrWindowsProductRecoveryPending, s.inverseFailure(currentInverseVerifyBeforeRollback, err))
 		}
 		s.beforeCurrentInverse = q.VerifyForInverse
 		next, err := cloneCurrentRecoveryJournal(s.journal)
 		if err != nil {
-			return nil, err
+			return nil, s.inverseFailure(currentInversePersistRollback, err)
 		}
 		next.EntryBundle.Bundle.Disposition.State = "rollback-pending"
 		if err = s.persistCurrent(next); err != nil {
-			return nil, err
+			return nil, s.inverseFailure(currentInversePersistRollback, err)
 		}
 		if err = q.VerifyForInverse(req.Context); err != nil {
-			return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
+			return nil, errors.Join(ErrWindowsProductRecoveryPending, s.inverseFailure(currentInverseVerifyAfterRollback, err))
 		}
 		keys := currentPromotionOrder(s.journal.EntryBundle, false)
 		for i := len(keys) - 1; i >= 0; i-- {
 			key := keys[i]
 			actual, present, err := currentRecoveryMember(req.Context, successor, key)
 			if err != nil {
-				return nil, err
+				return nil, s.inverseFailure(currentInversePrepareMove, err)
 			}
 			if !present {
-				return nil, errors.New("rollback-needed successor original is missing")
+				return nil, s.inverseFailure(currentInversePrepareMove, errors.New("rollback-needed successor original is missing"))
 			}
 			if actual.File.Path != key {
 				continue
 			}
 			row := currentEntryMember(s.journal.EntryBundle, key)
 			if row == nil || row.SuccessorAsideRelative == nil {
-				return nil, ErrWindowsProductRecoveryIdentity
+				return nil, s.inverseFailure(currentInversePrepareMove, ErrWindowsProductRecoveryIdentity)
 			}
 			if err = q.VerifyForInverse(req.Context); err != nil {
-				return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
+				return nil, errors.Join(ErrWindowsProductRecoveryPending, s.inverseFailure(currentInverseVerifyBeforeIntent, err))
 			}
 			if err = s.moveCurrentRecoveryOriginal(req.Context, successor, false, key, *row.SuccessorAsideRelative); err != nil {
 				return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
@@ -1594,16 +1767,16 @@ func rollbackCurrentCanonicalEntryRecovery(req windowsProductRecoveryRequest, d 
 			key := keys[i]
 			actual, present, err := currentRecoveryMember(req.Context, prior, key)
 			if err != nil {
-				return nil, err
+				return nil, s.inverseFailure(currentInversePrepareMove, err)
 			}
 			if !present {
-				return nil, errors.New("rollback-needed prior original is missing")
+				return nil, s.inverseFailure(currentInversePrepareMove, errors.New("rollback-needed prior original is missing"))
 			}
 			if actual.File.Path == key {
 				continue
 			}
 			if err = q.VerifyForInverse(req.Context); err != nil {
-				return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
+				return nil, errors.Join(ErrWindowsProductRecoveryPending, s.inverseFailure(currentInverseVerifyBeforeIntent, err))
 			}
 			if err = s.moveCurrentRecoveryOriginal(req.Context, prior, true, key, key); err != nil {
 				return nil, errors.Join(ErrWindowsProductRecoveryPending, err)
@@ -1663,7 +1836,7 @@ func rollbackCurrentCanonicalEntryRecovery(req windowsProductRecoveryRequest, d 
 		s.purpose = canonicalRecoveryRollbackCleanup
 	}
 	ctx := context.WithoutCancel(req.Context)
-	if err = s.cleanupCurrentSide(ctx, successor, false); err != nil {
+	if err = s.cleanupCurrentMembers(ctx, prior, successor); err != nil {
 		return nil, errors.Join(ErrWindowsProductCleanupPending, err)
 	}
 	if err = s.closeCurrentMembers(prior, successor); err != nil {

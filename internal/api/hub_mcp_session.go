@@ -25,10 +25,8 @@
 //
 //   - Sweeper skips a session if inFlightCount.Load() != 0. The cheap
 //     check costs one atomic load.
-//   - Sweep step DOES NOT call Delete under the same Lock — it
-//     collects ids first (under Lock), then iterates Delete (also
-//     under Lock). That's a brief Lock-drop-Lock dance which is fine
-//     because Delete on a missing id is a no-op.
+//   - Store removal captures retirement under the store and session
+//     locks. Downstream requests run afterward.
 //   - LRU index: a *list.List protected by store.mu (same Lock as
 //     sessions). Push to front on Create / Touch, evict from back on
 //     cap-exceeded.
@@ -126,6 +124,7 @@ type DaemonFailure struct {
 // per-hub state — failures from one session never bleed into
 // another.
 type hubSession struct {
+	store                *HubSessionStore
 	ClientSessionID      string
 	ScopeKey             string
 	InstanceID           string // hub instance id admitted at initialize; used for stable response metadata
@@ -143,26 +142,19 @@ type hubSession struct {
 	// Populated by AggregateInitialize alongside InitSuccesses; protected
 	// by the same `mu`. codex bot r17 P1 closure on PR #157.
 	DaemonProtoVer map[canonicalDaemonRef]string
-	// InitSuccessGen stamps each InitSuccesses entry with the per-port restart
-	// generation observed BEFORE the handshake that produced the sid (the flight's
-	// start generation). A cached sid is fresh for the current daemon incarnation
-	// iff its stamp >= the port's current stalePortState.generation. Written ONLY
-	// in cacheReinitResult (the single writer of fresh reinit sids) under the same
-	// `mu` as InitSuccesses/DaemonProtoVer, so the sid and its freshness are read
-	// coherently in one critical section. AggregateInitialize's entries are left
-	// unstamped (gen 0): after any restart 0 < currentGen forces a conservative
-	// reinit. Supersedes the stale-bool + clear-token machinery
-	// (work-items/decisions/2026-07-04-generation-stamped-hub-cache.md).
-	InitSuccessGen   map[canonicalDaemonRef]uint64
-	InitFailures     []DaemonFailure
-	RouteMap         atomic.Pointer[map[string]canonicalToolRef] // session-local; atomic swap
-	InFlightRequests map[requestIDKey]inflightEntry
-	inflightMu       sync.Mutex
-	inFlightCount    atomic.Int32
-	InitAt           time.Time
-	LastUsedAt       time.Time
-	deleteStarted    bool
-	mu               sync.Mutex // protects LastUsedAt + lifecycle + InstanceID + InitSuccesses + DaemonProtoVer + deleteStarted
+	// InitSuccessWitness records the restart generation and scoped resolver
+	// binding observed for the handshake that produced each backend SID.
+	InitSuccessWitness map[canonicalDaemonRef]hubDaemonWitness
+	InitFailures       []DaemonFailure
+	RouteMap           atomic.Pointer[map[string]canonicalToolRef] // session-local; atomic swap
+	InFlightRequests   map[requestIDKey]inflightEntry
+	inflightMu         sync.Mutex
+	inFlightCount      atomic.Int32
+	InitAt             time.Time
+	LastUsedAt         time.Time
+	initializing       atomic.Bool
+	deleteStarted      atomic.Bool
+	mu                 sync.Mutex // protects LastUsedAt, InstanceID and daemon session cache
 	// reinitGroup coalesces concurrent hot-swap (a) self-heal re-initializations
 	// of the SAME live daemon binding (keyed Server\x00Daemon\x00Port) into ONE
 	// initialize, so a mass daemon restart that fails many in-flight tools/call
@@ -184,7 +176,7 @@ type hubSession struct {
 type stalePortState struct {
 	mu sync.Mutex
 	// generation is the monotone per-port restart counter — the single freshness
-	// authority. A cached sid stamped (InitSuccessGen) with generation < the
+	// authority. A cached sid stamped (InitSuccessWitness) with generation < the
 	// current generation is stale: its daemon incarnation was superseded by a
 	// later restart. Only markStalePort mutates it (++ under mu); it is never
 	// reset, so cachedGen <= currentGen always holds. There is no separate `stale`
@@ -200,12 +192,26 @@ func (s *hubSession) markStalePort(port int) bool {
 	if !s.tracksDaemonPort(port) {
 		return false
 	}
+	s.notePortRestart(port)
+	return true
+}
+
+func (s *hubSession) notePortRestart(port int) {
 	v, _ := s.staleDaemonPorts.LoadOrStore(port, &stalePortState{})
 	state := v.(*stalePortState)
 	state.mu.Lock()
 	state.generation++
 	state.mu.Unlock()
-	return true
+}
+
+func (s *hubSession) daemonPortGeneration(port int) uint64 {
+	state, ok := s.stalePortStateFor(port)
+	if !ok {
+		return 0
+	}
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	return state.generation
 }
 
 func (s *hubSession) tracksDaemonPort(port int) bool {
@@ -249,7 +255,7 @@ func (s *hubSession) stalePortStateFor(port int) (*stalePortState, bool) {
 	return v.(*stalePortState), true
 }
 
-// MarkPortStale flags every live session's cached session for the daemon at the
+// MarkPortStale flags live sessions and their outstanding work for the daemon at the
 // given port as needing re-init. The hot-swap (b) DaemonRestartWatcher calls
 // this when a daemon's reported current_pid changes (a restart); the next
 // tools/call to that port re-initializes proactively (no client-visible
@@ -267,21 +273,26 @@ func (st *HubSessionStore) MarkPortStale(port int) int {
 	// store lock from the per-port locks entirely: the store lock is held only
 	// for the bounded pointer copy.
 	//
-	// A session Deleted after the snapshot is harmless — markStalePort on it
-	// only sets an in-memory flag a swept/dead session never dispatches from
-	// (mirrors the sweeper's own collect-ids-then-act discipline). A session
-	// Created after the snapshot is skipped, which is correct: it initialized
-	// against the post-restart daemon, so it needs no stale mark.
+	// A revoked session remains in the snapshot while an outstanding handshake
+	// or release can still use this port.
 	st.mu.RLock()
-	snapshot := make([]*hubSession, 0, len(st.sessions))
+	snapshot := make(map[*hubSession]bool, len(st.sessions))
 	for _, sess := range st.sessions {
-		snapshot = append(snapshot, sess)
+		snapshot[sess] = false
+	}
+	for work := range st.daemonWork {
+		if work.port == port {
+			snapshot[work.session] = true
+		}
 	}
 	st.mu.RUnlock()
 
 	marked := 0
-	for _, sess := range snapshot {
-		if sess.markStalePort(port) {
+	for sess, ownsWork := range snapshot {
+		if ownsWork {
+			sess.notePortRestart(port)
+			marked++
+		} else if sess.markStalePort(port) {
 			marked++
 		}
 	}
@@ -299,9 +310,8 @@ func (s *hubSession) InFlightCount() int32 { return s.inFlightCount.Load() }
 
 // InsertInFlight stores a per-call entry and increments inFlightCount
 // under inflightMu so the sweeper's lock-free count check stays
-// consistent with map presence. Returns true when a fresh row was
-// inserted, false when the entry was overwritten because a row was
-// ALREADY present under the same key.
+// consistent with map presence. Returns false for a retired session
+// or an existing request ID.
 //
 // Callers MUST validate key uniqueness upstream: a duplicate insert
 // indicates either a hub-side bug (two outstanding calls sharing one
@@ -313,6 +323,9 @@ func (s *hubSession) InFlightCount() int32 { return s.inFlightCount.Load() }
 func (s *hubSession) InsertInFlight(key requestIDKey, entry inflightEntry) bool {
 	s.inflightMu.Lock()
 	defer s.inflightMu.Unlock()
+	if s.deleteStarted.Load() {
+		return false
+	}
 	if _, existed := s.InFlightRequests[key]; existed {
 		// codex bot r2 P1 closure on PR #157: PRESERVE the original
 		// entry on duplicate. Earlier code overwrote even though it
@@ -341,6 +354,18 @@ func (s *hubSession) InsertInFlight(key requestIDKey, entry inflightEntry) bool 
 	return true
 }
 
+// replaceInFlight transfers an outstanding call's row to its single retry.
+// The request ID stays reserved and the row count stays unchanged.
+func (s *hubSession) replaceInFlight(key requestIDKey, entry inflightEntry) bool {
+	s.inflightMu.Lock()
+	defer s.inflightMu.Unlock()
+	if _, exists := s.InFlightRequests[key]; s.deleteStarted.Load() || !exists {
+		return false
+	}
+	s.InFlightRequests[key] = entry
+	return true
+}
+
 // LookupInFlight returns the entry stored at key. Second return is
 // false when no entry is present.
 func (s *hubSession) LookupInFlight(key requestIDKey) (inflightEntry, bool) {
@@ -362,38 +387,28 @@ func (s *hubSession) RemoveInFlight(key requestIDKey) {
 	}
 }
 
-func (s *hubSession) markDeleteStarted() {
-	s.mu.Lock()
-	s.deleteStarted = true
-	s.mu.Unlock()
-}
-
-func (s *hubSession) markDeleteStartedAndSnapshotDaemonSessions() map[canonicalDaemonRef]daemonInitState {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.deleteStarted = true
-	daemonSessions := make(map[canonicalDaemonRef]daemonInitState, len(s.InitSuccesses))
-	for ref, dsid := range s.InitSuccesses {
-		proto := s.DaemonProtoVer[ref]
-		if proto == "" {
-			proto = s.ProtocolVersion
-		}
-		daemonSessions[ref] = daemonInitState{SessionID: dsid, ProtocolVersion: proto}
-	}
-	return daemonSessions
-}
-
 // HubSessionStore owns every active hub session. Constructed via
 // NewHubSessionStore at hub-listener start; closed via Close at
 // shutdown (cancels the sweeper goroutine).
 type HubSessionStore struct {
 	opts SessionStoreOpts
 
-	mu        sync.RWMutex
-	sessions  map[string]*hubSession
-	perClient map[string]int
-	lru       *list.List
-	lruIndex  map[string]*list.Element
+	mu                 sync.RWMutex
+	sessions           map[string]*hubSession
+	perClient          map[string]int
+	lru                *list.List
+	lruIndex           map[string]*list.Element
+	closed             bool
+	retirementCaptured bool
+	workDone           chan struct{}
+	drained            bool
+	evictions          []*retiredHubSession
+	evictionReady      chan struct{}
+	releasing          map[hubBackendSession]struct{}
+	acquisitions       map[canonicalDaemonRef][]*hubDaemonAcquisition
+	// Keep the existing restart witness subscribed through late initializes and
+	// downstream release, including after the front row has been removed.
+	daemonWork map[hubDaemonWork]int
 
 	now       func() time.Time
 	sweepCtx  context.Context
@@ -426,40 +441,56 @@ func NewHubSessionStore(opts SessionStoreOpts) *HubSessionStore {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &HubSessionStore{
-		opts:      opts,
-		sessions:  make(map[string]*hubSession),
-		perClient: make(map[string]int),
-		lru:       list.New(),
-		lruIndex:  make(map[string]*list.Element),
-		now:       time.Now,
-		sweepCtx:  ctx,
-		sweepStop: cancel,
-		sweepDone: make(chan struct{}),
+		opts:          opts,
+		sessions:      make(map[string]*hubSession),
+		perClient:     make(map[string]int),
+		lru:           list.New(),
+		lruIndex:      make(map[string]*list.Element),
+		daemonWork:    make(map[hubDaemonWork]int),
+		releasing:     make(map[hubBackendSession]struct{}),
+		acquisitions:  make(map[canonicalDaemonRef][]*hubDaemonAcquisition),
+		workDone:      make(chan struct{}),
+		evictionReady: make(chan struct{}, 1),
+		now:           time.Now,
+		sweepCtx:      ctx,
+		sweepStop:     cancel,
+		sweepDone:     make(chan struct{}),
 	}
 	go s.sweepLoop()
 	return s
 }
 
-// Close cancels the sweep goroutine and waits for it to exit before
-// returning. Idempotent via closeOnce — multiple Close calls are
-// safe and only the first one blocks. Does NOT drain in-flight
-// sessions; the operator is responsible for finishing outstanding
-// tools/call work before shutdown.
-//
-// The wait used to be fire-and-forget, which let parked sweepLoop
-// goroutines accumulate across tests on Windows; eventually the
-// scheduler couldn't tear them all down within the test binary's
-// go-test deadline and the suite hung
-// (work-items/bugs/2026-05-12-internal-api-suite-hangs-on-windows.md).
+// Close shuts down the store and waits for bounded backend retirement.
 func (s *HubSessionStore) Close() {
+	_ = s.CloseContext(context.Background())
+}
+
+// CloseContext stops admission and waits for the existing sweep worker and
+// any releases or handshakes already owned by the store. A caller that times
+// out can wait again without repeating a backend DELETE.
+func (s *HubSessionStore) CloseContext(ctx context.Context) error {
+	if s.sweepDone == nil {
+		return nil
+	}
 	s.closeOnce.Do(func() {
-		if s.sweepStop != nil {
-			s.sweepStop()
-		}
-		if s.sweepDone != nil {
-			<-s.sweepDone
-		}
+		s.mu.Lock()
+		s.closed = true
+		s.mu.Unlock()
+		s.sweepStop()
 	})
+	for _, done := range []<-chan struct{}{s.sweepDone, s.workDone} {
+		select {
+		case <-done:
+			continue
+		default:
+		}
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
 }
 
 // Create allocates a new hubSession for the given client. Returns
@@ -470,8 +501,15 @@ func (s *HubSessionStore) Close() {
 // error from Create — the HTTP handler maps that to 500 Internal
 // Server Error. No empty-string session id ever lands in s.sessions.
 func (s *HubSessionStore) Create(client, protoVer string, snap *ResolverSnapshot) (*hubSession, error) {
+	return s.create(client, protoVer, snap, false)
+}
+
+func (s *HubSessionStore) create(client, protoVer string, snap *ResolverSnapshot, initializing bool) (*hubSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closed {
+		return nil, errors.New("hub session store is closed")
+	}
 	if s.perClient[client] >= s.opts.MaxPerClient {
 		return nil, fmt.Errorf("per-client cap (%d): %w", s.opts.MaxPerClient, ErrSessionCapExceeded)
 	}
@@ -489,12 +527,26 @@ func (s *HubSessionStore) Create(client, protoVer string, snap *ResolverSnapshot
 		// If ALL sessions at global cap are in-flight, refuse the new
 		// session with ErrSessionCapExceeded — Phase 4 maps to 429
 		// with Retry-After: 30 + a clear "all sessions busy" log entry.
-		if !s.evictIdleLRULocked() {
-			return nil, fmt.Errorf("global cap (%d) reached and all sessions in-flight: %w", s.opts.MaxGlobal, ErrSessionCapExceeded)
+		// Bound the queued batch by the live-session capacity. Preserve
+		// existing rows when the current batch and its queue are busy.
+		if len(s.evictions) >= s.opts.MaxGlobal {
+			return nil, fmt.Errorf("eviction retirement capacity reached: %w", ErrSessionCapExceeded)
+		}
+		retired := s.evictIdleLRULocked()
+		if retired == nil {
+			return nil, fmt.Errorf("global cap (%d) reached and all sessions busy: %w", s.opts.MaxGlobal, ErrSessionCapExceeded)
+		}
+		if len(retired.daemons) != 0 {
+			s.evictions = append(s.evictions, retired)
+			select {
+			case s.evictionReady <- struct{}{}:
+			default:
+			}
 		}
 	}
 	now := s.now()
 	sess := &hubSession{
+		store:            s,
 		ClientSessionID:  id,
 		ScopeKey:         client,
 		ProtocolVersion:  protoVer,
@@ -505,6 +557,10 @@ func (s *HubSessionStore) Create(client, protoVer string, snap *ResolverSnapshot
 		InitAt:           now,
 		LastUsedAt:       now,
 	}
+	if initializing && snap != nil {
+		sess.IntendedParticipants = append([]canonicalDaemonRef(nil), snap.Bindings[client]...)
+	}
+	sess.initializing.Store(initializing)
 	s.sessions[id] = sess
 	s.perClient[client]++
 	s.lruIndex[id] = s.lru.PushFront(id)
@@ -517,6 +573,9 @@ func (s *HubSessionStore) Create(client, protoVer string, snap *ResolverSnapshot
 func (s *HubSessionStore) Get(id string) (*hubSession, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if s.closed {
+		return nil, false
+	}
 	sess, ok := s.sessions[id]
 	return sess, ok
 }
@@ -543,7 +602,7 @@ func (s *HubSessionStore) GetAndTouch(id string) (*hubSession, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sess, ok := s.sessions[id]
-	if !ok {
+	if !ok || s.closed {
 		return nil, false
 	}
 	sess.mu.Lock()
@@ -562,7 +621,7 @@ func (s *HubSessionStore) Touch(id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sess, ok := s.sessions[id]
-	if !ok {
+	if !ok || s.closed {
 		return false
 	}
 	sess.mu.Lock()
@@ -577,19 +636,50 @@ func (s *HubSessionStore) Touch(id string) bool {
 // Delete removes the session by id. Returns true on success, false if
 // the id wasn't present. Idempotent.
 func (s *HubSessionStore) Delete(id string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.deleteLocked(id)
+	return s.delete(id, nil)
 }
 
-// deleteLocked is the in-lock half. Caller MUST hold s.mu (Lock).
-func (s *HubSessionStore) deleteLocked(id string) bool {
-	sess, ok := s.sessions[id]
-	if !ok {
+// The HTTP caller supplies the exact row that passed scope and version checks.
+func (s *HubSessionStore) delete(id string, expected *hubSession) bool {
+	s.mu.Lock()
+	sess := s.sessions[id]
+	if s.closed || sess == nil || (expected != nil && sess != expected) {
+		s.mu.Unlock()
 		return false
 	}
-	sess.markDeleteStarted()
+	retired := s.deleteLocked(id, sess)
+	s.mu.Unlock()
+	releaseHubSessions([]*retiredHubSession{retired}, true)
+	return true
+}
+
+// deleteLocked is the only owner of front revocation and retirement capture.
+// The caller holds s.mu and releases the result after dropping its locks.
+func (s *HubSessionStore) deleteLocked(id string, sess *hubSession) *retiredHubSession {
+	sess.mu.Lock()
+	sess.deleteStarted.Store(true)
+	retired := &retiredHubSession{}
+	var candidates []hubDaemonRetirement
+	for ref, sid := range sess.InitSuccesses {
+		if sid == "" {
+			continue
+		}
+		proto := sess.DaemonProtoVer[ref]
+		if proto == "" {
+			proto = sess.ProtocolVersion
+		}
+		candidates = append(candidates, hubDaemonRetirement{
+			target: hubDaemonRequest{ref: ref, session: sess, witness: sess.InitSuccessWitness[ref]},
+			sid:    sid, proto: proto, store: s,
+		})
+	}
+	sess.mu.Unlock()
 	delete(s.sessions, id)
+	for _, daemon := range candidates {
+		if s.reserveDaemonReleaseLocked(daemon) {
+			retired.daemons = append(retired.daemons, daemon)
+		}
+	}
 	s.perClient[sess.ScopeKey]--
 	if s.perClient[sess.ScopeKey] <= 0 {
 		delete(s.perClient, sess.ScopeKey)
@@ -598,14 +688,13 @@ func (s *HubSessionStore) deleteLocked(id string) bool {
 		s.lru.Remove(el)
 		delete(s.lruIndex, id)
 	}
-	return true
+	return retired
 }
 
 // evictIdleLRULocked walks the LRU list from tail (oldest) toward head
 // (newest) and evicts the first session it finds with inFlightCount
-// == 0. Returns true if a session was evicted; false if ALL sessions
-// at global cap are in-flight (caller must refuse the new session
-// with ErrSessionCapExceeded). Caller MUST hold s.mu.
+// == 0. Returns its retirement or nil if all sessions are busy.
+// The caller holds s.mu.
 //
 // codex bot r3 P1 closure on PR #157: prevents eviction of an
 // active long-running tools/call.
@@ -620,7 +709,7 @@ func (s *HubSessionStore) deleteLocked(id string) bool {
 // is safe because InsertInFlight never reaches for s.mu, so the
 // reverse ordering can't form. We hold sess.inflightMu just long enough
 // to confirm the count is still 0 at delete time.
-func (s *HubSessionStore) evictIdleLRULocked() bool {
+func (s *HubSessionStore) evictIdleLRULocked() *retiredHubSession {
 	for e := s.lru.Back(); e != nil; e = e.Prev() {
 		id, _ := e.Value.(string)
 		sess, ok := s.sessions[id]
@@ -628,14 +717,14 @@ func (s *HubSessionStore) evictIdleLRULocked() bool {
 			continue
 		}
 		sess.inflightMu.Lock()
-		if sess.inFlightCount.Load() == 0 {
-			s.deleteLocked(id)
+		if !sess.initializing.Load() && sess.inFlightCount.Load() == 0 {
+			retired := s.deleteLocked(id, sess)
 			sess.inflightMu.Unlock()
-			return true
+			return retired
 		}
 		sess.inflightMu.Unlock()
 	}
-	return false
+	return nil
 }
 
 // sweepLoop runs forever (until sweepCtx is cancelled). Ticks every
@@ -652,9 +741,12 @@ func (s *HubSessionStore) sweepLoop() {
 	for {
 		select {
 		case <-s.sweepCtx.Done():
+			s.retireOnClose()
 			return
 		case <-ticker.C:
 			s.sweepOnce()
+		case <-s.evictionReady:
+			s.releaseEvictions()
 		}
 	}
 }
@@ -673,32 +765,51 @@ func (s *HubSessionStore) sweepLoop() {
 func (s *HubSessionStore) sweepOnce() {
 	cutoff := s.now().Add(-s.opts.IdleTimeout)
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	type sweepCandidate struct {
-		id   string
-		sess *hubSession
+	if s.closed {
+		s.mu.Unlock()
+		return
 	}
-	cands := make([]sweepCandidate, 0, len(s.sessions))
+	var retired []*retiredHubSession
 	for id, sess := range s.sessions {
-		if sess.inFlightCount.Load() != 0 {
+		if sess.initializing.Load() || sess.inFlightCount.Load() != 0 {
 			continue // fast path: in-flight work in progress
 		}
 		sess.mu.Lock()
 		lastUsed := sess.LastUsedAt
 		sess.mu.Unlock()
-		if lastUsed.Before(cutoff) {
-			cands = append(cands, sweepCandidate{id: id, sess: sess})
+		if !lastUsed.Before(cutoff) {
+			continue
 		}
-	}
-	for _, c := range cands {
-		// Re-validate under inflightMu: a racing InsertInFlight may
-		// have bumped the count between our initial scan and now.
-		c.sess.inflightMu.Lock()
-		if c.sess.inFlightCount.Load() == 0 {
-			s.deleteLocked(c.id)
+		// The busy check and revocation must exclude new in-flight inserts.
+		sess.inflightMu.Lock()
+		if sess.inFlightCount.Load() == 0 {
+			retired = append(retired, s.deleteLocked(id, sess))
 		}
-		c.sess.inflightMu.Unlock()
+		sess.inflightMu.Unlock()
 	}
+	s.mu.Unlock()
+	releaseHubSessions(retired, false)
+}
+
+func (s *HubSessionStore) releaseEvictions() {
+	s.mu.Lock()
+	retired := s.evictions
+	s.evictions = nil
+	s.mu.Unlock()
+	releaseHubSessions(retired, false)
+}
+
+func (s *HubSessionStore) retireOnClose() {
+	s.mu.Lock()
+	retired := s.evictions
+	s.evictions = nil
+	for id, sess := range s.sessions {
+		retired = append(retired, s.deleteLocked(id, sess))
+	}
+	s.retirementCaptured = true
+	s.markDrainedLocked()
+	s.mu.Unlock()
+	releaseHubSessions(retired, false)
 }
 
 // generateSessionID returns a 128-bit random hex string. Used as the

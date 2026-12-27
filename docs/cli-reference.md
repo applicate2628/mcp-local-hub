@@ -29,9 +29,13 @@ For install / per-client behaviour / troubleshooting see
 | Command | What it does |
 |---|---|
 | `mcphub scan` | Classify every MCP entry across managed clients into `via-hub`, `can-migrate`, `unknown`, `per-session`, `not-installed` |
-| `mcphub migrate --server <n>` | Rewrite stdio client entries to hub HTTP for a given server |
+| `mcphub migrate <server>...` | Rewrite stdio client entries to hub HTTP for the given servers |
 | `mcphub manifest list` | List every manifest under `servers/*/manifest.yaml` |
 | `mcphub manifest show <name>` | Print a manifest's contents |
+
+`--clients` limits only the ordinary client-entry rewrite. The separate Serena
+migration (`mcphub migrate serena legacy-to-dynamic-pool`) does not support
+skipping individual clients.
 
 ### Adopt an existing enabled stdio entry
 
@@ -86,6 +90,20 @@ the browser endpoint/profile identity; Codex Security still needs evidence for
 its plugin-owned activation and repointing path; `server.cjs` still needs the
 owning package/script identity. Capture those facts before proposing adoption;
 their presence in a client config does not prove a managed installation.
+
+### Define a stopped project service
+
+For an existing Codex project entry, use `--client codex-cli`,
+`--project-source <absolute-path>`, `--project-service graphify` (or `graft`),
+`--project-service-intent define-stopped`, and a positive Go duration for
+`--action-timeout`.
+
+Omit `--yes` to preview. Add `--yes` to save the stopped definition without
+starting a backend or repointing clients. This path rejects `attach-target`,
+`detach-target`, and `retire`: they require a bound receiver.
+
+On Windows, preview may migrate an eligible legacy adopt lease namespace
+even though it does not save the stopped definition.
 
 ## Supervisor lifecycle
 

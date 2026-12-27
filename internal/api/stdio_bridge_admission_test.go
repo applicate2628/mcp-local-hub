@@ -4,20 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/mcpcompat/readinesswire"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -28,13 +32,50 @@ const (
 
 // Direct probe tests own the same API custody path as install. Their terminal
 // boundary must not discard a child if an assertion or probe fails.
-func admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenStdioBridgeAdmissionRequest) (err error) {
+func admitFrozenStdioBridgeRequest(t *testing.T, ctx context.Context, request FrozenStdioBridgeAdmissionRequest) (err error) {
+	t.Helper()
 	a := NewAPI()
+	var helperParent string
+	var helperStartUnconfirmed bool
 	defer func() {
 		if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
+			if helperParent != "" {
+				closeErr = fmt.Errorf("admission helper temp parent retained at %q: %w", helperParent, closeErr)
+				t.Error(closeErr)
+			}
 			err = errors.Join(err, closeErr)
+			return
+		}
+		if helperParent != "" {
+			if helperStartUnconfirmed {
+				t.Errorf("admission helper startup unconfirmed; retained temp parent %q", helperParent)
+				return
+			}
+			if cleanupErr := apitest.RemoveTestMainRoot(helperParent); cleanupErr != nil {
+				t.Error(cleanupErr)
+			}
 		}
 	}()
+	const helperRun = "-test.run=^TestFrozenStdioBridgeAdmissionHelper$"
+	if request.Command == os.Args[0] && len(request.Args) == 1 && request.Args[0] == helperRun {
+		helperParent, err = newAPITestChildTempParent()
+		if err != nil {
+			return err
+		}
+		start := startStdioBridgeProvisionalFn
+		startStdioBridgeProvisionalFn = func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
+			if len(cmd.Args) != 2 || cmd.Args[0] != request.Command || cmd.Args[1] != helperRun {
+				return start(cmd)
+			}
+			cmd.Env = append(cmd.Environ(), apiTestChildTempParentEnv+"="+helperParent)
+			helperStartUnconfirmed = true
+			child, startErr := start(cmd)
+			noProcess, _ := startErr.(*process.ProvisionalNoProcessError)
+			helperStartUnconfirmed = child == nil && noProcess == nil
+			return child, startErr
+		}
+		defer func() { startStdioBridgeProvisionalFn = start }()
+	}
 	owners, err := a.reserveStdioBridgeAdmissions(ctx, []FrozenStdioBridgeAdmissionRequest{request})
 	if err != nil {
 		return err
@@ -43,9 +84,10 @@ func admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenStdioBridg
 	return a.admitFrozenStdioBridgeRequest(ctx, request, owners[0])
 }
 
-func admitFrozenStdioBridgeRequests(ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
+func admitFrozenStdioBridgeRequests(t *testing.T, ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
+	t.Helper()
 	for _, request := range requests {
-		if err := admitFrozenStdioBridgeRequest(ctx, request); err != nil {
+		if err := admitFrozenStdioBridgeRequest(t, ctx, request); err != nil {
 			return err
 		}
 	}
@@ -196,7 +238,7 @@ func TestFrozenStdioBridgeAdmissionProbeReapsSuccessfulProvisionalTree(t *testin
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
 	}
-	if err := admitFrozenStdioBridgeRequest(context.Background(), request); err != nil {
+	if err := admitFrozenStdioBridgeRequest(t, context.Background(), request); err != nil {
 		t.Fatalf("admit = %v", err)
 	}
 	if portInUse(port) {
@@ -210,7 +252,7 @@ func TestFrozenStdioBridgeAdmissionProbeReturnsTypedLegacyProtocolFailureAndReap
 	t.Setenv(stdioBridgeAdmissionHelperPortEnv, strconv.Itoa(port))
 	t.Cleanup(SetDaemonStateRootForTest(t.TempDir()))
 
-	err := admitFrozenStdioBridgeRequest(context.Background(), FrozenStdioBridgeAdmissionRequest{
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), FrozenStdioBridgeAdmissionRequest{
 		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
@@ -233,7 +275,7 @@ func TestFrozenStdioBridgeAdmissionCancellationReapsProvisionalTree(t *testing.T
 	defer cancel()
 
 	started := time.Now()
-	err := admitFrozenStdioBridgeRequest(ctx, FrozenStdioBridgeAdmissionRequest{
+	err := admitFrozenStdioBridgeRequest(t, ctx, FrozenStdioBridgeAdmissionRequest{
 		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
@@ -278,7 +320,7 @@ func TestFrozenStdioBridgeAdmissionProbesExactExistingGenerationWithoutSpawningD
 	}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := admitFrozenStdioBridgeRequest(context.Background(), request); err != nil {
+	if err := admitFrozenStdioBridgeRequest(t, context.Background(), request); err != nil {
 		t.Fatalf("admit existing = %v", err)
 	}
 }
@@ -307,7 +349,7 @@ func TestFrozenStdioBridgeAdmissionRejectsExistingGenerationWorkingDirAndDeadlin
 			if err := WriteSupervisorIntent(filepath.Join(stateDir, supervisorIntentFileLeaf), &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{existing}}); err != nil {
 				t.Fatal(err)
 			}
-			err := admitFrozenStdioBridgeRequest(context.Background(), request)
+			err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 			if err == nil || !strings.Contains(err.Error(), "does not exactly match") {
 				t.Fatalf("admit drifted generation = %v, want exact-generation refusal", err)
 			}
@@ -345,7 +387,7 @@ func TestFrozenStdioBridgeAdmissionExistingProbeHonorsFrozenDeadline(t *testing.
 		t.Fatal(err)
 	}
 	started := time.Now()
-	err := admitFrozenStdioBridgeRequest(context.Background(), request)
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 	if elapsed := time.Since(started); elapsed > 1500*time.Millisecond {
 		t.Fatalf("existing probe elapsed %s, want frozen one-second deadline instead of generic health timeout", elapsed)
 	}
@@ -367,7 +409,7 @@ func TestFrozenStdioBridgeAdmissionRejectsMismatchedExistingGenerationBeforeSpaw
 	}}}); err != nil {
 		t.Fatal(err)
 	}
-	err := admitFrozenStdioBridgeRequest(context.Background(), request)
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 	if err == nil || !strings.Contains(err.Error(), "does not exactly match") {
 		t.Fatalf("admit mismatched generation = %v, want exact-generation refusal", err)
 	}

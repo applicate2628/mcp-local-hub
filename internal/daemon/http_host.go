@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,8 +14,10 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"mcp-local-hub/internal/mcpcompat"
 	"mcp-local-hub/internal/process"
 )
 
@@ -47,6 +50,10 @@ type HTTPHost struct {
 	upstreamURL  string
 	bridge       *ProtocolBridge
 
+	getMu      sync.Mutex
+	getStreams map[*httpHostGETStream]struct{}
+	getDeletes map[httpHostGETScope]int
+
 	mu          sync.Mutex
 	started     bool
 	stopped     bool
@@ -64,6 +71,46 @@ var errBodyTooLarge = errors.New("body too large")
 
 const maxHTTPHostBodyBytes int64 = 4 << 20 // 4 MiB
 const maxHTTPHostGETStreams = 32
+
+var errHTTPHostGETDeleting = errors.New("session DELETE in progress")
+var errHTTPHostGETUnavailable = errors.New("upstream unavailable")
+
+type httpHostGETScope struct {
+	endpoint   [sha256.Size]byte
+	sessionID  string
+	credential [sha256.Size]byte
+}
+
+func httpHostGETScopeForRequest(req *http.Request) httpHostGETScope {
+	endpoint := *req.URL
+	// A fragment is client-side metadata and never reaches the HTTP peer.
+	endpoint.Fragment, endpoint.RawFragment = "", ""
+	return httpHostGETScope{
+		endpoint:   sha256.Sum256([]byte(endpoint.String())),
+		sessionID:  req.Header.Get("Mcp-Session-Id"),
+		credential: sha256.Sum256([]byte(req.Header.Get("Authorization"))),
+	}
+}
+
+type httpHostGETStream struct {
+	scope  httpHostGETScope
+	cancel context.CancelFunc
+}
+
+// Observe the effective endpoint and credential at every GET hop, after the
+// standard client has applied its redirect policy and header handling.
+type httpHostGETTransport struct {
+	host   *HTTPHost
+	stream *httpHostGETStream
+	next   http.RoundTripper
+}
+
+func (t httpHostGETTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := t.host.bindGET(t.stream, httpHostGETScopeForRequest(req)); err != nil {
+		return nil, err
+	}
+	return t.next.RoundTrip(req)
+}
 
 // httpHostCleanupTimeout bounds the best-effort fire-and-forget DELETE the
 // bridge forwards upstream on a client-origin session teardown (Invariant D,
@@ -327,7 +374,7 @@ func (h *HTTPHost) Start(ctx context.Context) error {
 	// Watcher goroutine owns Wait() so Stop() never double-waits.
 	go func() {
 		_ = cmd.Wait()
-		close(h.childExited)
+		h.signalGETShutdown(h.childExited)
 	}()
 
 	if err := h.waitForReady(ctx); err != nil {
@@ -427,7 +474,7 @@ func (h *HTTPHost) stopLocked() error {
 		return nil
 	}
 	h.stopped = true
-	close(h.done)
+	h.signalGETShutdown(h.done)
 	if h.cmd != nil && h.cmd.Process != nil {
 		// Only tree-kill if the watcher has not already observed process
 		// exit. This avoids PID-reuse hazards from issuing a fresh
@@ -511,17 +558,9 @@ func (h *HTTPHost) HTTPHandler() http.Handler {
 		case http.MethodGet:
 			h.forwardPassthrough(w, r) // SSE subscription — no transforms
 		case http.MethodDelete:
-			// Session termination. The subprocess is shared across client
-			// sessions, so the bridge itself holds no per-session state to
-			// drop here — but the native-http upstream DOES: every
-			// initialize is forwarded upstream and the upstream mints a
-			// fresh Mcp-Session-Id per initialize (see the NOTE in
-			// handlePOST ~L415). So a DELETE that only 204'd here would
-			// leave the upstream's session for this client live until its
-			// own idle expiry, making the serena router's session teardown
-			// (internal/gui handleSerenaDelete → this bridge → upstream) a
-			// no-op for native-http daemons. Forward the DELETE upstream,
-			// best-effort, carrying this client's session id, THEN 204.
+			// The native HTTP server owns the session. Forward its DELETE
+			// before acknowledging locally. Only upstream confirmation
+			// authorizes closing this session's forwarding streams.
 			h.forwardDeleteUpstream(r)
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -661,7 +700,7 @@ func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 	defer cancel()
 	upstreamReq, err := http.NewRequestWithContext(ctx, http.MethodDelete, h.upstreamURL, nil)
 	if err != nil {
-		fmt.Fprintf(daemonDiagWriter(), "warn: build upstream DELETE: %v\n", err)
+		fmt.Fprintln(daemonDiagWriter(), "warn: build upstream DELETE failed (local DELETE response remains 204)")
 		return
 	}
 	// Use the same upstream header allowlist as POST/GET (handlePOST L461,
@@ -673,15 +712,28 @@ func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 	if pv := r.Header.Get("MCP-Protocol-Version"); pv != "" {
 		upstreamReq.Header.Set("MCP-Protocol-Version", pv)
 	}
-	resp, err := h.httpClient.Do(upstreamReq)
+	finishGETDelete := h.fenceGETsForDelete(httpHostGETScopeForRequest(upstreamReq))
+	confirmed := false
+	defer func() { finishGETDelete(confirmed) }()
+	client := *h.httpClient // Keep the shared client policy for POST and GET.
+	client.CheckRedirect = mcpcompat.SessionDeleteNoRedirect
+	resp, err := client.Do(upstreamReq)
 	if err != nil {
-		// Best-effort: the client teardown still 204s. Log for diagnosis.
-		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE: %v (client session terminated locally regardless)\n", err)
+		// net/http can include the upstream's Location in an error
+		// before CheckRedirect runs. Log only a fixed failure category.
+		reason := "request failed"
+		if errors.Is(err, context.DeadlineExceeded) {
+			reason = "request timed out"
+		}
+		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE: %s (local DELETE response remains 204)\n", reason)
 		return
 	}
-	defer resp.Body.Close()
-	// Drain so the connection can be reused; cap the read defensively.
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	if err := mcpcompat.ConsumeSessionDeleteReply(resp); err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE not confirmed: HTTP status %d (local DELETE response remains 204)\n", resp.StatusCode)
+		return
+	}
+	confirmed = true
+
 }
 
 func readAllWithLimit(r io.Reader, maxBytes int64) ([]byte, error) {
@@ -716,10 +768,95 @@ func copyResponseHeaders(dst, src http.Header) {
 	}
 }
 
-// forwardPassthrough handles GET /mcp (long-lived SSE subscription).
-// Uses streamClient (no timeout) because the notifications channel
-// stays open for the client session lifetime — the 60 s httpClient
-// deadline would tear it down every minute otherwise.
+// registerGET tracks a stream only while it owns an existing GET slot.
+func (h *HTTPHost) registerGET(stream *httpHostGETStream) error {
+	h.getMu.Lock()
+	defer h.getMu.Unlock()
+	select {
+	case <-h.done:
+		return errHTTPHostGETUnavailable
+	case <-h.childExited:
+		return errHTTPHostGETUnavailable
+	default:
+	}
+	if h.getDeletes[stream.scope] != 0 {
+		return errHTTPHostGETDeleting
+	}
+	if h.getStreams == nil {
+		h.getStreams = make(map[*httpHostGETStream]struct{})
+	}
+	h.getStreams[stream] = struct{}{}
+	return nil
+}
+
+func (h *HTTPHost) bindGET(stream *httpHostGETStream, scope httpHostGETScope) error {
+	h.getMu.Lock()
+	defer h.getMu.Unlock()
+	if stream.scope != scope && h.getDeletes[scope] != 0 {
+		return errHTTPHostGETDeleting
+	}
+	stream.scope = scope
+	return nil
+}
+
+func (h *HTTPHost) unregisterGET(stream *httpHostGETStream) {
+	h.getMu.Lock()
+	defer h.getMu.Unlock()
+	delete(h.getStreams, stream)
+}
+
+// Each DELETE holds its fence through response confirmation. Only a complete
+// acknowledgement retires GETs still bound to that scope.
+func (h *HTTPHost) fenceGETsForDelete(scope httpHostGETScope) func(bool) {
+	if scope.sessionID == "" {
+		return func(bool) {}
+	}
+	h.getMu.Lock()
+	if h.getDeletes == nil {
+		h.getDeletes = make(map[httpHostGETScope]int)
+	}
+	h.getDeletes[scope]++
+	h.getMu.Unlock()
+
+	return func(confirmed bool) {
+		h.getMu.Lock()
+		defer h.getMu.Unlock()
+		if confirmed {
+			for stream := range h.getStreams {
+				if stream.scope == scope {
+					stream.cancel()
+				}
+			}
+		}
+		h.getDeletes[scope]--
+		if h.getDeletes[scope] == 0 {
+			delete(h.getDeletes, scope)
+		}
+	}
+}
+
+func writeHTTPHostGETError(w http.ResponseWriter, err error) {
+	if errors.Is(err, errHTTPHostGETDeleting) {
+		http.Error(w, errHTTPHostGETDeleting.Error(), http.StatusConflict)
+		return
+	}
+	http.Error(w, err.Error(), http.StatusBadGateway)
+}
+
+// signalGETShutdown publishes the owner's lifecycle event and cancels the
+// active forwarding requests. Registration checks that event before admitting
+// a new stream.
+func (h *HTTPHost) signalGETShutdown(signal chan struct{}) {
+	close(signal)
+	h.getMu.Lock()
+	for stream := range h.getStreams {
+		stream.cancel()
+	}
+	h.getMu.Unlock()
+}
+
+// forwardPassthrough keeps the upstream event stream open until an owner
+// cancels it, while still enforcing the existing GET concurrency limit.
 func (h *HTTPHost) forwardPassthrough(w http.ResponseWriter, r *http.Request) {
 	select {
 	case h.getTokens <- struct{}{}:
@@ -729,28 +866,87 @@ func (h *HTTPHost) forwardPassthrough(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	upstreamReq, err := http.NewRequestWithContext(r.Context(), r.Method, h.upstreamURL, r.Body)
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	upstreamReq, err := http.NewRequestWithContext(ctx, r.Method, h.upstreamURL, r.Body)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	copyHeadersForUpstream(upstreamReq.Header, r.Header)
-	resp, err := h.streamClient.Do(upstreamReq)
+	stream := &httpHostGETStream{scope: httpHostGETScopeForRequest(upstreamReq), cancel: cancel}
+	if err := h.registerGET(stream); err != nil {
+		writeHTTPHostGETError(w, err)
+		return
+	}
+	defer h.unregisterGET(stream)
+
+	controller := http.NewResponseController(w)
+	var writing atomic.Bool
+	writeResponse := func(write func() error) error {
+		writing.Store(true)
+		defer writing.Store(false)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return write()
+	}
+	writeDeadlineDone := make(chan struct{})
+	stopWriteDeadline := context.AfterFunc(ctx, func() {
+		defer close(writeDeadlineDone)
+		// Cancellation of an idle upstream read must leave the downstream
+		// response free to send its normal end-of-stream framing.
+		if writing.Load() {
+			_ = controller.SetWriteDeadline(time.Now())
+		}
+	})
+	defer func() {
+		// Keep the callback within ServeHTTP so a reused connection
+		// cannot receive the previous response's cancellation deadline.
+		if !stopWriteDeadline() {
+			<-writeDeadlineDone
+		}
+	}()
+
+	client := *h.streamClient
+	transport := client.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+	client.Transport = httpHostGETTransport{host: h, stream: stream, next: transport}
+	resp, err := client.Do(upstreamReq)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		_ = writeResponse(func() error {
+			writeHTTPHostGETError(w, err)
+
+			return nil
+		})
 		return
 	}
 	defer resp.Body.Close()
-	copyResponseHeaders(w.Header(), resp.Header)
-	w.WriteHeader(resp.StatusCode)
-	flusher, _ := w.(http.Flusher)
+	if err := writeResponse(func() error {
+		copyResponseHeaders(w.Header(), resp.Header)
+		w.WriteHeader(resp.StatusCode)
+		return nil
+	}); err != nil {
+		return
+	}
 	buf := make([]byte, 4096)
-	for {
+	for ctx.Err() == nil {
 		n, err := resp.Body.Read(buf)
 		if n > 0 {
-			_, _ = w.Write(buf[:n])
-			if flusher != nil {
-				flusher.Flush()
+			writeErr := writeResponse(func() error {
+				if _, err := w.Write(buf[:n]); err != nil {
+					return err
+				}
+				flushErr := controller.Flush()
+				if errors.Is(flushErr, http.ErrNotSupported) {
+					return nil
+				}
+				return flushErr
+			})
+			if writeErr != nil {
+				return
 			}
 		}
 		if err != nil {

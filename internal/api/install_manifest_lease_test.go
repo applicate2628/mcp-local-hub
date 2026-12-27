@@ -31,6 +31,39 @@ func installLeaseTestEntries() []installLeaseTestEntry {
 }
 
 func TestInstallManifestLeasePrecedesManifestRead(t *testing.T) {
+	t.Run("original_lease_borrow", func(t *testing.T) {
+		const name = "install-lease-borrow"
+		setupAdoptTestEnv(t, name, "[mcp_servers]\n")
+		var borrowed *installManifestLeaseBorrow
+		revokedAtSettlement := false
+		previous := adoptLeaseUnlockFailureHook
+		adoptLeaseUnlockFailureHook = func() error {
+			revokedAtSettlement = borrowed != nil && !borrowed.holds(name)
+			return nil
+		}
+		t.Cleanup(func() { adoptLeaseUnlockFailureHook = previous })
+
+		stopped := errors.New("fixture stops before manifest read")
+		err := withInstallManifestLease(InstallOpts{Server: name, Writer: io.Discard}, func(_ InstallOpts, lease *installManifestLeaseBorrow) error {
+			borrowed = lease
+			if !lease.holds(name) || lease.holds("another-manifest") {
+				t.Fatal("borrow is not tied to the originally acquired manifest")
+			}
+			if copy := *lease; copy.holds(name) {
+				t.Fatal("copy of a borrow was treated as the original grant")
+			}
+			if p, err := lease.buildPlan(&config.ServerManifest{Name: "another-manifest"}, BuildPlanOpts{}, nil); p != nil || !hasLeaseFailureID(err, adoptLeaseFailureNamespaceRefused) {
+				t.Fatalf("wrong manifest reached planning: plan returned=%t err=%v", p != nil, err)
+			}
+			return stopped
+		})
+		if !errors.Is(err, stopped) || !revokedAtSettlement || borrowed.holds(name) {
+			t.Fatalf("borrow escaped settlement or changed the callback error: %v", err)
+		}
+		if p, err := borrowed.buildPlan(&config.ServerManifest{Name: name}, BuildPlanOpts{}, nil); p != nil || !hasLeaseFailureID(err, adoptLeaseFailureNamespaceRefused) {
+			t.Fatalf("settled borrow reached planning: plan returned=%t err=%v", p != nil, err)
+		}
+	})
 	for _, entry := range installLeaseTestEntries() {
 		t.Run(entry.name, func(t *testing.T) {
 			const name = "install-lease-missing"

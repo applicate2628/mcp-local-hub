@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -239,6 +240,21 @@ func TestSupervisorStatusDaemons_ConfiguredCommandIdentityProjection(t *testing.
 	}
 }
 
+// stubPOSIXTerminateAlreadyExited keeps both process calls in the fixture.
+// The terminate stub cannot fall through to the native grace/escalation path.
+func stubPOSIXTerminateAlreadyExited(t *testing.T, verify func(process.PIDIdentityProof) error, observe func(process.PIDIdentityProof)) {
+	t.Helper()
+	prevVerify, prevTerminate := productionVerifyPIDIdentityFn, productionTerminatePIDWithIdentityFn
+	t.Cleanup(func() {
+		productionVerifyPIDIdentityFn, productionTerminatePIDWithIdentityFn = prevVerify, prevTerminate
+	})
+	productionVerifyPIDIdentityFn = verify
+	productionTerminatePIDWithIdentityFn = func(proof process.PIDIdentityProof) error {
+		observe(proof)
+		return process.ErrProcessAlreadyExited
+	}
+}
+
 // TestProductionTerminateFn_IdentityProofUsesDaemonCommand is the terminate-site
 // guard (supervise.go makeProductionTerminateFnWithStatePath). The terminate
 // path verifies (and then kills) the target PID against an identity proof; that
@@ -289,18 +305,40 @@ func TestProductionTerminateFn_IdentityProofUsesDaemonCommand(t *testing.T) {
 		productionHoldPIDForTerminationFn = prevHold
 	})
 
-	terminateFn := makeProductionTerminateFnWithStatePath(events, map[string]runningProcessIdentity{
+	running := map[string]runningProcessIdentity{
 		taskName: {
 			PID:           4242,
 			PIDGeneration: 1,
 			StartedAt:     time.Unix(1700000000, 0).UTC().Format(time.RFC3339Nano),
 		},
-	}, tracker, statePath)
+	}
 
 	// d.Command carries the daemon's install path — the closure must thread it
 	// into the identity proof.
-	if err := terminateFn(api.SupervisorDaemon{TaskName: taskName, Command: daemonCmd}); err != nil {
-		t.Fatalf("terminate fn returned error (false identity mismatch-refusal?): %v", err)
+	daemon := api.SupervisorDaemon{TaskName: taskName, Command: daemonCmd}
+	if runtime.GOOS == "windows" {
+		terminateFn := makeProductionTerminateFnWithStatePath(events, running, tracker, statePath)
+		if err := terminateFn(daemon); err != nil {
+			t.Fatalf("terminate fn returned error (false identity mismatch-refusal?): %v", err)
+		}
+	} else {
+		stubPOSIXTerminateAlreadyExited(t, func(proof process.PIDIdentityProof) error {
+			if sawVerifyExe != "" || proof.ExecutablePath != wantExe {
+				t.Fatalf("POSIX verify ExecutablePath = %q after %q, want one %q", proof.ExecutablePath, sawVerifyExe, wantExe)
+			}
+			sawVerifyExe = proof.ExecutablePath
+			return nil
+		}, func(proof process.PIDIdentityProof) {
+			if sawVerifyExe != wantExe || sawTerminateExe != "" || proof.ExecutablePath != wantExe {
+				t.Fatalf("POSIX termination ExecutablePath = %q (verified %q, prior request %q), want one %q", proof.ExecutablePath, sawVerifyExe, sawTerminateExe, wantExe)
+			}
+			sawTerminateExe = proof.ExecutablePath
+		})
+		expected := terminationExpectedTupleForTask(tracker, taskName)
+		outcome := makeProductionTerminationOutcomeFn(events, running, tracker, statePath)(daemon, expected)
+		if outcome.Kind != terminationOutcomeAlreadyExited || outcome.Expected != expected || !errors.Is(outcome.Cause, process.ErrProcessAlreadyExited) {
+			t.Fatalf("POSIX fixture did not observe the owned exit: %+v", outcome)
+		}
 	}
 	if sawVerifyExe == "" {
 		t.Fatal("verify identity fn never ran")

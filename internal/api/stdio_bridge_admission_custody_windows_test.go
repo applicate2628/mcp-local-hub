@@ -8,9 +8,11 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/process"
 )
@@ -20,7 +22,7 @@ import (
 func TestStdioBridgeAdmissionCustodyNativeInstall(t *testing.T) {
 	for _, startupFailure := range []bool{false, true} {
 		t.Run(strconv.FormatBool(startupFailure), func(t *testing.T) {
-			a, manifest, plan, port, deps := custodyAdmissionFixture(t)
+			a, manifest, plan, port, deps, start := custodyAdmissionFixture(t)
 			refusal := errors.New("owned settlement refused once")
 			primary := errors.New("post-create startup failure")
 			restore := RefuseNextStdioBridgeSettlementForTest(refusal)
@@ -31,7 +33,7 @@ func TestStdioBridgeAdmissionCustodyNativeInstall(t *testing.T) {
 			var original *process.ProvisionalProcess
 			startStdioBridgeProvisionalFn = func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
 				command = cmd
-				child, err := process.StartProvisional(cmd)
+				child, err := start(cmd)
 				original = child
 				if child != nil && err == nil && startupFailure {
 					return child, primary
@@ -66,7 +68,7 @@ func TestStdioBridgeAdmissionCustodyNativeInstall(t *testing.T) {
 // This catches a descriptor change escaping an unsettled logical task, or a
 // terminal close reopening admission. The same real native child is recovered.
 func TestStdioBridgeAdmissionCustodyRefusesReentryUntilSettled(t *testing.T) {
-	a, manifest, plan, port, deps := custodyAdmissionFixture(t)
+	a, manifest, plan, port, deps, start := custodyAdmissionFixture(t)
 	refusal := errors.New("owned settlement remains refused")
 	previousSettle := settleStdioBridgeProvisionalFn
 	previousStart := startStdioBridgeProvisionalFn
@@ -78,7 +80,7 @@ func TestStdioBridgeAdmissionCustodyRefusesReentryUntilSettled(t *testing.T) {
 	starts := 0
 	startStdioBridgeProvisionalFn = func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
 		starts++
-		return process.StartProvisional(cmd)
+		return start(cmd)
 	}
 	apply := func() error {
 		return a.installFrozenPlanCoreWithManagedDeps(context.Background(), manifest, plan, InstallOpts{Server: manifest.Name, Writer: io.Discard}, CanonicalAtAdmission(), io.Discard, nil, deps)
@@ -105,7 +107,7 @@ func TestStdioBridgeAdmissionCustodyRefusesReentryUntilSettled(t *testing.T) {
 // This catches Close declaring absence while an already reserved starter has
 // not yet returned. A deterministic gate keeps acquisition outside the budget.
 func TestStdioBridgeAdmissionCloseRetainsLateAcquisition(t *testing.T) {
-	a, manifest, plan, _, deps := custodyAdmissionFixture(t)
+	a, manifest, plan, _, deps, start := custodyAdmissionFixture(t)
 	previousStart := startStdioBridgeProvisionalFn
 	entered, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	var command *exec.Cmd
@@ -113,7 +115,7 @@ func TestStdioBridgeAdmissionCloseRetainsLateAcquisition(t *testing.T) {
 		close(entered)
 		<-release
 		command = cmd
-		return process.StartProvisional(cmd)
+		return start(cmd)
 	}
 	released := false
 	t.Cleanup(func() {
@@ -160,7 +162,7 @@ func TestStdioBridgeAdmissionCloseRetainsLateAcquisition(t *testing.T) {
 // This catches losing a known admission cause while another caller owns the
 // first settlement. The wait timeout and the admission defer must retain it.
 func TestStdioBridgeAdmissionCustodyPendingTimeoutPreservesPrimary(t *testing.T) {
-	a, manifest, plan, _, deps := custodyAdmissionFixture(t)
+	a, manifest, plan, _, deps, start := custodyAdmissionFixture(t)
 	primary := errors.New("original post-create admission cause")
 	refusal := errors.New("first owned settlement refusal")
 	previousStart, previousSettle := startStdioBridgeProvisionalFn, settleStdioBridgeProvisionalFn
@@ -170,7 +172,7 @@ func TestStdioBridgeAdmissionCustodyPendingTimeoutPreservesPrimary(t *testing.T)
 	var command *exec.Cmd
 	startStdioBridgeProvisionalFn = func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
 		command = cmd
-		child, err := process.StartProvisional(cmd)
+		child, err := start(cmd)
 		if child != nil && err == nil {
 			return child, primary
 		}
@@ -230,7 +232,10 @@ func TestStdioBridgeAdmissionCustodyPendingTimeoutPreservesPrimary(t *testing.T)
 	}
 }
 
-func custodyAdmissionFixture(t *testing.T) (*API, *config.ServerManifest, *Plan, int, managedRegistrationInstallCompositionDeps) {
+func custodyAdmissionFixture(t *testing.T) (
+	*API, *config.ServerManifest, *Plan, int, managedRegistrationInstallCompositionDeps,
+	func(*exec.Cmd) (*process.ProvisionalProcess, error),
+) {
 	t.Helper()
 	previousAdmission := frozenStdioBridgeAdmissionFn
 	t.Cleanup(func() { frozenStdioBridgeAdmissionFn = previousAdmission })
@@ -240,9 +245,33 @@ func custodyAdmissionFixture(t *testing.T) (*API, *config.ServerManifest, *Plan,
 	t.Setenv(stdioBridgeAdmissionHelperPortEnv, strconv.Itoa(port))
 	t.Cleanup(SetDaemonStateRootForTest(t.TempDir()))
 	a := NewAPI()
+	helperParent, err := newAPITestChildTempParent()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var startUnconfirmed atomic.Bool
+	start := func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
+		cmd.Env = append(cmd.Environ(), apiTestChildTempParentEnv+"="+helperParent)
+		child, err := process.StartProvisional(cmd)
+		// A nil child without the exact no-process outcome may leave no
+		// reservation for Close to settle. Keep that uncertainty sticky.
+		noProcess, _ := err.(*process.ProvisionalNoProcessError)
+		if child == nil && noProcess == nil {
+			startUnconfirmed.Store(true)
+		}
+		return child, err
+	}
 	t.Cleanup(func() {
 		if err := a.CloseStdioBridgeAdmissions(context.Background()); err != nil {
-			t.Errorf("fixture retained unsettled custody: %v", err)
+			t.Errorf("fixture retained unsettled custody and temp parent %q: %v", helperParent, err)
+			return
+		}
+		if startUnconfirmed.Load() {
+			t.Errorf("fixture retained temp parent %q: native child start outcome is unconfirmed", helperParent)
+			return
+		}
+		if err := apitest.RemoveTestMainRoot(helperParent); err != nil {
+			t.Error(err)
 		}
 	})
 	m := &config.ServerManifest{Name: "custody-probe", Kind: config.KindGlobal, Transport: config.TransportStdioBridge, Daemons: []config.DaemonSpec{{Name: "default", Port: port}}}
@@ -254,5 +283,5 @@ func custodyAdmissionFixture(t *testing.T) (*API, *config.ServerManifest, *Plan,
 			return err
 		},
 	}
-	return a, m, plan, port, deps
+	return a, m, plan, port, deps, start
 }

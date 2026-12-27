@@ -291,9 +291,7 @@ func (h *StdioHost) beginOriginalStop(ctx context.Context, cause error) {
 	p.terminal = StdioHostSettlement{OriginalIdentity: p.identity, Deadline: deadline, PrimaryError: errors.Join(p.primary, cause), Pending: true}
 	p.stopMu.Unlock()
 	h.stopped = true
-	h.sessionMu.Lock()
-	h.sessions = nil
-	h.sessionMu.Unlock()
+	h.retireHTTPSessions()
 	if !natural || h.private != nil {
 		p.doneOnce.Do(func() { close(h.done) })
 	}

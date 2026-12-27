@@ -61,6 +61,7 @@ Each solver has one worker. Concurrent starts queue instead of racing for the sa
   it, and Windows network/UNC destinations are rejected.
 - Manifests contain the solver version, input and artifact SHA-256 hashes, complete settings, UTC timestamps, and a determinism declaration.
 - Manifest artifact paths are relative to the job directory. Absolute workstation paths are excluded from generated exports.
+- For `hfss_export_mesh`, use the returned job-relative `mesh.path` and `validation.path` rather than deriving filenames. Later successful exports preserve those payloads but replace the contents of `hfss_mesh_manifest.json`; `manifest.sha256` identifies this response’s publication, not necessarily the bytes currently at `manifest.path`.
 - JSON, CSV, Gmsh, and HFSS network export requests use `%.17g` numeric precision.
 - Mesh artifacts include a SHA-256 `mesh_hash` over canonical ordered coordinates and material-tagged tetrahedra.
 - CST results include raw generalized S data, a 50-ohm renormalized two-port projection, port data, and convergence series from the result tree.
