@@ -15,6 +15,14 @@ import (
 )
 
 func TestHTTPHostDELETEReleasesOnlyMatchingGETStreams(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusNoContent} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
+			testHTTPHostDELETEReleasesOnlyMatchingGETStreams(t, status)
+		})
+	}
+}
+
+func testHTTPHostDELETEReleasesOnlyMatchingGETStreams(t *testing.T, ackStatus int) {
 	const (
 		firstCredential = "Fixture first"
 		otherCredential = "Fixture other"
@@ -50,6 +58,9 @@ func TestHTTPHostDELETEReleasesOnlyMatchingGETStreams(t *testing.T) {
 				select {
 				case code := <-reply:
 					w.WriteHeader(code)
+					if code == http.StatusOK {
+						fmt.Fprint(w, "null")
+					}
 				case <-stopFixture:
 				}
 			}
@@ -183,7 +194,7 @@ func TestHTTPHostDELETEReleasesOnlyMatchingGETStreams(t *testing.T) {
 
 	reply, deleted := startDelete()
 	assertPending()
-	reply <- http.StatusNoContent
+	reply <- ackStatus
 	if err := <-deleted; err != nil {
 		t.Fatal(err)
 	}
