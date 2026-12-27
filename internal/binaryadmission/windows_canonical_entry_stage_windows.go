@@ -370,23 +370,11 @@ func canonicalEntryMemberIndex(member string) (int, error) {
 }
 
 func canonicalEntryVerifyOriginalMember(member *canonicalEntryNativeFile, expectedHash string) error {
-	if member == nil || member.file == nil {
-		return errors.New("original canonical entry member handle unavailable")
-	}
-	id, err := canonicalEntryNativeID(windows.Handle(member.file.Fd()), false)
+	_, info, err := canonicalEntryOriginalMemberInfo(member)
 	if err != nil {
 		return err
 	}
-	if id != member.identity {
-		return errors.New("original canonical entry member identity changed")
-	}
-	if member.readOnlyGuard != nil {
-		guardID, guardErr := canonicalEntryNativeID(windows.Handle(member.readOnlyGuard.Fd()), false)
-		if guardErr != nil || guardID != member.identity {
-			return errors.Join(errors.New("original canonical entry read-only guard changed"), guardErr)
-		}
-	}
-	hash, err := canonicalEntryHashFile(context.Background(), member.file)
+	hash, err := canonicalEntryHashFileExtent(context.Background(), member.file, canonicalEntryNativeFileSize(info))
 	if err != nil {
 		return err
 	}
@@ -394,6 +382,26 @@ func canonicalEntryVerifyOriginalMember(member *canonicalEntryNativeFile, expect
 		return errors.New("original canonical entry member bytes changed")
 	}
 	return nil
+}
+
+func canonicalEntryOriginalMemberInfo(member *canonicalEntryNativeFile) (canonicalEntryNativeIdentity, windows.ByHandleFileInformation, error) {
+	if member == nil || member.file == nil {
+		return canonicalEntryNativeIdentity{}, windows.ByHandleFileInformation{}, errors.New("original canonical entry member handle unavailable")
+	}
+	id, info, err := canonicalEntryNativeInfo(windows.Handle(member.file.Fd()), false)
+	if err != nil {
+		return id, info, err
+	}
+	if id != member.identity {
+		return id, info, errors.New("original canonical entry member identity changed")
+	}
+	if member.readOnlyGuard != nil {
+		guardID, guardErr := canonicalEntryNativeID(windows.Handle(member.readOnlyGuard.Fd()), false)
+		if guardErr != nil || guardID != member.identity {
+			return id, info, errors.Join(errors.New("original canonical entry read-only guard changed"), guardErr)
+		}
+	}
+	return id, info, nil
 }
 
 func canonicalEntryRelativeParent(root *WindowsCanonicalEntrySetV1, parent *canonicalEntryNativeFile, relative string) (*canonicalEntryNativeFile, string, error) {

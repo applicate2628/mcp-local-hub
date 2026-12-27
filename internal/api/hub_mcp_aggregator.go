@@ -89,6 +89,7 @@ type daemonHTTPError struct {
 func (e *daemonHTTPError) Error() string { return fmt.Sprintf("HTTP %d", e.code) }
 
 var errHubSessionDeletedDuringReinit = errors.New("hub session deleted during daemon reinit")
+var errHubDaemonSessionRetiring = errors.New("hub daemon session retirement overlaps initialization")
 
 // isRetriableTransportFailure reports whether err is a TRANSPORT-level failure
 // where the request demonstrably never reached the daemon — connection refused
@@ -176,9 +177,10 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 	sess.mu.Unlock()
 
 	type initResult struct {
-		ref             canonicalDaemonRef
+		target          hubDaemonRequest
 		sessionID       string
-		negotiatedProto string // codex bot r17 P1 closure on PR #157
+		negotiatedProto string
+		acquisition     *hubDaemonAcquisition
 		err             error
 	}
 	results := make([]initResult, len(sess.IntendedParticipants))
@@ -192,32 +194,68 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			sid, negotiated, err := initializeDaemonSession(ctx, ref, protoVer)
-			results[i] = initResult{ref: ref, sessionID: sid, negotiatedProto: negotiated, err: err}
+			binding, bound := liveDaemonBinding(sess.SnapshotAtInit, sess.ScopeKey, ref)
+			target := hubDaemonRequest{ref: ref, session: sess, witness: hubDaemonWitness{scopeBound: bound && binding == ref}}
+			acquisition, ok := target.beginAcquisition()
+			if !ok {
+				results[i] = initResult{target: target, err: errHubDaemonSessionRetiring}
+				return
+			}
+			target = target.withCurrentGeneration()
+			sid, negotiated, err := initializeDaemonSession(ctx, target, protoVer, acquisition)
+			results[i] = initResult{
+				target: target, sessionID: sid, negotiatedProto: negotiated,
+				acquisition: acquisition, err: err,
+			}
 		}()
 	}
 	wg.Wait()
 
-	// Apply results to the session.
+	// Apply the results and revocation flag under the same lock. Keep the
+	// restart watch alive until each uncached SID has its own release owner.
+	var uncached []initResult
+	if sess.store != nil {
+		sess.store.mu.Lock()
+	}
 	sess.mu.Lock()
-	defer sess.mu.Unlock()
-	// Defensive lazy-init: tests + future direct constructors may
-	// allocate a hubSession without the DaemonProtoVer map.
+	if sess.InitSuccesses == nil {
+		sess.InitSuccesses = make(map[canonicalDaemonRef]string)
+	}
 	if sess.DaemonProtoVer == nil {
 		sess.DaemonProtoVer = make(map[canonicalDaemonRef]string)
 	}
+	if sess.InitSuccessWitness == nil {
+		sess.InitSuccessWitness = make(map[canonicalDaemonRef]hubDaemonWitness)
+	}
 	for _, r := range results {
+		ref := r.target.ref
+		if r.err == nil && !sess.canCacheDaemonSession(ref, r.sessionID) {
+			uncached = append(uncached, r)
+			r.err = errHubDaemonSessionRetiring
+		}
 		if r.err != nil {
 			sess.InitFailures = append(sess.InitFailures, DaemonFailure{
-				Server: r.ref.Server,
-				Daemon: r.ref.Daemon,
+				Server: ref.Server,
+				Daemon: ref.Daemon,
 				Stage:  "initialize",
 				Err:    r.err.Error(),
 			})
 			continue
 		}
-		sess.InitSuccesses[r.ref] = r.sessionID
-		sess.DaemonProtoVer[r.ref] = r.negotiatedProto
+		sess.InitSuccesses[ref] = r.sessionID
+		sess.DaemonProtoVer[ref] = r.negotiatedProto
+		sess.InitSuccessWitness[ref] = r.target.witness
+		r.acquisition.publishLocked()
+	}
+	sess.mu.Unlock()
+	if sess.store != nil {
+		sess.store.mu.Unlock()
+	}
+	for _, r := range uncached {
+		deleteUncachedDaemonSession(r.target, r.sessionID, r.negotiatedProto, r.acquisition)
+	}
+	for _, r := range results {
+		r.acquisition.finish()
 	}
 
 	// Build a synthetic initialize result envelope.
@@ -228,12 +266,23 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 	return body, nil
 }
 
-func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoVer string) (sid, negotiated string, err error) {
+func initializeDaemonSession(ctx context.Context, target hubDaemonRequest, protoVer string, acquisition *hubDaemonAcquisition) (sid, negotiated string, err error) {
+	if target.session != nil && target.session.deleteStarted.Load() {
+		return "", "", errHubSessionDeletedDuringReinit
+	}
 	initCtx, initCancel := context.WithTimeout(ctx, PerDaemonInitTimeout)
-	sid, negotiated, err = postInitialize(initCtx, ref, protoVer)
+	sid, negotiated, err = postInitialize(initCtx, target.ref, protoVer)
 	initCancel()
 	if err != nil {
 		return "", "", err
+	}
+	if !acquisition.claim(sid, target.witness.generation) {
+		return "", "", errHubDaemonSessionRetiring
+	}
+
+	if target.session != nil && target.session.deleteStarted.Load() {
+		deleteUncachedDaemonSession(target, sid, negotiated, acquisition)
+		return "", "", errHubSessionDeletedDuringReinit
 	}
 
 	// MCP lifecycle: notifications/initialized is mandatory after a
@@ -241,7 +290,7 @@ func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoV
 	// that cannot be used; delete it with the negotiated protocol header and
 	// report initialize-stage failure instead of caching a half-initialized SID.
 	notifyCtx, notifyCancel := context.WithTimeout(ctx, PerDaemonInitTimeout)
-	notifyErr := postInitialized(notifyCtx, ref, sid, negotiated)
+	notifyErr := postInitialized(notifyCtx, target.ref, sid, negotiated)
 	notifyCancel()
 	if notifyErr == nil {
 		return sid, negotiated, nil
@@ -251,11 +300,7 @@ func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoV
 	// request's response on a background-ctx timeout. The DELETE runs on a
 	// detached goroutine with its own bounded ctx (independent of the caller's
 	// ctx, which is about to return) — best-effort by contract.
-	go func(ref canonicalDaemonRef, sid, negotiated string) {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), PerDaemonInitTimeout)
-		defer cleanupCancel()
-		_ = bestEffortDeleteDaemonSession(cleanupCtx, ref, sid, negotiated)
-	}(ref, sid, negotiated)
+	deleteUncachedDaemonSession(target, sid, negotiated, acquisition)
 	return "", "", fmt.Errorf("notifications/initialized: %w", notifyErr)
 }
 
@@ -1017,16 +1062,16 @@ func (s *hubSession) selfHealRetry(ctx context.Context, ref canonicalToolRef, in
 		return nil, false
 	}
 	// Update the in-flight row so a racing cancel targets the live retry, not
-	// the never-landed first attempt. Net count change is zero (the dispatch's
-	// defer RemoveInFlight still balances the original Insert).
-	s.RemoveInFlight(inflightKey)
-	s.InsertInFlight(inflightKey, inflightEntry{
+	// the never-landed first attempt. A retired front cannot admit the retry.
+	if !s.replaceInFlight(inflightKey, inflightEntry{
 		DaemonRef:       canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: port},
 		DaemonSessionID: sid,
 		DaemonProtocol:  proto,
 		DaemonRequestID: retryReqID,
 		StartedAt:       time.Now(),
-	})
+	}) {
+		return nil, false
+	}
 
 	retryRef := ref
 	retryRef.Port = port
@@ -1097,16 +1142,11 @@ func (s *hubSession) refreshStalePortBeforeDispatch(ctx context.Context, ref can
 		s.mu.Lock()
 		freshSID, hasSID := s.InitSuccesses[daemonKey]
 		freshProto := s.DaemonProtoVer[daemonKey]
-		stampGen := s.InitSuccessGen[daemonKey]
+		stampGen := s.InitSuccessWitness[daemonKey].generation
 		sessProto := s.ProtocolVersion
 		s.mu.Unlock()
 
-		var curGen uint64
-		if st, ok := s.stalePortStateFor(port); ok {
-			st.mu.Lock()
-			curGen = st.generation
-			st.mu.Unlock()
-		}
+		curGen := s.daemonPortGeneration(port)
 
 		if hasSID && stampGen >= curGen {
 			if freshProto == "" {
@@ -1191,13 +1231,13 @@ const maxProactiveReinitAttempts = 3
 // unreachable. SHARED by the (a) failure-driven self-heal (selfHealRetry) and the
 // (b) event-driven proactive re-init (the supervisor-state restart watcher).
 func (s *hubSession) reinitDaemonSession(ctx context.Context, ref canonicalToolRef) (daemonInitState, int, bool) {
-	port := s.currentDaemonPort(ref)
-	daemonRef := canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: port}
-	state, err := s.reinitializeDaemonBinding(ctx, daemonRef)
+	binding, bound := s.currentDaemonBinding(ref)
+	target := hubDaemonRequest{ref: binding, session: s, witness: hubDaemonWitness{scopeBound: bound}}
+	state, err := s.reinitializeDaemonBinding(ctx, target)
 	if err != nil {
 		return daemonInitState{}, 0, false
 	}
-	return state, port, true
+	return state, binding.Port, true
 }
 
 func (s *hubSession) cachedDaemonInitState(ref canonicalDaemonRef) (daemonInitState, bool) {
@@ -1214,7 +1254,8 @@ func (s *hubSession) cachedDaemonInitState(ref canonicalDaemonRef) (daemonInitSt
 	return daemonInitState{SessionID: sid, ProtocolVersion: proto}, true
 }
 
-func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef canonicalDaemonRef) (daemonInitState, error) {
+func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, target hubDaemonRequest) (daemonInitState, error) {
+	daemonRef := target.ref
 	s.mu.Lock()
 	protoVer := s.ProtocolVersion
 	s.mu.Unlock()
@@ -1230,19 +1271,19 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 		// the select below.
 		//
 		// Read the port's restart generation BEFORE dialing — this becomes the
-		// cache stamp (InitSuccessGen) for the sid this flight produces. Read once,
+		// cache witness for the sid this flight produces. Read once,
 		// shared by every coalesced follower, so a follower whose own snapshot
 		// postdates a restart that landed AFTER this flight started never
 		// over-stamps: the sid is stamped with the FLIGHT's generation, and a later
 		// reader compares that against the port's current generation (the durable
 		// form of the fable Defect 1 fix). 0 when the port has no stalePortState.
-		var flightGen uint64
-		if st, ok := s.stalePortStateFor(daemonRef.Port); ok {
-			st.mu.Lock()
-			flightGen = st.generation
-			st.mu.Unlock()
+		acquisition, ok := target.beginAcquisition()
+		if !ok {
+			return nil, errHubSessionDeletedDuringReinit
 		}
-		sid, negotiated, err := initializeDaemonSession(context.Background(), daemonRef, protoVer)
+		defer acquisition.finish()
+		target := target.withCurrentGeneration()
+		sid, negotiated, err := initializeDaemonSession(context.Background(), target, protoVer, acquisition)
 		if err != nil {
 			return nil, err
 		}
@@ -1254,10 +1295,10 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 		// also removes the need for a detached-drain goroutine: the handshake always
 		// caches, so a completed reinit never orphans a session. If a session DELETE
 		// is in progress the result is not cacheable → best-effort DELETE it.
-		proto, cached := s.cacheReinitResult(daemonRef, sid, negotiated, protoVer, flightGen)
-		if !cached {
-			s.deleteUncachedReinitResult(daemonRef, sid, proto)
-			return nil, errHubSessionDeletedDuringReinit
+		proto, cacheErr := s.cacheReinitResult(target, sid, negotiated, protoVer, acquisition)
+		if cacheErr != nil {
+			deleteUncachedDaemonSession(target, sid, proto, acquisition)
+			return nil, cacheErr
 		}
 		return initResult{sid: sid, proto: proto}, nil
 	})
@@ -1279,33 +1320,38 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 }
 
 // cacheReinitResult records a completed reinit handshake's daemon session id +
-// negotiated protocol + freshness stamp under the session mu so a later request
-// for the same daemonRef can decide reuse-vs-reinit with the monotone generation
-// compare in refreshStalePortBeforeDispatch. Shared by the live-waiter path and
-// the detached drain that fires when the triggering caller's ctx cancelled.
-// `flightGen` is the port's restart generation read once before the handshake;
-// it is the SINGLE writer of InitSuccessGen (the freshness authority), co-located
-// under s.mu with the sid it qualifies so the two are always read coherently.
+// negotiated protocol and acquisition witness under the session mutex. The
+// pre-handshake generation qualifies reuse in refreshStalePortBeforeDispatch.
+// The resolver decision that selected the ref qualifies eventual retirement.
 // If a session DELETE has already started, the completed daemon-side session is
 // not cacheable: the caller must best-effort DELETE it so the DELETE intent holds.
 // Falls back to the session-requested protoVer when the daemon emitted no
 // negotiated version. Returns the effective proto and whether it was cached.
-func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negotiated, protoVer string, flightGen uint64) (string, bool) {
+func (s *hubSession) cacheReinitResult(target hubDaemonRequest, sid, negotiated, protoVer string, acquisition *hubDaemonAcquisition) (string, error) {
+	daemonRef := target.ref
 	proto := negotiated
 	if proto == "" {
 		proto = protoVer
 	}
 
+	if s.store != nil {
+		s.store.mu.Lock()
+		defer s.store.mu.Unlock()
+	}
 	s.mu.Lock()
-	if s.deleteStarted {
+	if s.deleteStarted.Load() {
 		s.mu.Unlock()
-		return proto, false
+		return proto, errHubSessionDeletedDuringReinit
+	}
+	if !s.canCacheDaemonSession(daemonRef, sid) {
+		s.mu.Unlock()
+		return proto, errHubDaemonSessionRetiring
 	}
 	if s.InitSuccesses == nil {
 		s.InitSuccesses = map[canonicalDaemonRef]string{}
 	}
-	if s.InitSuccessGen == nil {
-		s.InitSuccessGen = map[canonicalDaemonRef]uint64{}
+	if s.InitSuccessWitness == nil {
+		s.InitSuccessWitness = map[canonicalDaemonRef]hubDaemonWitness{}
 	}
 	for cachedRef := range s.InitSuccesses {
 		if !sameDaemonIdentity(cachedRef, daemonRef) {
@@ -1313,11 +1359,11 @@ func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negoti
 		}
 		if cachedRef != daemonRef {
 			delete(s.InitSuccesses, cachedRef)
-			delete(s.InitSuccessGen, cachedRef)
+			delete(s.InitSuccessWitness, cachedRef)
 		}
 	}
 	s.InitSuccesses[daemonRef] = sid
-	s.InitSuccessGen[daemonRef] = flightGen
+	s.InitSuccessWitness[daemonRef] = target.witness
 	if s.DaemonProtoVer == nil {
 		s.DaemonProtoVer = map[canonicalDaemonRef]string{}
 	}
@@ -1330,20 +1376,25 @@ func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negoti
 		}
 	}
 	s.DaemonProtoVer[daemonRef] = proto
+	acquisition.publishLocked()
 	s.mu.Unlock()
-	return proto, true
+	return proto, nil
+}
+
+// Caller holds the session cache lock and, if attached, the store lock.
+func (s *hubSession) canCacheDaemonSession(ref canonicalDaemonRef, sid string) bool {
+	if s.deleteStarted.Load() {
+		return false
+	}
+	if s.store == nil {
+		return true
+	}
+	_, releasing := s.store.releasing[hubBackendSession{ref: ref, sid: sid}]
+	return !s.store.closed && !releasing
 }
 
 func sameDaemonIdentity(a, b canonicalDaemonRef) bool {
 	return a.Server == b.Server && a.Daemon == b.Daemon
-}
-
-func (s *hubSession) deleteUncachedReinitResult(daemonRef canonicalDaemonRef, sid, proto string) {
-	go func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), PerDaemonInitTimeout)
-		defer cleanupCancel()
-		_ = bestEffortDeleteDaemonSession(cleanupCtx, daemonRef, sid, proto)
-	}()
 }
 
 // currentDaemonPort re-resolves the daemon's CURRENT port for (ref.Server,
@@ -1351,15 +1402,16 @@ func (s *hubSession) deleteUncachedReinitResult(daemonRef canonicalDaemonRef, si
 // daemon that came back on a NEW port. Falls back to the route's own port (the
 // common same-port restart case).
 func (s *hubSession) currentDaemonPort(ref canonicalToolRef) int {
-	snap := LoadResolverSnapshot()
-	if snap != nil {
-		for _, b := range snap.Bindings[s.ScopeKey] {
-			if b.Server == ref.Server && b.Daemon == ref.Daemon {
-				return b.Port
-			}
-		}
+	binding, _ := s.currentDaemonBinding(ref)
+	return binding.Port
+}
+
+func (s *hubSession) currentDaemonBinding(ref canonicalToolRef) (canonicalDaemonRef, bool) {
+	captured := canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: ref.Port}
+	if binding, bound := liveDaemonBinding(LoadResolverSnapshot(), s.ScopeKey, captured); bound {
+		return binding, true
 	}
-	return ref.Port
+	return captured, false
 }
 
 // ForwardCancellation looks up clientReqID in sess.InFlightRequests
@@ -1712,6 +1764,7 @@ func postInitialize(ctx context.Context, ref canonicalDaemonRef, protoVer string
 //   - a generous page backstop (maxToolsListPages) — last resort for an
 //     always-new-cursor empty-page loop; PerDaemonListTimeout (10s) is the
 //     primary bound there.
+//
 // Page COUNT is deliberately NOT the primary limit: an MCP server may choose
 // page_size=1, so a legitimate 101-tool daemon pages 101 times (the old cap of
 // 100 wrongly failed it).
