@@ -1204,6 +1204,11 @@ func sameSecondBackupCounter(name, prefix string) (int, bool) {
 	if !ok || len(suffix) != 9 {
 		return 0, false
 	}
+	for _, digit := range suffix {
+		if digit < '0' || digit > '9' {
+			return 0, false
+		}
+	}
 	counter, err := strconv.Atoi(suffix)
 	if err != nil || counter < 2 {
 		return 0, false
@@ -1256,51 +1261,60 @@ func pruneOldTimestamped(livePath string, keepN int) {
 }
 
 func pruneOldTimestampedWithRemove(livePath string, keepN int, remove func(string) error) {
-	dir := filepath.Dir(livePath)
-	base := filepath.Base(livePath)
-	entries, err := os.ReadDir(dir)
+	paths, err := TimestampedBackupRetentionCandidates(livePath, keepN)
 	if err != nil {
 		return
 	}
+	for _, path := range paths {
+		_ = remove(path)
+	}
+}
+
+// TimestampedBackupRetentionCandidates plans retention for one live config.
+// It enumerates only recognized regular timestamped backups. The pristine
+// sentinel, protected checkpoints, and unclassified names stay outside the
+// set. Callers still own serialization, removal, and outcome reporting.
+func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string, error) {
+	if keepN < 0 {
+		return nil, fmt.Errorf("keepN must be >= 0")
+	}
+	dir, base := filepath.Dir(livePath), filepath.Base(livePath)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
 	prefix := base + backupSuffixPrefix
-	type bak struct {
+	type row struct {
 		path    string
 		modTime time.Time
 	}
-	var timestamped []bak
+	var candidates []row
 	for _, e := range entries {
-		if e.IsDir() {
+		suffix, hasPrefix := strings.CutPrefix(e.Name(), prefix)
+		if !hasPrefix || !isTimestampedBackupSuffix(suffix) {
 			continue
-		}
-		name := e.Name()
-		if !strings.HasPrefix(name, prefix) {
-			continue
-		}
-		if name == base+originalSentinelSuffix {
-			continue // sentinel, never touch
 		}
 		fi, err := e.Info()
-		if err != nil {
+		if err != nil || !fi.Mode().IsRegular() {
 			continue
 		}
-		timestamped = append(timestamped, bak{
-			path:    filepath.Join(dir, name),
-			modTime: fi.ModTime(),
-		})
+		candidates = append(candidates, row{filepath.Join(dir, e.Name()), fi.ModTime()})
 	}
-	if len(timestamped) <= keepN {
-		return
+	if len(candidates) <= keepN {
+		return nil, nil
 	}
-	// Newest first, then drop everything past index keepN-1.
-	sort.Slice(timestamped, func(i, j int) bool {
-		if timestamped[i].modTime.Equal(timestamped[j].modTime) {
-			return timestamped[i].path > timestamped[j].path
+	sort.Slice(candidates, func(i, j int) bool {
+		a, b := candidates[i], candidates[j]
+		if a.modTime.Equal(b.modTime) {
+			return a.path > b.path
 		}
-		return timestamped[i].modTime.After(timestamped[j].modTime)
+		return a.modTime.After(b.modTime)
 	})
-	for _, b := range timestamped[keepN:] {
-		_ = remove(b.path)
+	out := make([]string, 0, len(candidates)-keepN)
+	for _, row := range candidates[keepN:] {
+		out = append(out, row.path)
 	}
+	return out, nil
 }
 
 // PruneBackupsForBackupPath applies the rolling timestamped-backup retention
@@ -1342,15 +1356,8 @@ func isTimestampedBackupSuffix(suffix string) bool {
 	if _, err := time.Parse(backupTimestampLayout, suffix[:len(backupTimestampLayout)]); err != nil {
 		return false
 	}
-	rest := suffix[len(backupTimestampLayout):]
-	if rest == "" {
-		return true
-	}
-	if len(rest) != 10 || rest[0] != '-' {
-		return false
-	}
-	counter, err := strconv.Atoi(rest[1:])
-	return err == nil && counter >= 2
+	_, ok := sameSecondBackupCounter(suffix, suffix[:len(backupTimestampLayout)])
+	return ok
 }
 
 // BackupsNewestFirst returns every mcp-local-hub backup path for
