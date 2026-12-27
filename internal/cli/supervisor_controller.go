@@ -3322,106 +3322,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		return
 	}
 
-	// Always update in-memory smStates when transition matches, regardless
-	// of persistBefore (closes sonnet impl-r2 BLOCKER: previous code wrapped
-	// the Store inside `if persistBefore`, so persistBefore=false transitions
-	// like StSpawning + EvHealthOK → StRunning would match the SM but never
-	// update smStates. The daemon then stayed in StSpawning in-memory and
-	// subsequent EvIntentUpdate(stopped) silently dropped since StSpawning
-	// has no EvIntentUpdate case in the SM table).
-	//
-	// persistBefore semantically controls DISK-FLUSH TIMING (whether the
-	// caller must persist the new state to supervisor-state.json BEFORE
-	// performing the side effect), NOT whether the in-memory transition
-	// took effect. The SM transition matched (matched=true), so smStates
-	// reflects the new state immediately; persistence is a separate axis.
-	if currentState == api.StRunning && newState != api.StRunning {
-		// FIX-5b: a daemon leaving continuous StRunning restarts its stabilize-dwell
-		// clock HERE, on the transition — not only when a later dwell tick samples a
-		// non-Running state. This closes the leave-and-reenter-between-ticks hole that
-		// would otherwise let a flapping daemon accrue non-continuous dwell and clear
-		// its reallocation/crash windows early. A no-op unless the task has a dwell
-		// entry (i.e. it previously bind-failed).
-		c.noteReallocDwellLeftRunning(ev.TaskName)
-	}
-	c.smStates.Store(ev.TaskName, newState)
-
-	// P2-2 (Codex PR-3): drop a stale F1 gateCleared bypass. The flag is a one-shot
-	// the port-gate worker sets for its IMMEDIATE StSpawning re-entry (unverified →
-	// spawn-as-today); the ONLY consumer is the gate's LoadAndDelete on a transition
-	// TO StSpawning. If the task instead settles/stops before that re-entry — a
-	// queued stop/graceful drives StBackoffWaiting/StQuarantined → StIdle, or any
-	// other matched transition that is NOT to StSpawning — the flag would linger and
-	// the NEXT unrelated respawn would skip the port probe and spawn over whatever
-	// now owns the port. Clear it on every non-StSpawning matched transition; the
-	// legitimate StSpawning re-entry (newState==StSpawning) is left for the gate to
-	// consume, so this never races that consumption. Delete on an absent key is a
-	// cheap no-op.
-	if newState != api.StSpawning {
-		c.gateCleared.Delete(ev.TaskName)
-	}
-
-	// Apply queued_action updates encoded in the SM's `side` string per
-	// spec §"queued_action preservation". Closes bot PR#222 P1-3:
-	// without this write-back, the queuedAction field stays "" forever
-	// and the EvManualRestart → StExiting → EvChildExit → StSpawning
-	// path is unreachable.
-	//
-	// Substring matches mirror the side-string vocabulary defined in
-	// api/supervisor_state_machine.go (StRunning+EvManualRestart returns
-	// "issue terminate, queued_action=respawn"; StExiting+EvIntentUpdate
-	// returns "set queued_action=respawn" or "clear queued_action"; etc.).
-	// "queued_action=none" implies clearing; "queued_action=respawn"
-	// implies setting respawn.
-	switch {
-	case strings.Contains(side, "set queued_action=stop"):
-		// Closes bot finding B on PR #236 1c0ea09: StSpawning +
-		// EvIntentUpdate(stopped) records stop-pending so the
-		// subsequent EvHealthOK / EvChildExit transition can honor it
-		// (see api/supervisor_state_machine.go StSpawning case).
-		c.queuedActions.Store(ev.TaskName, "stop")
-	case strings.Contains(side, "queued_action=respawn"):
-		c.queuedActions.Store(ev.TaskName, "respawn")
-	case strings.Contains(side, "queued_action=none"), strings.Contains(side, "clear queued_action"):
-		c.queuedActions.Store(ev.TaskName, "")
-	}
-	// Bounded auto-clear of queued_action: ONLY clear when transitioning
-	// OUT of StExiting back to StIdle / StSpawning. The original intent
-	// of this clear (per spec §"queued_action preservation across
-	// supervisor exit") was "consumed by the StExiting handler". A
-	// self-loop StSpawning -> StSpawning from EvIntentUpdate(stopped)
-	// must preserve queued_action=stop so the next EvHealthOK /
-	// EvChildExit transition (which checks ctx.QueuedAction) sees it.
-	// Closes the queued_action self-clear bug that sonnet r3 caught in
-	// the original B1 fix-design (without the currentState check, the
-	// "set queued_action=stop" store at line above would be immediately
-	// wiped by the auto-clear when newState == StSpawning).
-	if currentState == api.StExiting && (newState == api.StIdle || newState == api.StSpawning) {
-		c.queuedActions.Store(ev.TaskName, "")
-	}
-	if strings.Contains(side, "reset failures") && c.tracker != nil {
-		c.tracker.ClearCrashes(ev.TaskName)
-		// L1 self-heal: leaving quarantine (manual recover / parole / intent
-		// re-enable) also resets the reallocation window and the terminal-event
-		// dedupe marker, so a recovered daemon starts its next ephemeral-collision
-		// episode with a fresh reallocation budget and can re-emit its L3 event.
-		c.tracker.ClearReallocations(ev.TaskName)
-		c.bindAccessDeniedTerminalEmitted.Delete(canonicalSupervisorTaskName(ev.TaskName))
-		// F2: leaving quarantine also resets the consecutive-Failed reallocation
-		// escalation counter, so a recovered daemon's next episode counts afresh.
-		c.reallocFailCount.Delete(canonicalSupervisorTaskName(ev.TaskName))
-	}
-	// Sync tracker runtime state when SM transitions to StIdle from a
-	// non-idle state. Without this, persistDaemonRuntimeTracker below
-	// would write supervisor-state.json with stale tracker fields
-	// (e.g. state="backoff-waiting" + CurrentPID=N) while the SM
-	// itself reports state="idle". The mismatch is operator-visible
-	// in mcphub status and the GUI Dashboard. Closes bot finding on
-	// PR #236 db988e0 (StBackoffWaiting + EvTimerDue intent re-check
-	// path persists tracker before tracker is synced to idle).
-	if newState == api.StIdle && currentState != api.StIdle && c.tracker != nil {
-		c.tracker.MarkExited(ev.TaskName)
-	}
+	c.recordMatchedTransition(ev.TaskName, currentState, newState, side)
 	if persistBefore {
 		// Best-effort persist - audit-log on failure but do NOT block
 		// the side effect. The tracker mirrors the SM state into
@@ -3451,6 +3352,50 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 			}
 		}
 		completeIdleRespawnEvent(ev, sideEffectErr)
+	}
+}
+
+// recordMatchedTransition applies the in-memory part of a matched transition
+// on the controller loop. Both ordinary events and an admitted stop batch must
+// commit it before their own persistence and side-effect handling.
+func (c *supervisorController) recordMatchedTransition(taskName string, currentState, newState api.SMState, side string) {
+	// Update memory on every match, including transitions without a disk flush.
+	if currentState == api.StRunning && newState != api.StRunning {
+		// Restart the dwell clock even when the process returns to Running before the next tick.
+		c.noteReallocDwellLeftRunning(taskName)
+	}
+	c.smStates.Store(taskName, newState)
+
+	// The one-shot port bypass belongs only to the immediate spawn attempt.
+	if newState != api.StSpawning {
+		c.gateCleared.Delete(taskName)
+	}
+
+	// Mirror the action selected by api.Transition before dispatching its effects.
+	switch {
+	case strings.Contains(side, "set queued_action=stop"):
+		// A stop arriving during spawn must survive until the health or exit event.
+		c.queuedActions.Store(taskName, "stop")
+	case strings.Contains(side, "queued_action=respawn"):
+		c.queuedActions.Store(taskName, "respawn")
+	case strings.Contains(side, "queued_action=none"), strings.Contains(side, "clear queued_action"):
+		c.queuedActions.Store(taskName, "")
+	}
+	// Only leaving Exiting consumes the queued action. A Spawning self-loop must preserve it.
+	if currentState == api.StExiting && (newState == api.StIdle || newState == api.StSpawning) {
+		c.queuedActions.Store(taskName, "")
+	}
+	if strings.Contains(side, "reset failures") && c.tracker != nil {
+		c.tracker.ClearCrashes(taskName)
+		// Recovery restores the reallocation budget and permits the next terminal notification.
+		c.tracker.ClearReallocations(taskName)
+		c.bindAccessDeniedTerminalEmitted.Delete(canonicalSupervisorTaskName(taskName))
+		// Reset consecutive reallocation failures for the next episode.
+		c.reallocFailCount.Delete(canonicalSupervisorTaskName(taskName))
+	}
+	// Clear stale backoff and process identity before persisting the idle state.
+	if newState == api.StIdle && currentState != api.StIdle && c.tracker != nil {
+		c.tracker.MarkExited(taskName)
 	}
 }
 

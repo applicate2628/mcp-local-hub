@@ -1431,3 +1431,53 @@ func awaitStopSettlementPredicate(t *testing.T, name string, predicate func() bo
 		}
 	}
 }
+
+func TestStopBatchMatchedTransitionState(t *testing.T) {
+	const task = `\mcp-local-hub-time-default`
+	for _, tc := range []struct {
+		from, to            api.SMState
+		queue               string
+		wantGate, wantDwell bool
+		calls               int
+	}{
+		// An exiting task can have a pending termination retry. Receipt
+		// recovery tests own that dispatch contract, not this state mirror.
+		{api.StExiting, api.StExiting, "", false, true, -1},
+		{api.StRunning, api.StExiting, "", false, false, 1},
+		{api.StBackoffWaiting, api.StIdle, "respawn", false, true, 0},
+		{api.StSpawning, api.StSpawning, "stop", true, true, 0},
+	} {
+		t.Run(string(tc.from), func(t *testing.T) {
+			calls := 0
+			ctrl := &supervisorController{}
+			ctrl.terminate = func(api.SupervisorDaemon) error {
+				calls++
+				queued, _ := ctrl.queuedActions.Load(task)
+				if queued != tc.queue {
+					t.Errorf("terminate observed stale queue %q, want %q", queued, tc.queue)
+				}
+				return nil
+			}
+			ctrl.spawn = func(api.SupervisorDaemon) error {
+				t.Fatal("stop fired a spawn")
+				return nil
+			}
+			ctrl.ownSpawned.Store(task, true)
+			ctrl.smStates.Store(task, tc.from)
+			ctrl.queuedActions.Store(task, "respawn")
+			ctrl.gateCleared.Store(task, true)
+			dwell := &reallocDwellEntry{healthySince: time.Unix(1, 0)}
+			ctrl.reallocDwell.Store(canonicalSupervisorTaskName(task), dwell)
+			if err := ctrl.applyAuthoritativeStopTransition(task, &api.SupervisorDaemon{TaskName: task}); err != nil {
+				t.Fatal(err)
+			}
+			state, _ := ctrl.smStates.Load(task)
+			queued, _ := ctrl.queuedActions.Load(task)
+			_, gate := ctrl.gateCleared.Load(task)
+			healthy := !dwell.healthySince.IsZero()
+			if state != tc.to || queued != tc.queue || gate != tc.wantGate || healthy != tc.wantDwell || (tc.calls >= 0 && calls != tc.calls) {
+				t.Fatalf("state=%v queue=%q gate=%v dwell=%v terminate calls=%d, want %+v", state, queued, gate, healthy, calls, tc)
+			}
+		})
+	}
+}
