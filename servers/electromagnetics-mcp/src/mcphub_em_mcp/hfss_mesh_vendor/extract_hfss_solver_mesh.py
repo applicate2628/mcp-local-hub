@@ -817,20 +817,21 @@ def write_validation(
     require_pass: bool = False,
     exclude_background: bool = False,
 ) -> bool:
+    # Validate the requested domain against decoded tetrahedra, not discovery metadata.
+    missing: set[int] = set()
+    if expected is not None:
+        required = (
+            stats_body_counts(expected)
+            if exclude_background
+            else stats_body_counts_with_background(expected)
+        )
+        missing = required.keys() - actual.keys()
     if require_pass:
-        # Validate the requested domain against decoded tetrahedra, not discovery metadata.
-        if expected is not None:
-            required = (
-                stats_body_counts(expected)
-                if exclude_background
-                else stats_body_counts_with_background(expected)
-            )
-            missing = sorted(required.keys() - actual.keys())
-            if missing:
-                raise RuntimeError(f"hfss_mesh_validation_failed: missing expected bodies {missing}")
+        if missing:
+            raise RuntimeError(f"hfss_mesh_validation_failed: missing expected bodies {sorted(missing)}")
         # Reject before replacing any previously accepted output.
         with StringIO(newline="") as buffer:
-            if not _write_validation_rows(buffer, actual, expected):
+            if not _write_validation_rows(buffer, actual, expected, missing):
                 raise RuntimeError(
                     "hfss_mesh_validation_failed: saved mesh metrics do not match current.stats"
                 )
@@ -838,13 +839,14 @@ def write_validation(
                 stream.write(buffer.getvalue())
         return True
     with path.open("w", newline="") as stream:
-        return _write_validation_rows(stream, actual, expected)
+        return _write_validation_rows(stream, actual, expected, missing)
 
 
 def _write_validation_rows(
     stream: TextIO,
     actual: dict[int, dict[str, float]],
     expected: OrderedDict[int, dict[str, float]] | None,
+    missing: set[int],
 ) -> bool:
     writer = csv.writer(stream)
     fields = [
@@ -864,7 +866,11 @@ def _write_validation_rows(
 
     all_pass = True
     writer.writerow(["body_id", "metric", "actual", "expected", "relative_error", "status"])
-    for body_id in sorted(actual):
+    for body_id in sorted(actual.keys() | missing):
+        if body_id in missing:
+            all_pass = False
+            writer.writerow([body_id, "body_id", "", body_id, "", "FAIL"])
+            continue
         if body_id not in expected:
             all_pass = False
             writer.writerow([body_id, "body_id", body_id, "", "", "FAIL"])

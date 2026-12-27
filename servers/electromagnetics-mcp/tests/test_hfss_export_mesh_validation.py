@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import os
-from collections import Counter
+from collections import Counter, OrderedDict
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,6 +24,36 @@ METRICS = (
     "mean_volume",
     "std_volume",
 )
+
+
+@pytest.mark.parametrize(
+    ("actual_ids", "expected_ids", "failures"),
+    [
+        ((10,), (10, 20), [("20", "", "20")]),
+        ((10, 30), (10,), [("30", "30", "")]),
+        ((10, 30), (10, 20), [("20", "", "20"), ("30", "30", "")]),
+        ((), (20,), [("20", "", "20")]),
+    ],
+    ids=["missing", "extra", "missing-and-extra", "empty-actual"],
+)
+def test_write_validation_reports_body_id_mismatch(
+    tmp_path: Path,
+    actual_ids: tuple[int, ...],
+    expected_ids: tuple[int, ...],
+    failures: list[tuple[str, str, str]],
+) -> None:
+    metrics = dict.fromkeys(METRICS, 1.0)
+    actual = {body_id: metrics for body_id in actual_ids}
+    expected = OrderedDict((body_id, metrics) for body_id in expected_ids)
+
+    validation = tmp_path / "validation.csv"
+    assert mesh.write_validation(validation, actual, expected) is False
+    with validation.open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    failed_rows = [row for row in rows if row["status"] == "FAIL"]
+    assert all(row["metric"] == "body_id" and row["relative_error"] == "" for row in failed_rows)
+    assert [(row["body_id"], row["actual"], row["expected"]) for row in failed_rows] == failures
+    assert sum(row["status"] == "PASS" for row in rows) == len(actual.keys() & expected.keys()) * len(METRICS)
 
 
 @pytest.fixture
@@ -230,6 +260,20 @@ def test_strict_mesh_validation_covers_requested_bodies(
     missing_measures = measures if count else "0 0 0 0 0 0 0"
     stats = results / "current.stats"
     stats.write_text(f"10 1 {measures}\n{missing_body} {count} {missing_measures}\n", encoding="ascii")
+
+    ordinary = mesh.extract_solver_mesh(
+        results,
+        out_dir=tmp_path / "ordinary",
+        stats=stats,
+        no_sections=True,
+        exclude_background=exclude_background,
+    )
+    assert ordinary["validation_pass"] is (not refuses)
+    with Path(ordinary["validation_path"]).open(newline="") as stream:
+        failures = [row for row in csv.DictReader(stream) if row["status"] == "FAIL"]
+    assert [(row["body_id"], row["metric"]) for row in failures] == (
+        [(str(missing_body), "body_id")] if refuses else []
+    )
 
     if use_explicit_stats:
         # Automatic discovery excludes stats with a different nonbackground body count.
