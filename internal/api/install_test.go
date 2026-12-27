@@ -579,6 +579,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
 }
 
 func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	m := serenaManifest()
 	wantURL := SerenaRouterClientURL(9125)
 

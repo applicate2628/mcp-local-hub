@@ -130,7 +130,7 @@ func (d FetchDescriptor) validate() error {
 	if !semverPattern.MatchString(d.Artifacts.MCPVersion) {
 		return errors.New("Fetch mcp_version must be an exact numeric release (major.minor.patch)")
 	}
-	if d.Runtime.Command != "uvx" || !equalStrings(d.Runtime.Args, fetchExpectedArgs(d)) {
+	if d.Runtime.Command != "uv" || !equalStrings(d.Runtime.Args, fetchExpectedArgs(d)) {
 		return errors.New("Fetch runtime command does not equal the descriptor-derived exact package pair")
 	}
 	if !sha256Pattern.MatchString(d.Artifacts.FetchWheelSHA256) || !sha256Pattern.MatchString(d.Artifacts.MCPWheelSHA256) {
@@ -637,9 +637,8 @@ func checkFrozenCatalog(root string) error {
 			}
 			_, version, _ := strings.Cut(entry.Args[2], "@")
 			_, mcpVersion, _ := strings.Cut(entry.Args[1], "==")
-			archived := FetchDescriptor{Version: version, Artifacts: fetchArtifacts{MCPVersion: mcpVersion}}
 			if !calverPattern.MatchString(version) || !semverPattern.MatchString(mcpVersion) ||
-				!equalStrings(entry.Args, fetchExpectedArgs(archived)) {
+				!equalStrings(entry.Args, fetchPackageArgs(version, mcpVersion)) {
 				return errors.New("frozen Fetch catalog must pin Fetch and MCP SDK releases")
 			}
 			if !validFrozenServersReadme(entry.ReadmeURL, fetchReadmePath) {
@@ -865,7 +864,11 @@ func expectedArgs(descriptor Descriptor) []string {
 }
 
 func fetchExpectedArgs(descriptor FetchDescriptor) []string {
-	return []string{"--with", "mcp==" + descriptor.Artifacts.MCPVersion, "mcp-server-fetch@" + descriptor.Version}
+	return append([]string{"tool", "run"}, fetchPackageArgs(descriptor.Version, descriptor.Artifacts.MCPVersion)...)
+}
+
+func fetchPackageArgs(version, mcpVersion string) []string {
+	return []string{"--with", "mcp==" + mcpVersion, "mcp-server-fetch@" + version}
 }
 
 func sequentialExpectedArgs(descriptor SequentialDescriptor) []string {

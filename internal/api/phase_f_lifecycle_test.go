@@ -776,6 +776,7 @@ func TestInstallPlanCore_GlobalInstallDeletesThisServersLegacyTasks(t *testing.T
 // stays 0.
 func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {
 	stateDir := phaseFStateDir(t)
+	preparePreflightBinaryChecks(t)
 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
 	seed := &SupervisorIntentFile{
 		Version: 1,

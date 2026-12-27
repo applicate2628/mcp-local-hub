@@ -35,50 +35,51 @@ func ReadWmicCSVRecords(r io.Reader) ([]string, error) {
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 
-	var records []string
-	var cur strings.Builder
+	var lines []string
 	for scanner.Scan() {
-		line := scanner.Text()
-		if cur.Len() > 0 &&
-			wmicCSVRecordQuoteOpen(cur.String()) &&
-			wmicCSVLineStartsRecord(line, wmicCSVRecordNodePrefix(cur.String())) {
-			records = append(records, cur.String())
-			cur.Reset()
-		}
-		if cur.Len() > 0 {
-			cur.WriteByte('\n')
-		}
-		cur.WriteString(line)
-		if wmicCSVRecordQuoteOpen(cur.String()) {
-			continue
-		}
-		records = append(records, cur.String())
-		cur.Reset()
+		lines = append(lines, scanner.Text())
 	}
-	if cur.Len() > 0 {
-		records = append(records, cur.String())
+
+	var records []string
+	var header WmicCSVHeader
+	for len(lines) > 0 {
+		end, closed := wmicCSVRecordEnd(lines)
+		record := strings.Join(lines[:end], "\n")
+		if len(header.columns) == 0 {
+			header, _ = ParseWmicCSVHeader(record, "Node", "CommandLine")
+		}
+		if len(header.columns) > 0 && end > 1 && (!closed || !validWmicCSVProcessRecord(record, header)) {
+			// An unterminated or malformed row can consume later records.
+			// Prefer the complete spanning row before looking for successors.
+			for next := 1; next < end; next++ {
+				successorEnd, successorClosed := wmicCSVRecordEnd(lines[next:])
+				if successorClosed && validWmicCSVProcessRecord(strings.Join(lines[next:next+successorEnd], "\n"), header) {
+					end = next
+					record = strings.Join(lines[:end], "\n")
+					break
+				}
+			}
+		}
+		records = append(records, record)
+		lines = lines[end:]
 	}
 	return records, scanner.Err()
 }
 
-func wmicCSVRecordNodePrefix(record string) string {
-	firstLine := record
-	if idx := strings.IndexByte(firstLine, '\n'); idx >= 0 {
-		firstLine = firstLine[:idx]
+func wmicCSVRecordEnd(lines []string) (end int, closed bool) {
+	inQuote := false
+	for i, line := range lines {
+		inQuote = scanWmicCSV(line, inQuote, nil)
+		if !inQuote {
+			return i + 1, true
+		}
 	}
-	firstLine = strings.TrimSuffix(firstLine, "\r")
-	node, _, ok := strings.Cut(firstLine, ",")
-	if !ok || node == "" {
-		return ""
-	}
-	return node + ","
+	return len(lines), false
 }
 
-func wmicCSVLineStartsRecord(line, nodePrefix string) bool {
-	if nodePrefix == "" {
-		return false
-	}
-	return strings.HasPrefix(strings.TrimSuffix(line, "\r"), nodePrefix)
+func validWmicCSVProcessRecord(record string, header WmicCSVHeader) bool {
+	row, ok := ParseWmicProcessCSVRecord(record, header)
+	return ok && row["Node"] != ""
 }
 
 // ParseWmicCSVHeader parses and validates a WMIC header line. required names
@@ -177,44 +178,38 @@ func ParseWmicProcessCSVFields(line string, tailCount int) (WmicProcessCSVFields
 // commas inside quoted spans. WMIC is not RFC 4180 compliant, so this minimal
 // state machine intentionally tolerates unescaped quotes.
 func SplitWmicCSVLine(line string) []string {
-	var out []string
-	var cur strings.Builder
-	inQuote := false
+	var fields []string
+	scanWmicCSV(line, false, &fields)
+	return fields
+}
+
+// scanWmicCSV uses the same quote transitions for framing and field decoding.
+// A nil fields pointer tracks quote state without decoding field text.
+func scanWmicCSV(line string, inQuote bool, fields *[]string) bool {
+	var field strings.Builder
 	for i := 0; i < len(line); i++ {
 		c := line[i]
 		if c == '"' {
-			if inQuote && i+1 < len(line) && line[i+1] == '"' {
-				cur.WriteByte('"')
-				i++
+			if !inQuote || i+1 == len(line) || line[i+1] != '"' {
+				inQuote = !inQuote
 				continue
 			}
-			inQuote = !inQuote
+			i++
+		}
+		if fields == nil {
 			continue
 		}
 		if c == ',' && !inQuote {
-			out = append(out, cur.String())
-			cur.Reset()
+			*fields = append(*fields, field.String())
+			field.Reset()
 			continue
 		}
-		cur.WriteByte(c)
+		field.WriteByte(c)
 	}
-	out = append(out, cur.String())
-	return out
-}
-
-func wmicCSVRecordQuoteOpen(record string) bool {
-	quotes := 0
-	for i := 0; i < len(record); i++ {
-		if record[i] != '"' {
-			continue
-		}
-		if i+1 < len(record) && record[i+1] == '"' {
-			i++
-			continue
-		}
-		quotes++
+	if fields != nil {
+		*fields = append(*fields, field.String())
 	}
-	return quotes%2 == 1
+	return inQuote
 }
 
 func assignWmicRecordFields(columns, fields []string, colIdx, fieldIdx int, out map[string]string) bool {

@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/gui"
@@ -978,7 +979,18 @@ func runInstallUpgradePreflightGuards(cmd *cobra.Command) (curExe, target string
 		}
 	}()
 
-	guiProcs, guiErr := findRunningGUIsOnTargetContext(ctx, a, target)
+	guiTargets := []string{target}
+	if runtime.GOOS == "windows" {
+		// Both admitted layouts use the V1 executable paths. Keep checking
+		// the launcher when the transaction owner must rule on the target.
+		targets, projectionErr := binaryadmission.CanonicalEntryTargetsV1(target)
+		if projectionErr != nil {
+			fmt.Fprintf(errOut, "⚠ GUI Product path detection failed (best-effort): %v\n", projectionErr)
+		} else {
+			guiTargets = append(guiTargets, targets.ProductPath)
+		}
+	}
+	guiProcs, guiErr := findRunningGUIsOnTargetContext(ctx, a, guiTargets...)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		if guiErr == nil {
 			guiErr = ctxErr
@@ -995,14 +1007,13 @@ func runInstallUpgradePreflightGuards(cmd *cobra.Command) (curExe, target string
 			pids = append(pids, fmt.Sprintf("%d", p.PID))
 		}
 		return "", "", fmt.Errorf(
-			"refusing to --upgrade with a running mcphub GUI on the target path %s "+
-				"(PIDs: %s). The GUI process holds the binary file lock; "+
+			"refusing to --upgrade with a running mcphub GUI (checked paths: %s; "+
+				"PIDs: %s). The GUI process holds the binary file lock; "+
 				"the transactional promotion cannot proceed while that lock is held. "+
 				"This preflight runs before fleet or canonical mutation. "+
-				"Recovery: stop the GUI (tray menu → Quit, or "+
-				"`Stop-Process -Id <PID> -Force` in PowerShell), then "+
+				"Recovery: use Quit in the tray menu or run `mcphub quit`, then "+
 				"rerun `./mcphub install --upgrade`",
-			target, strings.Join(pids, ", "))
+			strings.Join(guiTargets, ", "), strings.Join(pids, ", "))
 	}
 	return curExe, target, nil
 }
@@ -1045,7 +1056,7 @@ func upgradeBuildVersion() string {
 }
 
 // findRunningGUIsOnTargetContext enumerates running mcphub.exe processes
-// whose image path equals `target` AND whose first non-image argv
+// whose image matches one of the target paths AND whose first non-image argv
 // element is "gui" (or no args at all — the no-arg launch, i.e. an
 // Explorer double-click OR a bare `mcphub` typed at a terminal, both
 // of which cmd/mcphub/main.go shouldAutoLaunchGUI routes to gui).
@@ -1055,33 +1066,41 @@ func upgradeBuildVersion() string {
 // developer path).
 //
 // Tests can stub findRunningGUIsOnTargetFn to bypass wmic.
-func findRunningGUIsOnTargetContext(ctx context.Context, a *api.API, target string) ([]api.ProcessInfo, error) {
+func findRunningGUIsOnTargetContext(ctx context.Context, a *api.API, targets ...string) ([]api.ProcessInfo, error) {
 	if ctx == nil {
 		return nil, errors.New("GUI process inventory context required")
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, errors.Join(api.ErrProbeTimeout, err)
 	}
+	var matched []api.ProcessInfo
 	if findRunningGUIsOnTargetFn != nil {
-		matched, err := findRunningGUIsOnTargetFn(target)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+		for _, target := range targets {
+			procs, err := findRunningGUIsOnTargetFn(target)
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+			}
+			if err != nil {
+				return nil, err
+			}
+			matched = append(matched, procs...)
 		}
-		return matched, err
+		return matched, nil
 	}
 	procs, err := a.ListMatchingProcessesContext(ctx, []string{"mcphub.exe"})
 	if err != nil {
 		return nil, err
 	}
-	var matched []api.ProcessInfo
 	for _, p := range procs {
 		if err := ctx.Err(); err != nil {
 			return nil, errors.Join(api.ErrProbeTimeout, err)
 		}
-		if !cmdlineIsGUIOnTarget(p.Cmdline, target) {
-			continue
+		for _, target := range targets {
+			if cmdlineIsGUIOnTarget(p.Cmdline, target) {
+				matched = append(matched, p)
+				break
+			}
 		}
-		matched = append(matched, p)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, errors.Join(api.ErrProbeTimeout, err)

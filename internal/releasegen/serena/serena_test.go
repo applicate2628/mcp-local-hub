@@ -168,8 +168,10 @@ version: "2026.8.18"
 source_commit: 644cbe65648f1d6c687b3b647683e1aaa4ed1eba
 readme_path: src/fetch/README.md
 runtime:
-  command: uvx
+  command: uv
   args:
+    - tool
+    - run
     - --with
     - mcp==1.29.0
     - mcp-server-fetch@2026.8.18
@@ -180,8 +182,10 @@ artifacts:
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "fetch", "manifest.yaml"), `name: fetch
 kind: global
-command: uvx
+command: uv
 base_args:
+  - tool
+  - run
   - --with
   - mcp==1.28.1
   - mcp-server-fetch@2026.7.10
@@ -238,7 +242,10 @@ func TestFetchDescriptorRequiresExactSDKPin(t *testing.T) {
 		mutate    func(*FetchDescriptor)
 		wantError string
 	}{
-		{"stale runtime args", func(d *FetchDescriptor) { d.Runtime.Args[1] = "mcp==1.28.1" }, "exact package pair"},
+		{"stale runtime args", func(d *FetchDescriptor) { d.Runtime.Args[3] = "mcp==1.28.1" }, "exact package pair"},
+		{"legacy launcher", func(d *FetchDescriptor) {
+			d.Runtime = runtimeDescriptor{Command: "uvx", Args: d.Runtime.Args[2:]}
+		}, "exact package pair"},
 		{"malformed Fetch wheel hash", func(d *FetchDescriptor) { d.Artifacts.FetchWheelSHA256 = "invalid" }, "artifact hashes"},
 		{"malformed SDK wheel hash", func(d *FetchDescriptor) { d.Artifacts.MCPWheelSHA256 = "invalid" }, "artifact hashes"},
 	} {
@@ -294,8 +301,10 @@ version: "2026.8.18"
 source_commit: 644cbe65648f1d6c687b3b647683e1aaa4ed1eba
 readme_path: src/fetch/README.md
 runtime:
-  command: uvx
+  command: uv
   args:
+    - tool
+    - run
     - --with
     - mcp==1.29.0
     - mcp-server-fetch@2026.8.18
@@ -306,8 +315,10 @@ artifacts:
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "fetch", "manifest.yaml"), `name: fetch
 kind: global
-command: uvx
+command: uv
 base_args:
+  - tool
+  - run
   - --with
   - mcp==1.28.1
   - mcp-server-fetch@2026.7.10
@@ -322,7 +333,7 @@ daemons: [{name: default, port: 9133}]
 	if err != nil {
 		t.Fatalf("read generated Fetch manifest: %v", err)
 	}
-	for _, required := range []string{"mcp==1.29.0", "mcp-server-fetch@2026.8.18"} {
+	for _, required := range []string{"command: uv\n", "- tool", "- run", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"} {
 		if !bytes.Contains(manifest, []byte(required)) {
 			t.Fatalf("generated Fetch manifest lacks %q: %s", required, manifest)
 		}
@@ -330,15 +341,15 @@ daemons: [{name: default, port: 9133}]
 	if bytes.Contains(manifest, []byte("mcp==1.28.1")) || bytes.Contains(manifest, []byte("2026.7.10")) {
 		t.Fatalf("generated Fetch manifest retained a stale selection: %s", manifest)
 	}
-	assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "fetch",
-		[]string{"--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
+	assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "fetch", "uv",
+		[]string{"tool", "run", "--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
 		"https://raw.githubusercontent.com/modelcontextprotocol/servers/644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md")
 	readme, err := os.ReadFile(filepath.Join(root, "servers", "fetch", "README.md"))
 	if err != nil {
 		t.Fatalf("read generated Fetch README: %v", err)
 	}
 	for _, required := range []string{
-		"uvx --with mcp==1.29.0 mcp-server-fetch@2026.8.18",
+		"uv tool run --with mcp==1.29.0 mcp-server-fetch@2026.8.18",
 		"6642df733a1032e7f37d0f13849af8a944d46c02420d2c070cc14e0948f8fcc2",
 		"f5a075bb611f23d6f4d080c6a1699fa62772eebc562ba9e66b306ddde1c755f7",
 		"644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md",
@@ -468,7 +479,7 @@ daemons: [{name: default, port: 9124}]
 			if !bytes.Contains(manifest, []byte(packageArg(tc.version))) || bytes.Contains(manifest, []byte("2025.12.18")) {
 				t.Fatalf("generated Sequential manifest retained a stale release: %s", manifest)
 			}
-			assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "sequential-thinking",
+			assertGeneratedCatalogEntry(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), "sequential-thinking", "npx",
 				[]string{"-y", packageArg(tc.version)},
 				"https://raw.githubusercontent.com/modelcontextprotocol/servers/6dd0a683e198783e30feabf7abaf42f925bd18b1/src/sequentialthinking/README.md")
 			readme, err := os.ReadFile(filepath.Join(root, "servers", "sequential-thinking", "README.md"))
@@ -518,8 +529,8 @@ readme_path: README.md
 	manifest := "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, " + oldSource + ", serena, start-mcp-server, --transport, streamable-http]\n# pinned serena commit " + oldCommit + "\nenv:\n  PYTHONUNBUFFERED: \"1\"\n\n# formatting sentinel\ndaemons: [{name: unified, context: codex, port: 9121}]\n"
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), manifest)
 
-	catalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md")
-	writeFrozenCatalogFixture(t, root, testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/"+oldCommit+"/README.md"))
+	catalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md", false)
+	writeFrozenCatalogFixture(t, root, testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/"+oldCommit+"/README.md", true))
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 
 	if err := Generate(root); err != nil {
@@ -558,13 +569,13 @@ readme_path: README.md
 `)
 	manifest := "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, " + newSource + ", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n"
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), manifest)
-	staleCatalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md")
+	staleCatalog := testCatalog(oldSource, "https://raw.githubusercontent.com/oraios/serena/main/README.md", false)
 	active := filepath.Join(root, "marketplace", "v2", "catalog.json")
 	writeTestFile(t, active, staleCatalog)
 
 	// Keep valid historical pins in V1 even when the active projection changes.
 	oldReadme := "https://raw.githubusercontent.com/oraios/serena/" + oldCommit + "/README.md"
-	frozenCatalog := testCatalog(oldSource, oldReadme)
+	frozenCatalog := testCatalog(oldSource, oldReadme, true)
 	for _, tc := range []struct {
 		name, from, to, wantError string
 	}{
@@ -650,7 +661,7 @@ func TestGenerateUpdatesOnlyOwnedActiveCatalogFields(t *testing.T) {
 		staleArg string
 	}{
 		{"serena", 1, "git+https://github.com/oraios/serena@f0a3a279b7c48d28b9e7e4aea1ed9caed846906b"},
-		{"fetch", 2, "mcp-server-fetch@2026.8.17"},
+		{"fetch", 4, "mcp-server-fetch@2026.8.17"},
 	} {
 		row, entry, err := catalogRow(catalog, tc.id)
 		if err != nil {
@@ -749,8 +760,12 @@ commit: 949a27ef1e5fda1a6e7b561e777bcece345c6ffd
 readme_path: README.md
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, "+newSource+", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n")
-	v1Catalog := strings.Replace(testCatalog(newSource, "https://raw.githubusercontent.com/oraios/serena/"+newCommit+"/README.md"), "  \"entries\": [\n", "  \"entries\": [\n    {\n      \"id\": \"other\"\n    },\n", 1)
-	v2Catalog := strings.ReplaceAll(v1Catalog, "\n", "\r\n")
+	readmeURL := "https://raw.githubusercontent.com/oraios/serena/" + newCommit + "/README.md"
+	withOtherRow := func(catalog string) string {
+		return strings.Replace(catalog, "  \"entries\": [\n", "  \"entries\": [\n    {\n      \"id\": \"other\"\n    },\n", 1)
+	}
+	v1Catalog := withOtherRow(testCatalog(newSource, readmeURL, true))
+	v2Catalog := strings.ReplaceAll(withOtherRow(testCatalog(newSource, readmeURL, false)), "\n", "\r\n")
 	writeFrozenCatalogFixture(t, root, strings.ReplaceAll(v1Catalog, "\n", frozenLineEnding))
 	frozenPath := filepath.Join(root, filepath.FromSlash(frozenCatalogPath))
 	frozenBefore, err := os.ReadFile(frozenPath)
@@ -1119,7 +1134,13 @@ func generatePreservingFrozenCatalog(t *testing.T, root string) {
 	}
 }
 
-func testCatalog(source, readmeURL string) string {
+func testCatalog(source, readmeURL string, frozen bool) string {
+	command := "uv"
+	prefix := `"tool", "run", `
+	if frozen {
+		command = "uvx"
+		prefix = ""
+	}
 	return fmt.Sprintf(`{
   "entries": [
     {
@@ -1133,8 +1154,8 @@ func testCatalog(source, readmeURL string) string {
       "id": "fetch",
       "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md",
       "transport": "stdio",
-      "command": "uvx",
-      "args": ["--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"]
+      "command": %q,
+      "args": [%s"--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"]
     },
     {
       "id": "sequential-thinking",
@@ -1145,7 +1166,7 @@ func testCatalog(source, readmeURL string) string {
     }
   ]
 }
-`, readmeURL, source)
+`, readmeURL, source, command, prefix)
 }
 
 func writeCurrentSerenaFixture(t *testing.T, root string) {
@@ -1160,9 +1181,9 @@ readme_path: README.md
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "serena", "manifest.yaml"), "name: serena\nkind: global\ntransport: native-http\ncommand: uvx\nbase_args: [--from, "+source+", serena, start-mcp-server, --transport, streamable-http]\ndaemons: [{name: unified, context: codex, port: 9121}]\n")
 	writeCurrentNonSerenaFixtures(t, root)
-	catalog := testCatalog(source, "https://raw.githubusercontent.com/oraios/serena/"+commit+"/README.md")
-	writeFrozenCatalogFixture(t, root, catalog)
-	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
+	readmeURL := "https://raw.githubusercontent.com/oraios/serena/" + commit + "/README.md"
+	writeFrozenCatalogFixture(t, root, testCatalog(source, readmeURL, true))
+	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), testCatalog(source, readmeURL, false))
 }
 
 func writeCurrentNonSerenaFixtures(t *testing.T, root string) {
@@ -1175,8 +1196,8 @@ func writeCurrentNonSerenaFixtures(t *testing.T, root string) {
 		SourceCommit:       "644cbe65648f1d6c687b3b647683e1aaa4ed1eba",
 		ReadmePath:         "src/fetch/README.md",
 		Runtime: runtimeDescriptor{
-			Command: "uvx",
-			Args:    []string{"--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
+			Command: "uv",
+			Args:    []string{"tool", "run", "--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"},
 		},
 		Artifacts: fetchArtifacts{
 			FetchWheelSHA256: "6642df733a1032e7f37d0f13849af8a944d46c02420d2c070cc14e0948f8fcc2",
@@ -1191,8 +1212,10 @@ version: "2026.8.18"
 source_commit: 644cbe65648f1d6c687b3b647683e1aaa4ed1eba
 readme_path: src/fetch/README.md
 runtime:
-  command: uvx
+  command: uv
   args:
+    - tool
+    - run
     - --with
     - mcp==1.29.0
     - mcp-server-fetch@2026.8.18
@@ -1204,8 +1227,8 @@ artifacts:
 	writeTestFile(t, filepath.Join(root, "servers", "fetch", "manifest.yaml"), `name: fetch
 kind: global
 transport: stdio-bridge
-command: uvx
-base_args: [--with, mcp==1.29.0, mcp-server-fetch@2026.8.18]
+command: uv
+base_args: [tool, run, --with, mcp==1.29.0, mcp-server-fetch@2026.8.18]
 `)
 	writeTestFile(t, filepath.Join(root, "servers", "fetch", "README.md"), string(renderFetchReadme(fetchDescriptor)))
 
@@ -1287,7 +1310,7 @@ func writeActiveFetchCatalog(t *testing.T, root string, args []string, readmeURL
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
       "readme_url": %q,
       "transport": "stdio",
-      "command": "uvx",
+      "command": "uv",
       "args": %s,
       "env": {},
       "categories": ["http", "io"],
@@ -1327,8 +1350,8 @@ func writeActiveSequentialCatalog(t *testing.T, root string, args []string, read
       "id": "fetch",
       "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/644cbe65648f1d6c687b3b647683e1aaa4ed1eba/src/fetch/README.md",
       "transport": "stdio",
-      "command": "uvx",
-      "args": ["--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"]
+      "command": "uv",
+      "args": ["tool", "run", "--with", "mcp==1.29.0", "mcp-server-fetch@2026.8.18"]
     },
     {
       "id": "sequential-thinking",
@@ -1349,7 +1372,7 @@ func writeActiveSequentialCatalog(t *testing.T, root string, args []string, read
 	writeTestFile(t, filepath.Join(root, "marketplace", "v2", "catalog.json"), catalog)
 }
 
-func assertGeneratedCatalogEntry(t *testing.T, path, id string, wantArgs []string, wantReadmeURL string) {
+func assertGeneratedCatalogEntry(t *testing.T, path, id, wantCommand string, wantArgs []string, wantReadmeURL string) {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -1358,6 +1381,7 @@ func assertGeneratedCatalogEntry(t *testing.T, path, id string, wantArgs []strin
 	var document struct {
 		Entries []struct {
 			ID        string   `json:"id"`
+			Command   string   `json:"command"`
 			Args      []string `json:"args"`
 			ReadmeURL string   `json:"readme_url"`
 		} `json:"entries"`
@@ -1369,8 +1393,8 @@ func assertGeneratedCatalogEntry(t *testing.T, path, id string, wantArgs []strin
 		if entry.ID != id {
 			continue
 		}
-		if !equalStrings(entry.Args, wantArgs) || entry.ReadmeURL != wantReadmeURL {
-			t.Fatalf("generated %s row mismatch: args=%v readme_url=%q", id, entry.Args, entry.ReadmeURL)
+		if entry.Command != wantCommand || !equalStrings(entry.Args, wantArgs) || entry.ReadmeURL != wantReadmeURL {
+			t.Fatalf("generated %s row mismatch: command=%q args=%v readme_url=%q", id, entry.Command, entry.Args, entry.ReadmeURL)
 		}
 		return
 	}
