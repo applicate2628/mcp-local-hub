@@ -103,14 +103,21 @@ const cancellationCheckInterval = 4096
 // and not of a library default that could change.
 const readChunkBytes = 64 << 10 // 64 KiB
 
-// traceReadErrorReader records an error from a source read that bufio may
-// otherwise defer until after returning a delimited line.
+// traceReadErrorReader checks for cancellation before each source read, since
+// a single ReadSlice can refill repeatedly. It records actual read errors
+// that bufio may defer, without interrupting a read already in progress.
 type traceReadErrorReader struct {
-	source    io.Reader
-	sourceErr error
+	ctx            context.Context
+	source         io.Reader
+	sourceErr      error
+	refillCanceled bool
 }
 
 func (r *traceReadErrorReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		r.refillCanceled = true
+		return 0, err
+	}
 	n, err := r.source.Read(p)
 	if err != nil && !errors.Is(err, io.EOF) {
 		r.sourceErr = err
@@ -143,7 +150,7 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 	lim = lim.normalized()
 
 	// +1 so consuming exactly MaxTraceBytes is not itself reported as a trip.
-	refill := &traceReadErrorReader{source: r}
+	refill := &traceReadErrorReader{ctx: ctx, source: r}
 	limited := &io.LimitedReader{R: refill, N: lim.MaxTraceBytes + 1}
 	br := bufio.NewReaderSize(limited, readChunkBytes)
 	consumed := int64(0)
@@ -179,6 +186,15 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 			continue
 		}
 		if err != nil && !errors.Is(err, io.EOF) {
+			// A canceled refill is not EOF. Already returned bytes may
+			// establish the record limit, but never add an unterminated
+			// record to the result. Actual source errors took precedence above.
+			if refill.refillCanceled && len(res.records) >= lim.MaxParsedRecords {
+				res.consumeLine(raw, lim.MaxParsedRecords, lim.MaxRetainedRecordBytes)
+				if res.hitRecordLimit {
+					return res, nil
+				}
+			}
 			return parseResult{}, err
 		}
 
