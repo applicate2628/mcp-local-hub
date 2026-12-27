@@ -125,6 +125,7 @@ The npm instructions apply to the published package. This matrix describes the f
 | Per-server HTTP API | ⚠ Preview | Managed servers expose a local MCP endpoint. |
 | Unified health and status | ⚠ Preview | Dashboard view of managed-server state. |
 | Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
+| HFSS saved-source query | ⚠ Preview | Reads saved declarations from an owned project copy with AEDT 2021 R2. Live solver qualification is pending. |
 | Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
 
 ## Documentation

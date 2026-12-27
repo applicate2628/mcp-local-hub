@@ -11,7 +11,10 @@ from mcp.client.stdio import stdio_client
 @pytest.mark.parametrize(
     ("module", "expected"),
     [
-        ("mcphub_em_mcp.hfss", {"hfss_solve", "hfss_export_mesh", "hfss_export_sparams"}),
+        (
+            "mcphub_em_mcp.hfss",
+            {"hfss_solve", "hfss_export_mesh", "hfss_export_sparams", "hfss_query_saved_source"},
+        ),
         ("mcphub_em_mcp.cst", {"cst_solve", "cst_export_mesh", "cst_export_results"}),
     ],
 )

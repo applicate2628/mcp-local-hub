@@ -5,12 +5,12 @@ Two operator-owned Model Context Protocol (MCP) servers for noninteractive local
 - `mcphub-hfss-mcp` uses the installed Ansys Electronics Desktop batch/script interface with a private, non-graphical process.
 - `mcphub-cst-mcp` uses the installed CST Studio Suite external-Python API with a private hidden Design Environment.
 
-The default catalogue contains six MVP tools. An owner-provisioned, restart-loaded
+The default catalogue contains seven tools. An owner-provisioned, restart-loaded
 policy can add one restricted CST saved-field sampler:
 
 | Server | Tools |
 |---|---|
-| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams` |
+| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams`, `hfss_query_saved_source` |
 | CST, policy absent/invalid/disabled | `cst_solve`, `cst_export_mesh`, `cst_export_results` |
 | CST, valid enabled policy after restart | The three tools above plus `cst_sample_saved_field` |
 
@@ -39,6 +39,21 @@ containment settlement quarantines the sampler until a clean restart and policy
 revalidation. The helper and descendants run without a visible console. Responses
 contain one redacted text item capped at 1,048,576 UTF-8 bytes; protocol bytes,
 stderr, paths, command lines, and proprietary values are never returned.
+
+## HFSS saved-source query
+
+`hfss_query_saved_source` is a synchronous, source-declaration-only query. It
+requires an exact SHA-256 for an existing `.aedt` project and a separate named
+`.ngmesh` artifact, plus design, setup, nominal variation, release `2021 R2`,
+and a finite timeout. The mesh is a byte witness only: the tool does not prove
+which saved run produced it, never solves or saves, and always returns
+`physical_complete=false`. It opens only a disposable copy of the project and
+returns no declarations unless its contained AEDT children have settled.
+If a saved declaration contains an embedded file reference or an unsupported
+vendor record, the query returns a typed refusal without partial declarations.
+The Windows provider checks the copy again after the sentinel exits and prevents
+write or replacement access while AEDT opens it. The result is read through one
+bounded file handle in the same owned workspace.
 
 ## Job model
 

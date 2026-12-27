@@ -642,9 +642,9 @@ class TrustedWorkspacePolicy:
 
     def close(self) -> None:
         held = self.root_capability
-        self.root_capability = None
         if held is not None:
             held.close()
+            self.root_capability = None
 
     def create_child(self, correlation_id: str, *, exact_path: Path | None = None) -> WorkspaceLease:
         if not correlation_id or any(character not in "0123456789abcdef" for character in correlation_id):
