@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"mcp-local-hub/internal/mcpcompat"
 	"mcp-local-hub/internal/process"
 )
 
@@ -673,15 +674,17 @@ func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 	if pv := r.Header.Get("MCP-Protocol-Version"); pv != "" {
 		upstreamReq.Header.Set("MCP-Protocol-Version", pv)
 	}
-	resp, err := h.httpClient.Do(upstreamReq)
+	client := *h.httpClient // Keep the shared client policy for POST and GET.
+	client.CheckRedirect = mcpcompat.SessionDeleteNoRedirect
+	resp, err := client.Do(upstreamReq)
 	if err != nil {
 		// Best-effort: the client teardown still 204s. Log for diagnosis.
-		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE: %v (client session terminated locally regardless)\n", err)
+		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE: %v (local DELETE response remains 204)\n", err)
 		return
 	}
-	defer resp.Body.Close()
-	// Drain so the connection can be reused; cap the read defensively.
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	if err := mcpcompat.ConsumeSessionDeleteReply(resp); err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: upstream DELETE not confirmed: %v (local DELETE response remains 204)\n", err)
+	}
 }
 
 func readAllWithLimit(r io.Reader, maxBytes int64) ([]byte, error) {
