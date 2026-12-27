@@ -26,8 +26,8 @@ func (e *SessionDeleteReplyError) Error() string {
 
 func (e *SessionDeleteReplyError) Unwrap() error { return e.Cause }
 
-// ConsumeSessionDeleteReply drains a bounded body and closes it. A fully
-// received 204 acknowledges the request at this endpoint only. A 404, 405,
+// ConsumeSessionDeleteReply drains a bounded body and closes it. An immediate,
+// complete 200 or 204 acknowledges the DELETE at this endpoint only. A 404, 405,
 // asynchronous response, or body failure is not equivalent to that ack.
 func ConsumeSessionDeleteReply(resp *http.Response) error {
 	if resp == nil {
@@ -41,7 +41,7 @@ func ConsumeSessionDeleteReply(resp *http.Response) error {
 		readErr = errors.New("response drain limit exceeded")
 	}
 	cause := errors.Join(readErr, resp.Body.Close())
-	if resp.StatusCode != http.StatusNoContent || cause != nil {
+	if cause != nil || (resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent) {
 		return &SessionDeleteReplyError{StatusCode: resp.StatusCode, Cause: cause}
 	}
 	return nil
