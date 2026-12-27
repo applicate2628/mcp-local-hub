@@ -844,6 +844,9 @@ describe("AddServerScreen — D2 cold re-enable Re-add seed effect", () => {
       if (url.includes("/api/secrets")) {
         return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
       }
+      if (url === "/api/server/readiness") {
+        return Promise.resolve(jsonResponse({ server: "wolfram", ready: true, requirements: [] }));
+      }
       if (url.startsWith("/api/catalog/manifest")) {
         // The EMBED manifest carries a `secret:` ref, NOT a literal value —
         // the secret-safe source D2 relies on. (No hash field: this is the
@@ -1029,6 +1032,9 @@ describe("AddServerScreen — D2 r3 shipped-server edit-shadow notice", () => {
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/secrets")) {
       return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+    }
+    if (url === "/api/server/readiness") {
+      return Promise.resolve(jsonResponse({ server: "wolfram", ready: true, requirements: [] }));
     }
     if (url.startsWith("/api/catalog/manifest")) {
       return Promise.resolve(jsonResponse({
