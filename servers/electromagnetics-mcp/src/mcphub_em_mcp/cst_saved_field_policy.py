@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
@@ -13,32 +11,43 @@ from typing import Any, Literal, Protocol
 
 from .cst_saved_field_endpoints import ENDPOINT_DESCRIPTOR_V1
 from .cst_saved_field_endpoints import EXACT_ENDPOINTS as EXACT_ENDPOINTS
+from .windows_path_identity import (
+    FILE_ID_RE,
+    PathIdentityFailure,
+    WindowsPathIdentityV1,
+    WindowsPathPlatform,
+    WindowsPathProvider,
+    _close_handle,
+    _evidence_from_handle,
+)
+from .windows_path_identity import (
+    validate_component as _validate_component_neutral,
+)
+from .windows_path_identity import (
+    validate_evidence as _validate_evidence_neutral,
+)
+from .windows_path_identity import (
+    validate_windows_path_lexical as _validate_windows_path_lexical_neutral,
+)
+from .windows_private_directory import (
+    PrivateDirectoryFailure,
+    _delete_tree_from_handle,
+    _harden_owner_access_handle,
+    _open_relative_native,
+    _owner_only_access,
+    _owner_only_access_handle,
+    _UncertainClose,
+)
+from .windows_private_directory import (
+    _sddl_access_is_restricted as _sddl_access_is_restricted,
+)
 
 POLICY_SCHEMA = "mcphub.cst.saved_field_authority.v1"
 MANIFEST_SCHEMA = "sha256-canonical-file-list-v2"
 POLICY_FILE_MAX = 1_048_576
 POLICY_ENTRY_MAX = 128
-PATH_SCALAR_MAX = 4_096
-PATH_UTF8_MAX = 16_384
-RELATIVE_SCALAR_MAX = 1_024
-RELATIVE_UTF8_MAX = 4_096
-RELATIVE_DEPTH_MAX = 32
 ENTRY_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
 LOWER_SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
-FILE_ID_RE = re.compile(r"[0-9a-f]{32}\Z")
-_RESERVED = {
-    "CON",
-    "PRN",
-    "AUX",
-    "NUL",
-    "CLOCK$",
-    "CONIN$",
-    "CONOUT$",
-    *(f"COM{digit}" for digit in range(1, 10)),
-    *(f"LPT{digit}" for digit in range(1, 10)),
-}
-_SUPERSCRIPT_DIGITS = str.maketrans({"¹": "1", "²": "2", "³": "3"})
-_FORBIDDEN_COMPONENT = frozenset('<>:"/\\|?*')
 
 
 @dataclass
@@ -50,20 +59,6 @@ class PolicyFailure(Exception):
         return f"{self.failure_id}: {self.stage}"
 
 
-@dataclass(frozen=True, slots=True)
-class WindowsPathIdentityV1:
-    """Closed exact-handle Windows namespace and object identity proof."""
-
-    canonical_path: str
-    volume_serial: int
-    file_id: str
-    link_count: int
-    reparse: bool
-    streams: tuple[str, ...]
-    long_name_exact: bool
-    short_name_present: bool
-
-
 @dataclass(slots=True)
 class HeldDirectoryCapability:
     path: Path
@@ -72,17 +67,32 @@ class HeldDirectoryCapability:
     handle: int
     _close_handle: Any
     _closed: bool = False
+    _quarantine: PrivateDirectoryFailure | None = None
 
     def close(self) -> None:
+        if self._quarantine is not None:
+            raise self._quarantine
         if self._closed:
             return
+        try:
+            if self._close_handle(self.handle) is False:
+                raise OSError("verified directory handle close failed")
+        except BaseException as exc:
+            self._quarantine = PrivateDirectoryFailure(
+                "cleanup_failed",
+                retained_path=self.path,
+                retained_identity=self.evidence,
+                uncertain_closes=(_UncertainClose("cst_root", self.handle, exc),),
+                original_error=exc,
+            )
+            raise self._quarantine from exc
         self._closed = True
-        if self._close_handle(self.handle) is False:
-            raise OSError("verified directory handle close failed")
 
-
-class WindowsPathProvider(Protocol):
-    def prove(self, path: Path, *, kind: Literal["file", "directory"]) -> WindowsPathIdentityV1: ...
+    def require_open(self) -> None:
+        if self._quarantine is not None:
+            raise self._quarantine
+        if self._closed:
+            raise OSError("verified directory capability is closed")
 
 
 class PolicyPlatform(Protocol):
@@ -113,55 +123,14 @@ class PolicyPlatform(Protocol):
     def drive_is_local(self, drive: str) -> bool: ...
 
 
-class WindowsPolicyPlatform:
-    """Concrete Win32 identity, locality, owner, and access-control proof."""
-
-    def __init__(self) -> None:
-        if os.name != "nt":
-            raise OSError("Windows policy proof is unavailable on this platform")
-
-    def prove_file(self, path: Path) -> WindowsPathIdentityV1:
-        return self._prove(path, kind="file")
+class WindowsPolicyPlatform(WindowsPathPlatform):
+    """CST-specific restricted workspace and access proof on neutral path handles."""
 
     def read_verified_file(self, path: Path, *, maximum: int) -> tuple[WindowsPathIdentityV1, bytes, bool]:
-        import ctypes
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.CreateFileW.restype = wintypes.HANDLE
-        handle = kernel32.CreateFileW(
-            str(path),
-            0x80000000 | 0x00020000,
-            0x00000001 | 0x00000002 | 0x00000004,
-            None,
-            3,
-            0x00200000,
-            None,
+        evidence, content, restricted = super().read_verified_file(
+            path, maximum=maximum, inspect_handle=_owner_only_access_handle
         )
-        invalid = ctypes.c_void_p(-1).value
-        if handle in {None, invalid}:
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            evidence = _evidence_from_handle(kernel32, handle, str(path), "file")
-            restricted = _owner_only_access_handle(handle)
-            content = bytearray()
-            buffer = ctypes.create_string_buffer(min(1_048_576, maximum + 1))
-            while True:
-                count = wintypes.DWORD()
-                if not kernel32.ReadFile(handle, buffer, len(buffer), ctypes.byref(count), None):
-                    raise ctypes.WinError(ctypes.get_last_error())
-                if count.value == 0:
-                    break
-                content.extend(buffer.raw[: count.value])
-                if len(content) > maximum:
-                    raise OSError("verified file exceeds limit")
-            return evidence, bytes(content), restricted
-        finally:
-            if not kernel32.CloseHandle(handle):
-                raise ctypes.WinError(ctypes.get_last_error())
-
-    def prove_directory(self, path: Path) -> WindowsPathIdentityV1:
-        return self._prove(path, kind="directory")
+        return evidence, content, bool(restricted)
 
     def prove_restricted_directory(self, path: Path) -> tuple[WindowsPathIdentityV1, bool]:
         held = self.hold_restricted_directory(path)
@@ -191,8 +160,16 @@ class WindowsPolicyPlatform:
         try:
             evidence = _evidence_from_handle(kernel32, handle, str(path), "directory")
             restricted = _owner_only_access_handle(handle)
-        except BaseException:
-            kernel32.CloseHandle(handle)
+        except BaseException as original:
+            try:
+                _close_handle(kernel32, int(handle))
+            except BaseException as close_error:
+                raise PrivateDirectoryFailure(
+                    "cleanup_failed",
+                    retained_path=path,
+                    uncertain_closes=(_UncertainClose("cst_root", int(handle), close_error),),
+                    original_error=original,
+                ) from original
             raise
         return HeldDirectoryCapability(
             Path(path),
@@ -203,6 +180,7 @@ class WindowsPolicyPlatform:
         )
 
     def create_restricted_child(self, held: HeldDirectoryCapability, name: str) -> HeldDirectoryCapability:
+        held.require_open()
         _validate_component(name, stage="workspace_child")
         handle = _open_relative_native(
             held.handle,
@@ -218,17 +196,39 @@ class WindowsPolicyPlatform:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
         kernel32.CloseHandle.restype = wintypes.BOOL
+        evidence: WindowsPathIdentityV1 | None = None
         try:
             _harden_owner_access_handle(handle)
             evidence = _evidence_from_handle(kernel32, handle, str(child_path), "directory")
             restricted = _owner_only_access_handle(handle)
             if evidence.reparse or evidence.link_count != 1 or evidence.streams != () or not restricted:
                 raise OSError("new workspace child failed identity or access proof")
-        except BaseException:
+        except BaseException as original:
+            delete_error: BaseException | None = None
             try:
                 _delete_tree_from_handle(handle)
-            finally:
-                kernel32.CloseHandle(wintypes.HANDLE(handle))
+            except BaseException as exc:
+                delete_error = exc
+            close_error: BaseException | None = None
+            try:
+                _close_handle(kernel32, handle)
+            except BaseException as exc:
+                close_error = exc
+            if delete_error is not None or close_error is not None:
+                nested = (
+                    delete_error.uncertain_closes if isinstance(delete_error, PrivateDirectoryFailure) else ()
+                )
+                uncertain = nested + (
+                    (_UncertainClose("cst_child", handle, close_error),) if close_error is not None else ()
+                )
+                raise PrivateDirectoryFailure(
+                    "cleanup_failed",
+                    retained_path=child_path,
+                    retained_identity=evidence,
+                    uncertain_closes=uncertain,
+                    original_error=original,
+                    delete_error=delete_error,
+                ) from original
             raise
         return HeldDirectoryCapability(
             child_path,
@@ -239,12 +239,45 @@ class WindowsPolicyPlatform:
         )
 
     def delete_restricted_tree(self, held: HeldDirectoryCapability) -> None:
+        if held._quarantine is not None:
+            raise held._quarantine
         if held._closed:
             return
-        _delete_tree_from_handle(held.handle)
-        held.close()
+        delete_error: BaseException | None = None
+        try:
+            _delete_tree_from_handle(held.handle)
+        except BaseException as exc:
+            delete_error = exc
+        close_error: BaseException | None = None
+        try:
+            held.close()
+        except BaseException as exc:
+            close_error = exc
+        if delete_error is not None:
+            nested = (
+                delete_error.uncertain_closes if isinstance(delete_error, PrivateDirectoryFailure) else ()
+            )
+            root: tuple[_UncertainClose, ...] = ()
+            if close_error is not None:
+                root = (
+                    close_error.uncertain_closes
+                    if isinstance(close_error, PrivateDirectoryFailure)
+                    else (_UncertainClose("cst_root", held.handle, close_error),)
+                )
+            held._quarantine = PrivateDirectoryFailure(
+                "cleanup_failed",
+                retained_path=held.path,
+                retained_identity=held.evidence,
+                uncertain_closes=nested + root,
+                original_error=delete_error,
+                delete_error=delete_error,
+            )
+            raise held._quarantine from delete_error
+        if close_error is not None:
+            raise close_error
 
     def revalidate_held_directory(self, held: HeldDirectoryCapability) -> tuple[WindowsPathIdentityV1, bool]:
+        held.require_open()
         import ctypes
 
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -253,509 +286,8 @@ class WindowsPolicyPlatform:
             _owner_only_access_handle(held.handle),
         )
 
-    def _prove(self, path: Path, *, kind: Literal["file", "directory"]) -> WindowsPathIdentityV1:
-        import ctypes
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.CreateFileW.restype = wintypes.HANDLE
-        access = 0x0080  # FILE_READ_ATTRIBUTES
-        share = 0x00000001 | 0x00000002 | 0x00000004
-        flags = 0x00200000  # FILE_FLAG_OPEN_REPARSE_POINT
-        if kind == "directory":
-            flags |= 0x02000000  # FILE_FLAG_BACKUP_SEMANTICS
-        handle = kernel32.CreateFileW(str(path), access, share, None, 3, flags, None)
-        invalid = ctypes.c_void_p(-1).value
-        if handle in {None, invalid}:
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            return _evidence_from_handle(kernel32, handle, str(path), kind)
-        finally:
-            kernel32.CloseHandle(handle)
-
-    def drive_is_local(self, drive: str) -> bool:
-        import ctypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        if kernel32.GetDriveTypeW(f"{drive}\\") != 3:  # DRIVE_FIXED
-            return False
-        target = ctypes.create_unicode_buffer(32_768)
-        size = kernel32.QueryDosDeviceW(drive, target, len(target))
-        return bool(size) and target.value.startswith("\\Device\\HarddiskVolume")
-
     def access_is_restricted(self, path: Path) -> bool:
         return _owner_only_access(path)
-
-
-def _open_relative_native(
-    parent_handle: int,
-    name: str,
-    *,
-    directory: bool,
-    create: bool = False,
-    delete_access: bool = False,
-) -> int:
-    import ctypes
-    from ctypes import wintypes
-
-    class UnicodeString(ctypes.Structure):
-        _fields_ = [
-            ("Length", wintypes.USHORT),
-            ("MaximumLength", wintypes.USHORT),
-            ("Buffer", wintypes.LPWSTR),
-        ]
-
-    class ObjectAttributes(ctypes.Structure):
-        _fields_ = [
-            ("Length", wintypes.ULONG),
-            ("RootDirectory", wintypes.HANDLE),
-            ("ObjectName", ctypes.POINTER(UnicodeString)),
-            ("Attributes", wintypes.ULONG),
-            ("SecurityDescriptor", wintypes.LPVOID),
-            ("SecurityQualityOfService", wintypes.LPVOID),
-        ]
-
-    class IoStatusBlock(ctypes.Structure):
-        _fields_ = [("Status", ctypes.c_void_p), ("Information", ctypes.c_size_t)]
-
-    buffer = ctypes.create_unicode_buffer(name)
-    unicode_name = UnicodeString(
-        len(name.encode("utf-16-le")),
-        len(buffer) * 2,
-        ctypes.cast(buffer, wintypes.LPWSTR),
-    )
-    attributes = ObjectAttributes(
-        ctypes.sizeof(ObjectAttributes),
-        wintypes.HANDLE(parent_handle),
-        ctypes.pointer(unicode_name),
-        0x00000040,
-        None,
-        None,
-    )
-    io_status = IoStatusBlock()
-    handle = wintypes.HANDLE()
-    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
-    ntdll.NtCreateFile.restype = ctypes.c_long
-    desired = 0x00100080 | (0x00000027 if directory else 0)
-    if delete_access:
-        desired |= 0x00010000 | 0x00020000 | 0x00040000 | 0x00080000
-    status = int(
-        ntdll.NtCreateFile(
-            ctypes.byref(handle),
-            desired,
-            ctypes.byref(attributes),
-            ctypes.byref(io_status),
-            None,
-            0x00000080,
-            0x00000001 | 0x00000002,
-            2 if create else 1,
-            0x00000020 | (0x00000001 if directory else 0x00000040) | 0x00200000,
-            None,
-            0,
-        )
-    )
-    if status < 0:
-        error = ntdll.RtlNtStatusToDosError(status)
-        raise OSError(int(error), "relative NtCreateFile failed")
-    return int(handle.value)
-
-
-def _native_directory_rows(handle: int):
-    import ctypes
-    from ctypes import wintypes
-
-    class IoStatusBlock(ctypes.Structure):
-        _fields_ = [("Status", ctypes.c_void_p), ("Information", ctypes.c_size_t)]
-
-    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
-    ntdll.NtQueryDirectoryFile.restype = ctypes.c_long
-    storage = ctypes.create_string_buffer(64 * 1024)
-    io_status = IoStatusBlock()
-    restart = True
-    while True:
-        status = int(
-            ntdll.NtQueryDirectoryFile(
-                wintypes.HANDLE(handle),
-                None,
-                None,
-                None,
-                ctypes.byref(io_status),
-                storage,
-                len(storage),
-                1,
-                False,
-                None,
-                restart,
-            )
-        )
-        restart = False
-        if ctypes.c_uint32(status).value == 0x80000006:
-            return
-        if status < 0:
-            error = ntdll.RtlNtStatusToDosError(status)
-            raise OSError(int(error), "relative NtQueryDirectoryFile failed")
-        used = int(io_status.Information)
-        if used == 0:
-            return
-        offset = 0
-        while offset < used:
-            next_offset = int.from_bytes(storage[offset : offset + 4], "little")
-            attributes = int.from_bytes(storage[offset + 56 : offset + 60], "little")
-            name_length = int.from_bytes(storage[offset + 60 : offset + 64], "little")
-            name = bytes(storage[offset + 64 : offset + 64 + name_length]).decode("utf-16-le")
-            if name not in {".", ".."}:
-                yield name, bool(attributes & 0x00000010), bool(attributes & 0x00000400)
-            if next_offset == 0:
-                break
-            offset += next_offset
-
-
-def _mark_native_delete(handle: int) -> None:
-    import ctypes
-    from ctypes import wintypes
-
-    class FileDispositionInfoEx(ctypes.Structure):
-        _fields_ = [("Flags", wintypes.DWORD)]
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.SetFileInformationByHandle.argtypes = (
-        wintypes.HANDLE,
-        ctypes.c_int,
-        ctypes.c_void_p,
-        wintypes.DWORD,
-    )
-    kernel32.SetFileInformationByHandle.restype = wintypes.BOOL
-    disposition = FileDispositionInfoEx(0x00000001 | 0x00000002 | 0x00000010)
-    if not kernel32.SetFileInformationByHandle(
-        wintypes.HANDLE(handle),
-        21,
-        ctypes.byref(disposition),
-        ctypes.sizeof(disposition),
-    ):
-        raise ctypes.WinError(ctypes.get_last_error())
-
-
-def _delete_tree_from_handle(root_handle: int) -> None:
-    import ctypes
-    from ctypes import wintypes
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
-    kernel32.CloseHandle.restype = wintypes.BOOL
-    for name, is_directory, is_reparse in _native_directory_rows(root_handle):
-        if is_reparse:
-            raise OSError("workspace contains a reparse point")
-        child = _open_relative_native(
-            root_handle,
-            name,
-            directory=is_directory,
-            delete_access=True,
-        )
-        try:
-            if is_directory:
-                _delete_tree_from_handle(child)
-            else:
-                _mark_native_delete(child)
-        finally:
-            if not kernel32.CloseHandle(wintypes.HANDLE(child)):
-                raise ctypes.WinError(ctypes.get_last_error())
-    _mark_native_delete(root_handle)
-
-
-def _evidence_from_handle(kernel32: Any, handle: int, raw: str, kind: str) -> WindowsPathIdentityV1:
-    import ctypes
-    from ctypes import wintypes
-
-    class FileIdInfo(ctypes.Structure):
-        _fields_ = [("VolumeSerialNumber", ctypes.c_uint64), ("FileId", ctypes.c_ubyte * 16)]
-
-    class FileStandardInfo(ctypes.Structure):
-        _fields_ = [
-            ("AllocationSize", ctypes.c_int64),
-            ("EndOfFile", ctypes.c_int64),
-            ("NumberOfLinks", wintypes.DWORD),
-            ("DeletePending", wintypes.BOOLEAN),
-            ("Directory", wintypes.BOOLEAN),
-        ]
-
-    class FileAttributeTagInfo(ctypes.Structure):
-        _fields_ = [("FileAttributes", wintypes.DWORD), ("ReparseTag", wintypes.DWORD)]
-
-    def query(info_class: int, value: Any) -> None:
-        if not kernel32.GetFileInformationByHandleEx(
-            handle, info_class, ctypes.byref(value), ctypes.sizeof(value)
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-
-    file_id = FileIdInfo()
-    standard = FileStandardInfo()
-    attributes = FileAttributeTagInfo()
-    query(18, file_id)
-    query(1, standard)
-    query(9, attributes)
-    if bool(standard.Directory) != (kind == "directory"):
-        raise OSError("object kind changed")
-
-    final_size = kernel32.GetFinalPathNameByHandleW(handle, None, 0, 0)
-    if not final_size:
-        raise ctypes.WinError(ctypes.get_last_error())
-    final_buffer = ctypes.create_unicode_buffer(final_size + 1)
-    if not kernel32.GetFinalPathNameByHandleW(handle, final_buffer, len(final_buffer), 0):
-        raise ctypes.WinError(ctypes.get_last_error())
-    canonical = final_buffer.value
-    if canonical.startswith("\\\\?\\"):
-        canonical = canonical[4:]
-
-    streams: list[str] = []
-    stream_buffer = ctypes.create_string_buffer(65_536)
-    if kernel32.GetFileInformationByHandleEx(handle, 7, stream_buffer, len(stream_buffer)):
-        offset = 0
-        while True:
-            next_offset = int.from_bytes(stream_buffer.raw[offset : offset + 4], "little")
-            name_bytes = int.from_bytes(stream_buffer.raw[offset + 4 : offset + 8], "little")
-            name = stream_buffer.raw[offset + 24 : offset + 24 + name_bytes].decode("utf-16-le")
-            streams.append(name)
-            if next_offset == 0:
-                break
-            offset += next_offset
-            if offset >= len(stream_buffer):
-                raise OSError("invalid stream inventory")
-    elif ctypes.get_last_error() != 38:  # ERROR_HANDLE_EOF means a valid empty stream result.
-        raise ctypes.WinError(ctypes.get_last_error())
-
-    long_size = kernel32.GetLongPathNameW(raw, None, 0)
-    short_size = kernel32.GetShortPathNameW(raw, None, 0)
-    if not long_size or not short_size:
-        raise ctypes.WinError(ctypes.get_last_error())
-    long_buffer = ctypes.create_unicode_buffer(long_size + 1)
-    short_buffer = ctypes.create_unicode_buffer(short_size + 1)
-    if not kernel32.GetLongPathNameW(raw, long_buffer, len(long_buffer)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    if not kernel32.GetShortPathNameW(raw, short_buffer, len(short_buffer)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    return WindowsPathIdentityV1(
-        canonical_path=canonical,
-        volume_serial=int(file_id.VolumeSerialNumber),
-        file_id=bytes(file_id.FileId).hex(),
-        link_count=int(standard.NumberOfLinks),
-        reparse=bool(attributes.FileAttributes & 0x00000400),
-        streams=tuple(streams),
-        long_name_exact=long_buffer.value == raw,
-        short_name_present=short_buffer.value.casefold() != raw.casefold(),
-    )
-
-
-def _owner_only_access(path: Path) -> bool:
-    if os.name != "nt":
-        return False
-    import ctypes
-    from ctypes import wintypes
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.CreateFileW.restype = wintypes.HANDLE
-    handle = kernel32.CreateFileW(
-        str(path),
-        0x00020000 | 0x0080,
-        0x00000001 | 0x00000002 | 0x00000004,
-        None,
-        3,
-        0x00200000 | 0x02000000,
-        None,
-    )
-    invalid = ctypes.c_void_p(-1).value
-    if handle in {None, invalid}:
-        return False
-    try:
-        return _owner_only_access_handle(handle)
-    finally:
-        kernel32.CloseHandle(handle)
-
-
-def _sddl_access_is_restricted(sddl: str, owner_sid: str) -> bool:
-    owner_match = re.search(r"O:(.*?)(?=[GDS]:)", sddl)
-    if owner_match is None or owner_match.group(1) != owner_sid or "D:" not in sddl:
-        return False
-    allowed = {owner_sid, "SY", "BA"}
-    observed: set[str] = set()
-    for raw_ace in re.findall(r"\(([^()]*)\)", sddl.split("D:", 1)[1]):
-        fields = raw_ace.split(";")
-        if len(fields) != 6:
-            return False
-        ace_type, flags, _rights, _object_guid, _inherit_guid, sid = fields
-        if ace_type not in {"A", "D"} or "ID" in flags:
-            return False
-        if ace_type == "A":
-            if sid not in allowed:
-                return False
-            observed.add(sid)
-    return observed == allowed
-
-
-def _owner_only_access_handle(handle: int) -> bool:
-    if os.name != "nt":
-        return False
-    import ctypes
-    from ctypes import wintypes
-
-    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-    advapi32.OpenProcessToken.argtypes = (
-        wintypes.HANDLE,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.HANDLE),
-    )
-    advapi32.OpenProcessToken.restype = wintypes.BOOL
-    advapi32.GetTokenInformation.argtypes = (
-        wintypes.HANDLE,
-        ctypes.c_int,
-        ctypes.c_void_p,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.DWORD),
-    )
-    advapi32.GetTokenInformation.restype = wintypes.BOOL
-    advapi32.EqualSid.argtypes = (ctypes.c_void_p, ctypes.c_void_p)
-    advapi32.EqualSid.restype = wintypes.BOOL
-    advapi32.ConvertSidToStringSidW.argtypes = (
-        ctypes.c_void_p,
-        ctypes.POINTER(wintypes.LPWSTR),
-    )
-    advapi32.ConvertSidToStringSidW.restype = wintypes.BOOL
-    advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW.argtypes = (
-        ctypes.c_void_p,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.LPWSTR),
-        ctypes.POINTER(wintypes.DWORD),
-    )
-    advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW.restype = wintypes.BOOL
-    kernel32.LocalFree.argtypes = (ctypes.c_void_p,)
-    kernel32.LocalFree.restype = ctypes.c_void_p
-    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
-    kernel32.CloseHandle.restype = wintypes.BOOL
-    owner = ctypes.c_void_p()
-    dacl = ctypes.c_void_p()
-    descriptor = ctypes.c_void_p()
-    status = advapi32.GetSecurityInfo(
-        handle,
-        6,
-        0x00000001 | 0x00000004,
-        ctypes.byref(owner),
-        None,
-        ctypes.byref(dacl),
-        None,
-        ctypes.byref(descriptor),
-    )
-    if status != 0 or not owner.value or not dacl.value or not descriptor.value:
-        return False
-    token = wintypes.HANDLE()
-    owner_text = wintypes.LPWSTR()
-    descriptor_text = wintypes.LPWSTR()
-    try:
-        if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)):
-            return False
-        needed = wintypes.DWORD()
-        advapi32.GetTokenInformation(token, 1, None, 0, ctypes.byref(needed))
-        token_buffer = ctypes.create_string_buffer(needed.value)
-        if not advapi32.GetTokenInformation(token, 1, token_buffer, len(token_buffer), ctypes.byref(needed)):
-            return False
-        token_sid = ctypes.c_void_p.from_buffer(token_buffer).value
-        if not token_sid or not advapi32.EqualSid(owner, token_sid):
-            return False
-        if not advapi32.ConvertSidToStringSidW(owner, ctypes.byref(owner_text)):
-            return False
-        if not advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW(
-            descriptor, 1, 0x00000001 | 0x00000004, ctypes.byref(descriptor_text), None
-        ):
-            return False
-        return _sddl_access_is_restricted(descriptor_text.value or "", owner_text.value or "")
-    finally:
-        if owner_text:
-            kernel32.LocalFree(owner_text)
-        if descriptor_text:
-            kernel32.LocalFree(descriptor_text)
-        if token:
-            kernel32.CloseHandle(token)
-        kernel32.LocalFree(descriptor)
-
-
-def _harden_owner_access_handle(handle: int) -> None:
-    import ctypes
-    from ctypes import wintypes
-
-    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-    token = wintypes.HANDLE()
-    owner_text = wintypes.LPWSTR()
-    descriptor = ctypes.c_void_p()
-    owner = ctypes.c_void_p()
-    dacl = ctypes.c_void_p()
-    advapi32.OpenProcessToken.argtypes = (
-        wintypes.HANDLE,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.HANDLE),
-    )
-    advapi32.OpenProcessToken.restype = wintypes.BOOL
-    advapi32.GetTokenInformation.argtypes = (
-        wintypes.HANDLE,
-        ctypes.c_int,
-        ctypes.c_void_p,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.DWORD),
-    )
-    advapi32.GetTokenInformation.restype = wintypes.BOOL
-    advapi32.ConvertSidToStringSidW.argtypes = (
-        ctypes.c_void_p,
-        ctypes.POINTER(wintypes.LPWSTR),
-    )
-    advapi32.ConvertSidToStringSidW.restype = wintypes.BOOL
-    try:
-        if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)):
-            raise ctypes.WinError(ctypes.get_last_error())
-        needed = wintypes.DWORD()
-        advapi32.GetTokenInformation(token, 1, None, 0, ctypes.byref(needed))
-        token_buffer = ctypes.create_string_buffer(needed.value)
-        if not advapi32.GetTokenInformation(token, 1, token_buffer, len(token_buffer), ctypes.byref(needed)):
-            raise ctypes.WinError(ctypes.get_last_error())
-        token_sid = ctypes.c_void_p.from_buffer(token_buffer).value
-        if not token_sid or not advapi32.ConvertSidToStringSidW(token_sid, ctypes.byref(owner_text)):
-            raise ctypes.WinError(ctypes.get_last_error())
-        sddl = f"O:{owner_text.value}D:P(A;OICI;FA;;;{owner_text.value})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
-        if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            sddl, 1, ctypes.byref(descriptor), None
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-        owner_defaulted = wintypes.BOOL()
-        dacl_present = wintypes.BOOL()
-        dacl_defaulted = wintypes.BOOL()
-        if not advapi32.GetSecurityDescriptorOwner(
-            descriptor, ctypes.byref(owner), ctypes.byref(owner_defaulted)
-        ) or not advapi32.GetSecurityDescriptorDacl(
-            descriptor,
-            ctypes.byref(dacl_present),
-            ctypes.byref(dacl),
-            ctypes.byref(dacl_defaulted),
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-        status = advapi32.SetSecurityInfo(
-            wintypes.HANDLE(handle),
-            1,
-            0x00000001 | 0x00000004 | 0x80000000,
-            owner,
-            None,
-            dacl,
-            None,
-        )
-        if status != 0:
-            raise OSError(int(status), "SetSecurityInfo failed")
-    finally:
-        if descriptor:
-            kernel32.LocalFree(descriptor)
-        if owner_text:
-            kernel32.LocalFree(owner_text)
-        if token:
-            kernel32.CloseHandle(token)
 
 
 def _namespace_failure(stage: str) -> PolicyFailure:
@@ -767,19 +299,10 @@ def _identity_failure(stage: str) -> PolicyFailure:
 
 
 def _validate_component(component: str, *, stage: str) -> None:
-    if (
-        not component
-        or component in {".", ".."}
-        or component.endswith((".", " "))
-        or component != unicodedata.normalize("NFC", component)
-        or "~" in component
-        or any(character in _FORBIDDEN_COMPONENT or ord(character) < 32 for character in component)
-        or len(component.encode("utf-16-le")) // 2 > 255
-    ):
-        raise _namespace_failure(stage)
-    comparison_key = component.casefold().split(".", 1)[0].rstrip(". ").translate(_SUPERSCRIPT_DIGITS)
-    if comparison_key.upper() in _RESERVED:
-        raise _namespace_failure(stage)
+    try:
+        _validate_component_neutral(component)
+    except PathIdentityFailure as exc:
+        raise _namespace_failure(stage) from exc
 
 
 def validate_windows_path_lexical(
@@ -788,50 +311,17 @@ def validate_windows_path_lexical(
     absolute: bool,
     role: str,
 ) -> tuple[str, ...]:
-    if not isinstance(raw, str):
-        raise _namespace_failure(role)
-    scalar_limit = PATH_SCALAR_MAX if absolute else RELATIVE_SCALAR_MAX
-    byte_limit = PATH_UTF8_MAX if absolute else RELATIVE_UTF8_MAX
-    if not raw or len(raw) > scalar_limit or len(raw.encode("utf-8")) > byte_limit:
-        raise _namespace_failure(role)
-    if absolute:
-        if (
-            len(raw) < 4
-            or raw[0] not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-            or raw[1:3] != ":\\"
-            or raw.count(":") != 1
-            or "/" in raw
-        ):
-            raise _namespace_failure(role)
-        components = tuple(raw[3:].split("\\"))
-    else:
-        if raw.startswith(("\\", "/")) or ":" in raw or "\\" in raw:
-            raise _namespace_failure(role)
-        components = tuple(raw.split("/"))
-        if len(components) > RELATIVE_DEPTH_MAX:
-            raise _namespace_failure(role)
-    if not components:
-        raise _namespace_failure(role)
-    for component in components:
-        _validate_component(component, stage=role)
-    return components
+    try:
+        return _validate_windows_path_lexical_neutral(raw, absolute=absolute)
+    except PathIdentityFailure as exc:
+        raise _namespace_failure(role) from exc
 
 
 def _validate_evidence(raw: str, evidence: WindowsPathIdentityV1, *, role: str) -> None:
-    expected_streams = () if role == "root" else ("::$DATA",)
-    if (
-        evidence.canonical_path != raw
-        or not isinstance(evidence.volume_serial, int)
-        or isinstance(evidence.volume_serial, bool)
-        or not 0 <= evidence.volume_serial <= (1 << 64) - 1
-        or FILE_ID_RE.fullmatch(evidence.file_id) is None
-        or evidence.link_count != 1
-        or evidence.reparse
-        or evidence.streams != expected_streams
-        or not evidence.long_name_exact
-        or evidence.short_name_present
-    ):
-        raise _identity_failure(role)
+    try:
+        _validate_evidence_neutral(raw, evidence, kind="directory" if role == "root" else "file")
+    except PathIdentityFailure as exc:
+        raise _identity_failure(role) from exc
 
 
 def prove_windows_path(

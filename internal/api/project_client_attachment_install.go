@@ -101,6 +101,9 @@ func (a *API) applyProjectClientAttachment(ctx context.Context, m *config.Server
 	} else if !exists {
 		return clients.ErrProjectClientInvalid
 	}
+	if err := policyOwner.VerifyProjectHTTPAttachmentPreimage(ctx, p.project, p.preparation); err != nil {
+		return err
+	}
 	op := &managedBackendInstallOperation{owner: managedRegistrationBackupIO{}, public: p.public, attachment: p}
 	backendPlan := *plan
 	backendPlan.ClientUpdates = nil

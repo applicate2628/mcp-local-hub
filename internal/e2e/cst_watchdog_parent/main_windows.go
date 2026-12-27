@@ -71,7 +71,7 @@ func f4AllowedFault(cell, fault string) bool {
 	switch fault {
 	case "":
 		return cell != "posttoken_held_cancel"
-	case "observer_stop_deadline", "continue_failed":
+	case "observer_stop_deadline", "continue_failed", "detach_failed":
 		return cell == "posttoken_held_cancel"
 	case "omit_ready", "late_started", "wrong_cell_started", "corrupt_ready", "evidence_missing", "fired_extra_barrier":
 		return cell == "precreate"

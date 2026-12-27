@@ -216,19 +216,22 @@ func f4ValidateSelectedEvidence(cell, fault string, evidence cstwatchdogwire.Evi
 		}
 		if fault != "" {
 			debugger, settlement := task2.Debugger, task2.Settlement
-			if *debugger.HeldEvents != 1 || debugger.Detached != "unknown" || debugger.StopAck != "unknown" ||
-				settlement.TargetJobClose != "unknown" || settlement.ChildWait != "unknown" || settlement.StdinJoin != "unknown" ||
+			if settlement.TargetJobClose != "unknown" || settlement.ChildWait != "unknown" || settlement.StdinJoin != "unknown" ||
 				settlement.StdoutEOF != "unknown" || settlement.StderrEOF != "unknown" || settlement.SettledExit != "unknown" {
-				return errors.New("post-token fault claimed held-event or settlement facts without proof")
+				return errors.New("post-token fault claimed settlement facts without proof")
 			}
 			switch fault {
 			case "observer_stop_deadline":
-				if debugger.Continued != "unknown" {
+				if *debugger.HeldEvents != 1 || debugger.Continued != "unknown" || debugger.Detached != "unknown" || debugger.StopAck != "unknown" {
 					return errors.New("post-token stop deadline continued held event")
 				}
 			case "continue_failed":
-				if debugger.Continued != "fail" {
+				if *debugger.HeldEvents != 1 || debugger.Continued != "fail" || debugger.Detached != "unknown" || debugger.StopAck != "unknown" {
 					return errors.New("post-token Continue failure lacks failed attempt")
+				}
+			case "detach_failed":
+				if *debugger.HeldEvents != 0 || debugger.Continued != "pass" || debugger.Detached != "fail" || debugger.StopAck != "fail" {
+					return errors.New("post-token detach failure lacks continued event and failed stop")
 				}
 			default:
 				return errors.New("unimplemented post-token terminal fault")

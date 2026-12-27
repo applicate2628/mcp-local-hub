@@ -790,17 +790,39 @@ func TerminatePIDWithIdentity(proof PIDIdentityProof) error {
 func terminatePIDWithIdentity(
 	proof PIDIdentityProof,
 	hold func(int) (HeldPIDGeneration, error),
-) error {
+) (result error) {
+	receipt := PIDTerminationReceipt{PrimaryStage: "hold"}
 	held, err := hold(proof.PID)
 	if err != nil {
-		return err
+		receipt.PrimaryErr = err
+		return NewPIDTerminationError(receipt)
 	}
-	defer func() { _ = held.Close() }()
-	if err := held.VerifyIdentity(proof); err != nil {
-		return err
+	defer func() {
+		receipt.CloseAttempted = true
+		receipt.CloseErr = held.Close()
+		if !receipt.ExitConfirmed || receipt.CloseErr != nil {
+			result = NewPIDTerminationError(receipt)
+		}
+	}()
+	receipt.PrimaryStage = "verify"
+	receipt.PrimaryErr = held.VerifyIdentity(proof)
+	if receipt.PrimaryErr == nil {
+		receipt.TerminationAttempted = true
+		receipt.TerminationAcquired, receipt.PrimaryErr = held.Terminate()
+		switch {
+		case receipt.TerminationAcquired && receipt.PrimaryErr == nil:
+			receipt.ExitConfirmed = true
+			receipt.PrimaryStage = "complete"
+		case receipt.TerminationAcquired:
+			receipt.PrimaryStage = "wait"
+		default:
+			receipt.PrimaryStage = "terminate"
+			if receipt.PrimaryErr == nil {
+				receipt.PrimaryErr = errors.New("process: termination was not acquired; exit unconfirmed")
+			}
+		}
 	}
-	_, err = held.Terminate()
-	return err
+	return nil
 }
 
 func verifyHandleIdentity(proof PIDIdentityProof, h windows.Handle) error {

@@ -249,7 +249,7 @@ def test_t05_red_daemon_failure_id_cannot_carry_raw_text() -> None:
         )
 
 
-def test_t05_red_cst_frontend_imports_daemon_only_and_six_names_stay_exact() -> None:
+def test_t05_red_cst_frontend_imports_daemon_only_and_seven_names_stay_exact() -> None:
     from mcphub_em_mcp import cst, hfss
 
     source_path = Path(cst.__file__)
@@ -275,6 +275,7 @@ def test_t05_red_cst_frontend_imports_daemon_only_and_six_names_stay_exact() -> 
         "hfss_solve",
         "hfss_export_mesh",
         "hfss_export_sparams",
+        "hfss_query_saved_source",
     }
 
 
