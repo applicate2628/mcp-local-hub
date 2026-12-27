@@ -24,6 +24,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -73,14 +74,19 @@ func TestExpandParentPath_SingleSubstitution(t *testing.T) {
 // so the choice is operator-visible without restarting the GUI.
 func TestExpandParentPath_NoTokenEmitsEvent(t *testing.T) {
 	dir := installStateRoot(t)
-	in := map[string]string{"Path": "C:/foo"}
+	// Windows also recognizes the mixed-case spelling; POSIX requires PATH.
+	pathKey := "PATH"
+	if runtime.GOOS == "windows" {
+		pathKey = "Path"
+	}
+	in := map[string]string{pathKey: "C:/foo"}
 	parent := []string{"PATH=/sys/bin"}
 	got, err := daemon_env_overlay.ExpandParentPath(in, parent)
 	if err != nil {
 		t.Fatalf("ExpandParentPath: %v", err)
 	}
-	if got["Path"] != "C:/foo" {
-		t.Errorf("Path = %q, want %q (no token must pass through verbatim)", got["Path"], "C:/foo")
+	if got[pathKey] != "C:/foo" {
+		t.Errorf("%s = %q, want %q (no token must pass through verbatim)", pathKey, got[pathKey], "C:/foo")
 	}
 	// Read hub-mcp.log per the canonical pattern in
 	// hub_mcp_log_redaction_test.go:97-103. The event must be

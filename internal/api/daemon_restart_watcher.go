@@ -103,7 +103,7 @@ func (w *DaemonRestartWatcher) checkOnce(ctx context.Context) {
 	if err != nil {
 		w.consecutiveErrors++
 		if w.consecutiveErrors == restartWatcherErrorLogThreshold {
-			_ = LogHubMcpEvent("warn", "restart-watcher-status-degraded", map[string]any{
+			_ = logHubMcpEventContext(ctx, "warn", "restart-watcher-status-degraded", map[string]any{
 				"consecutive_errors": w.consecutiveErrors,
 				"err":                err.Error(),
 			})
@@ -111,7 +111,7 @@ func (w *DaemonRestartWatcher) checkOnce(ctx context.Context) {
 		return
 	}
 	if w.consecutiveErrors >= restartWatcherErrorLogThreshold {
-		_ = LogHubMcpEvent("info", "restart-watcher-status-recovered", map[string]any{
+		_ = logHubMcpEventContext(ctx, "info", "restart-watcher-status-recovered", map[string]any{
 			"after_consecutive_errors": w.consecutiveErrors,
 		})
 	}
@@ -125,7 +125,7 @@ func (w *DaemonRestartWatcher) checkOnce(ctx context.Context) {
 		w.lastPID[r.Port] = r.PID
 		if seen && prev != r.PID {
 			marked := w.markStale(r.Port)
-			_ = LogHubMcpEvent("info", "restart-watcher-marked-stale", map[string]any{
+			_ = logHubMcpEventContext(ctx, "info", "restart-watcher-marked-stale", map[string]any{
 				"port":            r.Port,
 				"pid_old":         prev,
 				"pid_new":         r.PID,

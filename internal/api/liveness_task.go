@@ -168,6 +168,8 @@ func (a *API) InstallLivenessTask() error {
 	return err
 }
 
+var livenessPrincipalSIDFn = livenessPrincipalSID
+
 // EnsureLivenessTask settles the API-owned liveness task and returns an exact
 // rollback receipt. The caller is responsible for proving the supervisor
 // target first; this owner never creates or mutates that separate resource.
@@ -180,7 +182,7 @@ func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
 	if err != nil {
 		return LivenessTaskReceipt{}, err
 	}
-	principalSID, err := livenessPrincipalSID()
+	principalSID, err := livenessPrincipalSIDFn()
 	if err != nil {
 		return LivenessTaskReceipt{}, fmt.Errorf("liveness principal SID: %w", err)
 	}

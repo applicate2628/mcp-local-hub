@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -35,9 +36,14 @@ func TestAttachExisting_AbsentManifestWithoutIntentRefusesBeforeSupervisorProbe(
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", t.TempDir())
 	withDaemonStateRootOverride(t, t.TempDir())
 	plan, err := NewAPI().BuildAttachClientPlan(context.Background(), AttachClientRequest{Server: "codegraph", Daemon: "default", Client: "mimocode"})
+	// Missing-manifest recovery checks its platform before it reads intent.
+	wantCode := "intent-unavailable"
+	if runtime.GOOS != "windows" {
+		wantCode = "manifest-restore-unsupported-fs"
+	}
 	var refusal *AttachPlanError
-	if plan != nil || !errors.As(err, &refusal) || refusal.Code != "intent-unavailable" {
-		t.Fatalf("absent manifest not typed no-write refusal: plan=%+v err=%v", plan, err)
+	if plan != nil || !errors.As(err, &refusal) || refusal.Code != wantCode {
+		t.Fatalf("absent manifest not typed no-write refusal %q: plan=%+v err=%v", wantCode, plan, err)
 	}
 }
 

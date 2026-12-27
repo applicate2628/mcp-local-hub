@@ -26,22 +26,11 @@ func newCanonicalEntryMembersV2() canonicalEntryMembersV2 {
 }
 
 func canonicalMemberFileIdentityV2(file *canonicalEntryNativeFile) (WindowsCanonicalEntryFileIdentityV2, int64, uint32, error) {
-	if file == nil || file.file == nil {
-		return WindowsCanonicalEntryFileIdentityV2{}, 0, 0, errors.New("original member file unavailable")
-	}
-	id, err := canonicalEntryNativeID(windows.Handle(file.file.Fd()), false)
+	id, info, err := canonicalEntryOriginalMemberInfo(file)
 	if err != nil {
 		return WindowsCanonicalEntryFileIdentityV2{}, 0, 0, err
 	}
-	var info windows.ByHandleFileInformation
-	if err = windows.GetFileInformationByHandle(windows.Handle(file.file.Fd()), &info); err != nil {
-		return WindowsCanonicalEntryFileIdentityV2{}, 0, 0, err
-	}
-	stat, err := file.file.Stat()
-	if err != nil {
-		return WindowsCanonicalEntryFileIdentityV2{}, 0, 0, err
-	}
-	return WindowsCanonicalEntryFileIdentityV2{id.volume, id.high, id.low, uint64(info.CreationTime.HighDateTime)<<32 | uint64(info.CreationTime.LowDateTime)}, stat.Size(), info.FileAttributes & 7, nil
+	return WindowsCanonicalEntryFileIdentityV2{id.volume, id.high, id.low, uint64(info.CreationTime.HighDateTime)<<32 | uint64(info.CreationTime.LowDateTime)}, canonicalEntryNativeFileSize(info), info.FileAttributes & 7, nil
 }
 
 func (c *canonicalEntryMembersV2) receiveMember(ctx context.Context, key string, original *canonicalEntryNativeFile, expectedHash string) (WindowsCanonicalEntryMemberEvidenceV2, error) {
@@ -49,6 +38,20 @@ func (c *canonicalEntryMembersV2) receiveMember(ctx context.Context, key string,
 }
 
 func (c *canonicalEntryMembersV2) receiveMemberRead(ctx context.Context, key string, original *canonicalEntryNativeFile, expectedHash string, scope *canonicalEntryRecoveryReadScopeV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
+	evidence, err := c.readMember(ctx, key, original, scope)
+	if err != nil {
+		return WindowsCanonicalEntryMemberEvidenceV2{}, err
+	}
+	if !validLowerHex(expectedHash, 64, 64) || evidence.File.SHA256 != expectedHash {
+		return WindowsCanonicalEntryMemberEvidenceV2{}, errors.New("original canonical entry member bytes changed")
+	}
+	return evidence, nil
+}
+
+func (c *canonicalEntryMembersV2) readMember(ctx context.Context, key string, original *canonicalEntryNativeFile, scope *canonicalEntryRecoveryReadScopeV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
+	if ctx == nil {
+		return WindowsCanonicalEntryMemberEvidenceV2{}, errors.New("member context required")
+	}
 	if scope != nil {
 		if err := scope.validateBank(ctx, c); err != nil {
 			return WindowsCanonicalEntryMemberEvidenceV2{}, err
@@ -58,7 +61,8 @@ func (c *canonicalEntryMembersV2) receiveMemberRead(ctx context.Context, key str
 	if err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
-	if err = canonicalEntryVerifyOriginalMember(original, expectedHash); err != nil {
+	hash, err := canonicalEntryHashFileExtent(ctx, original.file, size)
+	if err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
 	relative, err := canonicalEntryMemberRelative(c.parent, original)
@@ -76,7 +80,7 @@ func (c *canonicalEntryMembersV2) receiveMemberRead(ctx context.Context, key str
 	if err = ctx.Err(); err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
-	return WindowsCanonicalEntryMemberEvidenceV2{key, WindowsCanonicalEntryFileV1{Path: relative, SHA256: expectedHash}, id, parentID, size, attrs}, nil
+	return WindowsCanonicalEntryMemberEvidenceV2{key, WindowsCanonicalEntryFileV1{Path: relative, SHA256: hash}, id, parentID, size, attrs}, nil
 }
 
 func canonicalMemberPlanV2(snapshot WindowsCanonicalEntrySetSnapshotV2) ([]string, map[string]RuntimeObjectV1, error) {
@@ -1064,18 +1068,18 @@ func (c *canonicalEntryMembersV2) openMemberRead(ctx context.Context, key, relat
 	}
 	m := &canonicalEntryOwnedMemberV2{original: file}
 	c.members[key] = m
-	var hash string
 	if key == c.snapshot.RuntimePayload.Path {
 		index, readErr := readHeldCanonicalRuntimeIndex(ctx, file.file)
-		err = readErr
-		hash = RuntimeDigest(index)
+		if readErr != nil {
+			return m, nil, readErr
+		}
+		m.evidence, err = c.receiveMemberRead(ctx, key, file, RuntimeDigest(index), scope)
 	} else {
-		hash, err = canonicalEntryHashFile(ctx, file.file)
+		// This fresh handle denies writes and deletion. Receive its digest and
+		// evidence together; the caller still compares the authenticated plan
+		// and independently verifies the original bank before it is ready.
+		m.evidence, err = c.readMember(ctx, key, file, scope)
 	}
-	if err != nil {
-		return m, nil, err
-	}
-	m.evidence, err = c.receiveMemberRead(ctx, key, file, hash, scope)
 	return m, nil, err
 }
 

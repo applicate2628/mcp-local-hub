@@ -2776,8 +2776,20 @@ func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t
 	if row := intent.FindSupervisorDaemonByTaskName(LSPIntentTaskNameForWorkspaceLanguage(wsKey, "go")); row != nil {
 		t.Fatalf("supervisor-intent row survived unregister: %+v", row)
 	}
-	if _, ok := h.fakeClients.entries["codex-cli"][entryName]; ok {
-		t.Fatalf("client entry %s survived unregister", entryName)
+	// A legacy name-only reference does not authorize deleting client config.
+	if got := h.fakeClients.entries["codex-cli"][entryName]; got != "http://localhost:9242/mcp" {
+		t.Fatalf("name-only client entry changed: got %q", got)
+	}
+	preservedWarning := false
+	for _, diagnostic := range rpt.Diagnostics() {
+		if diagnostic.Code() == RegistrationCodeUnregisterClientPreserved &&
+			diagnostic.Severity() == RegistrationSeverityWarning &&
+			diagnostic.Participant() == "codex-cli" && diagnostic.PlanIdentity() == entryName {
+			preservedWarning = true
+		}
+	}
+	if !preservedWarning {
+		t.Fatalf("preserved client entry lacks its typed warning: %+v", rpt.Diagnostics())
 	}
 }
 

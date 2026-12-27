@@ -212,6 +212,7 @@ func logHubMcpEventObservedWithEffects(ctx context.Context, policy *StateReadPol
 	return o, appendHubMcpLogLineCore(line, o, effects, ctx, nil)
 }
 
+// appendHubMcpLogLineCore rotates and appends under the process mutex and file lock.
 func appendHubMcpLogLineCore(line []byte, o *HubMcpLogObservation, e hubMcpLogEffects, ctx context.Context, delivery *hubMcpLogDelivery) (retErr error) {
 	var dir string
 	if o != nil {
@@ -241,7 +242,25 @@ func appendHubMcpLogLineCore(line []byte, o *HubMcpLogObservation, e hubMcpLogEf
 		}
 		o.view.MutexAcquired = true
 	} else {
-		e.mutexLock()
+		if ctx != nil && delivery == nil {
+			for {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if e.mutexTryLock() {
+					break
+				}
+				timer := time.NewTimer(stateFileLockPollInterval)
+				select {
+				case <-ctx.Done():
+					timer.Stop()
+					return ctx.Err()
+				case <-timer.C:
+				}
+			}
+		} else {
+			e.mutexLock()
+		}
 		var err error
 		dir, err = e.legacyDir()
 		if err != nil {
@@ -263,7 +282,7 @@ func appendHubMcpLogLineCore(line []byte, o *HubMcpLogObservation, e hubMcpLogEf
 		}
 	}
 	lk := e.lock(lockPath)
-	if o == nil && delivery == nil {
+	if ctx == nil && o == nil && delivery == nil {
 		if err := lk.Lock(); err != nil {
 			return fmt.Errorf("hub-mcp log flock: %w", err)
 		}
@@ -271,7 +290,7 @@ func appendHubMcpLogLineCore(line []byte, o *HubMcpLogObservation, e hubMcpLogEf
 	} else {
 		// Required delivery has no policy operand. It uses the real observed
 		// pair under the original logger namespace and no-deadline semantics.
-		if o == nil {
+		if o == nil && delivery != nil {
 			ctx = context.Background()
 		}
 		resourceFailure := func(err error, stage string) {

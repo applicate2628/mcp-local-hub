@@ -209,6 +209,7 @@ func makeProductionTerminationOutcomeFn(events *api.SupervisorEventLog, runningP
 		state, stateErr = productionQueryPIDStateFn(pid)
 		if stateErr == nil && state == process.PIDStateDead {
 			markTerminationOutcomeExited(events, tracker, statePath, d, expected)
+			_ = events.Emit(api.SupervisorEvent{Severity: api.SupervisorEventSeverityInfo, Source: "lifecycle", Event: "daemon-terminated", TaskName: d.TaskName, Body: map[string]any{"pid": proof.PID}})
 			outcome.Kind = terminationOutcomeTerminated
 			return outcome
 		}

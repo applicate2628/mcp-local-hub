@@ -1158,6 +1158,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// rollback path + v0.5 upgrade flow no longer fall through to the
 	// force-kill fallback on every invocation.
 	daemonCreators := &daemonCreatorRecords{}
+	var stallCompletions supervisorStallCompletions
 	if !noIPC {
 		if runtime.GOOS == "windows" {
 			var err error
@@ -1198,11 +1199,15 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// the stall it exists to explain is happening. The guard is also
 		// enforced structurally by TestSuperviseLongLivedGoroutinesAreGuarded.
 		stallDump := newStallDumpTrigger(stateDir, events)
+		captureDone, sentinelDone := make(chan struct{}), make(chan struct{})
+		stallCompletions = supervisorStallCompletions{capture: captureDone, sentinel: sentinelDone}
 		go func() {
+			defer close(captureDone)
 			defer guardSupervisorGoroutine(events, "stall-dump-worker", "")
 			stallDump.Run(loopCtx)
 		}()
 		go func() {
+			defer close(sentinelDone)
 			defer guardSupervisorGoroutine(events, "stall-dump-sentinel-watcher", "")
 			runStallDumpSentinelWatcher(loopCtx, stateDir, stallDump)
 		}()
@@ -1701,7 +1706,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	}()
 
 	shutdownMaintenance := func(reason string) {
-		result := maintenanceProcSpawner.Shutdown(30 * time.Second)
+		result := maintenanceProcSpawner.Shutdown(supervisorMaintenanceDrainBudget)
 		// Synchronously reconcile on-disk transient_pids before this
 		// returns (PR #243 bot P2#2). The per-fire drain goroutine
 		// removes a transient PID only after Spawner.Wait returns, but
@@ -1732,6 +1737,14 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		})
 	}
 
+	// The exit itself is permanent; mark it before cancelling so an in-flight
+	// maintenance tick cannot start more transient work.
+	finish := func(reason string, cause error) error {
+		gracefulInProgress.Enter()
+		deadline := time.Now().Add(supervisorMaintenanceDrainBudget)
+		return finishSupervisorShutdown(reason, cause, loopCancel, shutdownMaintenance, stderrSink, events, stallCompletions, deadline)
+	}
+
 	// Signal handler. SIGINT and SIGTERM both trigger the graceful-exit
 	// flow. On Windows `os.Interrupt` IS the canonical Ctrl+C / SIGTERM
 	// surface (Windows has no real SIGINT/SIGTERM — Go maps both to
@@ -1758,31 +1771,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 				"signal": sig.String(),
 			},
 		})
-		// Set the graceful flag BEFORE cancelling the loop so any
-		// final-tick handler still in flight observes the active
-		// graceful-exit state and can suppress new transient-timer
-		// fires per spec §"Graceful exit + quiesce drain" step 1.
-		// Codex round-4 Lane B P2: lifecycle-exit handlers use Enter
-		// without a matching Exit — the supervisor process is about
-		// to terminate, so the resulting positive counter is the
-		// permanent graceful-exit-in-progress signal for whatever
-		// short window remains before the process actually exits.
-		gracefulInProgress.Enter()
-		loopCancel()
-		shutdownMaintenance("signal")
-		// Closing banner in the stderr sink. Its ABSENCE before the next
-		// session banner is what makes "this session died" provable from
-		// the sink alone, independent of the event log.
-		stderrSink.noteGracefulExit("signal")
-		_ = events.Emit(api.SupervisorEvent{
-			Severity: "info",
-			Source:   "lifecycle",
-			Event:    "supervisor-exit",
-			Body: map[string]any{
-				"exit_code": 0,
-			},
-		})
-		return nil
+		return finish("signal", nil)
 	case <-testExitCh:
 		// Test-only seam: same semantics as a real signal, but
 		// observable via a channel send instead of os.Interrupt
@@ -1796,31 +1785,13 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 				"signal": "test-exit",
 			},
 		})
-		// Codex round-4 Lane B P2: lifecycle-exit handlers use Enter
-		// without a matching Exit — the supervisor process is about
-		// to terminate, so the resulting positive counter is the
-		// permanent graceful-exit-in-progress signal for whatever
-		// short window remains before the process actually exits.
-		gracefulInProgress.Enter()
-		loopCancel()
-		shutdownMaintenance("test-exit")
-		stderrSink.noteGracefulExit("test-exit")
-		_ = events.Emit(api.SupervisorEvent{
-			Severity: "info",
-			Source:   "lifecycle",
-			Event:    "supervisor-exit",
-			Body: map[string]any{
-				"exit_code": 0,
-			},
-		})
-		return nil
+		return finish("test-exit", nil)
 	case <-ipcExitCh:
 		// IPC-driven graceful exit: a client issued `exit{graceful:
 		// true}` and the dispatcher has already sent its response
 		// frame. Mirror the signal-driven exit path: emit the
 		// signal+exit lifecycle pair so the audit log is uniform
-		// regardless of trigger, set the graceful flag, cancel the
-		// loop, return nil.
+		// regardless of trigger.
 		_ = events.Emit(api.SupervisorEvent{
 			Severity: "info",
 			Source:   "lifecycle",
@@ -1829,24 +1800,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 				"signal": "ipc-exit-graceful",
 			},
 		})
-		// Codex round-4 Lane B P2: lifecycle-exit handlers use Enter
-		// without a matching Exit — the supervisor process is about
-		// to terminate, so the resulting positive counter is the
-		// permanent graceful-exit-in-progress signal for whatever
-		// short window remains before the process actually exits.
-		gracefulInProgress.Enter()
-		loopCancel()
-		shutdownMaintenance("ipc-exit-graceful")
-		stderrSink.noteGracefulExit("ipc-exit-graceful")
-		_ = events.Emit(api.SupervisorEvent{
-			Severity: "info",
-			Source:   "lifecycle",
-			Event:    "supervisor-exit",
-			Body: map[string]any{
-				"exit_code": 0,
-			},
-		})
-		return nil
+		return finish("ipc-exit-graceful", nil)
 	case <-ctx.Done():
 		// Parent ctx cancellation (e.g. cmd.Context() cancelled by
 		// the root cobra harness during a wider shutdown). Treat as
@@ -1859,17 +1813,77 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 				"err": ctx.Err().Error(),
 			},
 		})
-		// Codex round-4 Lane B P2: lifecycle-exit handlers use Enter
-		// without a matching Exit — the supervisor process is about
-		// to terminate, so the resulting positive counter is the
-		// permanent graceful-exit-in-progress signal for whatever
-		// short window remains before the process actually exits.
-		gracefulInProgress.Enter()
-		loopCancel()
-		shutdownMaintenance("context-cancel")
-		stderrSink.noteGracefulExit("context-cancel")
-		return ctx.Err()
+		return finish("context-cancel", ctx.Err())
 	}
+}
+
+const supervisorMaintenanceDrainBudget = 30 * time.Second
+
+type supervisorStallCompletions struct {
+	capture  <-chan struct{}
+	sentinel <-chan struct{}
+}
+
+// wait uses the time left after the existing maintenance drain. A worker
+// already observed done needs no additional grace, even at the deadline.
+func (w supervisorStallCompletions) wait(deadline time.Time) error {
+	if w.capture == nil && w.sentinel == nil {
+		return nil
+	}
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	for _, done := range []<-chan struct{}{w.capture, w.sentinel} {
+		if done == nil {
+			continue
+		}
+		select {
+		case <-done:
+			continue
+		case <-ctx.Done():
+		}
+		// Both signals may be ready. Observe completion before reporting
+		// a timeout; never wait beyond the shared deadline.
+		select {
+		case <-done:
+		default:
+			return fmt.Errorf("settle supervisor stall diagnostics: %w", ctx.Err())
+		}
+	}
+	return nil
+}
+
+func finishSupervisorShutdown(
+	reason string,
+	cause error,
+	cancel context.CancelFunc,
+	shutdownMaintenance func(string),
+	stderrSink *supervisorStderrSink,
+	events *api.SupervisorEventLog,
+	stalls supervisorStallCompletions,
+	deadline time.Time,
+) error {
+	cancel()
+	shutdownMaintenance(reason)
+	if err := stalls.wait(deadline); err != nil {
+		if cause != nil {
+			return errors.Join(cause, err)
+		}
+		return err
+	}
+	// The absence of a closing banner distinguishes an unconfirmed exit
+	// from a clean shutdown in the stderr sink.
+	stderrSink.noteGracefulExit(reason)
+	if cause == nil {
+		_ = events.Emit(api.SupervisorEvent{
+			Severity: "info",
+			Source:   "lifecycle",
+			Event:    "supervisor-exit",
+			Body: map[string]any{
+				"exit_code": 0,
+			},
+		})
+	}
+	return cause
 }
 
 func emitLSPRegistryReconcileSnapshotUnavailable(events *api.SupervisorEventLog, phase string, snapshotUsable bool, err error) {

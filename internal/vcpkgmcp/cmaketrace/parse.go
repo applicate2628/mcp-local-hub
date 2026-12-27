@@ -39,6 +39,8 @@ type parseResult struct {
 	// unsupportedVersion stops the parser on an explicit header whose major
 	// is not json-v1. This is a whole-input failure, not partial-v1 evidence.
 	unsupportedVersion bool
+	// terminalEOF records an EOF stop, not a limit that took precedence.
+	terminalEOF bool
 	// sawAnyContent records whether ANY non-blank line was observed at all,
 	// so an empty (or whitespace-only) trace stays distinguishable from one
 	// whose every line was malformed — without buffering the file to run a
@@ -152,6 +154,7 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 			res.malformedCount++
 			res.sawAnyContent = true
 			if errors.Is(err, io.EOF) {
+				res.terminalEOF = true
 				return res, nil
 			}
 			continue
@@ -165,6 +168,7 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 		}
 
 		if errors.Is(err, io.EOF) {
+			res.terminalEOF = true
 			return res, nil
 		}
 	}

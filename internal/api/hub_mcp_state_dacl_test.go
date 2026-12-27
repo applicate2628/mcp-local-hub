@@ -161,10 +161,25 @@ func TestReadStateFileInodeAnchored_FileReadBroadenedDefaultModeRefusesSecretSta
 		t.Fatalf("chmod parent: %v", err)
 	}
 
-	nonSecret := filepath.Join(dir, supervisorIntentFileLeaf)
-	if err := os.WriteFile(nonSecret, []byte(`{"strict_mode":false}`), 0o644); err != nil {
-		t.Fatal(err)
+	// File creation applies the process umask. Establish and read back
+	// each synthetic leaf mode before exercising the state-file policy.
+	writeFixture := func(path string, data []byte, mode os.FileMode) {
+		t.Helper()
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatalf("chmod %s to %04o: %v", filepath.Base(path), mode, err)
+		}
+		if info, err := os.Stat(path); err != nil {
+			t.Fatalf("stat %s: %v", filepath.Base(path), err)
+		} else if got := info.Mode().Perm(); got != mode {
+			t.Fatalf("%s mode = %04o, want %04o", filepath.Base(path), got, mode)
+		}
 	}
+
+	nonSecret := filepath.Join(dir, supervisorIntentFileLeaf)
+	writeFixture(nonSecret, []byte(`{"strict_mode":false}`), 0o644)
 	if got, err := readStateFileInodeAnchored(nonSecret); err != nil {
 		t.Fatalf("default mode must still relax read-broadened non-secret state file: %v", err)
 	} else if string(got) != `{"strict_mode":false}` {
@@ -172,9 +187,7 @@ func TestReadStateFileInodeAnchored_FileReadBroadenedDefaultModeRefusesSecretSta
 	}
 
 	secret := filepath.Join(dir, hubMcpTokensFileLeaf)
-	if err := os.WriteFile(secret, []byte(`{"tokens":{"claude-code":"`+strings.Repeat("a", 64)+`"}}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixture(secret, []byte(`{"tokens":{"claude-code":"`+strings.Repeat("a", 64)+`"}}`), 0o644)
 	if _, err := readStateFileInodeAnchored(secret); err == nil {
 		t.Fatalf("default mode must refuse read-broadened secret-bearing state file %s", hubMcpTokensFileLeaf)
 	} else if !errors.Is(err, ErrTooLoose) {

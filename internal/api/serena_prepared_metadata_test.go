@@ -11,9 +11,19 @@ import (
 	"testing"
 )
 
+// Synthetic absolute generation in the host path dialect; no files are accessed.
+func preparedMetadataTestGeneration() string {
+	return preparedSerenaTestPath("/state/runtime/generation")
+}
+
+func preparedSerenaTestPath(path string) string {
+	return filepath.FromSlash(filepath.VolumeName(`C:\`) + path)
+}
+
 func TestPreparedUVStructuredSourceReceipt(t *testing.T) {
 	r := preparedRequest()
-	generation := `C:\state\runtime\generation`
+	generation := preparedMetadataTestGeneration()
+	entryPath := filepath.ToSlash(filepath.Join(generation, "bin", "serena.exe"))
 	base := "https://example.invalid/serena"
 	commit := r.SourceCommit
 	for _, tc := range []struct {
@@ -31,14 +41,14 @@ func TestPreparedUVStructuredSourceReceipt(t *testing.T) {
 		{"subdirectory", base + "/sub#" + commit, false}, {"schema", "http://example.invalid/serena#" + commit, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			raw := []byte("[tool]\nrequirements = [{name = 'serena-agent', git = '" + tc.url + "'}]\nentrypoints = [{name = 'serena', install-path = 'C:/state/runtime/generation/bin/serena.exe', from = 'serena-agent'}]\n")
+			raw := []byte("[tool]\nrequirements = [{name = 'serena-agent', git = '" + tc.url + "'}]\nentrypoints = [{name = 'serena', install-path = '" + entryPath + "', from = 'serena-agent'}]\n")
 			_, _, err := parsePreparedSerenaUVReceipt(raw, r, generation)
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v: %v", tc.valid, err)
 			}
 		})
 	}
-	raw := "[tool]\nrequirements = [{name = 'serena-agent', git = '" + base + "?rev=" + commit + "'}]\nentrypoints = [{name = 'serena', install-path = 'C:/state/runtime/generation/bin/serena.exe', from = 'serena-agent'}]\n"
+	raw := "[tool]\nrequirements = [{name = 'serena-agent', git = '" + base + "?rev=" + commit + "'}]\nentrypoints = [{name = 'serena', install-path = '" + entryPath + "', from = 'serena-agent'}]\n"
 	for name, bad := range map[string]string{
 		"unstructured":          strings.Replace(raw, "{name = 'serena-agent', git = '"+base+"?rev="+commit+"'}", "'serena-agent'", 1),
 		"extraRequirementField": strings.Replace(raw, "git =", "branch = 'main', git =", 1),
@@ -58,8 +68,8 @@ func TestPreparedUVStructuredSourceReceipt(t *testing.T) {
 func TestPreparedResolvedMetadataIsNotRequestedRequirements(t *testing.T) {
 	present, absent := true, false
 	r := preparedRequest()
-	environment := `C:\state\runtime\generation\tools\serena-agent`
-	v := preparedSerenaMetadata{Version: 2, Executable: environment + `\Scripts\python.exe`, BaseExecutable: r.Interpreter.Path, Prefix: environment, PythonVersion: "3.13.11", Platform: "win32", Machine: "AMD64", SOABI: "cp313-win_amd64", Distributions: []preparedSerenaDistribution{{Name: "serena-agent", Version: "0.1", DirectURLPresent: &present, DirectURL: &preparedSerenaDirectURL{URL: "https://example.invalid/serena", VCSInfo: &preparedSerenaVCSInfo{VCS: "git", CommitID: r.SourceCommit}}, Files: []preparedSerenaMetadataFile{{Path: environment + `\Lib\site-packages\serena\cli.py`, SHA256: strings.Repeat("a", 64)}}, Entrypoints: []preparedSerenaMetadataEntrypoint{{Name: "serena", Group: "console_scripts", Value: "serena.cli:main"}}}, {Name: "dependency", Version: "2.4", DirectURLPresent: &absent, Files: []preparedSerenaMetadataFile{{Path: environment + `\Lib\site-packages\dependency.py`, SHA256: strings.Repeat("b", 64)}}}}}
+	environment := filepath.Join(preparedMetadataTestGeneration(), "tools", "serena-agent")
+	v := preparedSerenaMetadata{Version: 2, Executable: filepath.Join(environment, "Scripts", "python.exe"), BaseExecutable: r.Interpreter.Path, Prefix: environment, PythonVersion: "3.13.11", Platform: "win32", Machine: "AMD64", SOABI: "cp313-win_amd64", Distributions: []preparedSerenaDistribution{{Name: "serena-agent", Version: "0.1", DirectURLPresent: &present, DirectURL: &preparedSerenaDirectURL{URL: "https://example.invalid/serena", VCSInfo: &preparedSerenaVCSInfo{VCS: "git", CommitID: r.SourceCommit}}, Files: []preparedSerenaMetadataFile{{Path: filepath.Join(environment, "Lib", "site-packages", "serena", "cli.py"), SHA256: strings.Repeat("a", 64)}}, Entrypoints: []preparedSerenaMetadataEntrypoint{{Name: "serena", Group: "console_scripts", Value: "serena.cli:main"}}}, {Name: "dependency", Version: "2.4", DirectURLPresent: &absent, Files: []preparedSerenaMetadataFile{{Path: filepath.Join(environment, "Lib", "site-packages", "dependency.py"), SHA256: strings.Repeat("b", 64)}}}}}
 	raw, _ := json.Marshal(v)
 	_, resolution, err := parsePreparedSerenaMetadata(raw, r, environment)
 	if err != nil || !preparedSerenaDigest(resolution) {
@@ -103,8 +113,8 @@ func TestPreparedResolvedMetadataIsNotRequestedRequirements(t *testing.T) {
 func preparedExportFixture(t *testing.T) (PreparedSerenaRequest, preparedSerenaUVReceipt, preparedSerenaMetadata, string) {
 	t.Helper()
 	r := preparedRequest()
-	environment := `C:\state\runtime\generation\tools\serena-agent`
-	generation := `C:\state\runtime\generation`
+	generation := preparedMetadataTestGeneration()
+	environment := filepath.Join(generation, "tools", "serena-agent")
 	var receipt preparedSerenaUVReceipt
 	metadata := preparedSerenaMetadata{Distributions: []preparedSerenaDistribution{{Name: r.Package}}}
 	for _, e := range []struct{ name, group string }{{"serena", "console_scripts"}, {"serena-agent", "console_scripts"}, {"serena-hooks", "gui_scripts"}} {
@@ -189,7 +199,7 @@ func TestPreparedCompleteRootExports(t *testing.T) {
 				raw += "{name='" + e.Name + "',install-path='" + filepath.ToSlash(e.InstallPath) + "',from='" + e.From + "'},"
 			}
 			raw += "]\n"
-			_, _, err := parsePreparedSerenaUVReceipt([]byte(raw), r, `C:\state\runtime\generation`)
+			_, _, err := parsePreparedSerenaUVReceipt([]byte(raw), r, preparedMetadataTestGeneration())
 			if (err == nil) != (name == "valid") {
 				t.Fatalf("%v", err)
 			}
@@ -203,13 +213,13 @@ func TestPreparedExportNativeIdentityVeto(t *testing.T) {
 	file := func(path, id string) PreparedSerenaFile {
 		return PreparedSerenaFile{Path: path, SHA256: strings.Repeat("a", 64), Device: "fixture", FileID: id}
 	}
-	a := file(`C:\root\Scripts\serena.exe`, "member-a")
-	b := file(`C:\root\bin\serena.exe`, "export-a")
+	a := file(preparedSerenaTestPath("/root/Scripts/serena.exe"), "member-a")
+	b := file(preparedSerenaTestPath("/root/bin/serena.exe"), "export-a")
 	used := map[string]string{}
 	if err := bindPreparedSerenaExportIdentity(used, "serena", a, b); err != nil {
 		t.Fatal(err)
 	}
-	if err := bindPreparedSerenaExportIdentity(used, "other", file(`C:\root\Scripts\other.exe`, "member-b"), file(`C:\root\bin\other.exe`, "export-a")); err == nil {
+	if err := bindPreparedSerenaExportIdentity(used, "other", file(preparedSerenaTestPath("/root/Scripts/other.exe"), "member-b"), file(preparedSerenaTestPath("/root/bin/other.exe"), "export-a")); err == nil {
 		t.Fatal("native alias admitted")
 	}
 	if err := bindPreparedSerenaExportIdentity(map[string]string{}, "serena", a, file(b.Path, "member-a")); err != nil {

@@ -97,11 +97,17 @@ var hubMcpLogAppendMu sync.Mutex
 // FIRST so envelope assignment is authoritative. This guarantees an
 // observability envelope a misbehaving emit site cannot rewrite.
 func LogHubMcpEvent(level, event string, fields map[string]any) error {
+	return logHubMcpEventContext(nil, level, event, fields)
+}
+
+// logHubMcpEventContext lets a joined watcher abandon a best-effort append
+// while waiting for either log lock. A nil context keeps the blocking path.
+func logHubMcpEventContext(ctx context.Context, level, event string, fields map[string]any) error {
 	line, err := marshalHubMcpLogEvent(level, event, fields)
 	if err != nil {
 		return err
 	}
-	return appendHubMcpLogLine(line)
+	return appendHubMcpLogLineCore(line, nil, hubMcpLogProductionEffects(), ctx, nil)
 }
 
 // LogHubMcpEventRequired receives all actual delivery and resource-closure
@@ -241,16 +247,17 @@ func RecentHubMcpEvents(n int) ([]map[string]any, error) {
 		}
 		return nil, err
 	}
-	lines := bytes.Split(data, []byte{'\n'})
-	// Trim trailing empty (file ends with \n).
-	if len(lines) > 0 && len(lines[len(lines)-1]) == 0 {
-		lines = lines[:len(lines)-1]
+	// Skip exactly one trailing newline, then find the start of the last n
+	// physical lines. Blank and malformed lines still count toward the limit.
+	data = bytes.TrimSuffix(data, []byte{'\n'})
+	start := len(data)
+	count := 0
+	for count < n && start >= 0 {
+		start = bytes.LastIndexByte(data[:start], '\n')
+		count++
 	}
-	if len(lines) > n {
-		lines = lines[len(lines)-n:]
-	}
-	out := make([]map[string]any, 0, len(lines))
-	for _, ln := range lines {
+	out := make([]map[string]any, 0, count)
+	for ln := range bytes.SplitSeq(data[start+1:], []byte{'\n'}) {
 		var rec map[string]any
 		if err := json.Unmarshal(ln, &rec); err != nil {
 			continue // skip malformed line
@@ -258,14 +265,6 @@ func RecentHubMcpEvents(n int) ([]map[string]any, error) {
 		out = append(out, rec)
 	}
 	return out, nil
-}
-
-// appendHubMcpLogLine writes line + "\n" to hub-mcp.log under flock.
-// 10 MB rotation handled at the top of the call: if the active file
-// is at-or-above the ceiling, rotate to .1 (overwriting any existing
-// .1) before appending.
-func appendHubMcpLogLine(line []byte) error {
-	return appendHubMcpLogLineCore(line, nil, hubMcpLogProductionEffects(), nil, nil)
 }
 
 // hubMcpLogFileSize returns the size of path. Missing-file → (0,false)

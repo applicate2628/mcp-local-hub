@@ -108,7 +108,7 @@ func (f *fakePreparedSerena) RetireGeneration(context.Context, PreparedSerenaRun
 	return nil
 }
 func preparedRequest() PreparedSerenaRequest {
-	return PreparedSerenaRequest{OperationID: "operation", GenerationID: "new", Namespace: `C:\state\runtime`, OwnedTreeLimits: DefaultSerenaTreeLimits(), ManifestSHA256: strings.Repeat("a", 64), PackageManifestProjectionSHA256: strings.Repeat("a", 64), BuildEnvironmentSHA256: strings.Repeat("b", 64), SourceRequirement: "git+https://example.invalid/serena@" + strings.Repeat("a", 40), SourceCommit: strings.Repeat("a", 40), Package: "serena-agent", UV: PreparedSerenaFile{`C:\uv.exe`, strings.Repeat("b", 64), "d", "u"}, Interpreter: PreparedSerenaFile{`C:\python.exe`, strings.Repeat("c", 64), "d", "p"}, Launcher: PreparedSerenaFile{`C:\stdlib\venvlauncher.exe`, strings.Repeat("d", 64), "d", "l"}, PlatformABISHA256: strings.Repeat("d", 64), PolicySHA256: strings.Repeat("e", 64), BuildSettingsSHA256: strings.Repeat("f", 64), WorkLimit: time.Second, CleanupLimit: time.Second, WorkDeadline: time.Now().Add(time.Second), AbsoluteCleanupDeadline: time.Now().Add(2*time.Second - time.Millisecond)}
+	return PreparedSerenaRequest{OperationID: "operation", GenerationID: "new", Namespace: preparedSerenaTestPath("/state/runtime"), OwnedTreeLimits: DefaultSerenaTreeLimits(), ManifestSHA256: strings.Repeat("a", 64), PackageManifestProjectionSHA256: strings.Repeat("a", 64), BuildEnvironmentSHA256: strings.Repeat("b", 64), SourceRequirement: "git+https://example.invalid/serena@" + strings.Repeat("a", 40), SourceCommit: strings.Repeat("a", 40), Package: "serena-agent", UV: PreparedSerenaFile{preparedSerenaTestPath("/uv.exe"), strings.Repeat("b", 64), "d", "u"}, Interpreter: PreparedSerenaFile{preparedSerenaTestPath("/python.exe"), strings.Repeat("c", 64), "d", "p"}, Launcher: PreparedSerenaFile{preparedSerenaTestPath("/stdlib/venvlauncher.exe"), strings.Repeat("d", 64), "d", "l"}, PlatformABISHA256: strings.Repeat("d", 64), PolicySHA256: strings.Repeat("e", 64), BuildSettingsSHA256: strings.Repeat("f", 64), WorkLimit: time.Second, CleanupLimit: time.Second, WorkDeadline: time.Now().Add(time.Second), AbsoluteCleanupDeadline: time.Now().Add(2*time.Second - time.Millisecond)}
 }
 func TestPreparedIdentityUsesPackageProjectionNotRawRuntimeManifest(t *testing.T) {
 	r := preparedRequest()
@@ -157,7 +157,7 @@ func syntheticPreparedRecord(r PreparedSerenaRequest) PreparedSerenaRuntimeRecor
 	key, _ := r.Identity()
 	ready := true
 	digest := strings.Repeat("a", 64)
-	return PreparedSerenaRuntimeRecord{Schema: PreparedSerenaRecordSchema, OperationID: r.OperationID, GenerationID: r.GenerationID, RequestIdentitySHA256: key, NamespaceSHA256: digest, NamespaceSchema: SerenaPackageNamespaceSchema, LeafParentSHA256: digest, SourceSHA256: digest, UVSHA256: r.UV.SHA256, InterpreterSHA256: r.Interpreter.SHA256, PlatformABISHA256: r.PlatformABISHA256, PolicySHA256: r.PolicySHA256, ResolutionSHA256: digest, EnvironmentInventorySHA256: digest, EntrypointIdentity: PreparedSerenaFile{Path: `C:\runtime\serena.exe`, SHA256: digest, Device: "synthetic", FileID: "synthetic"}, QualificationReceiptSHA256: digest, CleanupReceiptSHA256: digest, Ready: &ready, PublishedAtUTC: time.Now().UTC().Format(time.RFC3339Nano)}
+	return PreparedSerenaRuntimeRecord{Schema: PreparedSerenaRecordSchema, OperationID: r.OperationID, GenerationID: r.GenerationID, RequestIdentitySHA256: key, NamespaceSHA256: digest, NamespaceSchema: SerenaPackageNamespaceSchema, LeafParentSHA256: digest, SourceSHA256: digest, UVSHA256: r.UV.SHA256, InterpreterSHA256: r.Interpreter.SHA256, PlatformABISHA256: r.PlatformABISHA256, PolicySHA256: r.PolicySHA256, ResolutionSHA256: digest, EnvironmentInventorySHA256: digest, EntrypointIdentity: PreparedSerenaFile{Path: preparedSerenaTestPath("/runtime/serena.exe"), SHA256: digest, Device: "synthetic", FileID: "synthetic"}, QualificationReceiptSHA256: digest, CleanupReceiptSHA256: digest, Ready: &ready, PublishedAtUTC: time.Now().UTC().Format(time.RFC3339Nano)}
 }
 func TestPreparedOwnerWireAndIdentity(t *testing.T) {
 	r := preparedRequest()
@@ -178,6 +178,9 @@ func TestPreparedOwnerWireAndIdentity(t *testing.T) {
 	encoded, e := json.Marshal(syntheticPreparedRecord(preparedRequest()))
 	if e != nil {
 		t.Fatal(e)
+	}
+	if _, e := decodePreparedSerenaRecord(encoded); e != nil {
+		t.Fatalf("valid wire refused: %v", e)
 	}
 	f := &fakePreparedSerena{raw: encoded}
 	for _, raw := range [][]byte{[]byte(strings.Replace(string(f.raw), `"ready":true`, `"READY":true`, 1)), []byte(strings.Replace(string(f.raw), `"ready":true`, `"ready":null`, 1)), []byte(strings.Replace(string(f.raw), `"ready":true`, `"ready":true,"ready":true`, 1)), []byte(strings.Replace(string(f.raw), `"operation_id":"operation"`, `"operation_id":""`, 1)), []byte(strings.Replace(string(f.raw), `"operation_id":"operation",`, "", 1))} {
