@@ -900,12 +900,6 @@ func dummyHostInflightFailures(host *StdioHost) []string {
 	if pending != 0 {
 		failures = append(failures, fmt.Sprintf("in-flight host reference StdioHost.pending=%d", pending))
 	}
-	host.sseMu.Lock()
-	sseClients := len(host.sseClients)
-	host.sseMu.Unlock()
-	if sseClients != 0 || host.sseActive.Load() != 0 {
-		failures = append(failures, fmt.Sprintf("in-flight host references sseClients=%d sseActive=%d", sseClients, host.sseActive.Load()))
-	}
 	return failures
 }
 

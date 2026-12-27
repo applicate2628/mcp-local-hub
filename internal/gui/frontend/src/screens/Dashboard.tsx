@@ -28,6 +28,7 @@ import { unmanagedStdioCount as countUnmanagedStdio } from "../lib/unmanaged-std
 import { daemonStateVisual, isRecoveryEligibleState, stateShape } from "../lib/status";
 import { formatBytes, formatUptime } from "../lib/format";
 import { deriveSpawnHoldBanners } from "../lib/spawnHold";
+import { describeCleanupSettlement } from "../lib/settings-api";
 import { DaemonMetrics } from "../components/DaemonMetrics";
 import { ConnectionBadge } from "../components/ConnectionBadge";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -1978,11 +1979,11 @@ function RecoveryActions(props: {
     setMsg(null);
     try {
       const res = await cleanupOrphans();
-      const skippedNote = res.skipped > 0 ? ` (${res.skipped} skipped)` : "";
-      setMsg({
-        text: `Killed ${res.killed} orphan process${res.killed === 1 ? "" : "es"}${skippedNote}.`,
-        kind: "ok",
-      });
+      const { text, complete } = describeCleanupSettlement(res);
+      const rowErrors = res.orphans
+        .filter((orphan) => orphan.kill_err)
+        .map((orphan) => `PID ${orphan.pid}: ${orphan.kill_err}`);
+      setMsg({ text: [text, ...rowErrors].join(" "), kind: complete ? "ok" : "error" });
       // Refetch status so any orphaned-process-driven anomaly clears.
       props.onReloadStatus();
     } catch (err) {

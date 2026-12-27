@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -112,6 +113,9 @@ func TestCleanupOrphansHandler_DryRun_OK(t *testing.T) {
 	}
 	if len(got.Orphans) != 1 || got.Orphans[0].PID != 1234 {
 		t.Errorf("orphans = %+v, want one orphan with PID 1234", got.Orphans)
+	}
+	if strings.Contains(rr.Body.String(), "unconfirmed") || strings.Contains(rr.Body.String(), "settlement_complete") || strings.Contains(rr.Body.String(), "action_settlement") {
+		t.Fatalf("preview serialized settlement: %s", rr.Body.String())
 	}
 }
 
@@ -595,18 +599,13 @@ func TestCleanupAggressiveHandler_Apply_OK(t *testing.T) {
 		}
 	}
 
-	var got struct {
-		Killed  int `json:"killed"`
-		Skipped int `json:"skipped"`
-	}
+	var got aggressiveCleanupResponse
 	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if got.Killed != 1 {
-		t.Errorf("killed = %d, want 1 (only the kill_err-free row)", got.Killed)
-	}
-	if got.Skipped != 1 {
-		t.Errorf("skipped = %d, want 1 (the access-denied row)", got.Skipped)
+	if got.Killed != 0 || got.Skipped != 0 || got.Unconfirmed == nil || *got.Unconfirmed != 2 ||
+		got.SettlementComplete == nil || *got.SettlementComplete {
+		t.Fatalf("legacy rows falsely counted as settled: %+v", got)
 	}
 }
 
@@ -1033,5 +1032,55 @@ func TestCleanupOrphansSummaryIsPreviewOnly(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("backend calls=%d want=2", calls)
+	}
+}
+
+func TestCleanupHandlersReceiveAuthoritativeSettlementCounts(t *testing.T) {
+	rows := []api.OrphanProcess{
+		{PID: 11, ActionSettlement: &api.CleanupActionSettlementV1{Version: 1, Action: "acquired", Exit: "confirmed", Handle: "closed"}},
+		{PID: 22, KillErr: "identity mismatch", ActionSettlement: &api.CleanupActionSettlementV1{Version: 1, Action: "not-attempted", Exit: "not-observed", Handle: "closed", Issues: []string{"identity-mismatch"}}},
+		{PID: 33, KillErr: "termination requested; exit confirmed; handle close unconfirmed", ActionSettlement: &api.CleanupActionSettlementV1{Version: 1, Action: "acquired", Exit: "confirmed", Handle: "unconfirmed", Issues: []string{"handle-close-unconfirmed"}}},
+		{PID: 44, KillErr: "termination requested; exit unconfirmed; handle close unconfirmed", ActionSettlement: &api.CleanupActionSettlementV1{Version: 1, Action: "acquired", Exit: "unconfirmed", Handle: "unconfirmed", Issues: []string{"wait-unconfirmed", "handle-close-unconfirmed"}}},
+	}
+	for _, aggressive := range []bool{false, true} {
+		t.Run(fmt.Sprint(aggressive), func(t *testing.T) {
+			calls := 0
+			s := newCleanupTestServer(t, fakeCleanupAPI{
+				CleanupOrphansFn: func(api.CleanupOpts) ([]api.OrphanProcess, error) { calls++; return rows, nil },
+				AggressiveCleanupFn: func(opts api.CleanupOpts) ([]api.OrphanProcess, error) {
+					calls++
+					if opts.DryRun {
+						return aggressiveCandidatesFor(), nil
+					}
+					return rows, nil
+				},
+			})
+			route := "/api/cleanup/orphans"
+			body := `{"apply":true}`
+			wantCalls := 1
+			if aggressive {
+				route = "/api/cleanup/aggressive"
+				body = `{"apply":true,"root_pid":999,"token":"` + api.AggressiveConfirmToken(aggressiveCandidatesFor()) + `"}`
+				wantCalls = 2
+			}
+			req := httptest.NewRequest("POST", route, strings.NewReader(body))
+			req.Header.Set("Origin", "http://127.0.0.1:9125")
+			req.Header.Set("Content-Type", "application/json")
+			rr := httptest.NewRecorder()
+			s.mux.ServeHTTP(rr, req)
+			if rr.Code != http.StatusOK || calls != wantCalls {
+				t.Fatalf("status=%d calls=%d body=%s", rr.Code, calls, rr.Body.String())
+			}
+			var got cleanupResponse
+			if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Killed != 1 || got.Skipped != 1 || got.Unconfirmed == nil || *got.Unconfirmed != 2 || got.SettlementComplete == nil || *got.SettlementComplete {
+				t.Fatalf("summary=%+v", got)
+			}
+			if len(got.Orphans) != len(rows) || got.Orphans[3].KillErr != rows[3].KillErr || got.Orphans[3].ActionSettlement == nil || len(got.Orphans[3].ActionSettlement.Issues) != 2 {
+				t.Fatalf("row receipt lost: %+v", got.Orphans)
+			}
+		})
 	}
 }

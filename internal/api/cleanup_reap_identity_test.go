@@ -2,8 +2,10 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -197,7 +199,7 @@ func TestReapOneOrphan_StrictStartToleranceRefusesSameImageRecycle(t *testing.T)
 		5000: {exePath: exe, startedAt: recycledStarted, cmdline: cmdline},
 	}, &calls))
 
-	got := reapOneOrphan(OrphanProcess{
+	got := reapOneOrphan(&OrphanProcess{
 		PID:            5000,
 		ExecutablePath: exe,
 		StartedAt:      censusStarted,
@@ -227,7 +229,7 @@ func TestReapOneOrphan_CommandLineMismatchRefusedBeforeTerminate(t *testing.T) {
 		5000: {exePath: exe, startedAt: started, cmdline: censusCmdline},
 	}, &calls))
 
-	got := reapOneOrphan(OrphanProcess{
+	got := reapOneOrphan(&OrphanProcess{
 		PID:            5000,
 		ExecutablePath: exe,
 		StartedAt:      started,
@@ -255,7 +257,7 @@ func TestReapOneOrphan_CommandLineQuoteNormalizationAllowsSameCommand(t *testing
 		5000: {exePath: exe, startedAt: started, cmdline: liveCmdline},
 	}, &calls))
 
-	got := reapOneOrphan(OrphanProcess{
+	got := reapOneOrphan(&OrphanProcess{
 		PID:            5000,
 		ExecutablePath: exe,
 		StartedAt:      started,
@@ -291,7 +293,7 @@ func TestReapOneOrphan_LookupTimeoutRefusesBeforeTerminate(t *testing.T) {
 	}, &calls))
 
 	start := time.Now()
-	got := reapOneOrphan(OrphanProcess{
+	got := reapOneOrphan(&OrphanProcess{
 		PID:            5000,
 		ExecutablePath: exe,
 		StartedAt:      started,
@@ -387,7 +389,7 @@ func TestReapOrphans_AlreadyExitedRecorded(t *testing.T) {
 
 // TestReapOneOrphan_AccessDeniedPropagated verifies a terminate failure that is
 // neither already-exited nor an identity mismatch (e.g. ACCESS_DENIED) surfaces
-// its message verbatim so operators keep the diagnostic.
+// a safe unknown outcome without copying native diagnostic text to the wire.
 func TestReapOneOrphan_AccessDeniedPropagated(t *testing.T) {
 	const cmdline = `node.exe c:\path\to\wolfram-server.js`
 	swapOrphanLookupIdentity(t, func(_ context.Context, pid int) (process.ProcessIdentity, error) {
@@ -397,9 +399,9 @@ func TestReapOneOrphan_AccessDeniedPropagated(t *testing.T) {
 		5000: {accessDenied: true},
 	}, &[]process.PIDIdentityProof{}))
 
-	got := reapOneOrphan(OrphanProcess{PID: 5000, ExecutablePath: `C:\node.exe`, StartedAt: "2025-01-01T12:00:00Z", Cmdline: cmdline})
-	if !strings.Contains(got, "Access is denied") {
-		t.Errorf("KillErr = %q, want the underlying access-denied message preserved", got)
+	got := reapOneOrphan(&OrphanProcess{PID: 5000, ExecutablePath: `C:\node.exe`, StartedAt: "2025-01-01T12:00:00Z", Cmdline: cmdline})
+	if !strings.Contains(got, "outcome unavailable") {
+		t.Errorf("KillErr = %q, want an explicit unknown legacy outcome", got)
 	}
 }
 
@@ -414,11 +416,83 @@ func TestReapOneOrphan_MismatchClassifiedByErrorsIs(t *testing.T) {
 	swapOrphanTerminator(t, func(process.PIDIdentityProof) error {
 		return fmt.Errorf("outer wrap: %w", fmt.Errorf("inner: %w", process.ErrProcessIdentityMismatch))
 	})
-	got := reapOneOrphan(OrphanProcess{PID: 1, ExecutablePath: `C:\x.exe`, StartedAt: "2025-01-01T12:00:00Z", Cmdline: cmdline})
+	got := reapOneOrphan(&OrphanProcess{PID: 1, ExecutablePath: `C:\x.exe`, StartedAt: "2025-01-01T12:00:00Z", Cmdline: cmdline})
 	if !strings.Contains(got, "identity mismatch") {
 		t.Errorf("KillErr = %q, want identity-mismatch classification via errors.Is", got)
 	}
 	if !errors.Is(process.ErrProcessIdentityMismatch, process.ErrProcessIdentityMismatch) {
 		t.Fatal("sanity: sentinel identity")
+	}
+}
+
+func TestCleanupActionSettlementReceiving(t *testing.T) {
+	closeFailure := errors.New("synthetic private close detail")
+	waitFailure := errors.New("synthetic private wait detail")
+	const cmdline = "node synthetic-server.js"
+	swapOrphanLookupIdentity(t, func(_ context.Context, pid int) (process.ProcessIdentity, error) {
+		return process.ProcessIdentity{PID: pid, CommandLine: cmdline}, nil
+	})
+	oldScan := scanClientConfigsFailClosedFn
+	scanClientConfigsFailClosedFn = func() ([]string, []string) { return nil, nil }
+	t.Cleanup(func() { scanClientConfigsFailClosedFn = oldScan })
+	for _, tc := range []struct {
+		name        string
+		err         error
+		issues      []string
+		unconfirmed bool
+	}{
+		{name: "clean"},
+		{name: "exit and close failure", err: process.NewPIDTerminationError(process.PIDTerminationReceipt{TerminationAttempted: true, TerminationAcquired: true, ExitConfirmed: true, PrimaryStage: "complete", CloseAttempted: true, CloseErr: closeFailure}), issues: []string{"handle-close-unconfirmed"}, unconfirmed: true},
+		{name: "wait and close failure", err: process.NewPIDTerminationError(process.PIDTerminationReceipt{TerminationAttempted: true, TerminationAcquired: true, PrimaryStage: "wait", PrimaryErr: waitFailure, CloseAttempted: true, CloseErr: closeFailure}), issues: []string{"wait-unconfirmed", "handle-close-unconfirmed"}, unconfirmed: true},
+		{name: "already exited close failure", err: process.NewPIDTerminationError(process.PIDTerminationReceipt{TerminationAttempted: true, PrimaryStage: "terminate", PrimaryErr: process.ErrProcessAlreadyExited, CloseAttempted: true, CloseErr: closeFailure}), issues: []string{"handle-close-unconfirmed"}, unconfirmed: true},
+		{name: "identity close failure", err: process.NewPIDTerminationError(process.PIDTerminationReceipt{PrimaryStage: "verify", PrimaryErr: process.ErrProcessIdentityMismatch, CloseAttempted: true, CloseErr: closeFailure}), issues: []string{"identity-mismatch", "handle-close-unconfirmed"}, unconfirmed: true},
+		{name: "legacy unknown", err: waitFailure, issues: []string{"outcome-unavailable"}, unconfirmed: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			swapOrphanTerminator(t, func(process.PIDIdentityProof) error { calls++; return tc.err })
+			row := OrphanProcess{PID: 4321, ExecutablePath: "synthetic.exe", StartedAt: "2026-01-01T00:00:00Z", Cmdline: cmdline, AgeSec: cleanupKillMinAgeSec + 1}
+			ordinary := []OrphanProcess{row}
+			aggressive := []OrphanProcess{row}
+			applyReapEligibilityGate(ordinary, false, false)
+			reapOrphans(aggressive, false)
+			if calls != 2 || !reflect.DeepEqual(ordinary[0].ActionSettlement, aggressive[0].ActionSettlement) || ordinary[0].KillErr != aggressive[0].KillErr {
+				t.Fatalf("finalizers differ: %+v / %+v; calls=%d", ordinary, aggressive, calls)
+			}
+			facts := ordinary[0].ActionSettlement
+			if facts == nil || !reflect.DeepEqual(facts.Issues, tc.issues) {
+				t.Fatalf("facts=%+v, want issues=%v", facts, tc.issues)
+			}
+			summary := SummarizeCleanup(ordinary)
+			if tc.unconfirmed {
+				if summary.Killed != 0 || summary.Skipped != 0 || summary.Unconfirmed != 1 || summary.SettlementComplete || ordinary[0].KillErr == "" {
+					t.Fatalf("uncertain result=%+v row=%+v", summary, ordinary[0])
+				}
+			} else if summary.Killed != 1 || summary.Skipped != 0 || summary.Unconfirmed != 0 || !summary.SettlementComplete {
+				t.Fatalf("clean result=%+v", summary)
+			}
+			wire, err := json.Marshal(ordinary)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(wire), "synthetic private") || strings.Contains(string(wire), "synthetic.exe") || strings.Contains(string(wire), cmdline) {
+				t.Fatalf("private receipt detail serialized: %s", wire)
+			}
+		})
+	}
+	// A normal eligibility spare settles without acquiring a termination or handle.
+	spared := []OrphanProcess{{PID: 4321, AgeSec: 0}}
+	applyReapEligibilityGate(spared, false, false)
+	if got := SummarizeCleanup(spared); got.Killed != 0 || got.Skipped != 1 || got.Unconfirmed != 0 || !got.SettlementComplete {
+		t.Fatalf("gate spare=%+v", got)
+	}
+	preview := []OrphanProcess{{PID: 4321}}
+	applyReapEligibilityGate(preview, true, false)
+	if preview[0].ActionSettlement != nil || preview[0].KillErr != "" {
+		t.Fatalf("preview has action receipt: %+v", preview[0])
+	}
+	// Missing legacy detail is never credited as a clean kill.
+	if got := SummarizeCleanup([]OrphanProcess{{PID: 4321}}); got.Unconfirmed != 1 || got.SettlementComplete {
+		t.Fatalf("legacy missing facts=%+v", got)
 	}
 }

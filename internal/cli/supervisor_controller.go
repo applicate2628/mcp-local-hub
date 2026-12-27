@@ -1843,15 +1843,20 @@ func (c *supervisorController) taskPresentInFreshIntent(taskName string, fresh *
 // pre-queued external events. MUST run on the event loop.
 func (c *supervisorController) replayDeferredBackoffTimerIfPending(taskName string) {
 	taskName = canonicalSupervisorTaskName(taskName)
-	if _, deferred := c.reapDeferredTimerDue.LoadAndDelete(taskName); !deferred {
+	value, deferred := c.reapDeferredTimerDue.LoadAndDelete(taskName)
+	if !deferred {
 		return
+	}
+	ev := api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName}
+	if generation, ok := value.(uint64); ok {
+		ev.Body = map[string]any{respawnTimerArmGenerationBodyKey: generation}
 	}
 	if c.eventLoop == nil {
 		// Synchronous test fixtures: drive it inline.
-		c.handleLoopEvent(api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName})
+		c.handleLoopEvent(ev)
 		return
 	}
-	if !c.eventLoop.PostSelf(api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName}) {
+	if !c.eventLoop.PostSelf(ev) {
 		c.emitSelfChannelSaturated(taskName, "EvTimerDue")
 	}
 	c.emitReapEvent("debug", "orphan-reap-backoff-timer-replayed", taskName,
@@ -2963,6 +2968,17 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// descriptor), so the canonical TaskName on the in-memory copy changes no spawn arg.
 	routeKey := canonicalSupervisorTaskName(ev.TaskName)
 	ev.TaskName = routeKey
+	// Rearming can supersede a timer after the producer checked its epoch.
+	if ev.Kind == api.EvTimerDue {
+		if raw, tagged := ev.Body[respawnTimerArmGenerationBodyKey]; tagged {
+			generation, ok := raw.(uint64)
+			current, present := c.respawnArmGen.Load(routeKey)
+			currentGeneration, typed := current.(uint64)
+			if !ok || generation == 0 || !present || !typed || currentGeneration != generation {
+				return
+			}
+		}
+	}
 	// P2-A / P2-ii (Codex PR-3): loop-side stop re-check for EVERY automatic-trigger
 	// EvManualRestart (F3 quarantine self-heal AND the F1 port-gate worker's reaped +
 	// unverified arms — all flagged require_running_intent). Those triggers decide to
@@ -3150,7 +3166,12 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// EvIntentUpdate(stopped) -> StIdle ("cancel timer") and clears the marker.
 	if ev.Kind == api.EvTimerDue && currentState == api.StBackoffWaiting {
 		if _, pending := c.pendingReap.Load(ev.TaskName); pending {
-			c.reapDeferredTimerDue.Store(ev.TaskName, true)
+			// Preserve the fired timer's epoch through the watcher replay.
+			var deferred any = true
+			if generation, ok := ev.Body[respawnTimerArmGenerationBodyKey].(uint64); ok {
+				deferred = generation
+			}
+			c.reapDeferredTimerDue.Store(ev.TaskName, deferred)
 			c.emitReapEvent("debug", "orphan-reap-backoff-timer-deferred", ev.TaskName,
 				"a removed StBackoffWaiting daemon's backoff timer fired during the reap window; suppressing the respawn (finding E) and remembering the timer so a replace-in-place reappear can replay it without stranding the daemon")
 			return
@@ -4083,6 +4104,8 @@ func (c *supervisorController) handleBackoffWaiting(d *api.SupervisorDaemon, ev 
 	}
 }
 
+const respawnTimerArmGenerationBodyKey = "respawn_timer_arm_generation"
+
 // nextRespawnArmGen takes the next GLOBAL monotonic arm epoch, records it as the
 // task's latest arm generation, and returns it. The epoch is controller-wide and
 // never reset/reused (respawnArmEpoch.Add), so a re-registered task's arm can never
@@ -4217,6 +4240,7 @@ func (c *supervisorController) armRespawnBackoffTimer(descriptor api.SupervisorD
 			c.eventLoop.Post(api.LoopEvent{
 				Kind:     api.EvTimerDue,
 				TaskName: taskName,
+				Body:     map[string]any{respawnTimerArmGenerationBodyKey: armGen},
 			})
 		} else {
 			// Fallback for tests that don't wire an event loop into

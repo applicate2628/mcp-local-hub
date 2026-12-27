@@ -1203,6 +1203,12 @@ func runEnsureAliveHeadlessFleetAt(stateDir string, out io.Writer, supervisorPID
 	// (c) Neither suppressor fired: relaunch via the SAME seam the
 	// genuine-owner-death branch below uses.
 	if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(livenessRelaunchFn); relaunchErr != nil {
+		// A user stop suppresses automatic recovery, but a joined lock-release
+		// error still needs to be reported as a failure.
+		if relaunchErr == api.ErrGUIStoppedByUser {
+			ensureAliveHeadlessFleetSuppress(stateDir, out, "user-stopped", relaunchErr.Error())
+			return ensureAliveRecoveryOutcome{kind: ensureAliveRecoveryDeferred}
+		}
 		status := "FAILED (will retry next tick)"
 		message := "supervisor running with no live GUI owner; the GUI-owner relaunch failed; will retry next tick"
 		var admission *api.GUIAutomaticStartError
@@ -1246,7 +1252,7 @@ func runEnsureAliveHeadlessFleetAt(stateDir string, out io.Writer, supervisorPID
 
 // ensureAliveHeadlessFleetSuppress writes the shared suppressed-tick
 // diagnostic + durable event. reason is machine-filterable: exactly
-// "live-handoff", "boot-grace", or "phase-i-lease-unconfirmed".
+// "live-handoff", "boot-grace", "phase-i-lease-unconfirmed", or "user-stopped".
 func ensureAliveHeadlessFleetSuppress(stateDir string, out io.Writer, reason, detail string) {
 	fmt.Fprintf(out, "ensure-alive: headless-fleet relaunch suppressed (%s): %s\n", reason, detail)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "gui-headless-fleet-relaunch-suppressed",

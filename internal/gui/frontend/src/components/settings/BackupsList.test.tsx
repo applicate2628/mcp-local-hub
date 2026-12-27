@@ -104,6 +104,88 @@ describe("BackupsList", () => {
     expect(queryByTestId("eligible-badge")).toBeNull();
   });
 
+  describe("Restore inventory", () => {
+    const selected = fixture[2];
+    const safety = {
+      ...selected,
+      path: "/cc/safety.bak",
+      mod_time: "2026-04-26T14:00:00Z",
+    };
+    const refreshed = [fixture[0], fixture[1], safety];
+
+    async function confirmRestore(view: ReturnType<typeof render>) {
+      fireEvent.click(await view.findByTestId(`restore-backup-${selected.path}`));
+      fireEvent.click(view.getByTestId("restore-confirm-modal-confirm"));
+    }
+
+    it.each([false, true])(
+      "locks stale rows and keeps the Restore error through readback (retry=%s)",
+      async (retry) => {
+        let resolveRead!: (rows: typeof fixture) => void;
+        let rejectRead!: (error: Error) => void;
+        const readback = new Promise<typeof fixture>((resolve, reject) => {
+          resolveRead = resolve;
+          rejectRead = reject;
+        });
+        const read = vi.mocked(api.getBackups);
+        const restore = vi.spyOn(api, "restoreBackup").mockImplementation(async () => {
+          // The failed overwrite has already replaced a backup with a snapshot.
+          read.mockReturnValueOnce(readback).mockResolvedValue(refreshed);
+          throw new Error("live config write failed");
+        });
+        const onClientCleaned = vi.fn();
+        const view = render(<BackupsList keepN={-1} onClientCleaned={onClientCleaned} />);
+        await confirmRestore(view);
+
+        await view.findByText(/live config write failed/);
+        await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+        const staleRestore = view.getByTestId(`restore-backup-${selected.path}`) as HTMLButtonElement;
+        const staleDelete = view.getByTestId(`delete-backup-${fixture[1].path}`) as HTMLButtonElement;
+        expect(staleRestore.disabled).toBe(true);
+        expect(staleDelete.disabled).toBe(true);
+
+        if (retry) {
+          rejectRead(new Error("backup read unavailable"));
+          await view.findByText("Could not load backups: backup read unavailable");
+          expect(staleRestore.disabled).toBe(true);
+          expect(staleDelete.disabled).toBe(true);
+          expect(view.getByText(/live config write failed/)).toBeTruthy();
+          fireEvent.click(view.getByRole("button", { name: "Retry loading backups" }));
+        } else {
+          resolveRead(refreshed);
+        }
+
+        const newRestore = await view.findByTestId(`restore-backup-${safety.path}`) as HTMLButtonElement;
+        expect(newRestore.disabled).toBe(false);
+        expect(view.queryByTestId(`restore-backup-${selected.path}`)).toBeNull();
+        expect(view.getByText(/live config write failed/)).toBeTruthy();
+        expect(view.queryByText(/backup read unavailable/)).toBeNull();
+        expect(read).toHaveBeenCalledTimes(retry ? 3 : 2);
+        expect(restore).toHaveBeenCalledWith(selected.client, selected.path);
+        expect(restore).toHaveBeenCalledTimes(1);
+        expect(onClientCleaned).not.toHaveBeenCalled();
+      },
+    );
+
+    it("refreshes and notifies the parent once after a successful Restore", async () => {
+      vi.mocked(api.getBackups).mockResolvedValueOnce(fixture).mockResolvedValue(refreshed);
+      const restore = vi.spyOn(api, "restoreBackup").mockResolvedValue({
+        client: selected.client,
+        restored: selected.path,
+        snapshot: safety.path,
+      });
+      const onClientCleaned = vi.fn();
+      const view = render(<BackupsList keepN={-1} onClientCleaned={onClientCleaned} />);
+      await confirmRestore(view);
+
+      expect(await view.findByText(`Restored ${selected.client}. Previous config saved as a new backup.`)).toBeTruthy();
+      expect(await view.findByTestId(`restore-backup-${safety.path}`)).toBeTruthy();
+      expect(restore).toHaveBeenCalledTimes(1);
+      expect(onClientCleaned).toHaveBeenCalledWith(selected.client);
+      expect(onClientCleaned).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // Bug-bash B2 closure (#21): per-client Clean buttons.
   describe("per-client Clean now (#21)", () => {
     it("renders a Clean button per client group with the eligible count", async () => {

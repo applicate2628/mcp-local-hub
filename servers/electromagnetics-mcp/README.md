@@ -5,12 +5,12 @@ Two operator-owned Model Context Protocol (MCP) servers for noninteractive local
 - `mcphub-hfss-mcp` uses the installed Ansys Electronics Desktop batch/script interface with a private, non-graphical process.
 - `mcphub-cst-mcp` uses the installed CST Studio Suite external-Python API with a private hidden Design Environment.
 
-The default catalogue contains six MVP tools. An owner-provisioned, restart-loaded
+The default catalogue contains seven tools. An owner-provisioned, restart-loaded
 policy can add one restricted CST saved-field sampler:
 
 | Server | Tools |
 |---|---|
-| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams` |
+| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams`, `hfss_query_saved_source` |
 | CST, policy absent/invalid/disabled | `cst_solve`, `cst_export_mesh`, `cst_export_results` |
 | CST, valid enabled policy after restart | The three tools above plus `cst_sample_saved_field` |
 
@@ -40,6 +40,21 @@ revalidation. The helper and descendants run without a visible console. Response
 contain one redacted text item capped at 1,048,576 UTF-8 bytes; protocol bytes,
 stderr, paths, command lines, and proprietary values are never returned.
 
+## HFSS saved-source query
+
+`hfss_query_saved_source` is a synchronous, source-declaration-only query. It
+requires an exact SHA-256 for an existing `.aedt` project and a separate named
+`.ngmesh` artifact, plus design, setup, nominal variation, release `2021 R2`,
+and a finite timeout. The mesh is a byte witness only: the tool does not prove
+which saved run produced it, never solves or saves, and always returns
+`physical_complete=false`. It opens only a disposable copy of the project and
+returns no declarations unless its contained AEDT children have settled.
+If a saved declaration contains an embedded file reference or an unsupported
+vendor record, the query returns a typed refusal without partial declarations.
+The Windows provider checks the copy again after the sentinel exits and prevents
+write or replacement access while AEDT opens it. The result is read through one
+bounded file handle in the same owned workspace.
+
 ## Job model
 
 `hfss_solve` and `cst_solve` take an `action`:
@@ -61,6 +76,7 @@ Each solver has one worker. Concurrent starts queue instead of racing for the sa
   it, and Windows network/UNC destinations are rejected.
 - Manifests contain the solver version, input and artifact SHA-256 hashes, complete settings, UTC timestamps, and a determinism declaration.
 - Manifest artifact paths are relative to the job directory. Absolute workstation paths are excluded from generated exports.
+- For `hfss_export_mesh`, use the returned job-relative `mesh.path` and `validation.path` rather than deriving filenames. Later successful exports preserve those payloads but replace the contents of `hfss_mesh_manifest.json`; `manifest.sha256` identifies this response’s publication, not necessarily the bytes currently at `manifest.path`.
 - JSON, CSV, Gmsh, and HFSS network export requests use `%.17g` numeric precision.
 - Mesh artifacts include a SHA-256 `mesh_hash` over canonical ordered coordinates and material-tagged tetrahedra.
 - CST results include raw generalized S data, a 50-ohm renormalized two-port projection, port data, and convergence series from the result tree.

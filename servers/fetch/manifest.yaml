@@ -9,8 +9,10 @@
 name: fetch
 description: "Fetch a web page and convert it to clean markdown for the model to read."
 kind: global
-command: uvx
+command: uv
 base_args:
+  - tool
+  - run
   - --with
   - mcp==2.3.0
   - mcp-server-fetch@2026.11.18

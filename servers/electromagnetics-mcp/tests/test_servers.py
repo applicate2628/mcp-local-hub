@@ -9,7 +9,7 @@ from mcphub_em_mcp.hfss import mcp as hfss_mcp
 @pytest.mark.parametrize(
     ("server", "expected"),
     [
-        (hfss_mcp, {"hfss_solve", "hfss_export_mesh", "hfss_export_sparams"}),
+        (hfss_mcp, {"hfss_solve", "hfss_export_mesh", "hfss_export_sparams", "hfss_query_saved_source"}),
         (cst_mcp, {"cst_solve", "cst_export_mesh", "cst_export_results"}),
     ],
 )

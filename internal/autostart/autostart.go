@@ -183,11 +183,15 @@ type Backend interface {
 	// prior shim so a stale entry never lingers.
 	Enable(opts Options) error
 
-	// Disable removes the autostart shim. Idempotent: returns nil
-	// when there is nothing installed. The shim's stop side-effects
-	// (Task Scheduler /End, systemctl --user stop, launchctl bootout)
+	// Disable removes the autostart shim. On Windows and macOS it is
+	// idempotent: returns nil when there is nothing installed. The shim's
+	// stop side-effects (Task Scheduler /End, launchctl bootout)
 	// are best-effort — Disable does NOT fail when the supervisor
 	// process is already dead.
+	//
+	// On Linux, stop must succeed before disabling the unit or removing its
+	// file. A stop refusal is a no-op only when absence is confirmed. Success
+	// also requires observing absence after removal.
 	Disable() error
 
 	// Status reports the current State. opts.StrictMode + opts.MCPHubPath

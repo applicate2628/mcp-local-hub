@@ -4,8 +4,13 @@ import json
 import re
 import shutil
 import time
+from os import replace
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
+
+from mcp.types import CallToolResult, TextContent
+from pydantic import StrictInt
 
 from .aedt_batch import (
     CONFIGURE_SCRIPT,
@@ -25,16 +30,18 @@ from .contracts import (
     SolveAction,
 )
 from .hfss_mesh_vendor.extract_hfss_solver_mesh import extract_solver_mesh
+from .hfss_saved_source_query import query_saved_source
 from .jobs import JobContext, JobManager, solve_action, utc_now
 from .provenance import artifact_record, sha256_file, write_json
 from .safety import existing_output_root, existing_project_file, require_confirmation, require_windows
-from .strict_fastmcp import strict_fastmcp
+from .strict_fastmcp import fix_tool_validation_error, strict_fastmcp
 
 mcp = strict_fastmcp(
     "mcphub-hfss",
     instructions=(
-        "Noninteractive HFSS jobs. hfss_solve owns start/status/result/cancel/preflight; "
-        "exporters consume one successful job_id and never solve again."
+        "Noninteractive HFSS jobs and a source-only saved-project query. "
+        "hfss_solve owns start/status/result/cancel/preflight; exporters consume "
+        "one successful job_id and never solve again."
     ),
 )
 _jobs = JobManager("hfss")
@@ -419,44 +426,104 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
     results_dir = project.with_name(project.name + "results")
     if not results_dir.is_dir():
         raise RuntimeError("hfss_results_missing: solved project has no .aedtresults directory")
-    extracted = extract_solver_mesh(
-        results_dir,
-        out_dir=record.output_dir,
-        prefix="hfss_latest",
-        no_sections=True,
-        allow_unvalidated=False,
-        exclude_background=exclude_background,
-    )
-    mesh_path = Path(extracted["mesh_path"])
-    validation_path = Path(extracted["validation_path"])
-    Path(extracted["summary_path"]).unlink(missing_ok=True)
-    mesh_record = artifact_record(mesh_path, record.output_dir, media_type="application/vnd.gmsh")
-    validation_record = artifact_record(validation_path, record.output_dir, media_type="text/csv")
-    manifest_path = record.output_dir / "hfss_mesh_manifest.json"
-    write_json(
-        manifest_path,
-        {
-            "schema": "mcphub.hfss.mesh.v1",
+    output_dir = record.output_dir
+    manifest_path = output_dir / "hfss_mesh_manifest.json"
+    generation_dir = Path(mkdtemp(prefix="hfss_mesh_", dir=output_dir))
+    try:
+        extracted = extract_solver_mesh(
+            results_dir,
+            out_dir=generation_dir,
+            prefix="hfss_latest",
+            no_sections=True,
+            allow_unvalidated=False,
+            exclude_background=exclude_background,
+            require_validation_pass=True,
+        )
+        mesh_path = Path(extracted["mesh_path"])
+        validation_path = Path(extracted["validation_path"])
+        Path(extracted["summary_path"]).unlink(missing_ok=True)
+        mesh_record = artifact_record(mesh_path, output_dir, media_type="application/vnd.gmsh")
+        validation_record = artifact_record(validation_path, output_dir, media_type="text/csv")
+        staged_manifest = generation_dir / manifest_path.name
+        write_json(
+            staged_manifest,
+            {
+                "schema": "mcphub.hfss.mesh.v1",
+                "job_id": job_id,
+                "created_utc": utc_now(),
+                "adaptive_pass": "latest",
+                "exclude_background": exclude_background,
+                "source_format": extracted["source_format"],
+                "vertices": extracted["vertices"],
+                "tetrahedra": extracted["elements"],
+                "mesh_hash": extracted["mesh_hash"],
+                "mesh": mesh_record,
+                "validation": validation_record,
+            },
+        )
+        manifest_record = artifact_record(staged_manifest, output_dir, media_type="application/json")
+        manifest_record["path"] = manifest_path.name
+        response = {
             "job_id": job_id,
-            "created_utc": utc_now(),
             "adaptive_pass": "latest",
-            "exclude_background": exclude_background,
-            "source_format": extracted["source_format"],
-            "vertices": extracted["vertices"],
-            "tetrahedra": extracted["elements"],
             "mesh_hash": extracted["mesh_hash"],
             "mesh": mesh_record,
             "validation": validation_record,
-        },
+            "manifest": manifest_record,
+        }
+        # The latest pointer is replaced only after the payloads and response are ready.
+        replace(staged_manifest, manifest_path)
+    except Exception as error:
+        try:
+            shutil.rmtree(generation_dir)
+        except OSError:
+            error.add_note("Could not remove the unpublished HFSS mesh generation.")
+        raise
+    return response
+
+
+@mcp.tool()
+def hfss_query_saved_source(
+    purpose: str,
+    project_path: str,
+    expected_project_sha256: str,
+    mesh_artifact_path: str,
+    expected_mesh_artifact_sha256: str,
+    design: str,
+    setup: str,
+    expected_nominal_variation: str,
+    expected_aedt_release: str,
+    timeout_s: StrictInt,
+) -> CallToolResult:
+    """Read only saved-source declarations from a disposable HFSS project copy."""
+    result = query_saved_source(
+        purpose=purpose,
+        project_path=project_path,
+        expected_project_sha256=expected_project_sha256,
+        mesh_artifact_path=mesh_artifact_path,
+        expected_mesh_artifact_sha256=expected_mesh_artifact_sha256,
+        design=design,
+        setup=setup,
+        expected_nominal_variation=expected_nominal_variation,
+        expected_aedt_release=expected_aedt_release,
+        timeout_s=timeout_s,
     )
-    return {
-        "job_id": job_id,
-        "adaptive_pass": "latest",
-        "mesh_hash": extracted["mesh_hash"],
-        "mesh": mesh_record,
-        "validation": validation_record,
-        "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
-    }
+    encoded = json.dumps(result, ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    if len(encoded.encode("utf-8")) > 1_048_576:
+        result = {
+            "schema": "mcphub.hfss.saved_source.v1",
+            "outcome": "rejected",
+            "failure": {"id": "hfss_query.response_limit", "stage": "getters"},
+        }
+        encoded = json.dumps(result, sort_keys=True, separators=(",", ":"))
+    return CallToolResult(
+        content=[TextContent(type="text", text=encoded)],
+        structuredContent=None,
+        isError=result["outcome"] == "rejected",
+    )
+
+
+fix_tool_validation_error(mcp, "hfss_query_saved_source", failure_id="hfss_query.invalid_request")
 
 
 def main() -> None:

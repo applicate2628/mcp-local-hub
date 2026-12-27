@@ -149,6 +149,8 @@ func TestWindowsPEAdmissionHistoricalSingleImageCopy(t *testing.T) {
 }
 
 func TestWindowsPEAdmissionCanonicalize(t *testing.T) {
+	// The command admits its executing complete set. Synthetic PE bytes cover
+	// the transaction's real Product-role gate, not qualified command execution.
 	for _, tc := range []struct {
 		name      string
 		subsystem uint16
@@ -159,16 +161,20 @@ func TestWindowsPEAdmissionCanonicalize(t *testing.T) {
 		{"malformed Product", 0, true, binaryadmission.WindowsPEFormatErrorID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			sourceDir := t.TempDir()
-			targetDir := t.TempDir()
-			sourceProduct := filepath.Join(sourceDir, "mcphub.exe")
-			copyAdmissionPEFixture(t, writeAdmissionPEFixture(t, tc.subsystem, tc.malformed), sourceProduct)
-			targetProduct := filepath.Join(targetDir, "mcphub.exe")
-			err := canonicalizeBinaryToTarget(&bytes.Buffer{}, sourceProduct, targetProduct)
+			txn, paths, _ := newProductTxnFixture(t)
+			t.Cleanup(func() {
+				if err := txn.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			txn.Opts.Mode = WindowsProductPairModeCanonicalize
+			txn.Opts.Deps.AdmitProduct = binaryadmission.AdmitWindowsRole
+			copyAdmissionPEFixture(t, writeAdmissionPEFixture(t, tc.subsystem, tc.malformed), paths.staged)
+			err := txn.Prepare()
 			if err == nil || !strings.Contains(err.Error(), tc.id) {
 				t.Fatalf("error=%v, want %s", err, tc.id)
 			}
-			if _, statErr := os.Stat(targetProduct); !errors.Is(statErr, os.ErrNotExist) {
+			if _, statErr := os.Stat(paths.product); !errors.Is(statErr, os.ErrNotExist) {
 				t.Fatalf("destination created after rejected candidate: stat=%v", statErr)
 			}
 		})
@@ -176,16 +182,18 @@ func TestWindowsPEAdmissionCanonicalize(t *testing.T) {
 }
 
 func TestWindowsPEAdmissionCanonicalizeReplacementRequiresUpgrade(t *testing.T) {
-	sourceProduct := filepath.Join(t.TempDir(), "mcphub.exe")
-	targetProduct := filepath.Join(t.TempDir(), "mcphub.exe")
-	copyAdmissionPEFixture(t, writeAdmissionPEFixtureWithTag(t, binaryadmission.WindowsGUISubsystem, "NEW-PRODUCT"), sourceProduct)
-	prior := mustReadFile(t, writeAdmissionPEFixtureWithTag(t, binaryadmission.WindowsGUISubsystem, "PRIOR-PRODUCT"))
-	if err := os.WriteFile(targetProduct, prior, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	err := canonicalizeBinaryToTarget(&bytes.Buffer{}, sourceProduct, targetProduct)
+	// Exercise replacement admission with the existing native complete-set
+	// fixture; its synthetic images are never executed as a command.
+	f := newCanonicalPrepareFixture(t, true, false)
+	targetProduct := f.txn.Opts.ProductPath
+	writeUpgradeGUIAdmittedProduct(t, targetProduct, "PRIOR-PRODUCT")
+	prior := mustReadFile(t, targetProduct)
+	err := f.txn.Prepare()
 	if !errors.Is(err, ErrWindowsProductPairReplacementRequiresUpgrade) {
 		t.Fatalf("error=%v, want differing-target replacement refusal", err)
+	}
+	if err := f.txn.Close(); err != nil {
+		t.Fatal(err)
 	}
 	if got := mustReadFile(t, targetProduct); !bytes.Equal(got, prior) {
 		t.Fatalf("destination mutated after replacement refusal: got %q, want %q", got, prior)

@@ -39,6 +39,8 @@ type parseResult struct {
 	// unsupportedVersion stops the parser on an explicit header whose major
 	// is not json-v1. This is a whole-input failure, not partial-v1 evidence.
 	unsupportedVersion bool
+	// terminalEOF records an EOF stop, not a limit that took precedence.
+	terminalEOF bool
 	// sawAnyContent records whether ANY non-blank line was observed at all,
 	// so an empty (or whitespace-only) trace stays distinguishable from one
 	// whose every line was malformed — without buffering the file to run a
@@ -101,6 +103,28 @@ const cancellationCheckInterval = 4096
 // and not of a library default that could change.
 const readChunkBytes = 64 << 10 // 64 KiB
 
+// traceReadErrorReader checks for cancellation before each source read, since
+// a single ReadSlice can refill repeatedly. It records actual read errors
+// that bufio may defer, without interrupting a read already in progress.
+type traceReadErrorReader struct {
+	ctx            context.Context
+	source         io.Reader
+	sourceErr      error
+	refillCanceled bool
+}
+
+func (r *traceReadErrorReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		r.refillCanceled = true
+		return 0, err
+	}
+	n, err := r.source.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.sourceErr = err
+	}
+	return n, err
+}
+
 // parseTraceStream parses json-v1 JSON Lines defensively AS IT READS, under
 // the MaxTraceBytes / MaxLineBytes / MaxParsedRecords ceilings.
 //
@@ -126,7 +150,8 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 	lim = lim.normalized()
 
 	// +1 so consuming exactly MaxTraceBytes is not itself reported as a trip.
-	limited := &io.LimitedReader{R: r, N: lim.MaxTraceBytes + 1}
+	refill := &traceReadErrorReader{ctx: ctx, source: r}
+	limited := &io.LimitedReader{R: refill, N: lim.MaxTraceBytes + 1}
 	br := bufio.NewReaderSize(limited, readChunkBytes)
 	consumed := int64(0)
 	lineNo := 0
@@ -139,7 +164,10 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 		}
 		lineNo++
 
-		raw, n, tooLong, err := readLine(ctx, br, lim.MaxLineBytes)
+		raw, n, tooLong, err := readLine(ctx, br, refill, lim.MaxLineBytes)
+		if refill.sourceErr != nil {
+			return parseResult{}, refill.sourceErr
+		}
 		consumed += int64(n)
 		if consumed > lim.MaxTraceBytes {
 			res.hitByteLimit = true
@@ -152,11 +180,21 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 			res.malformedCount++
 			res.sawAnyContent = true
 			if errors.Is(err, io.EOF) {
+				res.terminalEOF = true
 				return res, nil
 			}
 			continue
 		}
 		if err != nil && !errors.Is(err, io.EOF) {
+			// A canceled refill is not EOF. Already returned bytes may
+			// establish the record limit, but never add an unterminated
+			// record to the result. Actual source errors took precedence above.
+			if refill.refillCanceled && len(res.records) >= lim.MaxParsedRecords {
+				res.consumeLine(raw, lim.MaxParsedRecords, lim.MaxRetainedRecordBytes)
+				if res.hitRecordLimit {
+					return res, nil
+				}
+			}
 			return parseResult{}, err
 		}
 
@@ -165,6 +203,7 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 		}
 
 		if errors.Is(err, io.EOF) {
+			res.terminalEOF = true
 			return res, nil
 		}
 	}
@@ -261,7 +300,7 @@ func retainedTraceRecordBytes(tl traceLine) int64 {
 // arrives as a sequence of readChunkBytes-sized pieces that are counted,
 // discarded once the ceiling trips, and never concatenated. Peak retention is
 // therefore maxBytes + readChunkBytes regardless of how long the line is.
-func readLine(ctx context.Context, br *bufio.Reader, maxBytes int) (line string, consumed int, tooLong bool, err error) {
+func readLine(ctx context.Context, br *bufio.Reader, refill *traceReadErrorReader, maxBytes int) (line string, consumed int, tooLong bool, err error) {
 	var b strings.Builder
 	overflowed := false
 	for {
@@ -270,6 +309,9 @@ func readLine(ctx context.Context, br *bufio.Reader, maxBytes int) (line string,
 		}
 		chunk, readErr := br.ReadSlice('\n')
 		consumed += len(chunk)
+		if refill.sourceErr != nil {
+			return "", consumed, overflowed, refill.sourceErr
+		}
 		if !overflowed {
 			if b.Len()+len(chunk) > maxBytes {
 				overflowed = true

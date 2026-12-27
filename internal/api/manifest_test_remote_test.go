@@ -125,9 +125,9 @@ func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *test
 // non-sensitive custom headers (X-API-Key, custom bearer tokens)
 // across host changes, so a single redirect could leak vault
 // secrets to whatever host the upstream chose. The test confirms:
-//   1. The redirect response surfaces as an error (no silent follow).
-//   2. The redirect target endpoint is NEVER contacted (proving the
-//      X-API-Key header could not have leaked).
+//  1. The redirect response surfaces as an error (no silent follow).
+//  2. The redirect target endpoint is NEVER contacted (proving the
+//     X-API-Key header could not have leaked).
 func TestManifestTestRemote_RejectsRedirect(t *testing.T) {
 	var targetHit bool
 	var targetMu sync.Mutex
@@ -299,11 +299,11 @@ func TestConsumeSSE_PicksMatchingEventAcrossStream(t *testing.T) {
 // id we sent.
 func TestFindMatchingRPCReply_RejectsNonJSONRPCBody(t *testing.T) {
 	cases := map[string][]byte{
-		"missing jsonrpc field":       []byte(`{"result":{"protocolVersion":"x"}}`),
-		"wrong jsonrpc version":       []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
-		"id mismatch":                 []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
-		"string id when number sent":  []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
-		"no id":                       []byte(`{"jsonrpc":"2.0","result":{}}`),
+		"missing jsonrpc field":      []byte(`{"result":{"protocolVersion":"x"}}`),
+		"wrong jsonrpc version":      []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
+		"id mismatch":                []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
+		"string id when number sent": []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
+		"no id":                      []byte(`{"jsonrpc":"2.0","result":{}}`),
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {

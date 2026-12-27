@@ -5,8 +5,10 @@ version: "2026.11.18"
 source_commit: c799c8552b0f27b7a33a7b9233773da144dddcf5
 readme_path: src/fetch/README.md
 runtime:
-  command: uvx
+  command: uv
   args:
+    - tool
+    - run
     - --with
     - mcp==2.3.0
     - mcp-server-fetch@2026.11.18

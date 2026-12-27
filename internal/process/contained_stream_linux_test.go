@@ -168,14 +168,21 @@ func TestLinuxGroupSettlementHonorsClassifierDeadline(t *testing.T) {
 	startedAt := time.Now()
 	var budget posixSettlementBudget
 	var invocation linuxClassifierInvocation
-	done := make(chan error, 1)
+	type settlementResult struct {
+		err        error
+		returnedAt time.Time
+	}
+	done := make(chan settlementResult, 1)
 	go func() {
-		done <- settlePOSIXGroup(deadline, 42, func(int) error { return syscall.EPERM }, func(ctx context.Context, pgid int, actual posixSettlementBudget) (bool, error) {
+		err := settlePOSIXGroup(deadline, 42, func(int) error { return syscall.EPERM }, func(ctx context.Context, pgid int, actual posixSettlementBudget) (bool, error) {
 			budget = actual
 			return runLinuxGroupClassifierWithFactory(ctx, pgid, actual, linuxClassifierTestFactory("block", &invocation))
 		})
+		done <- settlementResult{err: err, returnedAt: time.Now()}
 	}()
-	err := receiveContainedTest(t, testCtx, done, "classifier deadline")
+	result := receiveContainedTest(t, testCtx, done, "classifier deadline")
+	receiverLag := time.Since(result.returnedAt)
+	err := result.err
 	if err != errLinuxGroupSettlementBudgetExhausted {
 		t.Fatalf("err=%v, want %v", err, errLinuxGroupSettlementBudgetExhausted)
 	}
@@ -185,8 +192,8 @@ func TestLinuxGroupSettlementHonorsClassifierDeadline(t *testing.T) {
 	if elapsed := time.Since(startedAt); elapsed <= budget.joinReserve {
 		t.Fatalf("blocked helper elapsed=%v, want greater than join reserve %v", elapsed, budget.joinReserve)
 	}
-	if remaining := time.Until(deadline); remaining < budget.joinReserve {
-		t.Fatalf("remaining=%v, want full join reserve %v", remaining, budget.joinReserve)
+	if remaining := deadline.Sub(result.returnedAt); remaining < budget.joinReserve {
+		t.Fatalf("remaining at settlement return=%v, want full join reserve %v (receiver lag=%v)", remaining, budget.joinReserve, receiverLag)
 	}
 	if invocation.cmd == nil || invocation.cmd.ProcessState == nil {
 		t.Fatalf("helper was not joined: %+v", invocation.cmd)
