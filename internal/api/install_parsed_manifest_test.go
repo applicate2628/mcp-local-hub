@@ -3253,6 +3253,7 @@ func TestBuildMergedSupervisorIntent_FilteredInstall_PreservesSiblingStop(t *tes
 // blank-row precedent) so the assertion isolates the merge contract.
 func TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
+	preparePreflightBinaryChecks(t)
 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
 
 	seed := &SupervisorIntentFile{
