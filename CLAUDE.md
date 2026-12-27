@@ -434,6 +434,9 @@ so an accidental production set is operator-visible.
 
 ### One-time setup
 
+Use the latest stable Node.js release compatible with the frontend lockfile.
+This is the version to verify with, not a new minimum for running MCPHub.
+
 ```bash
 # Frontend deps are required because global-setup.ts runs `npm run build`
 # on the frontend before building the Go binary. Fresh clones need this
@@ -476,7 +479,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 'node' } # Use the latest stable release compatible with the lockfile.
       - run: cd internal/gui/frontend && npm ci
       - run: cd internal/gui/e2e && npm ci
       - run: cd internal/gui/e2e && npx playwright install chromium
