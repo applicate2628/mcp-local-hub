@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -31,6 +32,10 @@ type HubListener struct {
 	reload         *api.InternalReloadHandler
 	endpoint       api.HubEndpoint
 	listenerCancel context.CancelFunc
+	restartCancel  context.CancelFunc
+	watchers       sync.WaitGroup
+	shutdownOnce   sync.Once
+	shutdownDone   chan struct{}
 	alive          atomic.Bool
 }
 
@@ -242,17 +247,21 @@ func StartHubListener(ctx context.Context, a *api.API, opts HubListenerOptions) 
 	srv := newHubMcpHTTPServer(muxedHandler)
 
 	listenerCtx, listenerCancel := context.WithCancel(ctx)
+	restartCtx, restartCancel := context.WithCancel(context.WithoutCancel(ctx))
 	listener := &HubListener{
-		srv: srv, store: store, reload: reload, endpoint: ep, listenerCancel: listenerCancel,
+		srv: srv, store: store, reload: reload, endpoint: ep, listenerCancel: listenerCancel, restartCancel: restartCancel,
 	}
 	listener.alive.Store(true)
 
-	// Share the same supervisor status observations as existing API consumers.
-	go api.NewDaemonRestartWatcher(a.DaemonStatusSnapshot, store.MarkPortStale, 0).Run(listenerCtx)
+	// Keep the restart witness alive through downstream session retirement,
+	// even when the caller has already canceled the listener context.
+	listener.watchers.Go(func() {
+		api.NewDaemonRestartWatcher(a.DaemonStatusSnapshot, store.MarkPortStale, 0).Run(restartCtx)
+	})
 	healthWatcher := api.NewHubListenerHealthWatcher(port, opts.HealthProbeInterval)
 	healthWatcher.SetOnUnresponsive(opts.OnUnresponsive)
 	healthWatcher.SetOnRecovered(opts.OnRecovered)
-	go healthWatcher.Run(listenerCtx)
+	listener.watchers.Go(func() { healthWatcher.Run(listenerCtx) })
 	go listener.serve(ln, opts.OnServeFailure)
 	_ = api.LogHubMcpEvent("info", "hub-listener-up", map[string]any{"port": port})
 	return listener, nil
@@ -287,17 +296,40 @@ func newHubMcpHTTPServer(handler http.Handler) *http.Server {
 	}
 }
 
-// Shutdown cancels the watchers and drains the HTTP server, then closes the
-// session store and removes the reload control token.
+// Shutdown drains the HTTP server and retires its sessions. If the caller's
+// wait ends first, the original retirement still owns restart observation.
 func (c *HubListener) Shutdown(parentCtx context.Context) {
+	_ = c.shutdown(parentCtx)
+}
+
+func (c *HubListener) shutdown(parentCtx context.Context) error {
 	if c == nil {
-		return
+		return nil
 	}
+	c.shutdownOnce.Do(func() {
+		c.shutdownDone = make(chan struct{})
+		go c.finishShutdown(parentCtx)
+	})
+	select {
+	case <-c.shutdownDone:
+		return nil
+	default:
+	}
+	select {
+	case <-c.shutdownDone:
+		return nil
+	case <-parentCtx.Done():
+		return parentCtx.Err()
+	}
+}
+
+func (c *HubListener) finishShutdown(parentCtx context.Context) {
+	defer close(c.shutdownDone)
+	shutCtx, cancel := context.WithTimeout(parentCtx, 5*time.Second)
+	defer cancel()
 	if c.listenerCancel != nil {
 		c.listenerCancel()
 	}
-	shutCtx, cancel := context.WithTimeout(parentCtx, 5*time.Second)
-	defer cancel()
 	if c.srv != nil {
 		// codex bot phase4 r6 P2 closure on PR #158: surface a
 		// graceful-shutdown failure (typically context.DeadlineExceeded
@@ -326,8 +358,9 @@ func (c *HubListener) Shutdown(parentCtx context.Context) {
 			_ = c.srv.Close()
 		}
 	}
+	var storePending bool
 	if c.store != nil {
-		c.store.Close()
+		storePending = c.store.CloseContext(shutCtx) != nil
 	}
 	if c.reload != nil {
 		// codex bot phase4 r10 P1 closure on PR #158: pass shutCtx
@@ -344,6 +377,13 @@ func (c *HubListener) Shutdown(parentCtx context.Context) {
 			})
 		}
 	}
+	if storePending {
+		c.store.Close()
+	}
+	if c.restartCancel != nil {
+		c.restartCancel()
+	}
+	c.watchers.Wait()
 }
 
 // validateParticipatingManifestsForHubBind iterates every server

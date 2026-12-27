@@ -448,7 +448,7 @@ func wrapMissing(cmdName string) error {
 
 // --- tests -----------------------------------------------------------------
 
-func TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE(t *testing.T) {
+func TestLazyProxyLoopbackGuardRejectsHostilePOSTAndGET(t *testing.T) {
 	f := &fakeLifecycle{kind: "mcp-language-server"}
 	p, _ := newTestProxy(t, "mcp-language-server", f)
 	handler := p.Handler()
@@ -1495,6 +1495,39 @@ func TestLazyProxy_ShutdownStopsEndpoint(t *testing.T) {
 	}
 	if got := f.stopCount.Load(); got != 1 {
 		t.Errorf("Lifecycle.Stop called %d times, want 1", got)
+	}
+}
+
+func TestLazyProxyGETReturns405WithoutMaterializing(t *testing.T) {
+	f := &fakeLifecycle{kind: "mcp-language-server"}
+	p, _ := newTestProxy(t, "mcp-language-server", f)
+	server := httptest.NewServer(p.Handler())
+	t.Cleanup(server.Close)
+	client := server.Client()
+	client.Timeout = 2 * time.Second
+
+	for _, path := range []string{"/mcp", "/"} {
+		t.Run(path, func(t *testing.T) {
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Accept", "text/event-stream")
+			resp, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			body, err := io.ReadAll(resp.Body)
+			if resp.StatusCode != http.StatusMethodNotAllowed || resp.Header.Get("Allow") != "POST" ||
+				string(body) != "method not allowed\n" || err != nil {
+				t.Fatalf("GET = %d, Allow = %q, body = %q, read error = %v",
+					resp.StatusCode, resp.Header.Get("Allow"), body, err)
+			}
+		})
+	}
+	if f.materializeCount.Load() != 0 {
+		t.Fatal("GET materialized a backend")
 	}
 }
 

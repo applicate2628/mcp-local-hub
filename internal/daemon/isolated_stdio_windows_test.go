@@ -203,6 +203,9 @@ func ownedIsolatedRequestWithContext(ctx context.Context, p *IsolatedStdioSessio
 	r := httptest.NewRequestWithContext(ctx, method, "http://127.0.0.1/mcp", strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("X-Owned-Fixture-Grant", grant)
+	if method == http.MethodGet {
+		r.Header.Set("Accept", "text/event-stream")
+	}
 	if sid != "" {
 		r.Header.Set("Mcp-Session-Id", sid)
 		r.Header.Set("MCP-Protocol-Version", "2025-06-18")
@@ -220,6 +223,17 @@ func ownedIsolatedInit(t *testing.T, p *IsolatedStdioSessions, grant string) str
 		t.Fatalf("initialize status=%d body=%q", w.Code, w.Body.String())
 	}
 	return sid
+}
+
+func ownedIsolatedLeaseDeadline(t *testing.T, p *IsolatedStdioSessions, sid string) time.Time {
+	t.Helper()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	s := p.sessions[sid]
+	if s == nil {
+		t.Fatal("private session absent")
+	}
+	return s.expires
 }
 
 func ownedIsolatedRetire(t *testing.T, p *IsolatedStdioSessions, grant, sid string) StdioHostSettlement {
@@ -260,12 +274,35 @@ func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 	if a == b {
 		t.Fatal("shared SID")
 	}
+	leaseDeadline := ownedIsolatedLeaseDeadline(t, p, a)
+	for _, tc := range []struct {
+		grant, sid string
+		status     int
+		allow      string
+	}{
+		{grant: "hub", sid: a, status: http.StatusMethodNotAllowed, allow: "POST, DELETE"},
+		{sid: a, status: http.StatusForbidden},
+		{grant: "hub", status: http.StatusBadRequest},
+		{grant: "discovery", sid: a, status: http.StatusNotFound},
+	} {
+		w := ownedIsolatedRequest(p, http.MethodGet, tc.grant, tc.sid, "")
+		if w.Code != tc.status || w.Header().Get("Allow") != tc.allow || w.Flushed {
+			t.Fatalf("GET with grant %q = %d, Allow = %q, flushed = %v, want %d and %q without streaming",
+				tc.grant, w.Code, w.Header().Get("Allow"), w.Flushed, tc.status, tc.allow)
+		}
+	}
+	if got := ownedIsolatedLeaseDeadline(t, p, a); !got.Equal(leaseDeadline) {
+		t.Fatalf("GET changed lease deadline from %v to %v", leaseDeadline, got)
+	}
 	call := `{"jsonrpc":"2.0","id":"same","method":"tools/call"}`
 	for _, sid := range []string{a, b} {
 		w := ownedIsolatedRequest(p, http.MethodPost, "hub", sid, call)
 		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"count":1`) {
 			t.Fatalf("private state count: status=%d body=%q", w.Code, w.Body.String())
 		}
+	}
+	if got := ownedIsolatedLeaseDeadline(t, p, a); !got.After(leaseDeadline) {
+		t.Fatalf("POST lease deadline %v did not advance beyond %v", got, leaseDeadline)
 	}
 	if w := ownedIsolatedRequest(p, http.MethodPost, "hub", "", privateInitFixture); w.Code != http.StatusTooManyRequests ||
 		w.Header().Get("Retry-After") != "2" || w.Header().Get("Mcp-Session-Id") != "" || !strings.Contains(w.Body.String(), "MCP_STDIO_ISOLATED_CAPACITY") {
@@ -277,6 +314,9 @@ func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 		t.Fatalf("provider error not sanitized: status=%d body=%q", w.Code, w.Body.String())
 	}
 	first := ownedIsolatedRetire(t, p, "hub", a)
+	if w := ownedIsolatedRequest(p, http.MethodGet, "hub", a, ""); w.Code != http.StatusNotFound {
+		t.Fatalf("GET with retired SID: status=%d", w.Code)
+	}
 	second := ownedIsolatedRetire(t, p, "hub", b)
 	for _, got := range []StdioHostSettlement{first, second} {
 		if got.PrivateStderrBytes != isolatedFixtureStderrBytes || !got.PrivateStderrEOF || got.PrivateStderrReadFailed ||
@@ -385,6 +425,13 @@ func TestOwnedIsolatedStdioCancelFenceAndForcedSettlement(t *testing.T) {
 		t.Fatalf("forced original receipt=%+v / %v", got, err)
 	}
 	discovery := ownedIsolatedInit(t, p, "discovery")
+	leaseDeadline := ownedIsolatedLeaseDeadline(t, p, discovery)
+	if w := ownedIsolatedRequest(p, http.MethodGet, "discovery", discovery, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("discovery GET: status=%d", w.Code)
+	}
+	if got := ownedIsolatedLeaseDeadline(t, p, discovery); !got.Equal(leaseDeadline) {
+		t.Fatalf("discovery GET changed lease deadline from %v to %v", leaseDeadline, got)
+	}
 	if w := ownedIsolatedRequest(p, http.MethodPost, "discovery", discovery, `{"jsonrpc":"2.0","id":2,"method":"tools/call"}`); w.Code != http.StatusForbidden {
 		t.Fatalf("discovery tool access status=%d", w.Code)
 	}
