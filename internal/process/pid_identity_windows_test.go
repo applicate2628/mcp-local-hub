@@ -828,6 +828,7 @@ type heldGenerationTestOps struct {
 	terminateErr   error
 	waitEvent      uint32
 	waitErr        error
+	closeErr       error
 	verifyCalls    int
 	terminateCalls int
 	waitCalls      int
@@ -850,7 +851,7 @@ func (o *heldGenerationTestOps) operations() heldPIDGenerationOps {
 		},
 		close: func(windows.Handle) error {
 			o.closeCalls++
-			return nil
+			return o.closeErr
 		},
 	}
 }
@@ -1024,5 +1025,82 @@ func TestTerminatePIDWithIdentityPreservesSentinels(t *testing.T) {
 				t.Fatalf("close calls = %d, want 1", ops.closeCalls)
 			}
 		})
+	}
+}
+
+func TestTerminatePIDWithIdentitySettlementReceipt(t *testing.T) {
+	closeFailure := errors.New("synthetic close failure")
+	waitFailure := errors.New("synthetic wait failure")
+	for _, tc := range []struct {
+		name                string
+		ops                 heldGenerationTestOps
+		primary             error
+		stage               string
+		acquired, confirmed bool
+	}{
+		{name: "acquired exit close failure", ops: heldGenerationTestOps{waitEvent: windows.WAIT_OBJECT_0, closeErr: closeFailure}, stage: "complete", acquired: true, confirmed: true},
+		{name: "acquired wait and close failure", ops: heldGenerationTestOps{waitErr: waitFailure, closeErr: closeFailure}, primary: waitFailure, stage: "wait", acquired: true},
+		{name: "already exited and close failure", ops: heldGenerationTestOps{terminateErr: windows.ERROR_ACCESS_DENIED, waitEvent: windows.WAIT_OBJECT_0, closeErr: closeFailure}, primary: ErrProcessAlreadyExited, stage: "terminate"},
+		{name: "identity and close failure", ops: heldGenerationTestOps{verifyErr: ErrProcessIdentityMismatch, closeErr: closeFailure}, primary: ErrProcessIdentityMismatch, stage: "verify"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ops := tc.ops
+			held := heldGenerationForTest(t, 4321, &ops)
+			holds := 0
+			err := terminatePIDWithIdentity(PIDIdentityProof{PID: 4321}, func(int) (HeldPIDGeneration, error) { holds++; return held, nil })
+			var typed *PIDTerminationError
+			if !errors.As(err, &typed) || !errors.Is(err, closeFailure) || (tc.primary != nil && !errors.Is(err, tc.primary)) {
+				t.Fatalf("error lost receipt or causes: %v", err)
+			}
+			got := typed.Receipt()
+			attempted := tc.stage != "verify"
+			if got.PrimaryStage != tc.stage || got.TerminationAttempted != attempted || got.TerminationAcquired != tc.acquired || got.ExitConfirmed != tc.confirmed || !got.CloseAttempted || got.CloseErr == nil {
+				t.Fatalf("receipt=%+v", got)
+			}
+			got.TerminationAcquired = !got.TerminationAcquired
+			got.CloseErr = nil
+			if typed.Receipt().TerminationAcquired != tc.acquired || typed.Receipt().CloseErr == nil {
+				t.Fatal("receipt mutation changed retained result")
+			}
+			wantTerminate := 1
+			if !attempted {
+				wantTerminate = 0
+			}
+			if holds != 1 || ops.verifyCalls != 1 || ops.terminateCalls != wantTerminate || ops.closeCalls != 1 {
+				t.Fatalf("calls hold/verify/terminate/close=%d/%d/%d/%d", holds, ops.verifyCalls, ops.terminateCalls, ops.closeCalls)
+			}
+		})
+	}
+}
+
+// This injected owner violates the production Terminate contract deliberately.
+type unacquiredPIDGenerationForTest struct{ HeldPIDGeneration }
+
+func (h unacquiredPIDGenerationForTest) Terminate() (bool, error) { return false, nil }
+
+func TestTerminatePIDWithIdentityNoAcquisitionCannotSucceed(t *testing.T) {
+	ops := &heldGenerationTestOps{}
+	held := heldGenerationForTest(t, 4321, ops)
+	err := terminatePIDWithIdentity(PIDIdentityProof{PID: 4321}, func(int) (HeldPIDGeneration, error) { return unacquiredPIDGenerationForTest{held}, nil })
+	var typed *PIDTerminationError
+	if !errors.As(err, &typed) {
+		t.Fatalf("false,nil became successful termination: %v", err)
+	}
+	r := typed.Receipt()
+	if !r.TerminationAttempted || r.TerminationAcquired || r.ExitConfirmed || r.PrimaryStage != "terminate" || r.PrimaryErr == nil || !r.CloseAttempted || r.CloseErr != nil || ops.closeCalls != 1 {
+		t.Fatalf("receipt=%+v closeCalls=%d", r, ops.closeCalls)
+	}
+}
+
+func TestTerminatePIDWithIdentityHoldFailureHasNoClose(t *testing.T) {
+	holds := 0
+	err := terminatePIDWithIdentity(PIDIdentityProof{PID: 4321}, func(int) (HeldPIDGeneration, error) { holds++; return nil, ErrProcessAlreadyExited })
+	var typed *PIDTerminationError
+	if !errors.As(err, &typed) || !errors.Is(err, ErrProcessAlreadyExited) {
+		t.Fatalf("hold error lost: %v", err)
+	}
+	r := typed.Receipt()
+	if holds != 1 || r.TerminationAttempted || r.TerminationAcquired || r.ExitConfirmed || r.PrimaryStage != "hold" || r.CloseAttempted || r.CloseErr != nil {
+		t.Fatalf("hold receipt=%+v calls=%d", r, holds)
 	}
 }
