@@ -337,17 +337,7 @@ func (c *supervisorController) applyAuthoritativeStopTransition(taskName string,
 	if !matched {
 		return fmt.Errorf("stop_batch has no state transition for %s from %s", taskName, currentState)
 	}
-	if strings.Contains(side, "queued_action=stop") {
-		c.queuedActions.Store(taskName, "stop")
-	}
-	c.smStates.Store(taskName, newState)
-	// The direct batch path bypasses handleLoopEvent, so it owns the same
-	// runtime mirror update when an already-crashed backoff is cancelled into
-	// idle. Without this, settlement sees controller idle but tracker backoff
-	// and correctly refuses to claim a terminal stop.
-	if newState == api.StIdle && currentState != api.StIdle && c.tracker != nil {
-		c.tracker.MarkExited(taskName)
-	}
+	c.recordMatchedTransition(taskName, currentState, newState, side)
 	if persistBefore && c.tracker != nil && c.statePath != "" {
 		if err := persistDaemonRuntimeTracker(c.events, c.tracker, c.statePath, taskName); err != nil {
 			return err
