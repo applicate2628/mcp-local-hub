@@ -147,7 +147,7 @@ func (p *IsolatedStdioSessions) serveMCP(w http.ResponseWriter, r *http.Request)
 			p.initialize(w, r, role, post)
 			return
 		}
-		s := p.current(w, r, role, version, false)
+		s := p.current(w, r, role, version)
 		if s == nil {
 			return
 		}
@@ -159,24 +159,36 @@ func (p *IsolatedStdioSessions) serveMCP(w http.ResponseWriter, r *http.Request)
 		defer cancel()
 		s.host.handleParsedPOST(w, r.WithContext(ctx), post)
 	case http.MethodGet:
-		s := p.current(w, r, role, version, false)
-		if s != nil {
-			if role != IsolatedStdioHub {
-				http.Error(w, "stream forbidden for discovery session", http.StatusForbidden)
-				return
-			}
-			s.host.serveStdioSSE(w, r)
+		s := p.current(w, r, role, version)
+		if s == nil {
+			return
+		}
+		if role != IsolatedStdioHub {
+			http.Error(w, "stream forbidden for discovery session", http.StatusForbidden)
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-s.revoked:
+			http.Error(w, "unknown session id", http.StatusNotFound)
+		case <-s.host.done:
+			http.Error(w, "host shutting down", http.StatusServiceUnavailable)
+		case <-s.host.childExited:
+			http.Error(w, "subprocess died unexpectedly", http.StatusBadGateway)
+		default:
+			writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
 		}
 	case http.MethodDelete:
-		if p.current(w, r, role, version, true) != nil {
+		if p.current(w, r, role, version) != nil {
 			w.WriteHeader(http.StatusNoContent)
 		}
 	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
 	}
 }
 
-func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, role IsolatedStdioRole, version string, retire bool) *isolatedStdioSession {
+func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, role IsolatedStdioRole, version string) *isolatedStdioSession {
 	sid := r.Header.Get("Mcp-Session-Id")
 	if sid == "" {
 		http.Error(w, "missing session id", http.StatusBadRequest)
@@ -194,9 +206,10 @@ func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, 
 		http.Error(w, "protocol version does not match session", http.StatusBadRequest)
 		return nil
 	}
-	if retire {
+	switch r.Method {
+	case http.MethodDelete:
 		s.retireLocked(time.Now())
-	} else {
+	case http.MethodPost:
 		s.refreshLocked()
 	}
 	p.mu.Unlock()

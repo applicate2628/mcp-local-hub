@@ -22,14 +22,23 @@ import (
 // Directory name guards deny deletion; image/identity guards deny write/delete.
 // Every component is opened relative to its retained parent, never followed.
 func canonicalEntryNativeID(h windows.Handle, directory bool) (canonicalEntryNativeIdentity, error) {
+	id, _, err := canonicalEntryNativeInfo(h, directory)
+	return id, err
+}
+
+func canonicalEntryNativeInfo(h windows.Handle, directory bool) (canonicalEntryNativeIdentity, windows.ByHandleFileInformation, error) {
 	var v windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(h, &v); err != nil {
-		return canonicalEntryNativeIdentity{}, err
+		return canonicalEntryNativeIdentity{}, v, err
 	}
 	if v.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 || (v.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != directory || (!directory && v.NumberOfLinks != 1) {
-		return canonicalEntryNativeIdentity{}, errors.New("canonical entry object is linked, reparse, or wrong kind")
+		return canonicalEntryNativeIdentity{}, v, errors.New("canonical entry object is linked, reparse, or wrong kind")
 	}
-	return canonicalEntryNativeIdentity{v.VolumeSerialNumber, v.FileIndexHigh, v.FileIndexLow}, nil
+	return canonicalEntryNativeIdentity{v.VolumeSerialNumber, v.FileIndexHigh, v.FileIndexLow}, v, nil
+}
+
+func canonicalEntryNativeFileSize(info windows.ByHandleFileInformation) int64 {
+	return int64(info.FileSizeHigh)<<32 | int64(info.FileSizeLow)
 }
 
 func canonicalEntryOpenNative(parent windows.Handle, name string, directory bool, access, share, disposition uint32) (windows.Handle, error) {
@@ -162,8 +171,12 @@ func canonicalEntryHashFile(ctx context.Context, f *os.File) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return canonicalEntryHashFileExtent(ctx, f, info.Size())
+}
+
+func canonicalEntryHashFileExtent(ctx context.Context, f *os.File, size int64) (string, error) {
 	h := sha256.New()
-	r := io.NewSectionReader(f, 0, info.Size())
+	r := io.NewSectionReader(f, 0, size)
 	buf := make([]byte, 32*1024)
 	for {
 		if err := ctx.Err(); err != nil {

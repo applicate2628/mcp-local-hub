@@ -97,11 +97,17 @@ var hubMcpLogAppendMu sync.Mutex
 // FIRST so envelope assignment is authoritative. This guarantees an
 // observability envelope a misbehaving emit site cannot rewrite.
 func LogHubMcpEvent(level, event string, fields map[string]any) error {
+	return logHubMcpEventContext(nil, level, event, fields)
+}
+
+// logHubMcpEventContext lets a joined watcher abandon a best-effort append
+// while waiting for either log lock. A nil context keeps the blocking path.
+func logHubMcpEventContext(ctx context.Context, level, event string, fields map[string]any) error {
 	line, err := marshalHubMcpLogEvent(level, event, fields)
 	if err != nil {
 		return err
 	}
-	return appendHubMcpLogLine(line)
+	return appendHubMcpLogLineCore(line, nil, hubMcpLogProductionEffects(), ctx, nil)
 }
 
 // LogHubMcpEventRequired receives all actual delivery and resource-closure
@@ -259,14 +265,6 @@ func RecentHubMcpEvents(n int) ([]map[string]any, error) {
 		out = append(out, rec)
 	}
 	return out, nil
-}
-
-// appendHubMcpLogLine writes line + "\n" to hub-mcp.log under flock.
-// 10 MB rotation handled at the top of the call: if the active file
-// is at-or-above the ceiling, rotate to .1 (overwriting any existing
-// .1) before appending.
-func appendHubMcpLogLine(line []byte) error {
-	return appendHubMcpLogLineCore(line, nil, hubMcpLogProductionEffects(), nil, nil)
 }
 
 // hubMcpLogFileSize returns the size of path. Missing-file → (0,false)

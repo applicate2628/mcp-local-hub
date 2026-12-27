@@ -815,7 +815,7 @@ func TestReinitDetachedCachesSessionWhenCallerCancels(t *testing.T) {
 		err   error
 	}, 1)
 	go func() {
-		st, err := sess.reinitializeDaemonBinding(ctx, ref)
+		st, err := sess.reinitializeDaemonBinding(ctx, hubDaemonRequest{ref: ref, session: sess})
 		done <- struct {
 			state daemonInitState
 			err   error
@@ -922,7 +922,7 @@ func TestReinitDetachedCacheClearsCachedSessionStaleMarkerForProactiveConsumer(t
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		_, err := sess.reinitializeDaemonBinding(ctx, freshRef)
+		_, err := sess.reinitializeDaemonBinding(ctx, hubDaemonRequest{ref: freshRef, session: sess})
 		done <- err
 	}()
 
@@ -1034,7 +1034,7 @@ func TestReinitPreservesNewerSamePortStaleMarker(t *testing.T) {
 		err   error
 	}, 1)
 	go func() {
-		state, err := sess.reinitializeDaemonBinding(ctx, ref)
+		state, err := sess.reinitializeDaemonBinding(ctx, hubDaemonRequest{ref: ref, session: sess})
 		done <- struct {
 			state daemonInitState
 			err   error
@@ -1118,7 +1118,7 @@ func TestReinitDetachedDoesNotCacheAfterDelete(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		_, err := sess.reinitializeDaemonBinding(ctx, ref)
+		_, err := sess.reinitializeDaemonBinding(ctx, hubDaemonRequest{ref: ref, session: sess})
 		done <- err
 	}()
 
@@ -4475,7 +4475,7 @@ func TestAggregateToolsCall_ConcurrentProactiveReinitRereadsFreshSID(t *testing.
 // portStaleForTest reports whether refreshStalePortBeforeDispatch would treat the
 // port's cached sid as stale (→ reinit) rather than fresh (→ reuse), under the
 // generation-stamped model. Mirrors the production predicate: fresh iff a sid is
-// cached AND its InitSuccessGen stamp >= the port's current restart generation.
+// cached AND its InitSuccessWitness generation stamp >= the port's current restart generation.
 // Replaces the removed stalePortState.stale bool in tests.
 func portStaleForTest(t *testing.T, sess *hubSession, ref canonicalDaemonRef) bool {
 	t.Helper()
@@ -4488,7 +4488,7 @@ func portStaleForTest(t *testing.T, sess *hubSession, ref canonicalDaemonRef) bo
 	state.mu.Unlock()
 	sess.mu.Lock()
 	_, hasSID := sess.InitSuccesses[ref]
-	stampGen := sess.InitSuccessGen[ref]
+	stampGen := sess.InitSuccessWitness[ref].generation
 	sess.mu.Unlock()
 	return !(hasSID && stampGen >= curGen)
 }
