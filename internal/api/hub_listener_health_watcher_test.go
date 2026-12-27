@@ -28,7 +28,7 @@ func newTestHealthWatcher(port int) (*HubListenerHealthWatcher, *[]capturedEvent
 	w.dialFn = func(ctx context.Context, network, addr string, timeout time.Duration) error {
 		return dialErr
 	}
-	w.emit = func(level, event string, fields map[string]any) error {
+	w.emit = func(_ context.Context, level, event string, fields map[string]any) error {
 		events = append(events, capturedEvent{level: level, event: event, fields: fields})
 		return nil
 	}
@@ -123,7 +123,7 @@ func TestHealthWatcherSignalsRestartBeforeUnresponsiveWarnEmit(t *testing.T) {
 		close(callbackStarted)
 		<-allowCallbackReturn
 	}
-	w.emit = func(level, event string, fields map[string]any) error {
+	w.emit = func(_ context.Context, level, event string, fields map[string]any) error {
 		close(emitStarted)
 		<-allowEmitReturn
 		return nil

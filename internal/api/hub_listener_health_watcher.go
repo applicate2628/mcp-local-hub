@@ -78,9 +78,9 @@ type HubListenerHealthWatcher struct {
 	// reachable.
 	dialFn func(ctx context.Context, network, addr string, timeout time.Duration) error
 
-	// emit is the event seam. Production uses LogHubMcpEvent; tests
-	// capture emitted events. Signature matches LogHubMcpEvent.
-	emit func(level, event string, fields map[string]any) error
+	// emit is the event seam. The production emitter can abandon a
+	// contended log append when the watcher context is canceled.
+	emit func(ctx context.Context, level, event string, fields map[string]any) error
 
 	// onUnresponsive is an optional detect-only callback fired on the same
 	// sustained-unresponsive transition as the warn event. The Server-owned
@@ -103,8 +103,6 @@ type HubListenerHealthWatcher struct {
 
 // NewHubListenerHealthWatcher wires a watcher for the listener bound at
 // `port`. A zero/negative interval gets DefaultHubHealthProbeInterval.
-// Production callers leave dialFn/emit nil to use the real
-// net.Dialer + LogHubMcpEvent; tests inject both seams.
 func NewHubListenerHealthWatcher(port int, interval time.Duration) *HubListenerHealthWatcher {
 	if interval <= 0 {
 		interval = DefaultHubHealthProbeInterval
@@ -115,7 +113,7 @@ func NewHubListenerHealthWatcher(port int, interval time.Duration) *HubListenerH
 		interval: interval,
 		timeout:  hubHealthProbeTimeout,
 		dialFn:   defaultHubHealthDial,
-		emit:     LogHubMcpEvent,
+		emit:     logHubMcpEventContext,
 	}
 }
 
@@ -151,9 +149,7 @@ func defaultHubHealthDial(ctx context.Context, network, addr string, timeout tim
 // Run probes until ctx is cancelled (hub stop / GUI shutdown). The first
 // probe fires immediately so a listener already wedged at watcher start
 // is caught on the first interval rather than after a full cadence of
-// blind silence. Fire-and-forget on the listener ctx — it unwinds solely
-// on ctx cancellation and needs no explicit join (same lifecycle as
-// DaemonRestartWatcher).
+// blind silence.
 func (w *HubListenerHealthWatcher) Run(ctx context.Context) {
 	t := time.NewTicker(w.interval)
 	defer t.Stop()
@@ -191,7 +187,7 @@ func (w *HubListenerHealthWatcher) probeOnce(ctx context.Context) {
 			if w.onUnresponsive != nil {
 				w.onUnresponsive()
 			}
-			_ = w.emit("warn", "hub-listener-unresponsive", map[string]any{
+			_ = w.emit(ctx, "warn", "hub-listener-unresponsive", map[string]any{
 				"port":                 w.port,
 				"consecutive_failures": w.consecutiveFailures,
 				"err":                  err.Error(),
@@ -207,7 +203,7 @@ func (w *HubListenerHealthWatcher) probeOnce(ctx context.Context) {
 		if w.onRecovered != nil {
 			w.onRecovered()
 		}
-		_ = w.emit("info", "hub-listener-probe-recovered", map[string]any{
+		_ = w.emit(ctx, "info", "hub-listener-probe-recovered", map[string]any{
 			"port": w.port,
 		})
 	}
