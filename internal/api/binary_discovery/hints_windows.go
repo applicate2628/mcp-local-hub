@@ -32,6 +32,20 @@ import (
 // silently miss every per-user toolchain install (cargo, go, npm,
 // fnm, nvm). Bot review PR #222 P1 finding (hints_windows.go:37).
 func DefaultHints() []string {
+	return windowsDefaultHints(nil, os.ReadDir)
+}
+
+// ResolvedDefaultHints resolves the ordered default catalogue before any
+// dynamic directory inspection. The resolver supplies literal directories;
+// an empty result omits that hint and prevents inspecting that root.
+func ResolvedDefaultHints(resolve func(string) string) []string {
+	if resolve == nil {
+		return nil
+	}
+	return windowsDefaultHints(resolve, os.ReadDir)
+}
+
+func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os.DirEntry, error)) []string {
 	base := []string{
 		`C:\msys64\ucrt64\bin`,
 		`C:\msys64\mingw64\bin`,
@@ -47,7 +61,19 @@ func DefaultHints() []string {
 		`${LOCALAPPDATA}\nvm`,
 		`${APPDATA}\npm`,
 	}
-	return append(base, pythonProgramsHints()...)
+	if resolve == nil {
+		// Legacy discovery still receives its unexpanded static templates.
+		resolve = os.ExpandEnv
+	} else {
+		kept := base[:0]
+		for _, template := range base {
+			if path := resolve(template); path != "" {
+				kept = append(kept, path)
+			}
+		}
+		base = kept
+	}
+	return append(base, pythonProgramsHints(resolve("${LOCALAPPDATA}\\Programs\\Python"), readDir)...)
 }
 
 // pythonProgramsHints enumerates %LOCALAPPDATA%\Programs\Python\ for
@@ -58,12 +84,11 @@ func DefaultHints() []string {
 //
 // The HasPrefix check is bounded by Go's strings.HasPrefix length
 // guard, so short directory names (e.g. "Py") cannot panic the walk.
-func pythonProgramsHints() []string {
-	root := os.ExpandEnv(`${LOCALAPPDATA}\Programs\Python`)
+func pythonProgramsHints(root string, readDir func(string) ([]os.DirEntry, error)) []string {
 	if root == "" {
 		return nil
 	}
-	entries, err := os.ReadDir(root)
+	entries, err := readDir(root)
 	if err != nil {
 		return nil
 	}
