@@ -1754,14 +1754,16 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	var successorSource windowsCanonicalSuccessorRuntimeSource
 	var priorRuntime *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1
 	if current {
-		stage, err := original.Stage(ctx, target)
-		if stage != nil {
-			request.EntryBundle = &stagedWindowsCanonicalEntrySetV2{original: stage}
-			defer api.ReleaseAndJoin(&retErr, request.EntryBundle.Close, "close upgrade original entry-set carrier")
+		carrier, err := stageCurrentEntryBundleForUpgrade(ctx, original, target)
+		if carrier != nil {
+			request.EntryBundle = carrier
+			defer api.ReleaseAndJoin(&retErr, carrier.Close, "close upgrade original entry-set carrier")
 		}
-		if err != nil || stage == nil {
-			return errors.Join(err, errors.New("upgrade original entry-set stage unavailable"))
+		if err != nil {
+			return err
 		}
+
+		stage := carrier.original
 		request.StagedProduct, err = currentStageProductPath(stage)
 		if err != nil {
 			return err
@@ -1867,10 +1869,10 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		return errors.New("upgrade complete-set transaction unavailable")
 	}
 	var same bool
-	if current {
-		same, err = reconcileWindowsCurrentEntryNoop(ctx, stateDir, WindowsProductPairModeUpgrade, request.EntryBundle, productTxn.Opts.Tasks)
-	} else {
+	if !current {
 		same, err = reconcileWindowsCanonicalEntryNoop(ctx, stateDir, WindowsProductPairModeUpgrade, request.EntrySet, productTxn.Opts.Tasks)
+	} else {
+		same, err = reconcileWindowsCurrentEntryNoop(ctx, stateDir, WindowsProductPairModeUpgrade, request.EntryBundle, productTxn.Opts.Tasks)
 	}
 	if err != nil {
 		return err
@@ -2695,7 +2697,7 @@ func windowsProductPairRecoveryRuntimeRequestWithJournal(ctx context.Context, st
 			return err
 		},
 		ObservePriorReady: func(ctx context.Context, binaryPath, sha256 string) (bool, error) {
-			ready, err := deps.probeUpgradeReadyOnce(ctx, binaryPath, UpgradeCandidateV1{SHA256: sha256})
+			ready, err := deps.probeUpgradeReadyOnce(ctx, binaryPath, UpgradeCandidateV1{SHA256: sha256}, false)
 			if errors.Is(err, os.ErrNotExist) || errors.Is(err, process.ErrProcessNotFound) {
 				return false, nil
 			}
@@ -3424,7 +3426,7 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 			}
 		},
 		ObserveSuccessorReady: func(ctx context.Context, path, digest string) (bool, error) {
-			return deps.probeUpgradeReadyOnce(ctx, path, UpgradeCandidateV1{SHA256: digest})
+			return deps.probeUpgradeReadyOnce(ctx, path, UpgradeCandidateV1{SHA256: digest}, true)
 		},
 		StartSupervisor: deps.StartSupervisor,
 		WaitSupervisorReady: func(ctx context.Context, path, digest string) error {
@@ -4659,7 +4661,7 @@ func (d *v5UpgradeDeps) WaitSupervisorReady(ctx context.Context, timeout time.Du
 	defer cancel()
 	var lastErr error
 	for {
-		ready, err := d.probeUpgradeReadyOnce(waitCtx, binaryPath, candidate)
+		ready, err := d.probeUpgradeReadyOnce(waitCtx, binaryPath, candidate, false)
 		if err == nil && ready {
 			return nil
 		}
@@ -4675,7 +4677,7 @@ func (d *v5UpgradeDeps) WaitSupervisorReady(ctx context.Context, timeout time.Du
 	}
 }
 
-func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath string, candidate UpgradeCandidateV1) (bool, error) {
+func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath string, candidate UpgradeCandidateV1, allowMissingOwner bool) (bool, error) {
 	if ctx == nil {
 		return false, errors.New("supervisor readiness requires operation context")
 	}
@@ -4684,6 +4686,22 @@ func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath st
 	}
 	owner, err := api.ReadSupervisorLockOwner(d.supervisorLockDir)
 	if err != nil {
+		// Only the initial V3 observation may find no successor yet. A missing
+		// sidecar alone cannot distinguish a free lock from a quiet holder.
+		missing, ok := err.(*os.PathError)
+		if allowMissingOwner && ok && missing.Op == "open" && missing.Path == d.supervisorLockDir+".owner.json" && missing.Err == os.ErrNotExist {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			running, _, probeErr := api.SupervisorRunningUnderStateDir(filepath.Dir(d.supervisorLockDir))
+			if probeErr != nil {
+				return false, fmt.Errorf("verify absent successor owner: %w", probeErr)
+			}
+			if running {
+				return false, fmt.Errorf("successor supervisor lock held without a verified owner: %w", err)
+			}
+			return false, ctx.Err()
+		}
 		return false, fmt.Errorf("read successor supervisor lock owner: %w", err)
 	}
 	peer, err := d.validateUpgradeSupervisorIdentity(ctx, binaryPath, candidate, owner)
@@ -4705,7 +4723,7 @@ func (d *v5UpgradeDeps) validateUpgradeSupervisorIdentity(ctx context.Context, b
 	if d.originalRuntime != nil {
 		return observeOriginalSupervisorRuntime(ctx, binaryPath, candidate.SHA256, owner, d.originalRuntime)
 	}
-	return api.SupervisorProcessIdentityV1{}, validateSupervisorImageIdentity(binaryPath, candidate.SHA256, owner)
+	return api.SupervisorProcessIdentityV1{}, validateSupervisorImageIdentity(binaryPath, candidate.SHA256, owner, processLookupIdentityFn)
 }
 
 // sendIPCWithResponse is the response-returning IPC sender used by

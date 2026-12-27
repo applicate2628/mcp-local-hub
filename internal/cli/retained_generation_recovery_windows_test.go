@@ -21,6 +21,7 @@ import (
 type retainedGenerationHeldFake struct {
 	pid            int
 	verifyCalls    int
+	waitCalls      int
 	closeCalls     int
 	terminateCalls int
 	verifyErr      error
@@ -36,6 +37,13 @@ func (f *retainedGenerationHeldFake) Terminate() (bool, error) {
 	return false, errors.New("retained-generation recovery must never terminate")
 }
 func (f *retainedGenerationHeldFake) Close() error { f.closeCalls++; return nil }
+func (f *retainedGenerationHeldFake) WaitExit(ctx context.Context) (process.HeldPIDExitResult, error) {
+	f.waitCalls++
+	if err := ctx.Err(); err != nil {
+		return process.HeldPIDExitResult{}, err
+	}
+	return process.HeldPIDExitResult{Exited: true, ExitCodeAvailable: true}, nil
+}
 
 type retainedGenerationRunFixture struct {
 	txn          *WindowsProductTxn
@@ -167,8 +175,8 @@ func TestRetainedGenerationPortPopulationAtomic(t *testing.T) {
 	if err := f.run(t, lifecycle); err != nil {
 		t.Fatalf("retained mixed-population upgrade: %v", err)
 	}
-	if f.observeCall != 2 || f.held.verifyCalls != 1 || f.held.closeCalls != 1 || f.held.terminateCalls != 0 || strings.Join(f.sendCalls, ",") != "quiesce-timers,exit" || f.waitLock != 1 || f.verifyPorts != 1 || f.publishCalls != 1 {
-		t.Fatalf("retained lifecycle observe=%d verify=%d close=%d terminate=%d send=%v wait=%d ports=%d publish=%d", f.observeCall, f.held.verifyCalls, f.held.closeCalls, f.held.terminateCalls, f.sendCalls, f.waitLock, f.verifyPorts, f.publishCalls)
+	if f.observeCall != 2 || f.held.verifyCalls != 1 || f.held.waitCalls != 1 || f.held.closeCalls != 1 || f.held.terminateCalls != 0 || strings.Join(f.sendCalls, ",") != "quiesce-timers,exit" || f.waitLock != 1 || f.verifyPorts != 1 || f.publishCalls != 1 {
+		t.Fatalf("retained lifecycle observe=%d verify=%d exit-wait=%d close=%d terminate=%d send=%v wait=%d ports=%d publish=%d", f.observeCall, f.held.verifyCalls, f.held.waitCalls, f.held.closeCalls, f.held.terminateCalls, f.sendCalls, f.waitLock, f.verifyPorts, f.publishCalls)
 	}
 	if f.lastEvent.ReasonID != "retained-generation-gracefully-settled" || !validLowerHexSHA256(f.lastEvent.ObservationSHA256) || len(f.lastEvent.Ports) != 3 {
 		t.Fatalf("settled event=%+v", f.lastEvent)
