@@ -48,16 +48,12 @@ type OneAPIRunServer struct {
 	server     *mcp.Server
 	asyncOwner *asyncRunOwner
 
-	// captureVSEnv returns the COMPLETE VS + oneAPI environment as a slice of
-	// "KEY=VALUE" strings (from oneAPI's setvars.bat) and a bool reporting
-	// whether the capture succeeded. When ok is false the caller falls back to
-	// os.Environ() and reports env_source accordingly. Cached once per process
-	// in production (setvars is slow); overridable in tests. The production
-	// seam is oneapi.SetvarsEnv.
-	captureVSEnv func() (env []string, ok bool)
-
-	// Keep the runtime root and its component list from the same probe.
-	runtimeDLLs func() (string, []string)
+	// A successful capture includes the root used to produce that environment.
+	captureVSEnv func() (root string, env []string, ok bool)
+	// Supplemental DLLs must come from the capture root. Detect a fallback
+	// installation only when no setvars environment was captured.
+	dllDirsFromRoot func(string) []string
+	runtimeDLLs     func() (string, []string)
 }
 
 // Run wires up a fresh OneAPIRunServer with the production env-computation
@@ -86,8 +82,9 @@ func Run(ctx context.Context) error {
 
 func newOneAPIRunServer(ctx context.Context, enabled bool, stateDir func() (string, error)) (*OneAPIRunServer, error) {
 	rs := &OneAPIRunServer{
-		captureVSEnv: oneapi.SetvarsEnv,
-		runtimeDLLs:  oneapi.DetectDLLDirs,
+		captureVSEnv:    oneapi.SetvarsEnvWithRoot,
+		dllDirsFromRoot: oneapi.DLLDirs,
+		runtimeDLLs:     oneapi.DetectDLLDirs,
 	}
 	rs.server = mcp.NewServer(&mcp.Implementation{
 		Name:    "oneapi-run",

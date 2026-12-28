@@ -7,49 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 )
-
-// SetvarsEnv captures and returns the COMPLETE Intel oneAPI build/run
-// environment that oneAPI's setvars.sh configures on POSIX hosts (Linux;
-// macOS where a oneAPI install exists). The captured env carries the runtime
-// library search path (LD_LIBRARY_PATH — the POSIX analogue of Windows PATH for
-// DLLs — plus LIBRARY_PATH), the header search path (CPATH), and the component
-// root vars (MKLROOT/CMPLR_ROOT/TBBROOT/…), so an icx-built / MKL-linked target
-// loads its shared objects and a build finds mkl.h + the link libs.
-//
-// Returns (env, true) on success; (nil, false) on any failure (setvars not
-// found, bash unavailable, the script failing, or an unparseable dump) so the
-// caller falls back cleanly to os.Environ(). Runs a subprocess at most ONCE per
-// process (sync.Once) since the environment is stable for the process lifetime.
-//
-// This is the POSIX counterpart of the Windows capture in setvars_windows.go.
-// Unlike Windows there is no NoDefaultCurrentDirectoryInExePath hazard —
-// setvars.sh sources each component env script by absolute path, so all
-// components initialize. NB: this path COMPILES and is logically complete, but
-// has NOT been live-verified on a real Linux+oneAPI host (the project's primary
-// host is Windows); treat it as the documented Linux contract, not a tested
-// one, until exercised on Linux.
-func SetvarsEnv() ([]string, bool) {
-	setvarsOnce.Do(func() {
-		setvarsCached, setvarsOK = captureSetvarsUncached()
-	})
-	return setvarsCached, setvarsOK
-}
-
-var (
-	setvarsOnce   sync.Once
-	setvarsCached []string
-	setvarsOK     bool
-)
-
-func captureSetvarsUncached() ([]string, bool) {
-	setvars, ok := findSetvars()
-	if !ok {
-		return nil, false
-	}
-	return captureSetvarsEnv(setvars)
-}
 
 // findSetvars locates the Intel oneAPI setvars.sh at the install root
 // (DetectRoot() + "/setvars.sh"). Returns ("", false) when no oneAPI install

@@ -49,6 +49,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // DisableEnvVar, when set to "1" in the supervisor's process
@@ -249,6 +250,42 @@ func PrependEnvList(env []string, key string, dirs []string) []string {
 
 // ---------------------------------------------------------------------------
 // Full-environment overlay (build-tool consumers: clang-tidy / iwyu).
+
+// SetvarsEnv returns the cached full oneAPI build/run capture, or nil, false
+// when the vendor initialization script is unavailable or fails.
+func SetvarsEnv() ([]string, bool) {
+	_, env, ok := SetvarsEnvWithRoot()
+	return env, ok
+}
+
+// SetvarsEnvWithRoot reports the root of the script used for the successful
+// capture. The environment and its root are cached together for the process
+// lifetime; a later discovery change must not relabel an earlier capture.
+func SetvarsEnvWithRoot() (root string, env []string, ok bool) {
+	setvarsOnce.Do(func() {
+		setvars, found := findSetvars()
+		if !found {
+			return
+		}
+		// Use the exact selected script even for an explicit relative root.
+		setvars, err := filepath.Abs(setvars)
+		if err != nil {
+			return
+		}
+		captured, capturedOK := captureSetvarsEnv(setvars)
+		if capturedOK {
+			setvarsRoot, setvarsCached, setvarsOK = filepath.Dir(setvars), captured, true
+		}
+	})
+	return setvarsRoot, setvarsCached, setvarsOK
+}
+
+var (
+	setvarsOnce   sync.Once
+	setvarsRoot   string
+	setvarsCached []string
+	setvarsOK     bool
+)
 
 // EnvOverlay returns the LIVE process environment (os.Environ()) with the
 // captured oneAPI setvars environment merged ON TOP — the oneAPI build/run

@@ -218,7 +218,7 @@ func (rs *OneAPIRunServer) runInOneAPIEnvTool(ctx context.Context, req *mcp.Call
 		timeoutSec = defaultTimeoutSec
 	}
 
-	env, source := computeRunEnv(rs.captureVSEnv, rs.oneAPIDLLDirs)
+	env, source := rs.computeRunEnv()
 
 	res := runCommand(ctx, args.Command, args.Args, args.Cwd, env, source, time.Duration(timeoutSec)*time.Second)
 
@@ -414,7 +414,7 @@ func runAsyncCommand(ctx context.Context, command string, args []string, cwd str
 }
 
 func (rs *OneAPIRunServer) executeAsyncRun(ctx context.Context, request oneAPIRunRequest) asyncExecution {
-	env, source := computeRunEnv(rs.captureVSEnv, rs.oneAPIDLLDirs)
+	env, source := rs.computeRunEnv()
 	return runAsyncCommand(ctx, request.Command, request.Args, request.Cwd, env, source)
 }
 

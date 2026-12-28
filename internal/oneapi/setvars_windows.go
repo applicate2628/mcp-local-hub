@@ -8,55 +8,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 
 	"mcp-local-hub/internal/process"
 )
-
-// SetvarsEnv captures and returns the COMPLETE Visual-Studio + Intel-oneAPI
-// build/run environment that oneAPI's setvars.bat configures: the VS toolchain
-// (setvars initializes VS internally) PLUS every installed oneAPI component
-// (compiler, mkl, tbb, ipp, mpi, …). The captured env carries the full PATH
-// (runtime DLL dirs for ALL components — broader than the hand-enumerated
-// DLLDirs, which only covers each "<component>\latest\bin"), LIB (link libs),
-// INCLUDE (headers), and the component root vars (MKLROOT/CMPLR_ROOT/CPATH/…).
-//
-// Returns (env, true) on success; (nil, false) on any failure (setvars not
-// found, the batch failing, or an unparseable dump) so the caller falls back
-// cleanly (e.g. to os.Environ() + DLLDirs). The capture runs a ~1-3 s
-// subprocess at most ONCE per process (sync.Once) since the environment is
-// stable for the process lifetime; concurrent first callers share the result.
-//
-// This is the single owner of the full-environment capture, shared by the
-// oneapi-run command runner (which needs LIB/INCLUDE to compile + link) and
-// drmemory's instrumented-target spawn (which needs the complete runtime PATH
-// so an icx-built target loads EVERY oneAPI DLL it links, not just those under
-// "<component>\latest\bin"). Non-Windows hosts get the (nil, false) stub in
-// setvars_other.go.
-func SetvarsEnv() ([]string, bool) {
-	setvarsOnce.Do(func() {
-		setvarsCached, setvarsOK = captureSetvarsUncached()
-	})
-	return setvarsCached, setvarsOK
-}
-
-var (
-	setvarsOnce   sync.Once
-	setvarsCached []string
-	setvarsOK     bool
-)
-
-func captureSetvarsUncached() ([]string, bool) {
-	setvars, ok := findSetvars()
-	if !ok {
-		return nil, false
-	}
-	env, ok := captureSetvarsEnv(setvars)
-	if !ok {
-		return nil, false
-	}
-	return env, true
-}
 
 // findSetvars locates the Intel oneAPI setvars.bat at the install root
 // (DetectRoot() + "\setvars.bat"). Returns ("", false) when no oneAPI install

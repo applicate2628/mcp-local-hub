@@ -45,9 +45,11 @@ func isolateOneAPIRunTemp(t *testing.T) string {
 // newTestServer builds an OneAPIRunServer with the env-computation seams
 // stubbed to fixed values, so tests never invoke the real ~1-3s setvars.
 func newTestServer(vsEnv []string, vsOK bool, dllDirs []string) *OneAPIRunServer {
+	const root = "fixture-oneapi-root"
 	return &OneAPIRunServer{
-		captureVSEnv: func() ([]string, bool) { return vsEnv, vsOK },
-		runtimeDLLs:  func() (string, []string) { return "", dllDirs },
+		captureVSEnv:    func() (string, []string, bool) { return root, vsEnv, vsOK },
+		dllDirsFromRoot: func(string) []string { return dllDirs },
+		runtimeDLLs:     func() (string, []string) { return root, dllDirs },
 	}
 }
 
@@ -92,10 +94,7 @@ func TestComputeRunEnv_VcvarsPlusOneAPIPrependsPath(t *testing.T) {
 	}
 	dllDirs := []string{"C:\\oneAPI\\mkl\\latest\\bin", "C:\\oneAPI\\tbb\\latest\\bin"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return vsEnv, true },
-		func() []string { return dllDirs },
-	)
+	env, source := newTestServer(vsEnv, true, dllDirs).computeRunEnv()
 
 	if source != envSourceSetvars {
 		t.Errorf("source = %q, want %q", source, envSourceSetvars)
@@ -135,10 +134,7 @@ func TestComputeRunEnv_VcvarsOnlyNoOneAPIDirsStillVcvarsSource(t *testing.T) {
 	// captured) and PATH is unchanged.
 	vsEnv := []string{"PATH=C:\\VS\\bin", "INCLUDE=C:\\VS\\include"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return vsEnv, true },
-		func() []string { return nil },
-	)
+	env, source := newTestServer(vsEnv, true, nil).computeRunEnv()
 	if source != envSourceSetvars {
 		t.Errorf("source = %q, want %q", source, envSourceSetvars)
 	}
@@ -156,10 +152,7 @@ func TestComputeRunEnv_OneAPIOnlyFallbackWhenVcvarsNotFound(t *testing.T) {
 	// dirs prepended onto the inherited os.Environ().
 	dllDirs := []string{"C:\\oneAPI\\mkl\\latest\\bin"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return nil, false },
-		func() []string { return dllDirs },
-	)
+	env, source := newTestServer(nil, false, dllDirs).computeRunEnv()
 	if source != envSourceOneAPIOnly {
 		t.Errorf("source = %q, want %q", source, envSourceOneAPIOnly)
 	}
@@ -171,10 +164,7 @@ func TestComputeRunEnv_OneAPIOnlyFallbackWhenVcvarsNotFound(t *testing.T) {
 
 func TestComputeRunEnv_PlainWhenNeitherAvailable(t *testing.T) {
 	isolateOneAPIRunTemp(t)
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return nil, false },
-		func() []string { return nil },
-	)
+	env, source := newTestServer(nil, false, nil).computeRunEnv()
 	if source != envSourcePlain {
 		t.Errorf("source = %q, want %q", source, envSourcePlain)
 	}
@@ -625,7 +615,7 @@ func TestRunInOneAPIEnvTool_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// assert the deferred recover produced a structured runResult JSON (never
 	// empty, never a crash) with exit_code -1 and the panic on stderr.
 	rs := &OneAPIRunServer{
-		captureVSEnv: func() ([]string, bool) { panic("simulated env-merge fault") },
+		captureVSEnv: func() (string, []string, bool) { panic("simulated env-merge fault") },
 		runtimeDLLs:  func() (string, []string) { return "", nil },
 	}
 	rawArgs, _ := json.Marshal(map[string]any{"command": "anything", "timeout_sec": 5})

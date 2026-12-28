@@ -2,6 +2,7 @@ package oneapirun
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -11,8 +12,9 @@ import (
 // newStatusTestServer supplies fixed runtime and setvars probes.
 func newStatusTestServer(root string, vsOK bool, dllDirs []string) *OneAPIRunServer {
 	return &OneAPIRunServer{
-		captureVSEnv: func() ([]string, bool) { return nil, vsOK },
-		runtimeDLLs:  func() (string, []string) { return root, dllDirs },
+		captureVSEnv:    func() (string, []string, bool) { return root, nil, vsOK },
+		dllDirsFromRoot: func(string) []string { return dllDirs },
+		runtimeDLLs:     func() (string, []string) { return root, dllDirs },
 	}
 }
 
@@ -84,6 +86,68 @@ func TestOneAPIEnvStatus_SetvarsSourceWhenCapturable(t *testing.T) {
 	want := []string{"mkl", "tbb", "compiler"}
 	if !reflect.DeepEqual(res.Components, want) {
 		t.Errorf("components = %v, want %v", res.Components, want)
+	}
+}
+
+func TestOneAPISetvarsCaptureAndFallbackStayBoundToOneRoot(t *testing.T) {
+	isolateOneAPIRunTemp(t)
+	capturedRoot := filepath.Join(t.TempDir(), "capture-A")
+	fallbackRoot := filepath.Join(t.TempDir(), "fallback-B")
+	capturedPath := filepath.Join(capturedRoot, "redist")
+	capturedDLL := filepath.Join(capturedRoot, "mkl", "latest", "bin")
+	fallbackDLL := filepath.Join(fallbackRoot, "tbb", "latest", "bin")
+	parentPath := filepath.Join(t.TempDir(), "parent-bin")
+	t.Setenv("PATH", parentPath)
+	sep := pathListSeparator()
+
+	for _, tc := range []struct {
+		name           string
+		captureOK      bool
+		captureDirs    []string
+		wantSource     string
+		wantRoot       string
+		wantPath       string
+		wantComponents []string
+	}{
+		{"capture_without_enumerated_dlls", true, nil, envSourceSetvars, capturedRoot, capturedPath, nil},
+		{"capture_with_same_root_dlls", true, []string{capturedDLL}, envSourceSetvars, capturedRoot, capturedDLL + sep + capturedPath, []string{"mkl"}},
+		{"failed_capture_uses_fallback", false, nil, envSourceOneAPIOnly, fallbackRoot, fallbackDLL + sep + parentPath, []string{"tbb"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rs := &OneAPIRunServer{
+				captureVSEnv: func() (string, []string, bool) {
+					if !tc.captureOK {
+						return "", nil, false
+					}
+					return capturedRoot, []string{"PATH=" + capturedPath}, true
+				},
+				dllDirsFromRoot: func(root string) []string {
+					if !tc.captureOK || root != capturedRoot {
+						t.Errorf("unexpected captured root lookup for %q", root)
+					}
+					return tc.captureDirs
+				},
+				runtimeDLLs: func() (string, []string) {
+					if tc.captureOK {
+						t.Error("runtime fallback consulted despite successful capture")
+					}
+					return fallbackRoot, []string{fallbackDLL}
+				},
+			}
+
+			result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			status := decodeStatusResult(t, result)
+			if status.EnvSource != tc.wantSource || !status.OneAPIPresent || status.Root != tc.wantRoot || !reflect.DeepEqual(status.Components, tc.wantComponents) {
+				t.Errorf("status=%+v, want source=%q, present, root=%q, components=%v", status, tc.wantSource, tc.wantRoot, tc.wantComponents)
+			}
+			env, source := rs.computeRunEnv()
+			if got := pathValueOf(t, env); source != tc.wantSource || got != tc.wantPath {
+				t.Errorf("run source=%q PATH=%q, want source=%q PATH=%q", source, got, tc.wantSource, tc.wantPath)
+			}
+		})
 	}
 }
 
@@ -177,7 +241,7 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// A panic from a detection seam must be recovered into a structured,
 	// non-empty statusResult JSON (never a crash / empty result).
 	rs := &OneAPIRunServer{
-		captureVSEnv: func() ([]string, bool) { return nil, false },
+		captureVSEnv: func() (string, []string, bool) { return "", nil, false },
 		runtimeDLLs:  func() (string, []string) { panic("simulated detect fault") },
 	}
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
