@@ -1109,6 +1109,20 @@ func trayLifecycleGUIEvent(report tray.LifecycleReport) gui.Event {
 	return gui.Event{Type: report.Type, Body: body}
 }
 
+// presentActivatedGUI consumes the listener owner's existing activation gate.
+// A bound socket (and its published owner record) is not yet a listening GUI.
+func presentActivatedGUI(ctx context.Context, activated <-chan struct{}, serveDone <-chan error, out io.Writer, port int) (bool, error) {
+	select {
+	case <-activated:
+		fmt.Fprintf(out, "GUI listening on http://127.0.0.1:%d\n", port)
+		return true, nil
+	case err := <-serveDone:
+		return false, err
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+}
+
 func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop context.CancelFunc,
 	lock gui.SingleInstanceLease, port int, noBrowser, noTray, strictMode, releaseConsole bool, pidportPath string,
 	startup *guiServerStartup) (resultErr error) {
@@ -1156,8 +1170,8 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	installGUIRuntimeSinks(cmd)
 
 	// Phase B: start the HTTP server. Server.Start binds 127.0.0.1
-	// on the configured port (0 = OS-assigned) and signals ready
-	// once the listener is live.
+	// on the configured port (0 = OS-assigned), then signals the bound
+	// port separately from full listener activation.
 	api.SupervisorIPCStatusFn = api.DialSupervisorIPCStatus
 	// §3 fail-loud (backend-loss reconcile FALLBACK signal): wire the serena
 	// router's IPC status reader so a serena daemon restart/death is reconciled
@@ -1339,13 +1353,13 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		gui.HeadlessSession,
 	)
 
-	ready := make(chan struct{})
+	listenerBound := make(chan struct{})
 	errCh := make(chan error, 1)
 	if startup == nil {
-		go func() { errCh <- s.Start(ctx, ready) }()
+		go func() { errCh <- s.Start(ctx, listenerBound) }()
 	} else {
 		go func() {
-			errCh <- s.ContinueWithGUIListener(ctx, ready, startup.listenerOwner, startup.bound)
+			errCh <- s.ContinueWithGUIListener(ctx, listenerBound, startup.listenerOwner, startup.bound)
 		}()
 	}
 
@@ -1384,8 +1398,9 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	pollerErrCh := make(chan error, 1)
 	poller.SetSnapshotChannel(snapshotCh)
 	poller.SetErrorChannel(pollerErrCh)
+	var actualPort int
 	select {
-	case <-ready:
+	case <-listenerBound:
 		// Now we know the actual bound port. Unconditionally rewrite
 		// the pidport with our PID + the bound port. The flock on
 		// *.lock still gates ownership; the pidport file is
@@ -1401,7 +1416,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		// acquire path (pidport already has our PID + the requested
 		// port from AcquireSingleInstanceAt) and corrective on the
 		// takeover path.
-		actualPort := s.Port()
+		actualPort = s.Port()
 		if err := ownerLifecycle.UpdatePort(actualPort); err != nil {
 			// A bound listener without a matching durable active record must not
 			// remain reachable: a later client reconcile could discover stale
@@ -1413,18 +1428,13 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			stop()
 			return errors.Join(fmt.Errorf("publish bound GUI owner record: %w", err), closeErr)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "GUI listening on http://127.0.0.1:%d\n", actualPort)
 	case err := <-errCh:
 		return err
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	select {
-	case <-s.Activated():
-	case err := <-errCh:
+	if active, err := presentActivatedGUI(ctx, s.Activated(), errCh, cmd.OutOrStdout(), actualPort); !active {
 		return err
-	case <-ctx.Done():
-		return ctx.Err()
 	}
 	go aggregateTrayState(ctx, snapshotCh, pollerErrCh, trayStateCh)
 	go poller.Run(ctx)
