@@ -19,7 +19,15 @@ type targetSettlementLivenessProbeFunc func(
 
 type targetSettlementWaitFunc func(context.Context) error
 
-const stopSettlementRecoveryRetryDelay = time.Second
+const (
+	stopSettlementRecoveryRetryDelay = time.Second
+	stopSettlementRecoveryRequestKey = "stop_settlement_recovery_request"
+)
+
+type stopSettlementRecoveryRequest struct {
+	receipt    api.StopSettlementReceiptV1
+	finishOnly bool
+}
 
 type stopSettlementRetryDecision struct {
 	retry         bool
@@ -40,18 +48,61 @@ var stopSettlementRetryPolicy = map[api.StopSettlementFailureClass]stopSettlemen
 	api.StopSettlementFailurePersistence:        {operatorBlock: true},
 }
 
-// enqueueStopSettlementRecovery is the only trigger path. It never changes a
-// receipt: it reserves one token and waits to enqueue the FIFO command.
+// reserveStopSettlementRecovery keeps the existing one-slot-per-task queue,
+// but binds each owner to a single receipt attempt rather than the task name.
+// A replacement can reserve the same slot; an earlier timer/event can no
+// longer run or release the replacement's slot.
+func (c *supervisorController) reserveStopSettlementRecovery(receipt api.StopSettlementReceiptV1, finishOnly bool) *stopSettlementRecoveryRequest {
+	key := receipt.TaskName
+	request := &stopSettlementRecoveryRequest{receipt: receipt, finishOnly: finishOnly}
+	for {
+		armed, exists := c.stopSettlementRecoveryArmed.Load(key)
+		current, pending := c.tracker.StopSettlementReceipt(key)
+		if !pending || !sameStopSettlementAttempt(receipt, current) {
+			return nil
+		}
+		if !exists {
+			if _, loaded := c.stopSettlementRecoveryArmed.LoadOrStore(key, request); !loaded {
+				return request
+			}
+			continue
+		}
+		previous := armed.(*stopSettlementRecoveryRequest)
+		if sameStopSettlementAttempt(previous.receipt, receipt) && (!previous.finishOnly || finishOnly) {
+			return nil
+		}
+		if c.stopSettlementRecoveryArmed.CompareAndSwap(key, previous, request) {
+			return request
+		}
+	}
+}
+
 func (c *supervisorController) enqueueStopSettlementRecovery(ctx context.Context, taskName string) error {
 	if c == nil || c.eventLoop == nil || c.tracker == nil {
 		return fmt.Errorf("stop settlement controller unavailable")
 	}
-	key := canonicalSupervisorTaskName(taskName)
-	if _, loaded := c.stopSettlementRecoveryArmed.LoadOrStore(key, struct{}{}); loaded {
+	if receipt, pending := c.tracker.StopSettlementReceipt(taskName); pending {
+		if request := c.reserveStopSettlementRecovery(receipt, false); request != nil {
+			return c.postStopSettlementRecovery(ctx, request)
+		}
+	}
+	return nil
+}
+
+func (c *supervisorController) postStopSettlementRecovery(ctx context.Context, request *stopSettlementRecoveryRequest) error {
+	key := request.receipt.TaskName
+	if armed, _ := c.stopSettlementRecoveryArmed.Load(key); armed != request {
 		return nil
 	}
-	if err := c.eventLoop.PostCtx(ctx, api.LoopEvent{Kind: evStopSettlementRecovery, TaskName: key}); err != nil {
-		c.stopSettlementRecoveryArmed.Delete(key)
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			c.stopSettlementRecoveryArmed.CompareAndDelete(key, request)
+			return err
+		}
+	}
+	event := api.LoopEvent{Kind: evStopSettlementRecovery, TaskName: key, Body: map[string]any{stopSettlementRecoveryRequestKey: request}}
+	if err := c.eventLoop.PostCtx(ctx, event); err != nil {
+		c.stopSettlementRecoveryArmed.CompareAndDelete(key, request)
 		return err
 	}
 	return nil
@@ -66,30 +117,62 @@ func (c *supervisorController) enqueuePendingStopSettlementRecovery(ctx context.
 	}
 }
 
-func (c *supervisorController) armStopSettlementRecovery(taskName string) {
-	if c == nil || c.ctx == nil || c.eventLoop == nil || c.tracker == nil {
+func (c *supervisorController) armStopSettlementRecovery(receipt api.StopSettlementReceiptV1, finishOnly bool) {
+	if c == nil || c.ctx == nil || c.ctx.Err() != nil || c.eventLoop == nil || c.tracker == nil {
 		return
 	}
-	key := canonicalSupervisorTaskName(taskName)
-	if _, loaded := c.stopSettlementRecoveryArmed.LoadOrStore(key, struct{}{}); loaded {
+	request := c.reserveStopSettlementRecovery(receipt, finishOnly)
+	if request == nil {
 		return
 	}
 	time.AfterFunc(stopSettlementRecoveryRetryDelay, func() {
-		if err := c.eventLoop.PostCtx(c.ctx, api.LoopEvent{Kind: evStopSettlementRecovery, TaskName: key}); err != nil {
-			c.stopSettlementRecoveryArmed.Delete(key)
-		}
+		_ = c.postStopSettlementRecovery(c.ctx, request)
 	})
+}
+
+// runStopSettlementRecoveryOnLoop is the single recovery dispatcher. If a
+// finish-only ticket arrives before the owned exit, retain the same slot until
+// the matching exit is recorded; do not retry the terminate or start a timer.
+func (c *supervisorController) runStopSettlementRecoveryOnLoop(request *stopSettlementRecoveryRequest) {
+	key := request.receipt.TaskName
+	if armed, _ := c.stopSettlementRecoveryArmed.Load(key); armed != request {
+		return
+	}
+	if c.ctx == nil || c.ctx.Err() != nil || c.tracker == nil {
+		c.stopSettlementRecoveryArmed.CompareAndDelete(key, request)
+		return
+	}
+	if request.finishOnly {
+		if current, pending := c.tracker.StopSettlementReceipt(key); pending &&
+			sameStopSettlementAttempt(request.receipt, current) && current.Phase == api.StopSettlementPhaseStopRequested {
+			return
+		}
+	}
+	if !c.stopSettlementRecoveryArmed.CompareAndDelete(key, request) {
+		return
+	}
+	receipt, ok := c.recoverStopReceiptOnLoop(request)
+	if !ok {
+		return
+	}
+	c.observeStopReceiptsOnLoop([]api.StopSettlementReceiptV1{receipt}, time.Now().Add(api.DefaultTargetedReconcileTimeout))
 }
 
 // recoverStopReceiptOnLoop owns a single retry admission. It validates the
 // current intent and exact runtime identity before any tracked re-terminate;
 // port fences never terminate or spawn and only return their admitted receipt.
-func (c *supervisorController) recoverStopReceiptOnLoop(taskName string) (api.StopSettlementReceiptV1, bool) {
+func (c *supervisorController) recoverStopReceiptOnLoop(request *stopSettlementRecoveryRequest) (api.StopSettlementReceiptV1, bool) {
 	if c == nil || c.tracker == nil || c.intentCache == nil || strings.TrimSpace(c.statePath) == "" {
 		return api.StopSettlementReceiptV1{}, false
 	}
+	taskName := request.receipt.TaskName
 	receipt, ok := c.tracker.StopSettlementReceipt(taskName)
-	if !ok {
+	if !ok || !sameStopSettlementAttempt(request.receipt, receipt) {
+		return api.StopSettlementReceiptV1{}, false
+	}
+	// The first observation's expiry may hand off proof of listener
+	// release, but must not resume a failed attempt or issue a terminate.
+	if request.finishOnly && receipt.Phase != api.StopSettlementPhaseExitObserved && receipt.Phase != api.StopSettlementPhasePortReleased {
 		return api.StopSettlementReceiptV1{}, false
 	}
 	desc, ok := c.intentCache.LookupCanonical(taskName)
@@ -120,7 +203,7 @@ func (c *supervisorController) recoverStopReceiptOnLoop(taskName string) (api.St
 		}
 		resumed, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, receipt.ResumePhase, "", "")
 		if err != nil {
-			c.armStopSettlementRecovery(taskName)
+			c.armStopSettlementRecovery(receipt, false)
 			return api.StopSettlementReceiptV1{}, false
 		}
 		receipt = resumed
@@ -132,7 +215,7 @@ func (c *supervisorController) recoverStopReceiptOnLoop(taskName string) (api.St
 		if current, exists := c.tracker.StopSettlementReceipt(taskName); exists && current.Phase != api.StopSettlementPhaseFailed {
 			_, _ = c.tracker.AdvanceStopSettlement(c.statePath, current, api.StopSettlementPhaseFailed, api.StopSettlementFailureTerminationFailed, err.Error())
 		}
-		c.armStopSettlementRecovery(taskName)
+		c.armStopSettlementRecovery(receipt, false)
 		return api.StopSettlementReceiptV1{}, false
 	}
 	return receipt, true
@@ -205,7 +288,7 @@ func (c *supervisorController) settleStopBatchTargets(ctx context.Context, targe
 	}
 	defer func() {
 		for i, receipt := range receipts {
-			results[i] = c.finalizeStoppedSettlementReceipt(receipt, results[i])
+			results[i] = c.finalizeStoppedSettlementReceipt(ctx, receipt, results[i])
 		}
 	}()
 
@@ -299,7 +382,7 @@ func sameStopSettlementAttempt(expected, current api.StopSettlementReceiptV1) bo
 	return sameStopSettlementToken(expected, current) && expected.Attempt == current.Attempt
 }
 
-func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.StopSettlementReceiptV1, result api.StoppedSettlement) api.StoppedSettlement {
+func (c *supervisorController) finalizeStoppedSettlementReceipt(ctx context.Context, expected api.StopSettlementReceiptV1, result api.StoppedSettlement) api.StoppedSettlement {
 	failed := result.State == api.StoppedSettlementFailed
 	stopped := result.State == api.StoppedSettlementStopped && result.Reason == api.StoppedSettlementReasonStopped
 	if expected.Epoch == 0 || (!failed && !stopped) || strings.TrimSpace(c.statePath) == "" {
@@ -315,9 +398,18 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 		return incomplete("stop settlement receipt was replaced before completion")
 	}
 	armRecovery := func() {
-		if current, pending := readReceipt(); pending && sameStopSettlementAttempt(expected, current) {
-			c.armStopSettlementRecovery(expected.TaskName)
+		c.armStopSettlementRecovery(expected, false)
+	}
+	persistError := func(message string, err error) api.StoppedSettlement {
+		armRecovery()
+		if cause := ctx.Err(); cause != nil && errors.Is(err, cause) {
+			if failed {
+				// Preserve negative evidence without pretending we wrote it.
+				return result
+			}
+			return stoppedSettlementContextResult(result, cause)
 		}
+		return incomplete(message + err.Error())
 	}
 	receipt, pending := readReceipt()
 	if !pending {
@@ -331,12 +423,11 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 	}
 	if failed {
 		if receipt.Phase != api.StopSettlementPhaseFailed {
-			if _, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseFailed, stopSettlementFailureForResult(result), result.Error); err != nil {
+			if _, err := c.tracker.advanceStopSettlement(ctx, c.statePath, receipt, api.StopSettlementPhaseFailed, stopSettlementFailureForResult(result), result.Error); err != nil {
 				if current, pending := readReceipt(); pending && !sameStopSettlementAttempt(expected, current) {
 					return replaced()
 				}
-				armRecovery()
-				return incomplete("persist failed stop settlement: " + err.Error())
+				return persistError("persist failed stop settlement: ", err)
 			}
 		}
 		armRecovery()
@@ -350,7 +441,7 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 		if receipt.Phase != api.StopSettlementPhaseExitObserved {
 			return incomplete("stop receipt has no exact child-exit observation")
 		}
-		released, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhasePortReleased, "", "")
+		released, err := c.tracker.advanceStopSettlement(ctx, c.statePath, receipt, api.StopSettlementPhasePortReleased, "", "")
 		if err != nil {
 			// A compatible observation may already have committed that same
 			// attempt. A different epoch/attempt is never a retry candidate.
@@ -362,8 +453,7 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 				return replaced()
 			}
 			if current.Phase != api.StopSettlementPhasePortReleased {
-				armRecovery()
-				return incomplete("persist released stop listener: " + err.Error())
+				return persistError("persist released stop listener: ", err)
 			}
 			receipt = current
 		} else {
@@ -371,7 +461,7 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 		}
 		commitError = "commit stop settlement:"
 	}
-	if err := c.tracker.RemoveStopSettlement(c.statePath, receipt); err != nil {
+	if err := c.tracker.removeStopSettlement(ctx, c.statePath, receipt); err != nil {
 		current, pending := readReceipt()
 		if !pending {
 			return result
@@ -379,8 +469,7 @@ func (c *supervisorController) finalizeStoppedSettlementReceipt(expected api.Sto
 		if !sameStopSettlementAttempt(expected, current) {
 			return replaced()
 		}
-		armRecovery()
-		return incomplete(commitError + " " + err.Error())
+		return persistError(commitError+" ", err)
 	}
 	return result
 }

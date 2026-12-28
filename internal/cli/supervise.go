@@ -957,6 +957,14 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// so death semantics are unchanged; only attribution is added.
 	// TestSuperviseLongLivedGoroutinesAreGuarded enforces that every `go` in
 	// this file carries one.
+	// ctrl is the A.2 supervisorController, constructed AFTER spawn/
+	// terminate factories exist (below, around line 680). The deps
+	// struct captures `&ctrl` via a closure provider so the respawn
+	// handler can look up live intent through ctrl.intentCache even
+	// though the accept goroutine starts before ctrl is built.
+	// Closure-capture pattern (same as triggerGracefulExit below):
+	// the closure reads the variable's CURRENT value each call.
+	var ctrl *supervisorController
 	eventLoopDone := make(chan struct{})
 	go func() {
 		defer guardSupervisorGoroutine(events, "event-loop-run", "")
@@ -966,6 +974,11 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	defer func() {
 		loopCancel()
 		<-eventLoopDone
+		// Once the FIFO exits, no new stop observers can be admitted.
+		// Its cancellation releases their outstanding FIFO barriers.
+		if ctrl != nil {
+			ctrl.stopSettlementWorkers.Wait()
+		}
 	}()
 
 	// reconcileReady mirrors the spec §"Migration step 14:
@@ -1138,14 +1151,6 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// existing accept-loop startup ordering per plan v5 option (b).
 	respawnLate := &respawnLateBindings{}
 
-	// ctrl is the A.2 supervisorController, constructed AFTER spawn/
-	// terminate factories exist (below, around line 680). The deps
-	// struct captures `&ctrl` via a closure provider so the respawn
-	// handler can look up live intent through ctrl.intentCache even
-	// though the accept goroutine starts before ctrl is built.
-	// Closure-capture pattern (same as triggerGracefulExit below):
-	// the closure reads the variable's CURRENT value each call.
-	var ctrl *supervisorController
 	recoveryOps := newMCPFrontRouteActivationRecoveryOps(api.NewAPI(), stateDir, events)
 	mcpFrontRecoveryDriver := startMCPFrontRouteActivationRecoveryDriver(loopCtx, events, func(recoveryCtx context.Context) {
 		_ = recoverMCPFrontRouteActivation(recoveryCtx, stateDir, recoveryOps)
