@@ -4,6 +4,8 @@ package api
 
 import (
 	"context"
+	"errors"
+	"os"
 
 	"golang.org/x/sys/unix"
 )
@@ -50,6 +52,17 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	relativeComponents []string,
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
+) ([]byte, error) {
+	return readStateFileBeneathRootNoFollowWithClose(ctx, root, relativeComponents, policy, step, unix.Close)
+}
+
+func readStateFileBeneathRootNoFollowWithClose(
+	ctx context.Context,
+	root string,
+	relativeComponents []string,
+	policy stateReadBeneathRootPolicy,
+	step stateReadBeneathRootStepFunc,
+	closeFD func(int) error,
 ) (result []byte, retErr error) {
 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
 		return nil, err
@@ -63,11 +76,7 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	}
 	currentFD := rootFD
 	defer func() {
-		if closeErr := unix.Close(currentFD); closeErr != nil && retErr == nil {
-			zeroStateSecretBytes(result)
-			result = nil
-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", "", closeErr)
-		}
+		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-parent", "", closeFD(currentFD))
 	}()
 
 	for i, component := range relativeComponents[:len(relativeComponents)-1] {
@@ -83,11 +92,12 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 		if openErr != nil {
 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, openErr)
 		}
-		if closeErr := unix.Close(currentFD); closeErr != nil {
-			_ = unix.Close(nextFD)
-			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", component, closeErr)
-		}
+		// The close attempt consumes the old ownership even if its result is uncertain.
+		previousFD := currentFD
 		currentFD = nextFD
+		if closeErr := closeFD(previousFD); closeErr != nil {
+			return completeStateReadPOSIXClose(nil, nil, "close-parent", component, closeErr)
+		}
 	}
 	finalComponent := relativeComponents[len(relativeComponents)-1]
 	if err := ctx.Err(); err != nil {
@@ -103,11 +113,7 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
 	}
 	defer func() {
-		if closeErr := unix.Close(finalFD); closeErr != nil && retErr == nil {
-			zeroStateSecretBytes(result)
-			result = nil
-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-final", finalComponent, closeErr)
-		}
+		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-final", finalComponent, closeFD(finalFD))
 	}()
 	var st unix.Stat_t
 	if err := unix.Fstat(finalFD, &st); err != nil {
@@ -164,4 +170,37 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 		return nil, newStateFileReadError(StateFileReadErrorChecksumMismatch, "verify-checksum", finalComponent, nil)
 	}
 	return buf, nil
+}
+
+// Retain native causes for diagnostics without projecting an unconfirmed close
+// as an ordinary missing file. In particular, do not expose an Unwrap path
+// that would let errors.Is treat mixed open/close failure as absence.
+type stateReadPOSIXCloseCause struct {
+	err error
+}
+
+func (c stateReadPOSIXCloseCause) Error() string { return c.err.Error() }
+
+func (c stateReadPOSIXCloseCause) Is(target error) bool {
+	return target != os.ErrNotExist && errors.Is(c.err, target)
+}
+
+func (c stateReadPOSIXCloseCause) As(target any) bool {
+	return errors.As(c.err, target)
+}
+
+func completeStateReadPOSIXClose(result []byte, primary error, operation, component string, closeErr error) ([]byte, error) {
+	if closeErr == nil {
+		return result, primary
+	}
+	zeroStateSecretBytes(result)
+
+	failure := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, operation, component, closeErr)
+	if readErr, ok := primary.(*StateFileReadError); ok && readErr != nil {
+		combined := *readErr
+		combined.Cause = stateReadPOSIXCloseCause{err: errors.Join(readErr, failure)}
+		return nil, &combined
+	}
+	failure.Cause = stateReadPOSIXCloseCause{err: errors.Join(primary, closeErr)}
+	return nil, failure
 }
