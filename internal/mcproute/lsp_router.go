@@ -1,7 +1,6 @@
 package mcproute
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -54,16 +53,10 @@ type lspWorkspaceResolver interface {
 	RegisteredWorkspace(workspaceKey, language string) (*api.WorkspaceEntry, bool)
 }
 
-type lspSessionRouter interface {
-	EnsureSession(sessionID string)
-	TouchWorkspace(sessionID string, ws *api.WorkspaceEntry)
-	Candidates(sessionID string) []api.WorkspaceEntry
-	UnbindSession(sessionID string)
-}
-
 type lspRouterDeps struct {
 	Resolver               lspWorkspaceResolver
-	Sessions               lspSessionRouter
+	ProjectResolver        lspProjectResolver
+	Sessions               *lsp_routing.SessionRouter
 	HTTPClient             *http.Client
 	UpstreamURLFn          func(ws *api.WorkspaceEntry) string
 	UpstreamTimeout        time.Duration
@@ -104,8 +97,9 @@ func (s *WorkspaceRoutes) SetLSPRouterProduction(resolver *lsp_routing.Workspace
 		}
 	}
 	s.SetLSPRouterDeps(&lspRouterDeps{
-		Resolver: resolver,
-		Sessions: sessions,
+		Resolver:        resolver,
+		ProjectResolver: resolver,
+		Sessions:        sessions,
 		BackendKindForLanguage: func(language string) (string, bool) {
 			kind, ok := backendByLanguage[language]
 			return kind, ok
@@ -163,8 +157,9 @@ func (s *WorkspaceRoutes) SetLSPRouterReadOnly(resolver *lsp_routing.WorkspaceRe
 		}
 	}
 	s.SetLSPRouterDeps(&lspRouterDeps{
-		Resolver: resolver,
-		Sessions: sessions,
+		Resolver:        resolver,
+		ProjectResolver: resolver,
+		Sessions:        sessions,
 		BackendKindForLanguage: func(language string) (string, bool) {
 			kind, ok := backendByLanguage[language]
 			return kind, ok
@@ -209,14 +204,24 @@ func (s *WorkspaceRoutes) lspRouterDepsProd() *lspRouterDeps {
 }
 
 func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Request) {
-	language, ok := parseLSPRouterLanguage(r.URL.Path)
+	scope, ok := parseLSPRouterScope(r.URL.Path)
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
+	language := scope.Language
+	sessionID := r.Header.Get("Mcp-Session-Id")
+	if scope.Selector == "" && lsp_routing.IsProjectSessionID(sessionID) {
+		http.NotFound(w, r)
+		return
+	}
 	if r.Method == http.MethodDelete {
-		sessionID := r.Header.Get("Mcp-Session-Id")
-		if deps := s.lspRouterDepsProd(); deps != nil && deps.Sessions != nil {
+		deps := s.lspRouterDepsProd()
+		if scope.Selector != "" {
+			deleteLSPProjectSession(w, r, deps, scope)
+			return
+		}
+		if deps != nil && deps.Sessions != nil {
 			deps.Sessions.UnbindSession(sessionID)
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -248,7 +253,7 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		// from serena's 60s), sized so the proxy's request-hold ceiling fires first.
 		upstreamTimeout = lspForwardUpstreamTimeout
 	}
-	httpClient := serenaHTTPClient(deps.HTTPClient, upstreamTimeout)
+	httpClient := lspForwardClient(serenaHTTPClient(deps.HTTPClient, upstreamTimeout), scope)
 
 	const maxBodyBytes = 4 << 20
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxBodyBytes+1))
@@ -261,6 +266,9 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if !validateLSPProjectEnvelope(w, body, scope) {
+		return
+	}
 	var tb toolBody
 	if err := json.Unmarshal(body, &tb); err != nil {
 		http.Error(w, "malformed JSON body: "+err.Error(), http.StatusBadRequest)
@@ -280,10 +288,13 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	sessionID := r.Header.Get("Mcp-Session-Id")
+	projectWorkspace, projectSession, admitted := admitLSPProjectRequest(w, r, deps, &tb, scope)
+	if !admitted {
+		return
+	}
 	switch tb.Method {
 	case "initialize":
-		s.handleLSPInitialize(w, &tb, backendKind)
+		s.handleLSPInitialize(w, &tb, backendKind, deps.Sessions, scope)
 		return
 	case "tools/list":
 		s.handleLSPToolsList(w, &tb, backendKind)
@@ -316,7 +327,7 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	default:
 		if strings.HasPrefix(tb.Method, "notifications/") {
-			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout)
+			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout, projectWorkspace, scope)
 			return
 		}
 	}
@@ -340,25 +351,28 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		writeRequiredFieldError(w, "params.name")
 		return
 	}
-	ws, bindAfter, resolved := s.resolveLSPToolWorkspace(w, r, deps, &tb, language, toolArguments, sessionID)
+	if projectWorkspace != nil {
+		forwardBody, workspace := prepareLSPProjectToolCall(w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
+		if workspace != nil {
+			s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)
+		}
+		return
+	}
+	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)
+	var touch *lsp_routing.WorkspaceTouch
+	var touched *api.WorkspaceEntry
+	if hasPath && deps.Sessions != nil && sessionID != "" {
+		touch = deps.Sessions.BeginWorkspaceTouch(sessionID)
+		defer func() { touch.Finish(touched) }()
+	}
+
+	ws, resolved := s.resolveLSPToolWorkspace(w, r, deps, &tb, language, pathArgs, sessionID, touch)
 	if !resolved {
 		return
 	}
-	if s.forwardLSPToWorkspace(w, r, body, httpClient, upstreamURLFn, ws, upstreamTimeout) && bindAfter && deps.Sessions != nil {
-		deps.Sessions.TouchWorkspace(sessionID, ws)
+	if s.forwardLSPToWorkspace(w, r, body, httpClient, upstreamURLFn, ws, upstreamTimeout, scope) {
+		touched = ws
 	}
-}
-
-func parseLSPRouterLanguage(path string) (string, bool) {
-	rest := strings.TrimPrefix(path, "/lsp/")
-	if rest == path || rest == "" {
-		return "", false
-	}
-	language, tail, ok := strings.Cut(rest, "/")
-	if !ok || language == "" || tail != "mcp" {
-		return "", false
-	}
-	return language, true
 }
 
 func lspBackendKind(deps *lspRouterDeps, language string) (string, bool) {
@@ -368,7 +382,7 @@ func lspBackendKind(deps *lspRouterDeps, language string) (string, bool) {
 	return deps.BackendKindForLanguage(language)
 }
 
-func (s *WorkspaceRoutes) handleLSPInitialize(w http.ResponseWriter, tb *toolBody, backendKind string) {
+func (s *WorkspaceRoutes) handleLSPInitialize(w http.ResponseWriter, tb *toolBody, backendKind string, sessions *lsp_routing.SessionRouter, scope lsp_routing.ProjectScope) {
 	if isJSONRPCNotificationID(tb.ID) {
 		writeJSONRPCErrorStatus(w, json.RawMessage("null"), http.StatusBadRequest, jsonrpcInvalidRequest,
 			"invalid request: initialize requires a non-null id", nil)
@@ -384,9 +398,10 @@ func (s *WorkspaceRoutes) handleLSPInitialize(w http.ResponseWriter, tb *toolBod
 		writeJSONRPCError(w, tb.ID, jsonrpcInternalError, err.Error())
 		return
 	}
-	sessionID := newMcpSessionID()
-	if deps := s.lspRouterDepsProd(); deps != nil && deps.Sessions != nil {
-		deps.Sessions.EnsureSession(sessionID)
+	sessionID := openLSPRouterSession(sessions, scope)
+	if sessionID == "" {
+		writeJSONRPCError(w, tb.ID, jsonrpcInternalError, "could not create LSP project session")
+		return
 	}
 	w.Header().Set("Mcp-Session-Id", sessionID)
 	writeLSPRawJSON(w, resp)
@@ -453,32 +468,30 @@ func (s *WorkspaceRoutes) resolveLSPToolWorkspace(
 	deps *lspRouterDeps,
 	tb *toolBody,
 	language string,
-	toolArguments json.RawMessage,
+	pathArgs []string,
 	sessionID string,
-) (*api.WorkspaceEntry, bool, bool) {
-	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)
-	if !hasPath {
-		ws, ok := lspPathlessWorkspace(w, r, deps, tb, language, sessionID)
-		return ws, false, ok
+	touch *lsp_routing.WorkspaceTouch,
+) (*api.WorkspaceEntry, bool) {
+	if len(pathArgs) == 0 {
+		return lspPathlessWorkspace(w, r, deps, tb, language, sessionID)
 	}
 
-	resolved, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArgs[0], sessionID)
+	resolved, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArgs[0], touch)
 	if !ok {
-		return nil, false, false
+		return nil, false
 	}
 	for _, pathArg := range pathArgs[1:] {
-		next, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArg, sessionID)
+		next, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArg, touch)
 		if !ok {
-			return nil, false, false
+			return nil, false
 		}
 		if !sameLSPResolvedWorkspace(resolved, next) {
 			writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
 				"files span multiple LSP workspaces ("+lspResolvedWorkspaceLabel(resolved)+", "+lspResolvedWorkspaceLabel(next)+"); split the call per workspace")
-			return nil, false, false
+			return nil, false
 		}
 	}
-	entry, ok := s.workspaceFromResolvedLSPPath(w, r, deps, tb, resolved, language, pathArgs[0])
-	return entry, sessionID != "", ok
+	return s.workspaceFromResolvedLSPPath(w, r, deps, tb, resolved, language, pathArgs[0])
 }
 
 func (s *WorkspaceRoutes) resolveLSPToolPathArg(
@@ -487,23 +500,21 @@ func (s *WorkspaceRoutes) resolveLSPToolPathArg(
 	tb *toolBody,
 	language string,
 	pathArg string,
-	sessionID string,
+	touch *lsp_routing.WorkspaceTouch,
 ) (*lsp_routing.ResolveResult, bool) {
 	resolved, err := deps.Resolver.ResolveByPath(pathArg, language)
 	if err != nil && errors.Is(err, lsp_routing.ErrInvalidPath) && isRelativeLSPPathArg(pathArg) {
-		if deps.Sessions != nil && sessionID != "" {
-			candidates := deps.Sessions.Candidates(sessionID)
-			switch len(candidates) {
-			case 1:
-				if joined, ok := relativeLSPPathUnderWorkspace(candidates[0].WorkspacePath, pathArg); ok {
-					resolved, err = deps.Resolver.ResolveByPath(joined, language)
-				}
-			case 0:
-			default:
-				writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
-					"ambiguous LSP workspace for relative path "+pathArg+"; candidates: "+lspCandidateList(candidates))
-				return nil, false
+		candidates := touch.Candidates()
+		switch len(candidates) {
+		case 1:
+			if joined, ok := relativeLSPPathUnderWorkspace(candidates[0].WorkspacePath, pathArg); ok {
+				resolved, err = deps.Resolver.ResolveByPath(joined, language)
 			}
+		case 0:
+		default:
+			writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
+				"ambiguous LSP workspace for relative path "+pathArg+"; candidates: "+lspCandidateList(candidates))
+			return nil, false
 		}
 	}
 	if err != nil {
@@ -760,8 +771,8 @@ func lspPathlessWorkspace(w http.ResponseWriter, r *http.Request, deps *lspRoute
 		ws := candidates[0]
 		// Trust chain (why no trusted-root gate on this branch): a pathless call
 		// re-ensures a NEW language on a workspace already bound to this session.
-		// Session candidates are populated ONLY by TouchWorkspace, which fires
-		// solely after a path-bearing call already passed the trusted-root + marker
+		// The router records candidates only after a path-bearing call passes
+		// the trusted-root + marker
 		// gate in workspaceFromResolvedLSPPath and forwarded successfully. So
 		// ws.WorkspaceKey/WorkspacePath is provably an already-authorized root, and
 		// the re-ensure uses that candidate's OWN identity (never an
@@ -828,22 +839,22 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	upstreamURLFn func(ws *api.WorkspaceEntry) string,
 	sessionID string,
 	upstreamTimeout time.Duration,
+	projectWorkspace *api.WorkspaceEntry,
+	scope lsp_routing.ProjectScope,
 ) {
 	if !isJSONRPCNotificationID(tb.ID) {
 		writeJSONRPCError(w, tb.ID, jsonrpcInvalidRequest,
 			"invalid request: notifications/* must not include id")
 		return
 	}
-	if sessionID == "" || deps == nil || deps.Sessions == nil {
-		w.WriteHeader(http.StatusAccepted)
-		return
+	if projectWorkspace == nil {
+		candidates := deps.Sessions.Candidates(sessionID)
+		if len(candidates) != 1 {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		projectWorkspace = &candidates[0]
 	}
-	candidates := deps.Sessions.Candidates(sessionID)
-	if len(candidates) != 1 {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	ws := candidates[0]
 	// Genuine notification: answer 202 immediately and forward best-effort in a
 	// DETACHED goroutine. A JSON-RPC notification has no response, so a transport
 	// failure or a non-2xx upstream status must NEVER be propagated to the client
@@ -853,14 +864,14 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	// the serena router's notifications/cancelled detach (finding 2). Detaching
 	// (cleanupContext, not r.Context) also lets the forward survive the client
 	// closing its connection right after the 202.
-	upstreamURL := upstreamURLFn(&ws)
+	upstreamURL := upstreamURLFn(projectWorkspace)
 	if upstreamURL != "" {
 		hdrs := map[string]string{
 			"Content-Type":         r.Header.Get("Content-Type"),
 			"Accept":               r.Header.Get("Accept"),
 			"MCP-Protocol-Version": r.Header.Get("MCP-Protocol-Version"),
 		}
-		method, port := tb.Method, ws.Port
+		method, port := tb.Method, projectWorkspace.Port
 		// Resolve the audit sink BEFORE the goroutine launches (P1-1 fix): the
 		// default (deps.AuditFn nil, every production/GUI caller) falls back
 		// to api.LogHubMcpEvent, unchanged from before this fix.
@@ -874,7 +885,7 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 		fwdCtx, cancel := cleanupContext(upstreamTimeout)
 		go func() {
 			defer cancel()
-			forwardLSPNotificationDetached(fwdCtx, httpClient, upstreamURL, method, hdrs, body, port, auditFn)
+			forwardLSPNotificationDetached(fwdCtx, httpClient, upstreamURL, method, hdrs, body, port, auditFn, scope)
 		}()
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -893,8 +904,8 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 // fix: this function must never hardcode api.LogHubMcpEvent directly, or the
 // standalone read-only route daemon's notification-forward failures would
 // write the GUI-owned shared hub-mcp.log.
-func forwardLSPNotificationDetached(ctx context.Context, httpClient *http.Client, upstreamURL, method string, hdrs map[string]string, body []byte, port int, auditFn func(level, event string, fields map[string]any) error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL, bytes.NewReader(body))
+func forwardLSPNotificationDetached(ctx context.Context, httpClient *http.Client, upstreamURL, method string, hdrs map[string]string, body []byte, port int, auditFn func(level, event string, fields map[string]any) error, scope lsp_routing.ProjectScope) {
+	req, err := newLSPUpstreamRequest(ctx, upstreamURL, body, scope)
 	if err != nil {
 		_ = auditFn("warn", "lsp-notification-forward-failed", map[string]any{
 			"port": port, "method": method, "err": "build request: " + err.Error(),
@@ -934,13 +945,14 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 	upstreamURLFn func(ws *api.WorkspaceEntry) string,
 	ws *api.WorkspaceEntry,
 	upstreamTimeout time.Duration,
+	scope lsp_routing.ProjectScope,
 ) bool {
 	upstreamURL := upstreamURLFn(ws)
 	if upstreamURL == "" {
 		writeJSONRPCError(w, nil, jsonrpcInternalError, "LSP upstream URL is empty")
 		return false
 	}
-	upstreamReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamURL, bytes.NewReader(body))
+	upstreamReq, err := newLSPUpstreamRequest(r.Context(), upstreamURL, body, scope)
 	if err != nil {
 		writeJSONRPCError(w, nil, jsonrpcInternalError, "build LSP upstream request: "+err.Error())
 		return false
@@ -965,6 +977,10 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 		return false
 	}
 	defer upstreamResp.Body.Close()
+	if scope.Selector != "" && upstreamResp.StatusCode >= 300 && upstreamResp.StatusCode < 400 {
+		http.Error(w, "LSP project proxy returned an unexpected redirect", http.StatusBadGateway)
+		return false
+	}
 
 	copyHeaders(w.Header(), upstreamResp.Header)
 	w.Header().Del("Mcp-Session-Id")

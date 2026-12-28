@@ -1,17 +1,78 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 )
+
+func TestMarketplaceKiCadProbeFollowsDefaultRegistryOrigin(t *testing.T) {
+	_ = hubMcpStateTestHelper(t)
+	body, err := os.ReadFile(v2CatalogPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const customRegistry = "https://catalog.example/custom/v2.json"
+	client := kiCadCatalogFixtureClient(t, body, customRegistry)
+	for _, tc := range []struct {
+		url  string
+		src  MarketplaceSource
+		want bool
+	}{
+		{DefaultMarketplaceRegistryURL, MarketplaceSourceFresh, true},
+		{DefaultMarketplaceRegistryURL, MarketplaceSourceCached, true},
+		{customRegistry, MarketplaceSourceFresh, false},
+		{customRegistry, MarketplaceSourceCached, false},
+	} {
+		catalog, src, err := LoadMarketplaceCatalogWithClient(context.Background(), client, tc.url)
+		if err != nil || src != tc.src {
+			t.Fatalf("catalog %s source = %v, error = %v, want source %v", tc.url, src, err, tc.src)
+		}
+		kiCad := lookupKiCadFixtureEntry(t, catalog)
+		if marked := kiCadMarketplaceInstallGlob(kiCad) != ""; marked != tc.want {
+			t.Fatalf("catalog %s source %v scope = %t, want %t", tc.url, src, marked, tc.want)
+		}
+	}
+	catalog, err := ParseMarketplaceCatalog(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if marker := kiCadMarketplaceInstallGlob(lookupKiCadFixtureEntry(t, catalog)); marker != "" {
+		t.Fatal("the raw parser marked a literal probe for installation discovery")
+	}
+}
+
+func kiCadCatalogFixtureClient(t *testing.T, body []byte, alternate string) *http.Client {
+	t.Helper()
+	return &http.Client{Transport: healthProbeRoundTripper(func(req *http.Request) (*http.Response, error) {
+		url := req.URL.String()
+		if req.Method != http.MethodGet || (url != DefaultMarketplaceRegistryURL && url != alternate) {
+			t.Fatalf("unexpected KiCad fixture request %s %s", req.Method, url)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(body))}, nil
+	})}
+}
+
+func lookupKiCadFixtureEntry(t *testing.T, catalog *MarketplaceCatalog) *MarketplaceEntry {
+	t.Helper()
+	for i := range catalog.Entries {
+		if catalog.Entries[i].ID == "kicad" {
+			return &catalog.Entries[i]
+		}
+	}
+	t.Fatal("KiCad row missing from V2 catalog fixture")
+	return nil
+}
 
 func TestLoadMarketplaceCatalog_FreshFetch(t *testing.T) {
 	_ = hubMcpStateTestHelper(t)

@@ -504,20 +504,28 @@ func findingByID(findings []AdmissionFinding, id string) (AdmissionFinding, bool
 // invariant). availabilityInert + availabilityProbePasses are the same readiness
 // owners the gate has always used — no second detector is introduced here.
 func availabilityProbeFinding(availability string, probe *config.AvailabilityProbe, name string) (AdmissionFinding, bool) {
+	return availabilityProbeFindingWithGlob(availability, probe, name, globProbeMatches)
+}
+
+func availabilityProbeFindingWithGlob(availability string, probe *config.AvailabilityProbe, name string, matchesGlob func(string) (bool, string)) (AdmissionFinding, bool) {
 	if availability != config.AvailabilityWatch && availability != config.AvailabilityDisabledUntilProbe {
 		return AdmissionFinding{}, false
 	}
-	ok, why := availabilityProbePasses(probe)
+	ok, why := availabilityProbePassesWithGlob(probe, matchesGlob)
 	if ok {
 		return AdmissionFinding{}, false
 	}
+	return availabilityProbeBlocker(availability, name, why), true
+}
+
+func availabilityProbeBlocker(availability, name, why string) AdmissionFinding {
 	return AdmissionFinding{
 		ID:       "availability-probe",
 		Name:     "availability: " + availability,
 		Reason:   fmt.Sprintf("server %s is %s and its install-probe has not passed (%s); it will not spawn or write client configs until the probe is satisfied", name, availability, why),
 		Fix:      "Install the host app/tool the probe detects, then re-run install / re-check readiness; the row is greyed until then.",
 		Optional: false,
-	}, true
+	}
 }
 
 // AvailabilityAdmission is the shared D-3-only admission gate every
@@ -568,11 +576,7 @@ func AvailabilityAdmissionFields(availability string, probe *config.Availability
 // gate exactly, so a now-ready inert row can be installed once detected. A nil
 // entry, or an entry whose availability is empty/ready, returns true.
 func MarketplaceEntryProbePasses(e *MarketplaceEntry) bool {
-	if e == nil {
-		return true
-	}
-	_, inertBlock := availabilityProbeFinding(e.Availability, catalogProbeToConfig(e.InstallProbe), e.ID)
-	return !inertBlock
+	return AvailabilityAdmissionEntry(e) == nil
 }
 
 // ProbeBrowseState is the TRI-STATE browse-time verdict for one catalog row,

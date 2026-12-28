@@ -264,7 +264,7 @@ func TestStdioHostSessionRegistryEvictsOldestAtBoundR1(t *testing.T) {
 	}
 	ids := make([]string, 0, maxStdioHTTPSessions+1)
 	for i := 0; i < maxStdioHTTPSessions+1; i++ {
-		sid, err := h.createSession("2025-11-25")
+		sid, err := h.createSession("2025-11-25", "")
 		if err != nil {
 			t.Fatalf("create session %d: %v", i, err)
 		}

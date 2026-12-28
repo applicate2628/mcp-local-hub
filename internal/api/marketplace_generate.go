@@ -39,6 +39,13 @@ func GenerateDraftManifest(e *MarketplaceEntry, opts GenerateOpts) (string, []st
 	if err := e.ManagedRecipeGenericManifestError(); err != nil {
 		return "", nil, err
 	}
+	if marker := kiCadMarketplaceInstallGlob(e); marker != "" {
+		binding, reason := resolveKiCadMarketplaceInstall(e, marker)
+		if binding.path == "" {
+			return "", nil, admissionErrorFromFinding(availabilityProbeBlocker(e.Availability, e.ID, reason))
+		}
+		e = binding.project(e, marker)
+	}
 	switch e.Transport {
 	case "stdio":
 		return generateCommandDraft(e, opts, config.TransportStdioBridge)

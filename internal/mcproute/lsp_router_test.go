@@ -825,6 +825,232 @@ func TestLSPRouter_PathlessDisambiguation(t *testing.T) {
 	}
 }
 
+func TestLSPRouter_DeleteDuringForwardDoesNotRestoreSession(t *testing.T) {
+	for _, reopenBeforeReply := range []bool{false, true} {
+		name := "reply before reopen"
+		if reopenBeforeReply {
+			name = "reply after reopen"
+		}
+		t.Run(name, func(t *testing.T) {
+			entered, release := make(chan struct{}), make(chan struct{})
+			releaseReply := sync.OnceFunc(func() { close(release) })
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var call toolBody
+				if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
+					http.Error(w, "invalid test request", http.StatusBadRequest)
+					return
+				}
+				if string(call.ID) == "3" {
+					close(entered)
+					select {
+					case <-release:
+					case <-r.Context().Done():
+						return
+					}
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprintf(w, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"workspace\":%q}}", call.ID, r.URL.Query().Get("workspace"))
+			}))
+			t.Cleanup(upstream.Close)
+
+			main := &api.WorkspaceEntry{WorkspaceKey: "main", WorkspacePath: "/repo/main", Language: "go", Backend: "gopls-mcp"}
+			temp := &api.WorkspaceEntry{WorkspaceKey: "temp", WorkspacePath: "/repo/temp", Language: "go", Backend: "gopls-mcp"}
+			sessions := lsp_routing.NewSessionRouter()
+			s := newTestWorkspaceRoutes(9125)
+			s.SetLSPRouterDeps(&lspRouterDeps{
+				Resolver: &stubLSPResolver{results: map[string]*lsp_routing.ResolveResult{
+					"go|/repo/main/main.go": {WorkspaceRoot: main.WorkspacePath, WorkspaceKey: main.WorkspaceKey, Registered: true, Entry: main},
+					"go|/repo/temp/main.go": {WorkspaceRoot: temp.WorkspacePath, WorkspaceKey: temp.WorkspaceKey, Registered: true, Entry: temp},
+				}},
+				Sessions:               sessions,
+				HTTPClient:             &http.Client{Transport: upstream.Client().Transport, Timeout: 10 * time.Second},
+				UpstreamTimeout:        10 * time.Second,
+				BackendKindForLanguage: func(string) (string, bool) { return "gopls-mcp", true },
+				UpstreamURLFn:          func(ws *api.WorkspaceEntry) string { return upstream.URL + "?workspace=" + ws.WorkspaceKey },
+			})
+
+			sessionHeaders := func(id string) map[string]string { return map[string]string{"Mcp-Session-Id": id} }
+			initialize := func() string {
+				t.Helper()
+				rr := postLSP(t, s, "go", rpcBody("initialize", "1", ""), nil)
+				id := rr.Header().Get("Mcp-Session-Id")
+				if rr.Code != http.StatusOK || id == "" {
+					t.Fatalf("initialize status=%d, session=%q, body=%s", rr.Code, id, rr.Body.String())
+				}
+				return id
+			}
+			deleteSession := func(id string) {
+				t.Helper()
+				req := httptest.NewRequest(http.MethodDelete, "/lsp/go/mcp", nil)
+				req.Header.Set("Mcp-Session-Id", id)
+				rr := httptest.NewRecorder()
+				workspaceTestMux(s).ServeHTTP(rr, req)
+				if rr.Code != http.StatusNoContent {
+					t.Fatalf("delete status=%d, want 204, body=%s", rr.Code, rr.Body.String())
+				}
+			}
+			fileCall := func(id, file string) []byte {
+				return rpcBody("tools/call", id, lspToolCallParamsJSON(t, "go_file_context", map[string]any{"file": file}))
+			}
+			wantReply := func(rr *httptest.ResponseRecorder, id, workspace string) {
+				t.Helper()
+				want := fmt.Sprintf("{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"workspace\":%q}}", id, workspace)
+				if rr.Code != http.StatusOK || rr.Body.String() != want {
+					t.Fatalf("got HTTP %d %s, want HTTP 200 %s", rr.Code, rr.Body.String(), want)
+				}
+			}
+			pathless := rpcBody("tools/call", "4", lspToolCallParamsJSON(t, "go_workspace", nil))
+
+			mainID := initialize()
+			wantReply(postLSP(t, s, "go", fileCall("2", "/repo/main/main.go"), sessionHeaders(mainID)), "2", "main")
+			oldID := initialize()
+			wantReply(postLSP(t, s, "go", fileCall("2", "/repo/temp/main.go"), sessionHeaders(oldID)), "2", "temp")
+			body := fileCall("3", "/repo/temp/main.go")
+			reply := make(chan *httptest.ResponseRecorder, 1)
+			defer releaseReply()
+			go func() {
+				reply <- postLSP(t, s, "go", body, sessionHeaders(oldID))
+			}()
+			select {
+			case <-entered:
+			case <-time.After(5 * time.Second):
+				t.Fatal("old call did not reach the upstream barrier")
+			}
+
+			deleteSession(oldID)
+			if n := sessions.Len(); n != 1 {
+				t.Fatalf("session count after DELETE while reply is held = %d, want main only", n)
+			}
+			wantReply(postLSP(t, s, "go", pathless, sessionHeaders(mainID)), "4", "main")
+
+			reopen := func() string {
+				t.Helper()
+				id := initialize()
+				if id == oldID {
+					t.Fatal("reopen reused the deleted session id")
+				}
+				wantReply(postLSP(t, s, "go", fileCall("2", "/repo/temp/main.go"), sessionHeaders(id)), "2", "temp")
+				wantReply(postLSP(t, s, "go", pathless, sessionHeaders(id)), "4", "temp")
+				return id
+			}
+			var newID string
+			if reopenBeforeReply {
+				newID = reopen()
+			}
+
+			releaseReply()
+			select {
+			case rr := <-reply:
+				wantReply(rr, "3", "temp")
+			case <-time.After(5 * time.Second):
+				t.Fatal("old call did not complete after releasing the upstream barrier")
+			}
+			rr := postLSP(t, s, "go", pathless, sessionHeaders(oldID))
+			if !strings.Contains(rr.Body.String(), "make a file-scoped call first") {
+				t.Errorf("deleted session routed a pathless call after its delayed reply: HTTP %d %s", rr.Code, rr.Body.String())
+			}
+			if !reopenBeforeReply {
+				newID = reopen()
+			}
+			wantReply(postLSP(t, s, "go", pathless, sessionHeaders(newID)), "4", "temp")
+			wantReply(postLSP(t, s, "go", pathless, sessionHeaders(mainID)), "4", "main")
+
+			deleteSession(newID)
+			deleteSession(mainID)
+			if n := sessions.Len(); n != 0 {
+				t.Errorf("session count after closing main and replacement = %d, want 0", n)
+			}
+		})
+	}
+}
+
+type blockedRelativeLSPResolver struct {
+	*stubLSPResolver
+	entered chan struct{}
+	release <-chan struct{}
+}
+
+func (r blockedRelativeLSPResolver) ResolveByPath(path, language string) (*lsp_routing.ResolveResult, error) {
+	if path == "main.go" {
+		close(r.entered)
+		<-r.release
+		return nil, lsp_routing.ErrInvalidPath
+	}
+	return r.stubLSPResolver.ResolveByPath(path, language)
+}
+
+func TestLSPRouter_RelativePathDoesNotUseReplacementSession(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	defer close(release)
+	calls := atomic.Int32{}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		_, _ = io.WriteString(w, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"workspace\":\"replacement\"}}")
+	}))
+	t.Cleanup(upstream.Close)
+
+	root := t.TempDir()
+	replacement := &api.WorkspaceEntry{WorkspaceKey: "replacement", WorkspacePath: root, Language: "go", Backend: "gopls-mcp"}
+	file := filepath.Join(root, "main.go")
+	resolver := blockedRelativeLSPResolver{
+		stubLSPResolver: &stubLSPResolver{results: map[string]*lsp_routing.ResolveResult{
+			"go|" + file: {WorkspaceRoot: root, WorkspaceKey: "replacement", Registered: true, Entry: replacement},
+		}},
+		entered: entered,
+		release: release,
+	}
+	sessions := lsp_routing.NewSessionRouter()
+	s := newTestWorkspaceRoutes(9125)
+	s.SetLSPRouterDeps(&lspRouterDeps{
+		Resolver:               resolver,
+		Sessions:               sessions,
+		HTTPClient:             &http.Client{Transport: upstream.Client().Transport, Timeout: 10 * time.Second},
+		BackendKindForLanguage: func(string) (string, bool) { return "gopls-mcp", true },
+		UpstreamURLFn:          func(*api.WorkspaceEntry) string { return upstream.URL },
+	})
+	const id = "legacy-reused"
+	headers := map[string]string{"Mcp-Session-Id": id}
+	sessions.EnsureSession(id)
+
+	call := func(file string) []byte {
+		return rpcBody("tools/call", "1", lspToolCallParamsJSON(t, "go_file_context", map[string]any{"file": file}))
+	}
+	oldCall := call("main.go")
+	reply := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		reply <- postLSP(t, s, "go", oldCall, headers)
+	}()
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("relative call did not reach the resolver barrier")
+	}
+
+	req := httptest.NewRequest(http.MethodDelete, "/lsp/go/mcp", nil)
+	req.Header.Set("Mcp-Session-Id", id)
+	deleted := httptest.NewRecorder()
+	workspaceTestMux(s).ServeHTTP(deleted, req)
+	if deleted.Code != http.StatusNoContent {
+		t.Fatalf("delete status=%d, want 204, body=%s", deleted.Code, deleted.Body.String())
+	}
+	if rr := postLSP(t, s, "go", call(file), headers); rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "\"workspace\":\"replacement\"") {
+		t.Fatalf("replacement call failed: HTTP %d %s", rr.Code, rr.Body.String())
+	}
+
+	release <- struct{}{}
+	select {
+	case rr := <-reply:
+		if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "no LSP workspace for path main.go") {
+			t.Fatalf("stale relative call used replacement: HTTP %d %s", rr.Code, rr.Body.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("old relative call did not finish after releasing the resolver")
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("upstream received %d calls, want only the replacement call", n)
+	}
+}
+
 func TestLSPRouter_PathlessSingleCandidateReEnsuresWorkspace(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"workspace":"alpha"}}`))
@@ -1515,7 +1741,7 @@ func TestForwardLSPNotificationDetached_UsesProvidedAuditFnNotHardcodedLogHubMcp
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	upstreamURL := fmt.Sprintf("http://127.0.0.1:%d/mcp", deadPort)
-	forwardLSPNotificationDetached(ctx, http.DefaultClient, upstreamURL, "textDocument/didOpen", nil, []byte(`{"jsonrpc":"2.0","method":"textDocument/didOpen"}`), deadPort, auditFn)
+	forwardLSPNotificationDetached(ctx, http.DefaultClient, upstreamURL, "textDocument/didOpen", nil, []byte(`{"jsonrpc":"2.0","method":"textDocument/didOpen"}`), deadPort, auditFn, lsp_routing.ProjectScope{})
 
 	if atomic.LoadInt32(&auditCalls) == 0 {
 		t.Fatal("the supplied auditFn was never called — forwardLSPNotificationDetached must route its diagnostics through the caller-supplied sink")

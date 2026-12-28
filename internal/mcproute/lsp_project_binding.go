@@ -1,0 +1,181 @@
+package mcproute
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/lsp_routing"
+	"mcp-local-hub/internal/daemon"
+)
+
+type lspProjectResolver interface {
+	ResolveProjectBinding(selector, language string) (*api.WorkspaceEntry, error)
+	NormalizeProjectToolCall(body []byte, ws *api.WorkspaceEntry) ([]byte, error)
+}
+
+func parseLSPRouterScope(path string) (lsp_routing.ProjectScope, bool) {
+	rest := strings.TrimPrefix(path, "/lsp/")
+	if rest == path || rest == "" {
+		return lsp_routing.ProjectScope{}, false
+	}
+	language, tail, ok := strings.Cut(rest, "/")
+	if !ok || language == "" {
+		return lsp_routing.ProjectScope{}, false
+	}
+	if tail == "mcp" {
+		return lsp_routing.ProjectScope{Language: language}, true
+	}
+	selector, ok := strings.CutPrefix(tail, "mcp/project/")
+	if !ok || len(selector) != 64 || strings.Trim(selector, "0123456789abcdef") != "" {
+		return lsp_routing.ProjectScope{}, false
+	}
+	return lsp_routing.ProjectScope{Language: language, Selector: selector}, true
+}
+
+func lspForwardClient(client *http.Client, scope lsp_routing.ProjectScope) *http.Client {
+	if scope.Selector == "" {
+		return client
+	}
+	bound := *client
+	bound.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &bound
+}
+
+func validateLSPProjectEnvelope(w http.ResponseWriter, body []byte, scope lsp_routing.ProjectScope) bool {
+	if scope.Selector == "" {
+		return true
+	}
+	if err := lsp_routing.ValidateProjectRequestEnvelope(body); err != nil {
+		writeJSONRPCErrorStatus(w, nil, http.StatusBadRequest, jsonrpcInvalidRequest, err.Error(), nil)
+		return false
+	}
+	return true
+}
+
+func admitLSPProjectRequest(w http.ResponseWriter, r *http.Request, deps *lspRouterDeps, tb *toolBody, scope lsp_routing.ProjectScope) (*api.WorkspaceEntry, *lsp_routing.ProjectSession, bool) {
+	if scope.Selector == "" {
+		return nil, nil, true
+	}
+	if deps.ProjectResolver == nil || deps.Sessions == nil {
+		writeJSONRPCErrorStatus(w, tb.ID, http.StatusServiceUnavailable, jsonrpcInternalError,
+			"LSP project routing is not configured", nil)
+		return nil, nil, false
+	}
+	var session *lsp_routing.ProjectSession
+	if tb.Method == "initialize" {
+		if len(r.Header.Values("Mcp-Session-Id")) != 0 {
+			writeJSONRPCErrorStatus(w, tb.ID, http.StatusBadRequest, jsonrpcInvalidRequest,
+				"project initialize requires no session header", nil)
+			return nil, nil, false
+		}
+	} else {
+		session = findLSPProjectSession(r, deps.Sessions, scope)
+		if session == nil {
+			writeLSPProjectSessionError(w, tb.ID)
+			return nil, nil, false
+		}
+	}
+	workspace := admitLSPProject(w, tb.ID, deps, scope, session)
+	if workspace == nil {
+		return nil, nil, false
+	}
+	if session != nil && tb.Method != "tools/call" && !session.Refresh() {
+		writeLSPProjectSessionError(w, tb.ID)
+		return nil, nil, false
+	}
+	return workspace, session, true
+}
+
+func prepareLSPProjectToolCall(w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession, ws *api.WorkspaceEntry, body []byte) ([]byte, *api.WorkspaceEntry) {
+	forwardBody, err := deps.ProjectResolver.NormalizeProjectToolCall(body, ws)
+	if err != nil {
+		writeJSONRPCError(w, id, jsonrpcInvalidParams, err.Error())
+		return nil, nil
+	}
+	// Path checks may involve filesystem reads. Reobserve the registration
+	// afterwards, and use that registration's current forwarding target.
+	workspace := admitLSPProject(w, id, deps, scope, session)
+	if workspace == nil {
+		return nil, nil
+	}
+	if !session.Refresh() {
+		writeLSPProjectSessionError(w, id)
+		return nil, nil
+	}
+	return forwardBody, workspace
+}
+
+func openLSPRouterSession(sessions *lsp_routing.SessionRouter, scope lsp_routing.ProjectScope) string {
+	id := newMcpSessionID()
+	if scope.Selector != "" {
+		return sessions.OpenProjectSession(id, scope)
+	}
+	sessions.EnsureSession(id)
+	return id
+}
+
+func newLSPUpstreamRequest(ctx context.Context, upstreamURL string, body []byte, scope lsp_routing.ProjectScope) (*http.Request, error) {
+	if scope.Selector == "" {
+		return http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL, bytes.NewReader(body))
+	}
+	target, err := url.Parse(upstreamURL)
+	if err != nil {
+		return nil, err
+	}
+	target.Path = daemon.LSPProjectProxyPathPrefix + scope.Language + "/" + scope.Selector
+	target.RawPath = ""
+	return http.NewRequestWithContext(ctx, daemon.LSPProjectProxyMethod, target.String(), bytes.NewReader(body))
+}
+
+func findLSPProjectSession(r *http.Request, sessions *lsp_routing.SessionRouter, scope lsp_routing.ProjectScope) *lsp_routing.ProjectSession {
+	ids := r.Header.Values("Mcp-Session-Id")
+	if len(ids) != 1 {
+		return nil
+	}
+	return sessions.FindProjectSession(ids[0], scope)
+}
+
+func writeLSPProjectSessionError(w http.ResponseWriter, id json.RawMessage) {
+	writeJSONRPCErrorStatus(w, id, http.StatusNotFound, jsonrpcInvalidRequest,
+		"no LSP project session matches this endpoint", nil)
+}
+
+func admitLSPProject(w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession) *api.WorkspaceEntry {
+	ws, err := deps.ProjectResolver.ResolveProjectBinding(scope.Selector, scope.Language)
+	if err != nil || ws == nil || ws.Port <= 0 || ws.Port > 65535 {
+		// Invalidate only this exact session instance once its live binding
+		// cannot be verified. A subsequent registration requires initialize.
+		if session != nil {
+			session.Delete()
+		}
+		writeJSONRPCErrorStatus(w, id, http.StatusNotFound, jsonrpcInvalidParams,
+			"LSP project binding has no current, unambiguous registration", nil)
+		return nil
+	}
+	return ws
+}
+
+func deleteLSPProjectSession(w http.ResponseWriter, r *http.Request, deps *lspRouterDeps, scope lsp_routing.ProjectScope) {
+	if deps == nil || deps.ProjectResolver == nil || deps.Sessions == nil {
+		http.Error(w, "LSP project routing is not configured", http.StatusServiceUnavailable)
+		return
+	}
+	session := findLSPProjectSession(r, deps.Sessions, scope)
+	if session == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if admitLSPProject(w, nil, deps, scope, session) == nil {
+		return
+	}
+	if !session.Delete() {
+		http.NotFound(w, r)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

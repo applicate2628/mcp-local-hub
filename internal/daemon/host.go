@@ -21,6 +21,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/mcpcompat"
 	"mcp-local-hub/internal/mcpcompat/readinesswire"
 	"mcp-local-hub/internal/process"
@@ -54,6 +55,8 @@ type HostConfig struct {
 	// MCPProtocolCompatibilityProfile is resolved exactly once by NewStdioHost.
 	// It is sourced from the selected daemon manifest field by the CLI layer.
 	MCPProtocolCompatibilityProfile string
+	// ProjectBindingObserver enables the CBuild project endpoint beside /mcp.
+	ProjectBindingObserver *api.RegistrySnapshotObserver
 }
 
 // composeChildEnv builds a subprocess environment: os.Environ() with every key
@@ -109,6 +112,10 @@ type StdioHost struct {
 	nextInternalID atomic.Int64
 	pendingMu      sync.Mutex
 	pending        map[int64]chan json.RawMessage
+	// A scoped child call occupies a pending slot until its child reply or
+	// host stop, even after its HTTP waiter has disconnected. A zero owner
+	// means the session retired and the slot still accounts for child work.
+	projectRequests map[int64]stdioProjectRequest // protected by pendingMu
 
 	// logFile is the optional rotated log file for child stderr.
 	// nil when HostConfig.LogPath is empty.
@@ -165,6 +172,8 @@ const maxStdioHTTPSessions = 256
 
 type stdioHTTPSession struct {
 	protocolVersion string
+	projectSelector string
+	projectStale    bool
 	sequence        uint64
 }
 
@@ -906,6 +915,10 @@ func (r *rotatingFileWriter) disableLocked(cause error) {
 func (h *StdioHost) writeStdin(line []byte) error {
 	h.stdinMu.Lock()
 	defer h.stdinMu.Unlock()
+	return h.writeStdinLocked(line)
+}
+
+func (h *StdioHost) writeStdinLocked(line []byte) error {
 	_, err := h.stdin.Write(stdioLine(line))
 	return err
 }
@@ -972,17 +985,8 @@ func (h *StdioHost) readStdoutLoop() {
 		if decodeErr != nil && h.private != nil {
 			h.privateStdoutInvalid.Store(true)
 		}
-		if isResponse {
-			h.pendingMu.Lock()
-			ch, ok := h.pending[id]
-			h.pendingMu.Unlock()
-			if ok {
-				select {
-				case ch <- line:
-				default:
-				}
-				continue
-			}
+		if isResponse && h.receiveStdioResponse(id, line) {
+			continue
 		}
 		select {
 		case h.testStdout <- line:
@@ -991,42 +995,74 @@ func (h *StdioHost) readStdoutLoop() {
 	}
 }
 
+func (h *StdioHost) receiveStdioResponse(id int64, line json.RawMessage) bool {
+	h.pendingMu.Lock()
+	ch, ok := h.pending[id]
+	if _, scoped := h.projectRequests[id]; scoped {
+		delete(h.projectRequests, id)
+		delete(h.pending, id)
+	}
+	h.pendingMu.Unlock()
+	if ch != nil {
+		select {
+		case ch <- line:
+		default:
+		}
+	}
+	return ok
+}
+
 // HTTPHandler serves JSON-RPC over POST /mcp and retires sessions on DELETE.
 // Subprocess output is routed to the matching POST, so a valid GET returns 405.
 func (h *StdioHost) HTTPHandler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
-		if rejectUnsafeLoopbackRequest(w, r) {
+	mux.HandleFunc("/mcp", h.handleMCPHTTP)
+	if h.cfg.ProjectBindingObserver != nil {
+		mux.HandleFunc(projectMCPPath+"{selector}", h.handleMCPHTTP)
+	}
+	return mux
+}
+
+func (h *StdioHost) handleMCPHTTP(w http.ResponseWriter, r *http.Request) {
+	if rejectUnsafeLoopbackRequest(w, r) {
+		return
+	}
+	if selector := r.PathValue("selector"); selector != "" {
+		if r.URL.EscapedPath() != projectMCPPath+selector {
+			http.NotFound(w, r)
 			return
 		}
-		switch r.Method {
-		case http.MethodPost:
-			h.handlePOST(w, r)
-		case http.MethodDelete:
-			sid, session, ok := h.validateRequestSession(w, r)
-			if !ok {
-				return
-			}
-			h.sessionMu.Lock()
-			deleted := h.retireHTTPSessionLocked(sid, session.sequence)
-			h.sessionMu.Unlock()
-			if !deleted {
-				http.Error(w, "unknown session id", http.StatusNotFound)
-				return
-			}
-			// The subprocess stays alive because it is shared across HTTP
-			// sessions; only this adapter-owned session is terminated.
-			w.WriteHeader(http.StatusNoContent)
-		case http.MethodGet:
-			if _, ok := h.validateRequestProtocolVersion(w, r); !ok {
-				return
-			}
-			fallthrough
-		default:
-			writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
+		if len(r.Header.Values("Mcp-Session-Id")) > 1 {
+			http.Error(w, "multiple session ids", http.StatusBadRequest)
+			return
 		}
-	})
-	return mux
+	}
+	switch r.Method {
+	case http.MethodPost:
+		h.handlePOST(w, r)
+	case http.MethodDelete:
+		sid, session, ok := h.validateRequestSession(w, r)
+		if !ok {
+			return
+		}
+		h.sessionMu.Lock()
+		deleted := h.retireHTTPSessionLocked(sid, session.sequence)
+		h.sessionMu.Unlock()
+		if !deleted {
+			http.Error(w, "unknown session id", http.StatusNotFound)
+			return
+		}
+		// The subprocess stays alive because it is shared across HTTP
+		// sessions; only this adapter-owned session is terminated.
+		w.WriteHeader(http.StatusNoContent)
+	case http.MethodGet:
+		if _, ok := h.validateRequestProtocolVersion(w, r); !ok {
+			return
+		}
+		fallthrough
+	default:
+		writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
+	}
 }
 
 func (h *StdioHost) handlePOST(w http.ResponseWriter, r *http.Request) {
@@ -1074,10 +1110,16 @@ func parseStdioPOST(w http.ResponseWriter, r *http.Request, private bool) (stdio
 		return stdioPOST{}, false
 	}
 	var msg map[string]json.RawMessage
-	if err := json.Unmarshal(body, &msg); err != nil {
+	var errJSON error
+	if r.PathValue("selector") != "" {
+		msg, errJSON = decodeProjectRequest(body)
+	} else {
+		errJSON = json.Unmarshal(body, &msg)
+	}
+	if errJSON != nil {
 		message := "invalid JSON"
 		if !private {
-			message += ": " + err.Error()
+			message += ": " + errJSON.Error()
 		}
 		http.Error(w, message, http.StatusBadRequest)
 		return stdioPOST{}, false
@@ -1097,6 +1139,8 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 	origIDRaw, hasID := msg["id"]
 	requestedProtocolVersion := initializeRequestProtocolVersion(msg)
 	var privateOperation *isolatedStdioOperation
+	var sid string
+	var session stdioHTTPSession
 	if h.private != nil {
 		var admitted bool
 		privateOperation, admitted = h.private.beginPOST(w, r, post)
@@ -1114,8 +1158,40 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 			http.Error(w, "initialize must not include a session id", http.StatusBadRequest)
 			return
 		}
-	} else if _, _, ok := h.validateRequestSession(w, r); !ok {
-		return
+	} else {
+		var ok bool
+		sid, session, ok = h.validateRequestSession(w, r)
+		if !ok {
+			return
+		}
+	}
+
+	selector := r.PathValue("selector")
+	var projectRequest stdioProjectRequest
+	if selector != "" {
+		if origMethod == "notifications/cancelled" {
+			h.cancelProjectRequest(w, r, post, sid, session)
+			return
+		}
+		if session.projectStale {
+			http.Error(w, "project binding unavailable", http.StatusNotFound)
+			return
+		}
+		entry, err := api.ResolveProjectBinding(h.cfg.ProjectBindingObserver, selector, "")
+		if err != nil {
+			h.markProjectSessionStale(sid, session.sequence)
+			http.Error(w, "project binding unavailable", http.StatusNotFound)
+			return
+		}
+		if origMethod == "tools/call" {
+			projectRequest = stdioProjectRequest{
+				session: sid, sequence: session.sequence, id: projectRequestID(origIDRaw),
+			}
+			if err := bindProjectToolCall(msg, selector, entry.WorkspacePath); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
 	}
 
 	// Initialize-cache short-circuit. Stdio MCP servers expect `initialize`
@@ -1148,8 +1224,13 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 
 	// Notifications have no id; we forward-and-forget.
 	if !hasID {
-		if h.private != nil {
+		if h.private != nil || selector != "" {
 			body, _ = json.Marshal(msg)
+		} else if h.cfg.ProjectBindingObserver != nil {
+			body = guardLegacyCBuildNotification(w, body)
+			if body == nil {
+				return
+			}
 		}
 		if !h.writePOST(w, r, body, privateOperation, 0) {
 			return
@@ -1160,6 +1241,11 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 
 	// Rewrite id to an internal counter to avoid collisions across HTTP clients.
 	internalID := h.nextInternalID.Add(1)
+	if projectRequest.session != "" {
+		// Scoped tool requests use negative child IDs. Legacy notifications
+		// cannot cancel them, even after the HTTP handler has returned.
+		internalID = -internalID
+	}
 	msg["id"] = json.RawMessage(strconv.FormatInt(internalID, 10))
 	rewritten, _ := json.Marshal(msg)
 
@@ -1174,11 +1260,19 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 	h.pendingMu.Unlock()
 	defer func() {
 		h.pendingMu.Lock()
-		delete(h.pending, internalID)
+		if _, awaitingChild := h.projectRequests[internalID]; awaitingChild {
+			h.pending[internalID] = nil
+		} else {
+			delete(h.pending, internalID)
+		}
 		h.pendingMu.Unlock()
 	}()
 
-	if !h.writePOST(w, r, rewritten, privateOperation, internalID) {
+	if projectRequest.session != "" {
+		if !h.writeProjectRequest(w, r, rewritten, projectRequest, internalID) {
+			return
+		}
+	} else if !h.writePOST(w, r, rewritten, privateOperation, internalID) {
 		return
 	}
 
@@ -1400,7 +1494,7 @@ func (h *StdioHost) writeStdioJSONResponse(
 				return
 			}
 			if success {
-				sid, err := h.createSession(version)
+				sid, err := h.createSession(version, r.PathValue("selector"))
 				if err != nil {
 					http.Error(w, "create MCP session: "+err.Error(), http.StatusInternalServerError)
 					return
@@ -1423,7 +1517,7 @@ func (h *StdioHost) writeStdioJSONResponse(
 	}
 }
 
-func (h *StdioHost) createSession(protocolVersion string) (string, error) {
+func (h *StdioHost) createSession(protocolVersion, projectSelector string) (string, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.stopped {
@@ -1452,11 +1546,12 @@ func (h *StdioHost) createSession(protocolVersion string) (string, error) {
 					oldestSequence = session.sequence
 				}
 			}
-			delete(h.sessions, oldestID)
+			h.retireHTTPSessionLocked(oldestID, oldestSequence)
 		}
 		h.nextSessionSeq++
 		h.sessions[sid] = stdioHTTPSession{
 			protocolVersion: protocolVersion,
+			projectSelector: projectSelector,
 			sequence:        h.nextSessionSeq,
 		}
 		h.sessionMu.Unlock()
@@ -1479,12 +1574,27 @@ func (h *StdioHost) retireHTTPSessionLocked(sid string, sequence uint64) bool {
 		return false
 	}
 	delete(h.sessions, sid)
+	if session.projectSelector != "" {
+		h.pendingMu.Lock()
+		for id, request := range h.projectRequests {
+			if request.session == sid && request.sequence == sequence {
+				h.projectRequests[id] = stdioProjectRequest{}
+			}
+		}
+		h.pendingMu.Unlock()
+	}
 	return true
 }
 
 func (h *StdioHost) retireHTTPSessions() {
 	h.sessionMu.Lock()
 	h.sessions = nil
+	h.pendingMu.Lock()
+	for id := range h.projectRequests {
+		delete(h.pending, id)
+	}
+	clear(h.projectRequests)
+	h.pendingMu.Unlock()
 	h.sessionMu.Unlock()
 }
 
@@ -1508,7 +1618,7 @@ func (h *StdioHost) validateRequestSession(w http.ResponseWriter, r *http.Reques
 		return "", stdioHTTPSession{}, false
 	}
 	session, ok := h.lookupSession(sid)
-	if !ok {
+	if !ok || session.projectSelector != r.PathValue("selector") {
 		http.Error(w, "unknown session id", http.StatusNotFound)
 		return "", stdioHTTPSession{}, false
 	}

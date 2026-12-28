@@ -87,6 +87,8 @@ type DocsOnlyEntry struct {
 }
 
 type MarketplaceEntry struct {
+	fromDefaultRegistry bool
+
 	ID         string            `json:"id"`
 	Name       string            `json:"name"`
 	Summary    string            `json:"summary,omitempty"`
@@ -170,10 +172,35 @@ type CatalogAvailabilityProbe struct {
 // ADDITIVE: an entry with empty availability + no install_probe (every current
 // catalog row) returns nil immediately. Returns nil for a nil entry.
 func AvailabilityAdmissionEntry(e *MarketplaceEntry) error {
+	_, err := PrepareMarketplaceEntryInstall(e)
+	return err
+}
+
+// PrepareMarketplaceEntryInstall checks entry admission and returns the same
+// entry or an independent copy with a resolved local installation binding.
+func PrepareMarketplaceEntryInstall(e *MarketplaceEntry) (*MarketplaceEntry, error) {
 	if e == nil {
-		return nil
+		return nil, nil
 	}
-	return AvailabilityAdmissionFields(e.Availability, catalogProbeToConfig(e.InstallProbe), e.ID)
+	if marker := kiCadMarketplaceInstallGlob(e); marker != "" {
+		var binding kiCadInstallBinding
+		finding, blocked := availabilityProbeFindingWithGlob(e.Availability, catalogProbeToConfig(e.InstallProbe), e.ID, func(glob string) (bool, string) {
+			if glob != marker {
+				return globProbeMatches(glob)
+			}
+			if binding.path == "" {
+				var reason string
+				binding, reason = resolveKiCadMarketplaceInstall(e, marker)
+				return binding.path != "", reason
+			}
+			return true, ""
+		})
+		if blocked {
+			return nil, admissionErrorFromFinding(finding)
+		}
+		return binding.project(e, marker), nil
+	}
+	return e, AvailabilityAdmissionFields(e.Availability, catalogProbeToConfig(e.InstallProbe), e.ID)
 }
 
 // catalogProbeToConfig maps the JSON-mirror CatalogAvailabilityProbe onto the

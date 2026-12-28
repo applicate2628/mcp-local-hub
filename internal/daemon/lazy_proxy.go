@@ -28,7 +28,7 @@ type LazyProxyConfig struct {
 	// and as the key used by the inflight gate (`<WorkspaceKey>|<Language>`).
 	WorkspaceKey string
 	// WorkspacePath is the full canonical absolute path of the workspace.
-	// Retained for diagnostics; not used for routing.
+	// Used to verify the directory identity on project-scoped forwards.
 	WorkspacePath string
 	// Language is the manifest-declared language slug ("python", "go", ...).
 	Language string
@@ -212,11 +212,12 @@ func (e *coldStartSlotsBusyError) Is(target error) bool { return target == errCo
 //   - LastToolsCallAt registry writes are coalesced to the debounce interval
 //     to keep the YAML file churn-free under sustained traffic.
 type LazyProxy struct {
-	cfg       LazyProxyConfig
-	gate      *InflightGate
-	server    *http.Server
-	listener  net.Listener // populated by Bind; consumed by Serve
-	readiness *lazyProxyReadinessPublisher
+	cfg             LazyProxyConfig
+	gate            *InflightGate
+	server          *http.Server
+	listener        net.Listener // populated by Bind; consumed by Serve
+	readiness       *lazyProxyReadinessPublisher
+	projectSelector string // directory identity captured before serving
 	// reserveMaterializedSlotFn is an invocation-local test seam for the
 	// reservation settlement boundary. Production leaves it nil and uses
 	// reserveMaterializedSlot directly.
@@ -376,22 +377,34 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 	if cfg.IdleBackendTTL > 0 && cfg.IdleBackendCheckEvery == 0 {
 		cfg.IdleBackendCheckEvery = DefaultLSPIdleBackendCheckEvery
 	}
+	// A failed lookup leaves this instance ineligible for scoped forwards.
+	// Ordinary MCP clients continue to use the established POST route.
+	projectSelector, _ := api.ProjectBindingSelector(cfg.WorkspacePath)
 	p := &LazyProxy{
-		cfg:      cfg,
-		gate:     NewInflightGate(cfg.InflightMinRetryGap),
-		idleStop: make(chan struct{}),
-		docRefs:  make(map[string]int),
+		cfg:             cfg,
+		gate:            NewInflightGate(cfg.InflightMinRetryGap),
+		idleStop:        make(chan struct{}),
+		docRefs:         make(map[string]int),
+		projectSelector: projectSelector,
 	}
 	p.readiness = newLazyProxyReadinessPublisher(cfg.Readiness, p.onBackendExit)
 	p.startIdleReaper()
 	return p
 }
 
+// A private method prevents older workspace proxies with a path catch-all
+// from accepting a scoped forward through their ordinary POST handler.
+const (
+	LSPProjectProxyMethod     = "LSP-PROJECT"
+	LSPProjectProxyPathPrefix = "/mcp/project/"
+)
+
 // Handler returns the http.Handler for the proxy. Exposed for tests so they
 // can fire requests via httptest.NewRecorder without real port binding.
 // Both /mcp and / accept JSON-RPC over POST and return 405 on GET.
 func (p *LazyProxy) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc(LSPProjectProxyPathPrefix+"{language}/{selector}", p.handleMCPProject)
 	mux.HandleFunc("/mcp", p.handleMCP)
 	mux.HandleFunc("/", p.handleMCP) // accept both /mcp and / for compatibility
 	return mux
@@ -541,6 +554,18 @@ func (p *LazyProxy) handleMCP(w http.ResponseWriter, r *http.Request) {
 		writeMCPMethodNotAllowed(w, http.MethodPost)
 		return
 	}
+	p.handleMCPRequest(w, r, false)
+}
+
+func (p *LazyProxy) handleMCPProject(w http.ResponseWriter, r *http.Request) {
+	if r.Method != LSPProjectProxyMethod {
+		writeMCPMethodNotAllowed(w, LSPProjectProxyMethod)
+		return
+	}
+	p.handleMCPRequest(w, r, true)
+}
+
+func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, projectScoped bool) {
 	// Content-Type is a syntactic gate (415 Unsupported Media Type) and
 	// fires before any auth/origin check (403). Browsers issuing
 	// non-JSON cross-origin posts get a clear 415 rather than a
@@ -555,6 +580,19 @@ func (p *LazyProxy) handleMCP(w http.ResponseWriter, r *http.Request) {
 	if !isAllowedOrigin(r.Header.Get("Origin")) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
+	}
+	if projectScoped {
+		selector := r.PathValue("selector")
+		if selector == "" || selector != p.projectSelector || r.PathValue("language") != p.cfg.Language {
+			http.NotFound(w, r)
+			return
+		}
+		// A path reused since this wrapper started cannot authorize its
+		// existing backend, even when the language and port still match.
+		if current, err := api.ProjectBindingSelector(p.cfg.WorkspacePath); err != nil || current != selector {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20)) // 4 MiB cap
 	if err != nil {
