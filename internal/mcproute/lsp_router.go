@@ -56,7 +56,7 @@ type lspWorkspaceResolver interface {
 
 type lspSessionRouter interface {
 	EnsureSession(sessionID string)
-	TouchWorkspace(sessionID string, ws *api.WorkspaceEntry)
+	BeginWorkspaceTouch(sessionID string) *lsp_routing.WorkspaceTouch
 	Candidates(sessionID string) []api.WorkspaceEntry
 	UnbindSession(sessionID string)
 }
@@ -340,12 +340,20 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		writeRequiredFieldError(w, "params.name")
 		return
 	}
-	ws, bindAfter, resolved := s.resolveLSPToolWorkspace(w, r, deps, &tb, language, toolArguments, sessionID)
+	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)
+	var touch *lsp_routing.WorkspaceTouch
+	var touched *api.WorkspaceEntry
+	if hasPath && deps.Sessions != nil && sessionID != "" {
+		touch = deps.Sessions.BeginWorkspaceTouch(sessionID)
+		defer func() { touch.Finish(touched) }()
+	}
+
+	ws, resolved := s.resolveLSPToolWorkspace(w, r, deps, &tb, language, pathArgs, sessionID, touch)
 	if !resolved {
 		return
 	}
-	if s.forwardLSPToWorkspace(w, r, body, httpClient, upstreamURLFn, ws, upstreamTimeout) && bindAfter && deps.Sessions != nil {
-		deps.Sessions.TouchWorkspace(sessionID, ws)
+	if s.forwardLSPToWorkspace(w, r, body, httpClient, upstreamURLFn, ws, upstreamTimeout) {
+		touched = ws
 	}
 }
 
@@ -453,32 +461,30 @@ func (s *WorkspaceRoutes) resolveLSPToolWorkspace(
 	deps *lspRouterDeps,
 	tb *toolBody,
 	language string,
-	toolArguments json.RawMessage,
+	pathArgs []string,
 	sessionID string,
-) (*api.WorkspaceEntry, bool, bool) {
-	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)
-	if !hasPath {
-		ws, ok := lspPathlessWorkspace(w, r, deps, tb, language, sessionID)
-		return ws, false, ok
+	touch *lsp_routing.WorkspaceTouch,
+) (*api.WorkspaceEntry, bool) {
+	if len(pathArgs) == 0 {
+		return lspPathlessWorkspace(w, r, deps, tb, language, sessionID)
 	}
 
-	resolved, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArgs[0], sessionID)
+	resolved, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArgs[0], touch)
 	if !ok {
-		return nil, false, false
+		return nil, false
 	}
 	for _, pathArg := range pathArgs[1:] {
-		next, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArg, sessionID)
+		next, ok := s.resolveLSPToolPathArg(w, deps, tb, language, pathArg, touch)
 		if !ok {
-			return nil, false, false
+			return nil, false
 		}
 		if !sameLSPResolvedWorkspace(resolved, next) {
 			writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
 				"files span multiple LSP workspaces ("+lspResolvedWorkspaceLabel(resolved)+", "+lspResolvedWorkspaceLabel(next)+"); split the call per workspace")
-			return nil, false, false
+			return nil, false
 		}
 	}
-	entry, ok := s.workspaceFromResolvedLSPPath(w, r, deps, tb, resolved, language, pathArgs[0])
-	return entry, sessionID != "", ok
+	return s.workspaceFromResolvedLSPPath(w, r, deps, tb, resolved, language, pathArgs[0])
 }
 
 func (s *WorkspaceRoutes) resolveLSPToolPathArg(
@@ -487,23 +493,21 @@ func (s *WorkspaceRoutes) resolveLSPToolPathArg(
 	tb *toolBody,
 	language string,
 	pathArg string,
-	sessionID string,
+	touch *lsp_routing.WorkspaceTouch,
 ) (*lsp_routing.ResolveResult, bool) {
 	resolved, err := deps.Resolver.ResolveByPath(pathArg, language)
 	if err != nil && errors.Is(err, lsp_routing.ErrInvalidPath) && isRelativeLSPPathArg(pathArg) {
-		if deps.Sessions != nil && sessionID != "" {
-			candidates := deps.Sessions.Candidates(sessionID)
-			switch len(candidates) {
-			case 1:
-				if joined, ok := relativeLSPPathUnderWorkspace(candidates[0].WorkspacePath, pathArg); ok {
-					resolved, err = deps.Resolver.ResolveByPath(joined, language)
-				}
-			case 0:
-			default:
-				writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
-					"ambiguous LSP workspace for relative path "+pathArg+"; candidates: "+lspCandidateList(candidates))
-				return nil, false
+		candidates := touch.Candidates()
+		switch len(candidates) {
+		case 1:
+			if joined, ok := relativeLSPPathUnderWorkspace(candidates[0].WorkspacePath, pathArg); ok {
+				resolved, err = deps.Resolver.ResolveByPath(joined, language)
 			}
+		case 0:
+		default:
+			writeJSONRPCError(w, tb.ID, jsonrpcInvalidParams,
+				"ambiguous LSP workspace for relative path "+pathArg+"; candidates: "+lspCandidateList(candidates))
+			return nil, false
 		}
 	}
 	if err != nil {
@@ -760,8 +764,8 @@ func lspPathlessWorkspace(w http.ResponseWriter, r *http.Request, deps *lspRoute
 		ws := candidates[0]
 		// Trust chain (why no trusted-root gate on this branch): a pathless call
 		// re-ensures a NEW language on a workspace already bound to this session.
-		// Session candidates are populated ONLY by TouchWorkspace, which fires
-		// solely after a path-bearing call already passed the trusted-root + marker
+		// The router records candidates only after a path-bearing call passes
+		// the trusted-root + marker
 		// gate in workspaceFromResolvedLSPPath and forwarded successfully. So
 		// ws.WorkspaceKey/WorkspacePath is provably an already-authorized root, and
 		// the re-ensure uses that candidate's OWN identity (never an

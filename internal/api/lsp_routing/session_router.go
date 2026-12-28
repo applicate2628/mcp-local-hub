@@ -13,8 +13,10 @@ import (
 const DefaultSessionTTL = 24 * time.Hour
 
 type sessionBinding struct {
+	// A nil workspace map marks a provisional session for legacy first calls.
 	workspaces map[string]api.WorkspaceEntry
 	lastSeen   time.Time
+	pending    int
 }
 
 // SessionRouter tracks which workspaces a client-side LSP router session has
@@ -40,22 +42,80 @@ func NewSessionRouterWithClock(clock func() time.Time) *SessionRouter {
 	}
 }
 
-// TouchWorkspace records that sessionID successfully routed to ws. A nil
-// workspace or empty session id is ignored.
-func (s *SessionRouter) TouchWorkspace(sessionID string, ws *api.WorkspaceEntry) {
-	if s == nil || sessionID == "" || ws == nil || ws.WorkspaceKey == "" {
-		return
+// WorkspaceTouch identifies the session instance observed by a path-bearing
+// call. The request must call Finish when it completes, even after a failure.
+type WorkspaceTouch struct {
+	router    *SessionRouter
+	sessionID string
+	binding   *sessionBinding
+}
+
+// BeginWorkspaceTouch captures the current binding without refreshing its
+// activity. An unknown legacy ID can acquire a binding on the first successful
+// forward. Concurrent first calls share a provisional binding until then.
+func (s *SessionRouter) BeginWorkspaceTouch(sessionID string) *WorkspaceTouch {
+	if s == nil || sessionID == "" {
+		return nil
 	}
-	wsCopy := *ws
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b := s.sessions[sessionID]
 	if b == nil {
-		b = &sessionBinding{workspaces: map[string]api.WorkspaceEntry{}}
+		b = &sessionBinding{lastSeen: s.clock()}
 		s.sessions[sessionID] = b
 	}
-	b.workspaces[wsCopy.WorkspaceKey] = wsCopy
-	b.lastSeen = s.clock()
+	b.pending++
+	return &WorkspaceTouch{router: s, sessionID: sessionID, binding: b}
+}
+
+// Finish records a forwarded workspace only on the original session instance.
+// A nil workspace releases the observation without recording a visit.
+func (touch *WorkspaceTouch) Finish(ws *api.WorkspaceEntry) {
+	if touch == nil {
+		return
+	}
+	s := touch.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := touch.binding
+	touch.binding = nil
+	if b == nil || s.sessions[touch.sessionID] != b {
+		return
+	}
+
+	b.pending--
+	if ws != nil && ws.WorkspaceKey != "" {
+		b.establish()
+		b.workspaces[ws.WorkspaceKey] = *ws
+		b.lastSeen = s.clock()
+	}
+	if b.pending == 0 && b.workspaces == nil {
+		delete(s.sessions, touch.sessionID)
+	}
+}
+
+// Candidates returns only workspaces from the session instance this call
+// observed. A relative-path fallback must not read or refresh its replacement.
+func (touch *WorkspaceTouch) Candidates() []api.WorkspaceEntry {
+	if touch == nil {
+		return nil
+	}
+	s := touch.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if touch.binding != s.sessions[touch.sessionID] {
+		return nil
+	}
+	return s.candidatesLocked(touch.binding)
+}
+
+// TouchWorkspace records an immediate observation. Requests that may wait on
+// resolution or forwarding use BeginWorkspaceTouch before either operation.
+func (s *SessionRouter) TouchWorkspace(sessionID string, ws *api.WorkspaceEntry) {
+	if ws == nil || ws.WorkspaceKey == "" {
+		return
+	}
+	s.BeginWorkspaceTouch(sessionID).Finish(ws)
 }
 
 // Candidates returns the workspaces touched by sessionID, sorted by workspace
@@ -67,8 +127,11 @@ func (s *SessionRouter) Candidates(sessionID string) []api.WorkspaceEntry {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	b := s.sessions[sessionID]
-	if b == nil {
+	return s.candidatesLocked(s.sessions[sessionID])
+}
+
+func (s *SessionRouter) candidatesLocked(b *sessionBinding) []api.WorkspaceEntry {
+	if b == nil || b.workspaces == nil {
 		return nil
 	}
 	b.lastSeen = s.clock()
@@ -94,10 +157,19 @@ func (s *SessionRouter) EnsureSession(sessionID string) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.sessions[sessionID] == nil {
-		s.sessions[sessionID] = &sessionBinding{workspaces: map[string]api.WorkspaceEntry{}}
+	b := s.sessions[sessionID]
+	if b == nil {
+		b = &sessionBinding{}
+		s.sessions[sessionID] = b
 	}
-	s.sessions[sessionID].lastSeen = s.clock()
+	b.establish()
+	b.lastSeen = s.clock()
+}
+
+func (b *sessionBinding) establish() {
+	if b.workspaces == nil {
+		b.workspaces = make(map[string]api.WorkspaceEntry)
+	}
 }
 
 func (s *SessionRouter) UnbindSession(sessionID string) {
@@ -136,5 +208,11 @@ func (s *SessionRouter) Len() int {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.sessions)
+	n := 0
+	for _, b := range s.sessions {
+		if b.workspaces != nil {
+			n++
+		}
+	}
+	return n
 }

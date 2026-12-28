@@ -23,11 +23,10 @@ hub route each request to the correct per-`(workspace, language)`
 backend. Two distinct source surfaces carry the name "LSP router";
 keeping them apart is load-bearing:
 
-- **Runtime request handler** — [`internal/gui/lsp_router.go`](../internal/gui/lsp_router.go)
-  (~755 lines). Registers `POST|DELETE /lsp/<lang>/mcp`
-  ([`lsp_router.go:101-103`](../internal/gui/lsp_router.go)), resolves
-  each client request to a `(workspace, language)` backend, and forwards
-  it upstream. This is the surface this document specifies.
+- **Runtime request handler** — [`internal/mcproute/lsp_router.go`](../internal/mcproute/lsp_router.go#L211).
+  It resolves each client request to a `(workspace, language)` backend
+  and forwards it upstream. [`WorkspaceRoutes.Register`](../internal/mcproute/workspace_routes.go#L149-L152)
+  mounts `/lsp/`.
 - **Client-config entry writer** — [`internal/api/lsp_client_router.go`](../internal/api/lsp_client_router.go).
   Reconciles each MCP client's config file so its
   `mcp-language-server-<lang>` entry points at the router URL
@@ -48,34 +47,25 @@ catalog and lazily materializing the heavy LSP backend on first
 > **Drift note (carried to §8):** the redesign spec
 > ([`2026-06-10-clean-architecture-redesign.md:734`](superpowers/specs/2026-06-10-clean-architecture-redesign.md))
 > calls the runtime peer `internal/api/lsp_client_router.go`. The
-> runtime handler is in fact `internal/gui/lsp_router.go`; the
-> `internal/api` file is the client-config writer. This document treats
-> the GUI file as canonical and records the spec wording as drift.
+> runtime handler lives in `internal/mcproute/lsp_router.go`. The
+> `internal/api` file is the client-config writer.
 
 ## 2. Routing modes and the request path
 
 ### 2.1 Route shape and method dispatch
 
-`registerLSPRouterRoutes` mounts a single prefix handler behind a
-same-origin guard
-([`lsp_router.go:101-103`](../internal/gui/lsp_router.go)):
+[`WorkspaceRoutes.Register`](../internal/mcproute/workspace_routes.go#L149-L152)
+mounts the `/lsp/` prefix behind a same-origin guard.
+[`parseLSPRouterLanguage`](../internal/mcproute/lsp_router.go#L360-L370)
+requires `/lsp/<non-empty>/mcp`. Other paths under the prefix return
+`404`. [`lspRouterHandler`](../internal/mcproute/lsp_router.go#L211-L229)
+selects the operation from the HTTP method.
 
-```
-s.mux.HandleFunc("/lsp/", s.requireSameOrigin(s.lspRouterHandler))
-```
-
-`parseLSPRouterLanguage` ([`lsp_router.go:244-254`](../internal/gui/lsp_router.go))
-extracts `<lang>` from `/lsp/<lang>/mcp`; a path that is not exactly
-`/lsp/<non-empty>/mcp` is a 404. `lspRouterHandler`
-([`lsp_router.go:105-242`](../internal/gui/lsp_router.go)) then dispatches
-by HTTP method:
-
-- `DELETE` — session teardown. Reads `Mcp-Session-Id` and calls
-  `deps.Sessions.UnbindSession(sessionID)`, then `204 No Content`
-  ([`lsp_router.go:111-118`](../internal/gui/lsp_router.go)).
+- `DELETE` — removes the session for the supplied `Mcp-Session-Id` and
+  returns `204 No Content`. In-flight calls can no longer update that
+  session (§3.1).
 - `POST` — the JSON-RPC request path (below).
-- anything else — `405` with `Allow: POST, DELETE`
-  ([`lsp_router.go:119-123`](../internal/gui/lsp_router.go)).
+- Other methods — `405` with `Allow: POST, DELETE`.
 
 ### 2.2 Request body validation (POST)
 
@@ -105,7 +95,7 @@ from the embedded catalog without touching any backend
   `api.SyntheticInitializeResponse`, **mints a new client session id**
   (`newMcpSessionID`), calls `deps.Sessions.EnsureSession(sessionID)`,
   and returns it on the `Mcp-Session-Id` response header
-  ([`lsp_router.go:263-285`](../internal/gui/lsp_router.go)).
+  ([`lsp_router.go:379-401`](../internal/mcproute/lsp_router.go#L379-L401)).
 - `tools/list` → `handleLSPToolsList` (synthetic catalog for the
   backend kind, [`lsp_router.go:287-303`](../internal/gui/lsp_router.go)).
 - `resources/list`, `prompts/list` → synthetic empty lists
@@ -124,84 +114,87 @@ other non-notification method → JSON-RPC "unsupported method".
 
 ### 2.4 How a `tools/call` resolves to a `(workspace, language)` backend
 
-The resolution is owned by `resolveLSPToolWorkspace`
-([`lsp_router.go:342-374`](../internal/gui/lsp_router.go)). It splits on
-whether the tool arguments carry a path:
+[`resolveLSPToolWorkspace`](../internal/mcproute/lsp_router.go#L458-L488)
+dispatches based on whether the tool arguments carry a path.
 
 `lsp_routing.ToolCallParams` extracts `name` + `arguments`; an empty
 name → required-field error
-([`lsp_router.go:230-234`](../internal/gui/lsp_router.go),
+([`lsp_router.go:338-343`](../internal/mcproute/lsp_router.go#L338-L343),
 [`path_args.go:11-24`](../internal/api/lsp_routing/path_args.go)).
 `ExtractPathArgs` scans the arguments for the first path-bearing field
 in priority order `file`, `files[]`, `filePath`, `dir`
 ([`path_args.go:42-75`](../internal/api/lsp_routing/path_args.go)).
 
 **Path-bearing call** (`resolveLSPToolPathArg`,
-[`lsp_router.go:376-415`](../internal/gui/lsp_router.go)):
+[`lsp_router.go:490-527`](../internal/mcproute/lsp_router.go#L490-L527)):
 
 1. `deps.Resolver.ResolveByPath(pathArg, language)` maps the absolute or
    relative path to a canonical workspace root + (optional) registry row
    ([`lsp_routing/resolver.go:22-32`](../internal/api/lsp_routing/resolver.go)
    `ResolveResult`; resolver behavior mirrors
    [`serena_routing/resolver.go:200-310`](../internal/api/serena_routing/resolver.go)).
-2. A relative path that fails as `ErrInvalidPath` is retried joined under
-   the session's single candidate workspace; 0 candidates → unresolved,
-   2+ candidates → "ambiguous workspace" error
-   ([`lsp_router.go:385-400`](../internal/gui/lsp_router.go)).
+2. For a relative path that fails with `ErrInvalidPath`, the router checks
+   the session instance captured for this call. With one candidate it retries
+   under that workspace. With no candidates the path stays unresolved.
+   Multiple candidates produce an ambiguity error. If the captured instance
+   has been removed, the lookup returns no candidates and leaves any
+   replacement's idle time unchanged.
+   [Relative path fallback](../internal/mcproute/lsp_router.go#L498-L512),
+   [session lookup](../internal/api/lsp_routing/session_router.go#L97-L110).
 3. `ErrWorkspaceNotFound` / `ErrInvalidPath` → "no LSP workspace for
    path"; any other resolver error → `503` "resolve LSP workspace"
-   ([`lsp_router.go:401-414`](../internal/gui/lsp_router.go)).
+   ([`lsp_router.go:513-526`](../internal/mcproute/lsp_router.go#L513-L526)).
 4. A multi-file `files[]` batch must resolve to ONE workspace;
-   `sameLSPResolvedWorkspace` ([`lsp_router.go:523-547`](../internal/gui/lsp_router.go))
+   `sameLSPResolvedWorkspace` ([`lsp_router.go:675-699`](../internal/mcproute/lsp_router.go#L675-L699))
    enforces this, else "files span multiple LSP workspaces"
-   ([`lsp_router.go:361-371`](../internal/gui/lsp_router.go)).
-5. `workspaceFromResolvedLSPPath` ([`lsp_router.go:417-474`](../internal/gui/lsp_router.go))
+   ([`lsp_router.go:476-487`](../internal/mcproute/lsp_router.go#L476-L487)).
+5. `workspaceFromResolvedLSPPath` ([`lsp_router.go:529-621`](../internal/mcproute/lsp_router.go#L529-L621))
    turns the resolved root into a registry entry — for a registered row
    directly, for an unregistered row via the first-touch auto-register
    gate (§6).
 
 **Pathless call** (`lspPathlessWorkspace`,
-[`lsp_router.go:601-656`](../internal/gui/lsp_router.go)): a workspace-
+[`lsp_router.go:753-807`](../internal/mcproute/lsp_router.go#L753-L807)): a workspace-
 agnostic call (no file argument) can only route when the session has
 exactly one touched candidate; 0 → "make a file-scoped call first", 2+
 → "ambiguous workspace". The single-candidate branch may re-ensure a
 NEW language on the already-authorized workspace (its trust derivation
-is documented inline at [`lsp_router.go:613-622`](../internal/gui/lsp_router.go)).
+is documented inline at [`lsp_router.go:765-774`](../internal/mcproute/lsp_router.go#L765-L774)).
 
 ### 2.5 Forwarding and the upstream URL
 
-On a resolved workspace, `forwardLSPToWorkspace`
-([`lsp_router.go:704-755`](../internal/gui/lsp_router.go)) proxies the
-original body to the backend. The upstream URL comes from
-`deps.UpstreamURLFn` (default `defaultUpstreamURL`,
-[`serena_router.go:1883-1888`](../internal/gui/serena_router.go)) which
-returns `http://127.0.0.1:<ws.Port>/mcp`. In the LSP path `ws.Port` is
-the **LazyProxy** bind port (`LazyProxy.Bind` listens on
-`127.0.0.1:<cfg.Port>` and serves `/mcp`,
-[`lazy_proxy.go:176-190`](../internal/daemon/lazy_proxy.go),
-[`lazy_proxy.go:157-162`](../internal/daemon/lazy_proxy.go)). The
-forward strips the client `Mcp-Session-Id`
-([`lsp_router.go:731`](../internal/gui/lsp_router.go)), copies
-`Content-Type`/`Accept`/`MCP-Protocol-Version`
-([`lsp_router.go:723-730`](../internal/gui/lsp_router.go)), and streams
-SSE responses through `streamSSE`
-([`lsp_router.go:744-754`](../internal/gui/lsp_router.go)). On a
-successful forward of a path-bearing call the handler records
-`deps.Sessions.TouchWorkspace(sessionID, ws)`
-([`lsp_router.go:239-241`](../internal/gui/lsp_router.go)) so subsequent
-pathless calls can disambiguate.
+[`forwardLSPToWorkspace`](../internal/mcproute/lsp_router.go#L933-L984)
+proxies the original body to the resolved workspace. The default upstream
+URL is `http://127.0.0.1:<ws.Port>/mcp`, using the LazyProxy bind port.
+The forward strips the client `Mcp-Session-Id`, copies
+`Content-Type`/`Accept`/`MCP-Protocol-Version`, and streams server-sent
+events through `streamSSE`.
+[Default URL](../internal/mcproute/serena_router.go#L2269-L2274),
+[LazyProxy bind](../internal/daemon/lazy_proxy.go#L412).
 
-Timeouts: `UpstreamTimeout` (default `serenaUpstreamTimeout = 60s`,
-[`serena_router.go:85`](../internal/gui/serena_router.go)) governs the
-forward; a timeout → `504`, an unreachable backend → `502`
-([`lsp_router.go:733-741`](../internal/gui/lsp_router.go)). These two
-explicit error responses are part of the fail-loud contract (§5).
+Before resolving a path-bearing call with a nonempty session ID, the
+handler captures its session instance. After forwarding an upstream
+response, it records the workspace only if that instance is still
+current. A delayed response follows the normal forwarding path. After
+DELETE or idle expiry its completion leaves the removed session and any
+replacement untouched. The handler forwards upstream `503` responses with
+their body and `Retry-After` and still records the workspace when the
+captured instance remains current.
+[Handler](../internal/mcproute/lsp_router.go#L338-L357),
+[completion guard](../internal/api/lsp_routing/session_router.go#L71-L95),
+[503 regression test](../internal/mcproute/lsp_router_test.go#L1588).
+
+The default upstream response-header timeout is 150 seconds.
+A timeout produces `504` and an unreachable backend produces `502` (§8).
+[Default](../internal/mcproute/lsp_router.go#L37-L48),
+[transport configuration](../internal/mcproute/serena_router.go#L172-L189),
+[transport errors](../internal/mcproute/lsp_router.go#L962-L970).
 
 ### 2.6 Production wiring
 
-`SetLSPRouterProduction` ([`lsp_router.go:57-88`](../internal/gui/lsp_router.go))
+`SetLSPRouterProduction` ([`lsp_router.go:96-153`](../internal/mcproute/lsp_router.go#L96-L153))
 assembles the production `lspRouterDeps`
-([`lsp_router.go:33-53`](../internal/gui/lsp_router.go)):
+([`lsp_router.go:64-94`](../internal/mcproute/lsp_router.go#L64-L94)):
 
 - `Resolver` — `*lsp_routing.WorkspaceResolver`.
 - `Sessions` — `*lsp_routing.SessionRouter` (see §3.1; this is the LSP
@@ -224,32 +217,38 @@ its own backend lifecycle.
 
 ### 3.1 LSP router session store — `lsp_routing.SessionRouter`
 
-Source: [`internal/api/lsp_routing/session_router.go`](../internal/api/lsp_routing/session_router.go).
-This is the store wired into the LSP router via `SetLSPRouterProduction`
-and consumed through the `lspSessionRouter` interface
-([`lsp_router.go:26-31`](../internal/gui/lsp_router.go)).
+[`SessionRouter`](../internal/api/lsp_routing/session_router.go#L15-L29)
+owns one map keyed by client `Mcp-Session-Id`. A binding stores the set of
+touched workspaces. One mutex protects the map and instance checks.
+The handler uses the [`lspSessionRouter` interface](../internal/mcproute/lsp_router.go#L57-L62).
 
-| Property | Value | Citation |
-|---|---|---|
-| Key | client `Mcp-Session-Id` (minted by the router at `initialize`) | [`session_router.go:23-27`](../internal/api/lsp_routing/session_router.go) |
-| Value | the SET of workspaces the session has touched (`map[wsKey]WorkspaceEntry`) | [`session_router.go:15-18`](../internal/api/lsp_routing/session_router.go) |
-| Lifetime | idle TTL `DefaultSessionTTL = 24h` | [`session_router.go:11-13`](../internal/api/lsp_routing/session_router.go) |
-| Eviction | `CleanupWithTTL` drops bindings whose `lastSeen` is not after `now-ttl` | [`session_router.go:116-131`](../internal/api/lsp_routing/session_router.go) |
-| Concurrency | single `sync.Mutex`; every method locks | [`session_router.go:23-27`](../internal/api/lsp_routing/session_router.go) |
+- [`EnsureSession`](../internal/api/lsp_routing/session_router.go#L151-L167)
+  records the empty session minted by `initialize`, so it can expire
+  before any workspace is touched.
+- [`BeginWorkspaceTouch`](../internal/api/lsp_routing/session_router.go#L45-L69)
+  captures the current instance without refreshing its idle time.
+  For an unknown ID, concurrent first path-bearing calls share a
+  provisional entry. It stays out of candidate lookups and the session
+  count until established. When the last pending request ends without
+  establishing it, the provisional entry is removed.
+  [Completion](../internal/api/lsp_routing/session_router.go#L71-L95),
+  [candidate lookup](../internal/api/lsp_routing/session_router.go#L121-L149),
+  [session count](../internal/api/lsp_routing/session_router.go#L205-L218).
+- [`Candidates`](../internal/api/lsp_routing/session_router.go#L121-L149)
+  returns established workspaces sorted by path and key, and refreshes
+  their session's idle time. `WorkspaceTouch.Candidates` applies the same
+  lookup only to the captured instance.
+  [Relative lookup](../internal/api/lsp_routing/session_router.go#L97-L110).
+- [`UnbindSession`](../internal/api/lsp_routing/session_router.go#L175-L182)
+  removes the instance on DELETE. [`CleanupWithTTL`](../internal/api/lsp_routing/session_router.go#L184-L203)
+  likewise removes entries whose `lastSeen` is at or before `now - ttl`.
+  The [default session time to live (TTL)](../internal/api/lsp_routing/session_router.go#L10-L13)
+  is 24 hours.
 
-Method contracts (the four the router uses, plus lifecycle helpers):
-
-- `EnsureSession(sessionID)` — record a freshly-`initialize`d session
-  before it touches any workspace, so an empty session still ages out
-  ([`session_router.go:88-101`](../internal/api/lsp_routing/session_router.go)).
-- `TouchWorkspace(sessionID, ws)` — add `ws` to the session's touched
-  set and refresh `lastSeen`; nil ws or empty key ignored
-  ([`session_router.go:43-59`](../internal/api/lsp_routing/session_router.go)).
-- `Candidates(sessionID)` — return the touched workspaces, sorted by
-  path then key for stable ambiguous-error rendering; refreshes
-  `lastSeen` ([`session_router.go:61-86`](../internal/api/lsp_routing/session_router.go)).
-- `UnbindSession(sessionID)` — drop the session (DELETE teardown)
-  ([`session_router.go:103-110`](../internal/api/lsp_routing/session_router.go)).
+A new explicit path call may establish a fresh binding under the same
+nonempty ID through the legacy path, which also accepts IDs without
+`initialize`. It resolves and forwards its own request. A reply from
+an earlier instance leaves that new binding untouched.
 
 The "set of touched workspaces" shape is what powers pathless
 disambiguation (§2.4): one client session can legitimately fan out
@@ -299,7 +298,7 @@ and [`serena_router_session.go:1-34`](../internal/gui/serena_router_session.go).
 The LSP router does **not** synthesize an upstream handshake per client
 session: `forwardLSPToWorkspace` proxies the client's body straight to
 the LazyProxy with the client `Mcp-Session-Id` stripped
-([`lsp_router.go:731`](../internal/gui/lsp_router.go)), and the LazyProxy
+([`lsp_router.go:960`](../internal/mcproute/lsp_router.go#L960)), and the LazyProxy
 answers its own synthetic `initialize`/`tools/list` and materializes the
 backend itself ([`lazy_proxy.go:297-326`](../internal/daemon/lazy_proxy.go)).
 So the LSP router needs only the touched-workspace disambiguation store
@@ -591,13 +590,13 @@ design ([`2026-06-10-clean-architecture-redesign.md:725-735`](superpowers/specs/
 prescribes this; the as-built LSP-router surfaces are:
 
 - **Unreachable backend** → `502 Bad Gateway` naming the port
-  ([`lsp_router.go:739`](../internal/gui/lsp_router.go)).
+  ([`lsp_router.go:968-969`](../internal/mcproute/lsp_router.go#L968-L969)).
 - **Slow/hung backend** → `504 Gateway Timeout` naming the port and the
-  timeout ([`lsp_router.go:735-737`](../internal/gui/lsp_router.go)).
+  timeout ([`lsp_router.go:964-967`](../internal/mcproute/lsp_router.go#L964-L967)).
 - **Empty upstream URL** (no resolvable port) → JSON-RPC internal error
-  "LSP upstream URL is empty" ([`lsp_router.go:714-717`](../internal/gui/lsp_router.go)).
+  "LSP upstream URL is empty" ([`lsp_router.go:942-946`](../internal/mcproute/lsp_router.go#L942-L946)).
 - **Resolver transient error** → `503 Service Unavailable` "resolve LSP
-  workspace" ([`lsp_router.go:406-408`](../internal/gui/lsp_router.go)).
+  workspace" ([`lsp_router.go:518-520`](../internal/mcproute/lsp_router.go#L518-L520)).
 - **Unregistered + untrusted root** → JSON-RPC invalid params "is not
   registered; run mcphub register"
   ([`lsp_router.go:449-451`](../internal/gui/lsp_router.go)).
@@ -610,11 +609,11 @@ prescribes this; the as-built LSP-router surfaces are:
   ([`lazy_proxy.go:389-398`](../internal/daemon/lazy_proxy.go),
   `:939-943`), which the router forwards to the client.
 
-The DELETE teardown path unbinds the session explicitly
-([`lsp_router.go:111-118`](../internal/gui/lsp_router.go)); a subsequent
-pathless call with no candidates fails loud with "make a file-scoped
-call first" ([`lsp_router.go:601-610`](../internal/gui/lsp_router.go))
-rather than guessing a workspace.
+After [DELETE](../internal/mcproute/lsp_router.go#L217-L224) or idle
+expiry, a pathless call with no candidates receives "make a file-scoped
+call first", even after an old upstream response arrives.
+[Pathless call](../internal/mcproute/lsp_router.go#L753-L762),
+[delayed response regression test](../internal/mcproute/lsp_router_test.go#L828).
 
 ## 9. Known drift / follow-ups
 
@@ -623,7 +622,7 @@ These are documented, NOT fixed (scope is "document what exists").
 1. **Spec names the wrong runtime file.** The redesign spec
    ([`2026-06-10-clean-architecture-redesign.md:734`](superpowers/specs/2026-06-10-clean-architecture-redesign.md))
    calls the runtime peer `internal/api/lsp_client_router.go`. The
-   runtime handler is `internal/gui/lsp_router.go`; the `internal/api`
+   runtime handler is `internal/mcproute/lsp_router.go`. The `internal/api`
    file is the client-config entry writer. Drift in the spec wording,
    not in the code.
 
@@ -682,7 +681,7 @@ These are documented, NOT fixed (scope is "document what exists").
   IDE-grade code intelligence over a stdio/socket channel.
 - **MCP** — Model Context Protocol; the JSON-RPC-over-HTTP protocol the
   router speaks to clients and forwards to backends.
-- **LSP router** — the runtime handler at `internal/gui/lsp_router.go`
+- **LSP router** — the runtime handler at `internal/mcproute/lsp_router.go`
   serving `/lsp/<lang>/mcp`.
 - **LazyProxy** — the per-`(workspace, language)` HTTP proxy
   (`internal/daemon/lazy_proxy.go`) that answers synthetic handshake
