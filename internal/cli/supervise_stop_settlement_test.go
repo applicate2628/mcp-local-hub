@@ -46,7 +46,7 @@ func TestStopBatchSettlementRequiresControllerIdleAndFreeListener(t *testing.T) 
 	defer cancel()
 	go loop.Run(loopCtx)
 
-	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})[0]
+	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, nil)[0]
 	if got.State != api.StoppedSettlementStopped || got.Reason != api.StoppedSettlementReasonStopped {
 		t.Fatalf("settlement = %+v, want stopped/free", got)
 	}
@@ -89,7 +89,7 @@ func TestStopBatchSettlementRejectsIdleStateWithLiveListener(t *testing.T) {
 	defer cancel()
 	go loop.Run(loopCtx)
 
-	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})[0]
+	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, nil)[0]
 	if got.State != api.StoppedSettlementFailed || got.Reason != api.StoppedSettlementReasonListenerAlive {
 		t.Fatalf("settlement = %+v, want failed/listener_alive", got)
 	}
@@ -102,7 +102,7 @@ func TestStopBatchSettlementCommitsDurableReceiptLastAfterExactExitAndFreePort(t
 	stateDir := t.TempDir()
 	statePath := filepath.Join(stateDir, "supervisor-state.json")
 	const taskName = `\mcp-local-hub-time-default`
-	const port = 9128
+	const port = 1 // matches beginStopSettlementForTest
 
 	loop := api.NewEventLoop(8)
 	tracker := NewDaemonRuntimeTracker()
@@ -135,7 +135,7 @@ func TestStopBatchSettlementCommitsDurableReceiptLastAfterExactExitAndFreePort(t
 	defer cancel()
 	go loop.Run(loopCtx)
 
-	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})[0]
+	got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, []api.StopSettlementReceiptV1{receipt})[0]
 	if got.State != api.StoppedSettlementStopped || got.Reason != api.StoppedSettlementReasonStopped {
 		t.Fatalf("settlement = %+v, want stopped/free", got)
 	}
@@ -148,6 +148,119 @@ func TestStopBatchSettlementCommitsDurableReceiptLastAfterExactExitAndFreePort(t
 	}
 	if _, present := state.StopSettlements[taskName]; present {
 		t.Fatalf("terminal receipt remained durable: %+v", state.StopSettlements[taskName])
+	}
+}
+
+func TestStopBatchSettlementDoesNotChangeReplacementReceipt(t *testing.T) {
+	const taskName = `\mcp-local-hub-time-default`
+	const port = 9242
+	for _, tc := range []struct {
+		name          string
+		beforeProbe   bool
+		listenerAlive bool
+		nextAttempt   bool
+	}{
+		{name: "replaced_before_barrier_reply", beforeProbe: true},
+		{name: "late_free_listener"},
+		{name: "late_occupied_listener", listenerAlive: true},
+		{name: "resumed_receipt_has_new_attempt", nextAttempt: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			statePath := filepath.Join(t.TempDir(), "supervisor-state.json")
+			tracker := NewDaemonRuntimeTracker()
+			setStopSettlementTestEntry(tracker, taskName, daemonRuntimeStateIdle, 0, 7)
+			intent := &api.SupervisorIntentFile{IntentGeneration: 1, Daemons: []api.SupervisorDaemon{{TaskName: taskName, Port: port}}, Stops: map[string]api.DaemonIntent{
+				taskName: {Desired: api.IntentDesiredStopped, UpdatedAt: time.Now().UTC()},
+			}}
+			command := api.StopBatchCommandV1{ProtocolVersion: 1, BatchID: "original-stop", Targets: []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, IntentGeneration: intent.IntentGeneration, SupervisorIntent: intent, UnifiedStops: api.UnifiedStopsFile(intent, nil)}
+			var replacement api.StopSettlementReceiptV1
+			replace := func() error {
+				original, pending := tracker.StopSettlementReceipt(taskName)
+				if !pending || original.BatchID != command.BatchID || original.Attempt != 1 {
+					return errors.New("the original receipt was not admitted")
+				}
+				if tc.nextAttempt {
+					failed, err := tracker.AdvanceStopSettlement(statePath, original, api.StopSettlementPhaseFailed, api.StopSettlementFailureListenerAlive, "test observation was retried")
+					if err != nil {
+						return err
+					}
+					replacement, err = tracker.AdvanceStopSettlement(statePath, failed, failed.ResumePhase, "", "")
+					return err
+				}
+				released, err := tracker.AdvanceStopSettlement(statePath, original, api.StopSettlementPhasePortReleased, "", "")
+				if err != nil {
+					return err
+				}
+				if err = tracker.RemoveStopSettlement(statePath, released); err != nil {
+					return err
+				}
+				next := command
+				next.BatchID = "replacement-stop"
+				receipts, err := tracker.BeginStopSettlementBatch(statePath, next, stopBatchPorts(next))
+				if err != nil {
+					return err
+				}
+				replacement = receipts[0]
+				if tc.beforeProbe {
+					replacement, err = tracker.AdvanceStopSettlement(statePath, replacement, api.StopSettlementPhasePortReleased, "", "")
+				}
+				return err
+			}
+
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			loop := api.NewEventLoop(8)
+			loopDone := make(chan struct{})
+			var replaceErr error
+			ctrl := &supervisorController{
+				intentCache:  newIntentCache(),
+				daemonIntent: newDaemonIntentCache(),
+				eventLoop:    loop,
+				tracker:      tracker,
+				statePath:    statePath,
+				stoppedSettlementPortOwnersSnapshot: func(context.Context) (map[int]int, error) {
+					if !tc.beforeProbe {
+						replaceErr = replace()
+					}
+					if tc.listenerAlive {
+						return map[int]int{port: 7777}, nil
+					}
+					return nil, nil
+				},
+				stoppedSettlementWait: func(context.Context) error { return context.DeadlineExceeded },
+			}
+			ctrl.intentCache.Refresh(intent)
+			ctrl.daemonIntent.Refresh(command.UnifiedStops)
+			loop.RegisterHandler(func(event api.LoopEvent) {
+				if tc.beforeProbe && event.Kind == evControllerBarrier {
+					replaceErr = replace()
+				}
+				ctrl.handleLoopEvent(event)
+			})
+			go func() {
+				defer close(loopDone)
+				loop.Run(ctx)
+			}()
+
+			result, err := ctrl.postStopBatchAndSettle(ctx, command)
+			cancel()
+			<-loopDone
+			if err != nil || replaceErr != nil || replacement.Epoch == 0 {
+				t.Fatalf("test prerequisites: settlement error=%v replacement error=%v receipt=%+v", err, replaceErr, replacement)
+			}
+			if got, pending := tracker.StopSettlementReceipt(taskName); !pending || got != replacement {
+				t.Fatalf("late observation changed replacement tracker receipt: got=%+v pending=%v, want %+v", got, pending, replacement)
+			}
+			state, err := api.ReadSupervisorState(statePath)
+			if err != nil {
+				t.Fatalf("read durable state: %v", err)
+			}
+			if got := state.StopSettlements[taskName]; got != replacement {
+				t.Fatalf("late observation changed replacement durable receipt: got=%+v, want %+v", got, replacement)
+			}
+			if len(result.Settlements) != 1 || result.Settlements[0].State != api.StoppedSettlementIncomplete || result.Settlements[0].Reason != api.StoppedSettlementReasonIdentityUnverified {
+				t.Fatalf("late observation = %+v, want one incomplete identity result", result.Settlements)
+			}
+		})
 	}
 }
 
@@ -534,7 +647,7 @@ func TestStopBatchJoinRefusesIncompatiblePendingReceipt(t *testing.T) {
 			tc.mutate(t, tracker, ctrl, &command, statePath)
 
 			joined, err := ctrl.joinPendingStopBatch(command)
-			if err == nil || joined {
+			if err == nil || joined != nil {
 				t.Fatalf("join incompatible pending receipt = joined=%v err=%v, want refusal", joined, err)
 			}
 			if _, pending := tracker.StopSettlementReceipt(taskName); !pending {
@@ -901,7 +1014,7 @@ func TestSettleStopBatchTargetsQuarantinedPIDZeroUsesExistingPortFence(t *testin
 				stoppedSettlementWait:               func(context.Context) error { return context.DeadlineExceeded },
 			}
 			ctrl.intentCache.Refresh(intent)
-			got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})[0]
+			got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, nil)[0]
 			if got.State != tc.wantState || (tc.wantReason != "" && got.Reason != tc.wantReason) {
 				t.Fatalf("settlement = %+v, want state=%s reason=%s", got, tc.wantState, tc.wantReason)
 			}
@@ -1044,11 +1157,12 @@ func TestStopSettlementPortFenceLiveListenerDoesNoProcessWorkThenRecovers(t *tes
 	command := api.StopBatchCommandV1{ProtocolVersion: 1, BatchID: "port-fence-live-listener", Targets: []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, IntentGeneration: intent.IntentGeneration, SupervisorIntent: intent, UnifiedStops: api.UnifiedStopsFile(intent, nil)}
 	reply := make(chan stopBatchLoopResult, 1)
 	ctrl.handleStopBatchOnLoop(stopBatchLoopRequest{command: command, reply: reply})
-	if outcome := <-reply; outcome.err != nil {
+	outcome := <-reply
+	if outcome.err != nil {
 		t.Fatalf("admit port fence: %v", outcome.err)
 	}
 
-	first := ctrl.settleStopBatchTargets(context.Background(), command.Targets)[0]
+	first := ctrl.settleStopBatchTargets(context.Background(), command.Targets, outcome.receipts)[0]
 	if first.State != api.StoppedSettlementFailed || first.Reason != api.StoppedSettlementReasonListenerAlive {
 		t.Fatalf("live listener settlement = %+v, want failed/listener_alive", first)
 	}
@@ -1122,7 +1236,7 @@ func TestStopSettlementPersistenceFailureRetainsReceiptAndArmsRecovery(t *testin
 		t.Run(tc.name, func(t *testing.T) {
 			statePath := filepath.Join(t.TempDir(), "supervisor-state.json")
 			const taskName = `\mcp-local-hub-time-default`
-			const port = 9242
+			const port = 1 // matches beginStopSettlementForTest
 			tracker := NewDaemonRuntimeTracker()
 			tracker.MarkSpawned(taskName, 4812, time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC))
 			receipt := tc.prepare(t, tracker, statePath, taskName)
@@ -1150,7 +1264,7 @@ func TestStopSettlementPersistenceFailureRetainsReceiptAndArmsRecovery(t *testin
 			ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Daemons: []api.SupervisorDaemon{{TaskName: taskName, Port: port}}})
 			ctrl.smStates.Store(taskName, api.StIdle)
 
-			got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})[0]
+			got := ctrl.settleStopBatchTargets(context.Background(), []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, []api.StopSettlementReceiptV1{receipt})[0]
 			if got.State != api.StoppedSettlementIncomplete || got.Reason != api.StoppedSettlementReasonIdentityUnverified || !strings.HasPrefix(got.Error, tc.wantPrefix) {
 				t.Fatalf("persistence failure row = %+v, want incomplete/identity_unverified with %q", got, tc.wantPrefix)
 			}

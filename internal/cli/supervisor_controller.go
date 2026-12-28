@@ -2903,12 +2903,13 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		return
 	case evStopSettlementRecovery:
 		c.stopSettlementRecoveryArmed.Delete(canonicalSupervisorTaskName(ev.TaskName))
-		target, ok := c.recoverStopReceiptOnLoop(ev.TaskName)
+		receipt, ok := c.recoverStopReceiptOnLoop(ev.TaskName)
 		if ok {
 			go func() {
 				ctx, cancel := context.WithTimeout(c.ctx, api.DefaultTargetedReconcileTimeout)
 				defer cancel()
-				c.settleStopBatchTargets(ctx, []api.StopBatchTargetV1{target})
+				target := api.StopBatchTargetV1{TaskName: receipt.TaskName, ExpectedPort: receipt.Port}
+				c.settleStopBatchTargets(ctx, []api.StopBatchTargetV1{target}, []api.StopSettlementReceiptV1{receipt})
 			}()
 		}
 		return

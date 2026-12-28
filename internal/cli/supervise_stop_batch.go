@@ -19,6 +19,7 @@ type stopBatchLoopRequest struct {
 
 type stopBatchLoopResult struct {
 	err               error
+	receipts          []api.StopSettlementReceiptV1
 	applicationErrors map[string]string
 }
 
@@ -43,7 +44,7 @@ func (c *supervisorController) postStopBatchAndSettle(ctx context.Context, comma
 		if admitted.err != nil {
 			return result, admitted.err
 		}
-		result.Settlements = c.settleStopBatchTargets(ctx, command.Targets)
+		result.Settlements = c.settleStopBatchTargets(ctx, command.Targets, admitted.receipts)
 		for i := range result.Settlements {
 			if cause := admitted.applicationErrors[result.Settlements[i].TaskName]; cause != "" && result.Settlements[i].State != api.StoppedSettlementStopped {
 				result.Settlements[i].State = api.StoppedSettlementFailed
@@ -84,29 +85,29 @@ func (c *supervisorController) handleStopBatchOnLoop(request stopBatchLoopReques
 		respond(err)
 		return
 	}
-	if joined {
+	if joined != nil {
 		// A semantically identical stop is already durable and in flight.  The
 		// caller joins its existing receipt and uses the ordinary FIFO
 		// settlement barrier; it must not allocate a second epoch or issue a
 		// duplicate terminate for the same owned generation.
-		request.reply <- stopBatchLoopResult{}
+		request.reply <- stopBatchLoopResult{receipts: joined}
 		return
 	}
 	if err := c.selectStopBatchIntent(command); err != nil {
 		respond(err)
 		return
 	}
-	ports := stopBatchPorts(command)
-	if _, err := c.tracker.BeginStopSettlementBatch(c.statePath, command, ports); err != nil {
+	receipts, err := c.tracker.BeginStopSettlementBatch(c.statePath, command, stopBatchPorts(command))
+	if err != nil {
 		respond(err)
 		return
 	}
 	applicationErrors := make(map[string]string)
-	for _, target := range command.Targets {
+	for i, target := range command.Targets {
 		descriptor := command.SupervisorIntent.FindSupervisorDaemonByTaskName(target.TaskName)
 		if err := c.applyAuthoritativeStopTransition(target.TaskName, descriptor); err != nil {
 			applicationErrors[target.TaskName] = err.Error()
-			if receipt, ok := c.tracker.StopSettlementReceipt(target.TaskName); ok && receipt.Phase != api.StopSettlementPhaseFailed {
+			if receipt, ok := c.tracker.StopSettlementReceipt(target.TaskName); ok && sameStopSettlementAttempt(receipts[i], receipt) && receipt.Phase != api.StopSettlementPhaseFailed {
 				if _, persistErr := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseFailed, api.StopSettlementFailureTerminationFailed, err.Error()); persistErr != nil {
 					applicationErrors[target.TaskName] += "; persist failure: " + persistErr.Error()
 				}
@@ -114,7 +115,7 @@ func (c *supervisorController) handleStopBatchOnLoop(request stopBatchLoopReques
 			c.armStopSettlementRecovery(target.TaskName)
 		}
 	}
-	request.reply <- stopBatchLoopResult{applicationErrors: applicationErrors}
+	request.reply <- stopBatchLoopResult{receipts: receipts, applicationErrors: applicationErrors}
 }
 
 // preflightStopBatch validates every operation prerequisite without side
@@ -186,52 +187,52 @@ func (c *supervisorController) preflightStopBatch(command api.StopBatchCommandV1
 // fresh receipt beside an older target would break the original atomic stop
 // transaction.  The current controller snapshot, not only the caller's
 // snapshot, must still keep every target actively stopped.
-func (c *supervisorController) joinPendingStopBatch(command api.StopBatchCommandV1) (bool, error) {
+func (c *supervisorController) joinPendingStopBatch(command api.StopBatchCommandV1) ([]api.StopSettlementReceiptV1, error) {
 	if c == nil || c.intentCache == nil || c.tracker == nil {
-		return false, fmt.Errorf("stop_batch controller prerequisites unavailable")
+		return nil, fmt.Errorf("stop_batch controller prerequisites unavailable")
 	}
 	current := c.intentCache.Snapshot()
 	if current == nil {
-		return false, fmt.Errorf("stop_batch current intent unavailable")
+		return nil, fmt.Errorf("stop_batch current intent unavailable")
 	}
-	pendingCount := 0
+	receipts := make([]api.StopSettlementReceiptV1, 0, len(command.Targets))
 	for _, target := range command.Targets {
 		receipt, pending := c.tracker.StopSettlementReceipt(target.TaskName)
 		if !pending {
 			continue
 		}
-		pendingCount++
 		if receipt.Phase == api.StopSettlementPhaseFailed {
-			return false, fmt.Errorf("stop settlement pending receipt failed for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending receipt failed for %s", target.TaskName)
 		}
 		if receipt.Port != target.ExpectedPort {
-			return false, fmt.Errorf("stop settlement pending receipt port mismatch for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending receipt port mismatch for %s", target.TaskName)
 		}
 		descriptor := current.FindSupervisorDaemonByTaskName(target.TaskName)
 		if descriptor == nil {
-			return false, fmt.Errorf("stop settlement pending descriptor absent for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending descriptor absent for %s", target.TaskName)
 		}
 		port, ok := api.EffectiveDaemonPort(*descriptor)
 		if !ok || port != target.ExpectedPort {
-			return false, fmt.Errorf("stop settlement pending current descriptor port mismatch for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending current descriptor port mismatch for %s", target.TaskName)
 		}
 		stop, present := current.Stops[target.TaskName]
 		active, _ := stop.IsActiveStop(time.Now().UTC())
 		if !present || stop.Desired != api.IntentDesiredStopped || !active {
-			return false, fmt.Errorf("stop settlement pending current intent is not actively stopped for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending current intent is not actively stopped for %s", target.TaskName)
 		}
 		entry, present := c.tracker.Get(target.TaskName)
 		if !present || !stopReceiptRecoveryIdentityMatches(receipt, receipt.Phase, entry) {
-			return false, fmt.Errorf("stop settlement pending runtime generation mismatch for %s", target.TaskName)
+			return nil, fmt.Errorf("stop settlement pending runtime generation mismatch for %s", target.TaskName)
 		}
+		receipts = append(receipts, receipt)
 	}
-	if pendingCount == 0 {
-		return false, nil
+	if len(receipts) == 0 {
+		return nil, nil
 	}
-	if pendingCount != len(command.Targets) {
-		return false, fmt.Errorf("stop settlement pending for only part of stop_batch")
+	if len(receipts) != len(command.Targets) {
+		return nil, fmt.Errorf("stop settlement pending for only part of stop_batch")
 	}
-	return true, nil
+	return receipts, nil
 }
 
 func stopBatchPorts(command api.StopBatchCommandV1) map[string]int {

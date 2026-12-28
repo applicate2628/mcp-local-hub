@@ -285,7 +285,7 @@ func handleRespawn(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) erro
 	if !shouldTerminate && ctrl != nil && ctrl.eventLoop != nil {
 		if port, portOK := api.EffectiveDaemonPort(*desc); portOK && port > 0 {
 			settleCtx, cancel := context.WithTimeout(baseReconcileContext(deps), 5*time.Second)
-			settlements := ctrl.settleStopBatchTargets(settleCtx, []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}})
+			settlements := ctrl.settleStopBatchTargets(settleCtx, []api.StopBatchTargetV1{{TaskName: taskName, ExpectedPort: port}}, nil)
 			cancel()
 			settlement := api.StoppedSettlement{TaskName: taskName, State: api.StoppedSettlementIncomplete, Reason: api.StoppedSettlementReasonIdentityUnverified, Error: "stop settlement result missing"}
 			if len(settlements) == 1 {
