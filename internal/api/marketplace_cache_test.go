@@ -50,6 +50,21 @@ func TestMarketplaceKiCadProbeFollowsDefaultRegistryOrigin(t *testing.T) {
 	if marker := kiCadMarketplaceInstallGlob(lookupKiCadFixtureEntry(t, catalog)); marker != "" {
 		t.Fatal("the raw parser marked a literal probe for installation discovery")
 	}
+	legacy := *lookupKiCadFixtureEntry(t, catalog)
+	if legacy.VendoredSource == nil {
+		t.Fatal("KiCad fixture is missing vendored_source")
+	}
+	legacySource := *legacy.VendoredSource
+	legacySource.Repo = "https://github.com/oaslananka/kicad-mcp"
+	legacy.VendoredSource = &legacySource
+	legacy.fromDefaultRegistry = true
+	if marker := kiCadMarketplaceInstallGlob(&legacy); marker == "" {
+		t.Fatal("the historical repository alias lost its default-registry probe compatibility")
+	}
+	legacy.fromDefaultRegistry = false
+	if marker := kiCadMarketplaceInstallGlob(&legacy); marker != "" {
+		t.Fatal("the historical repository alias gained probe scope outside the default registry")
+	}
 }
 
 func kiCadCatalogFixtureClient(t *testing.T, body []byte, alternate string) *http.Client {

@@ -47,6 +47,8 @@ Reload the MCP configuration in Codex CLI and check that its Memory tools are av
 
 Default and optional client bindings depend on the server manifest. Claude Code and Codex CLI are the usual default targets. Pass `--clients` when you want an explicit subset; use [client setup](INSTALL.md#per-client-notes) and the preview to check the exact entry.
 
+For local data and circuit analysis, see [HDF5, KiCad and ngspice setup on Windows](docs/scientific-providers.md).
+
 ### Bind CBuild and language tools to a Codex project
 
 Use a Hub build that includes both project endpoints, with the CBuild daemon and the Hub router available. The workspace must already be registered for the selected language and have a matching lazy language-server proxy.

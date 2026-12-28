@@ -329,6 +329,31 @@ func TestSweepPruneWorkspaces_Idle(t *testing.T) {
 		}
 	})
 
+	t.Run("newest activity across mixed rows keeps workspace", func(t *testing.T) {
+		for _, tc := range []struct {
+			name   string
+			serena time.Time
+			lsp    time.Time
+		}{
+			{name: "active LSP after stale Serena", serena: now.Add(-72 * time.Hour), lsp: now.Add(-1 * time.Hour)},
+			{name: "active Serena before stale LSP", serena: now.Add(-1 * time.Hour), lsp: now.Add(-72 * time.Hour)},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				pruned = nil
+				path := t.TempDir()
+				serena := mkPruneEntry(path, "kmixed", api.SerenaLanguageSentinel)
+				serena.LastToolsCallAt = tc.serena
+				lsp := mkPruneEntry(path, "kmixed", "go")
+				lsp.LastToolsCallAt = tc.lsp
+				pruneWorkspaceRowsFn = func(*Server) []*api.WorkspaceEntry { return []*api.WorkspaceEntry{serena, lsp} }
+
+				if n := s.SweepPruneWorkspaces(context.Background(), now); n != 0 || len(pruned) != 0 {
+					t.Fatalf("workspace with recent activity in either row must stay, got count=%d paths=%v", n, pruned)
+				}
+			})
+		}
+	})
+
 	t.Run("zero activity never idle-pruned", func(t *testing.T) {
 		pruned = nil
 		pruneWorkspaceRowsFn = func(*Server) []*api.WorkspaceEntry {

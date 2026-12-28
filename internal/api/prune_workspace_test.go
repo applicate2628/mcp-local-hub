@@ -502,3 +502,79 @@ func TestPruneWorkspacePhases_RemovalGenerationCompensationFailurePreservesBothC
 		t.Fatalf("failed clear did not leave the complete tuple observable: %+v", row)
 	}
 }
+
+func TestExplicitPruneBackendScopes(t *testing.T) {
+	for _, tc := range []struct {
+		backend    string
+		wantLSP    bool
+		wantSerena bool
+	}{
+		{backend: "all", wantLSP: true, wantSerena: true},
+		{backend: "lsp", wantLSP: true},
+		{backend: "serena", wantSerena: true},
+	} {
+		t.Run(tc.backend, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			t.Cleanup(h.restore)
+			workspace := t.TempDir()
+			canonical := mustCanonical(t, workspace)
+			key := WorkspaceKey(canonical)
+			lsp := WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: "go", Backend: "gopls-mcp",
+				Port: 9424, TaskName: LSPTaskNameForWorkspaceLanguage(key, "go"), Lifecycle: LifecycleConfigured,
+			}
+			serena := WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: SerenaLanguageSentinel, Backend: "serena",
+				Port: 9426, TaskName: SerenaTaskNameForWorkspace(canonical),
+			}
+			reg := NewRegistry(h.regPath)
+			if err := reg.PutLSP(lsp); err != nil {
+				t.Fatalf("PutLSP: %v", err)
+			}
+			if err := reg.PutSerena(serena); err != nil {
+				t.Fatalf("PutSerena: %v", err)
+			}
+			if err := reg.Save(); err != nil {
+				t.Fatalf("registry save: %v", err)
+			}
+
+			report, err := mustNewAPI(t).PruneWorkspace(workspace, tc.backend, PrunePurposeExplicit)
+			if err != nil || report == nil {
+				t.Fatalf("PruneWorkspace(%q) report=%+v err=%v", tc.backend, report, err)
+			}
+			if tc.wantLSP {
+				if len(report.LSPRemoved) != 1 || report.LSPRemoved[0] != "go" {
+					t.Errorf("LSPRemoved=%v, want [go]", report.LSPRemoved)
+				}
+			} else if len(report.LSPRemoved) != 0 {
+				t.Errorf("LSPRemoved=%v, want no LSP rows", report.LSPRemoved)
+			}
+			wantSerenaRemoved := 0
+			if tc.wantSerena {
+				wantSerenaRemoved = 1
+			}
+			if report.SerenaRemoved != wantSerenaRemoved {
+				t.Errorf("SerenaRemoved=%d, want %d", report.SerenaRemoved, wantSerenaRemoved)
+			}
+
+			readback := NewRegistry(h.regPath)
+			if err := readback.Load(); err != nil {
+				t.Fatalf("registry readback: %v", err)
+			}
+			wantLSPRows := 1
+			if tc.wantLSP {
+				wantLSPRows = 0
+			}
+			if got := len(readback.ListByWorkspaceLSP(key)); got != wantLSPRows {
+				t.Errorf("LSP rows remaining=%d, want %d", got, wantLSPRows)
+			}
+			wantSerenaRows := 1
+			if tc.wantSerena {
+				wantSerenaRows = 0
+			}
+			if got := len(readback.SerenaEntries()); got != wantSerenaRows {
+				t.Errorf("Serena rows remaining=%d, want %d", got, wantSerenaRows)
+			}
+		})
+	}
+}

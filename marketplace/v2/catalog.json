@@ -445,24 +445,29 @@
     {
       "id": "kicad",
       "name": "KiCad MCP server",
-      "summary": "Drive KiCad EDA from an AI client — PCB design, DRC, simulation, BOM, DFM, manufacturing — through kicad-cli and the KiCad IPC / SWIG scripting API. Community server oaslananka/kicad-mcp (Python), published to PyPI as kicad-mcp-pro, pinned to v3.14.1 and run via uvx with the version pinned in --from (vendored_source block, community fork, MIT). PRIVACY: telemetry is OFF by default (OTLP export is opt-in to an operator-supplied collector), no telemetry-disable env needed. SAFETY: remote tools are read-only by default; destructive operations (board/schematic writes, manufacturing output) require explicit operator consent. disabled-until-probe: enables when uvx is on PATH AND an installation of KiCad 10 or newer is detected via the glob C:\\Program Files\\KiCad\\[1-9][0-9]*\\bin\\kicad-cli.exe — per the server's compatibility.yaml, kicad-mcp-pro v3.14.1 targets KiCad 10.0.x as the PRIMARY supported line (KiCad 9.x was dropped/EOL after 10.0.0; 8.x is deprecated file-level-only; 7.x unsupported), so the gate matches the 10.x-and-newer roots only. REQUIRES Python 3.13+ and uv on PATH, plus an installation of KiCad 10 or newer. Windows + KiCad desktop only in this probe.",
-      "homepage": "https://github.com/oaslananka/kicad-mcp",
-      "readme_url": "https://raw.githubusercontent.com/oaslananka/kicad-mcp/e0ffa7c6f6c36a1ca9e22917ba2a7c6d60ed3e8a/README.md",
+      "summary": "Drive KiCad EDA from an AI client — PCB design, DRC, simulation, BOM, DFM, manufacturing — through kicad-cli and the KiCad IPC / SWIG scripting API. Source repository oaslananka/kicad-mcp-pro publishes kicad-mcp-pro 4.44.0 to PyPI; the recipe pins the release commit and package version (vendored_source block, AGPL-3.0-only). PRIVACY: telemetry and error reporting are disabled by default; this launch sets KICAD_MCP_TELEMETRY_ENABLED=false and clears OTEL_EXPORTER_OTLP_ENDPOINT. SAFETY: this launch pins KICAD_MCP_PROFILE=default and KICAD_MCP_OPERATING_MODE=readonly, exposing the bounded 25-tool read-only review profile; it selects no write-enabled build or manufacturing profile. Upstream compatibility marks KiCad 10.0.x primary, 11.x preview, 8.x deprecated for file-level reads and migration only, and 9.x dropped. disabled-until-probe: enables when uvx is on PATH AND the KiCad marker C:\\Program Files\\KiCad\\[1-9][0-9]*\\bin\\kicad-cli.exe is found. REQUIRES Python 3.13+ and uv on PATH, plus a KiCad installation. Windows + KiCad desktop only in this probe.",
+      "homepage": "https://github.com/oaslananka/kicad-mcp-pro",
+      "readme_url": "https://raw.githubusercontent.com/oaslananka/kicad-mcp-pro/97b11dba89c04e46b4492cc2e00ebe539817b8fb/README.md",
       "transport": "stdio",
       "command": "uvx",
       "args": [
         "--from",
-        "kicad-mcp-pro==3.14.1",
+        "kicad-mcp-pro==4.44.0",
         "kicad-mcp-pro"
       ],
-      "env": {},
+      "env": {
+        "KICAD_MCP_PROFILE": "default",
+        "KICAD_MCP_OPERATING_MODE": "readonly",
+        "KICAD_MCP_TELEMETRY_ENABLED": "false",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": ""
+      },
       "categories": [
         "engineering",
         "eda",
         "pcb",
         "electronics"
       ],
-      "license": "MIT",
+      "license": "AGPL-3.0-only",
       "availability": "disabled-until-probe",
       "install_probe": {
         "binaries": [
@@ -473,10 +478,10 @@
         ]
       },
       "vendored_source": {
-        "repo": "https://github.com/oaslananka/kicad-mcp",
-        "pinned_ref": "e0ffa7c6f6c36a1ca9e22917ba2a7c6d60ed3e8a",
-        "install_cmd": "uvx --from kicad-mcp-pro==3.14.1 kicad-mcp-pro",
-        "run_cmd": "uvx --from kicad-mcp-pro==3.14.1 kicad-mcp-pro",
+        "repo": "https://github.com/oaslananka/kicad-mcp-pro",
+        "pinned_ref": "97b11dba89c04e46b4492cc2e00ebe539817b8fb",
+        "install_cmd": "uvx --from kicad-mcp-pro==4.44.0 kicad-mcp-pro",
+        "run_cmd": "uvx --from kicad-mcp-pro==4.44.0 kicad-mcp-pro",
         "license_status": "confirmed"
       }
     },
