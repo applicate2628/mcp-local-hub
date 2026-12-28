@@ -10,6 +10,7 @@ import {
   postManifestEdit,
   postManifestValidate,
   checkDraftReadiness,
+  ManifestCreateCommittedError,
   ManifestHashMismatchError,
   CatalogManifestNotFoundError,
   type ReadinessReport,
@@ -111,6 +112,11 @@ export function AddServerScreen(props: {
   // anti-silent-data-loss: paste must not move the baseline).
   const [initialSnapshot, setInitialSnapshot] = useState<ManifestFormState>(BLANK_FORM);
   const [committedCreate, setCommittedCreate] = useState<{ name: string; hash: string } | null>(null);
+  // Keep these holds by submitted name, independent of transient banners and
+  // successful saves of other drafts. Do not use the normal edit/install path.
+  const [unconfirmedCreates, setUnconfirmedCreates] = useState(() => new Map<string, string>());
+  const draftName = formState.name.trim();
+  const unconfirmedCreate = mode === "create" ? unconfirmedCreates.get(draftName) : undefined;
   // catalogShipped (D2 r3, FINDING 2): the SHIPPED server name that the
   // catalog-match Re-add prefill dropped into this CREATE form. Set ONLY in the
   // 200-success prefill branch (a shipped/embedded server, no local manifest);
@@ -770,6 +776,7 @@ export function AddServerScreen(props: {
   }
 
   async function runSave(opts: { install: boolean }) {
+    if (unconfirmedCreate !== undefined) return;
     const version = ++submissionCounter.current;
     setBusy(opts.install ? "install" : "save");
     setBanner(null);
@@ -781,7 +788,7 @@ export function AddServerScreen(props: {
       // with expected_hash="" (no stale protection). editName comes from the
       // URL and is fixed per edit session; initialSnapshot.loadedHash is set
       // on Load/Save and is NOT touched by Paste.
-      const name = mode === "edit" ? editName : formState.name.trim();
+      const name = mode === "edit" ? editName : draftName;
       if (!name) {
         setBanner({ kind: "error", text: "Name is required." });
         return;
@@ -806,9 +813,17 @@ export function AddServerScreen(props: {
       // create/edit response so the success banner can prompt a hub restart.
       let restartHub = false;
       const createManifestFromDraft = async (): Promise<boolean> => {
-        const { restartRequired } = await postManifestCreate(name, payload);
-        if (version !== submissionCounter.current) return false;
-        restartHub = restartRequired;
+        try {
+          const { restartRequired } = await postManifestCreate(name, payload);
+          if (version !== submissionCounter.current) return false;
+          restartHub = restartRequired;
+        } catch (err) {
+          if (!(err instanceof ManifestCreateCommittedError)) throw err;
+          if (version === submissionCounter.current) {
+            setUnconfirmedCreates((previous) => new Map(previous).set(name, err.message));
+          }
+          return false;
+        }
         let hash = "";
         try {
           ({ hash } = await getManifest(name));
@@ -1221,7 +1236,7 @@ export function AddServerScreen(props: {
         <button
           type="button"
           onClick={() => runSave({ install: false })}
-          disabled={readOnly || busy !== "" || (mode !== "edit" && !!nameError)}
+          disabled={readOnly || busy !== "" || unconfirmedCreate !== undefined || (mode !== "edit" && !!nameError)}
           data-action="save"
         >
           {busy === "save" ? "Saving…" : "Save"}
@@ -1230,7 +1245,7 @@ export function AddServerScreen(props: {
           type="button"
           class="primary"
           onClick={() => runSave({ install: true })}
-          disabled={readOnly || busy !== "" || (mode !== "edit" && !!nameError)}
+          disabled={readOnly || busy !== "" || unconfirmedCreate !== undefined || (mode !== "edit" && !!nameError)}
           data-action="save-and-install"
         >
           {busy === "install" ? "Installing…" : "Save & Install"}
@@ -1253,6 +1268,16 @@ export function AddServerScreen(props: {
           Copy YAML
         </button>
       </div>
+      {unconfirmedCreate !== undefined && (
+        <div class="banner warning" role="status">
+          <p>{unconfirmedCreate}</p>
+          <div class="banner-actions">
+            <a class="btn btn-secondary" href={`#/edit-server?name=${encodeURIComponent(draftName)}`}>
+              Open existing manifest
+            </a>
+          </div>
+        </div>
+      )}
       {banner && (
         <div class={`banner ${banner.kind}`} data-testid="banner">
           <p>{banner.text}</p>

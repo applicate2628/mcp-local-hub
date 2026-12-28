@@ -313,13 +313,17 @@ export interface ManifestMutationResult {
   hubLive: boolean;
 }
 
-// postManifestCreate writes a new manifest via the A2a GUI pipeline. On
-// success the backend returns 200 with {restart_required, hub_live} (R4-2 —
-// was 204); any non-2xx is surfaced as a thrown Error carrying the backend's
-// {error} envelope text when present. Callers handle the "already exists" case
-// by inspecting the error message — the backend currently returns "manifest
-// \"<name>\" already exists at ..." verbatim, which is user-friendly enough to
-// show in a banner.
+// ManifestCreateCommittedError means the manifest exists, but cleanup or lock
+// release has not been confirmed. Callers must not repeat creation.
+export class ManifestCreateCommittedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ManifestCreateCommittedError";
+  }
+}
+
+// postManifestCreate writes a new manifest. Success reports hub republish
+// status; other responses throw an Error carrying the server's message.
 export async function postManifestCreate(
   name: string,
   yaml: string,
@@ -341,11 +345,17 @@ export async function postManifestCreate(
       hubLive: payload.hub_live ?? false,
     };
   }
-  let body: { error?: string } | null = null;
+  type CreateFailure = { code?: string; error?: string; retryable?: boolean };
+  let body: CreateFailure | null = null;
   try {
-    body = (await resp.json()) as { error?: string };
+    body = (await resp.json()) as CreateFailure;
   } catch {
     // Non-JSON error body; fall through.
+  }
+  if (body?.code === "MANIFEST_CREATED_RELEASE_UNCONFIRMED" && body.retryable === false) {
+    throw new ManifestCreateCommittedError(
+      body.error || `Manifest "${name}" was created, but cleanup or lock release is unconfirmed.`,
+    );
   }
   throw new Error(`/api/manifest/create: ${body?.error ?? resp.statusText}`);
 }

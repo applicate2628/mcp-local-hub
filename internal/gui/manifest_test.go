@@ -126,6 +126,43 @@ func TestManifestCreateHandler_SurfacesCreateError(t *testing.T) {
 	}
 }
 
+func TestManifestCreateHandler_ReportsCommittedFailure(t *testing.T) {
+	const privateDetail = "synthetic-private-cleanup-detail"
+	for _, tc := range []struct {
+		name  string
+		cause error
+	}{
+		{name: "cleanup", cause: errors.New(privateDetail)},
+		{name: "nested retryable cause", cause: fmt.Errorf("%s: %w", privateDetail, &api.LeaseFailure{
+			FailureID: "E_ADOPT_LEASE_BUSY", Retryable: true,
+		})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			created := &api.ManifestCreatedError{Cause: tc.cause}
+			fake := &fakeManifestCreator{err: fmt.Errorf("manifest owner: %w", created)}
+			s := newManifestTestServer(fake, &fakeManifestValidator{})
+			rec := postJSON(t, s, "/api/manifest/create", `{"name":"demo","yaml":"name: demo"}`)
+			var body struct {
+				Code      string `json:"code"`
+				Error     string `json:"error"`
+				Retryable *bool  `json:"retryable"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decode committed result: %v; body=%q", err, rec.Body.String())
+			}
+			if rec.Code != http.StatusInternalServerError || body.Code != "MANIFEST_CREATED_RELEASE_UNCONFIRMED" ||
+				body.Retryable == nil || *body.Retryable {
+				t.Fatalf("committed-create response not preserved: status=%d body=%q", rec.Code, rec.Body.String())
+			}
+			if !fake.called || fake.name != "demo" || !strings.Contains(body.Error, `manifest "demo" was created`) ||
+				!strings.Contains(body.Error, "existing server instead of creating it again") ||
+				strings.Contains(rec.Body.String(), privateDetail) {
+				t.Fatalf("committed-create guidance missing or detail leaked: %q", rec.Body.String())
+			}
+		})
+	}
+}
+
 // F1 (Fable pre-bot review of 27bcb3b9) — the AddServer Save path must surface
 // the embed-vs-disk collision refusal as a loud, actionable 400 (code +
 // rename hint), NOT collapse it into the generic 500 MANIFEST_CREATE_FAILED
