@@ -35,6 +35,12 @@
 - Frontend: `cd internal/gui/frontend && npm run typecheck && npm test -- --run` must pass. The embedded bundle (`internal/gui/assets/{index.html,app.js,style.css}`) must be regenerated via `go generate ./internal/gui/...` before commit if frontend source changed.
 - Commits: one focused commit per logical change, message starts with a conventional-commits prefix (`fix:`, `feat:`, `chore:`, `docs:`, `security:`, `refactor:`, `test:`).
 
+## Dependency compatibility
+
+- Declare the lowest supported version that satisfies the required behavior, using a compatible range where the ecosystem supports it. Do not exclude compatible minor or patch releases without a documented and tested reason. Use Go require directives as minimum constraints under MVS; the resolved version can be higher. Keep the tested Go directive no lower than the selected dependency graph requires. Do not raise a floor or switch a major solely because it is newer.
+- Keep exact resolver locks, checksums, and version-matched release artifacts reproducible. These identify what was built and tested, not a promise that newer compatible versions are unsupported. Preserve the identity and local changes of vendored and replaced modules until a separately verified migration.
+- Check upstream release metadata, runtime and peer constraints, and relevant platform behavior. Update compatible dependencies in coherent groups. For a justified new floor or major, record the reason and verify the oldest supported and current selected versions on relevant platforms. Keep unrelated fixes and historical acceptance inputs out of the update.
+
 ## Local development
 
 See [README.md](README.md) for the build instructions and [CLAUDE.md](CLAUDE.md) for the GUI frontend dev-loop and E2E test workflow.
