@@ -63,7 +63,7 @@ func canonicalForCleanup(t *testing.T, raw string) string {
 // stdin, and returns combined stdout+stderr plus the command error.
 func runWorkspacePruneCmd(t *testing.T, stdin string, args ...string) (string, error) {
 	t.Helper()
-	c := newWorkspaceCmd()
+	c := newWorkspaceCmd(nil)
 	buf := &bytes.Buffer{}
 	c.SetOut(buf)
 	c.SetErr(buf)
@@ -92,7 +92,7 @@ func runWorkspacePruneCmdSplit(t *testing.T, stdin string, isTerminal func() boo
 		pruneInputIsTerminal = func(io.Reader) bool { return isTerminal() }
 		t.Cleanup(func() { pruneInputIsTerminal = prev })
 	}
-	c := newWorkspaceCmd()
+	c := newWorkspaceCmd(nil)
 	outBuf := &bytes.Buffer{}
 	errBuf := &bytes.Buffer{}
 	c.SetOut(outBuf)

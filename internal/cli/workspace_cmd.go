@@ -126,7 +126,7 @@ func serenaPortPool(m *config.ServerManifest) (config.PortPool, error) {
 // newWorkspaceCmd builds the `mcphub workspace` parent command. The
 // subcommands wire B.1 registry primitives (`PutSerena` / `SerenaEntries`
 // / `RemoveByBackend` / `AllocateSerenaPort`) into the operator surface.
-func newWorkspaceCmd() *cobra.Command {
+func newWorkspaceCmd(profile func() WorkspaceProfileReads) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "workspace",
 		Short: "Manage Serena workspaces and generate Codex project profiles",
@@ -156,7 +156,7 @@ Subcommands:
 	c.AddCommand(newWorkspaceSetDefaultCmd())
 	c.AddCommand(newWorkspaceBootstrapCmd())
 	c.AddCommand(newWorkspacePruneCmd())
-	c.AddCommand(newWorkspaceCodexProfileCmd())
+	c.AddCommand(newWorkspaceCodexProfileCmd(profile))
 	return c
 }
 

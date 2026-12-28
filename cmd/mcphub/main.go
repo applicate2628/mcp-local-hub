@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"mcp-local-hub/internal/app"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/cli"
 )
@@ -84,7 +85,7 @@ func main() {
 	// The immutable linker tuple is received once. Its original error belongs to
 	// the new install paths; ordinary help/version/status keep their old flow.
 	entryBinding, entryBindingErr := binaryadmission.NewWindowsCanonicalEntryBuildBindingV1(entrySetBuildID, expectedCanonicalEntrySHA256, canonicalEntryReverseProjection)
-	root := cli.NewRootCmdWithWindowsCanonicalEntryBinding(entryBinding, entryBindingErr)
+	root := app.NewRootCommand(entryBinding, entryBindingErr)
 	// Only the executable bootstrap owns this process's inherited stdin.
 	if os.Stdin != nil {
 		if err := cli.BindProcessRelayInput(root, os.Stdin); err != nil {
