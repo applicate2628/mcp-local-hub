@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -159,9 +160,24 @@ func TestRepositoryArchitectureContracts(t *testing.T) {
 				t.Fatalf("policy must scan source root %s", required)
 			}
 		}
-		if _, err := LoadOwners(filepath.Join(root, "architecture", "owners.yaml")); err != nil {
+		owners, err := LoadOwners(filepath.Join(root, "architecture", "owners.yaml"))
+		if err != nil {
 			t.Fatalf("load architecture owners: %v", err)
 		}
+		t.Run("source-owners", func(t *testing.T) {
+			files, err := collectFiles(t.Context(), root, policy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Every scanned source needs a default owner even when it has no findings.
+			for _, file := range files {
+				if !slices.ContainsFunc(owners.Rules, func(rule OwnerRule) bool {
+					return ownerRuleMatches(rule, Violation{Location: Location{Path: file.Path}})
+				}) {
+					t.Errorf("missing default architecture owner for %s", file.Path)
+				}
+			}
+		})
 		if _, err := LoadWorkers(filepath.Join(root, "architecture", "workers.yaml")); err != nil {
 			t.Fatalf("load architecture workers: %v", err)
 		}
