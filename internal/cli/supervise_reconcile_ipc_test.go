@@ -247,9 +247,7 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 			ctrl.handleReapFollowup(ev.TaskName, generation)
 			return
 		case evControllerBarrier:
-			if done, ok := ev.Body[controllerBarrierResultBodyKey].(chan struct{}); ok {
-				close(done)
-			}
+			ctrl.handleControllerBarrier(ev)
 			return
 		}
 		postedCount.Add(1)
