@@ -68,7 +68,8 @@ func (c *supervisorController) reserveStopSettlementRecovery(receipt api.StopSet
 			continue
 		}
 		previous := armed.(*stopSettlementRecoveryRequest)
-		if sameStopSettlementAttempt(previous.receipt, receipt) && (!previous.finishOnly || finishOnly) {
+		if sameStopSettlementAttempt(previous.receipt, receipt) &&
+			(!previous.finishOnly || finishOnly || c.stopSettlementAwaitingOwnedExit(current)) {
 			return nil
 		}
 		if c.stopSettlementRecoveryArmed.CompareAndSwap(key, previous, request) {
@@ -130,9 +131,21 @@ func (c *supervisorController) armStopSettlementRecovery(receipt api.StopSettlem
 	})
 }
 
-// runStopSettlementRecoveryOnLoop is the single recovery dispatcher. If a
-// finish-only ticket arrives before the owned exit, retain the same slot until
-// the matching exit is recorded; do not retry the terminate or start a timer.
+// stopSettlementAwaitingOwnedExit identifies an exact tracked stop whose runtime
+// is idle but whose owned Wait has not yet advanced the durable receipt.
+func (c *supervisorController) stopSettlementAwaitingOwnedExit(receipt api.StopSettlementReceiptV1) bool {
+	if receipt.Mode != "stop" || receipt.Phase != api.StopSettlementPhaseStopRequested ||
+		!c.loadReapMarkerCanonical(&c.reaperOutstanding, receipt.TaskName) {
+		return false
+	}
+	entry, present := c.tracker.Get(receipt.TaskName)
+	return present && entry.State == daemonRuntimeStateIdle && entry.CurrentPID == 0 &&
+		entry.PIDGeneration == receipt.PIDGeneration
+}
+
+// runStopSettlementRecoveryOnLoop keeps a finishing obligation until the
+// matching owned exit is recorded, without retrying termination or starting
+// a timer for that exit.
 func (c *supervisorController) runStopSettlementRecoveryOnLoop(request *stopSettlementRecoveryRequest) {
 	key := request.receipt.TaskName
 	if armed, _ := c.stopSettlementRecoveryArmed.Load(key); armed != request {
@@ -142,9 +155,18 @@ func (c *supervisorController) runStopSettlementRecoveryOnLoop(request *stopSett
 		c.stopSettlementRecoveryArmed.CompareAndDelete(key, request)
 		return
 	}
-	if request.finishOnly {
-		if current, pending := c.tracker.StopSettlementReceipt(key); pending &&
-			sameStopSettlementAttempt(request.receipt, current) && current.Phase == api.StopSettlementPhaseStopRequested {
+	if current, pending := c.tracker.StopSettlementReceipt(key); pending &&
+		sameStopSettlementAttempt(request.receipt, current) && current.Phase == api.StopSettlementPhaseStopRequested {
+		if request.finishOnly {
+			return
+		}
+		if c.stopSettlementAwaitingOwnedExit(current) {
+			// A busy listener at the deadline can leave a generic ticket
+			// without a durable Failed revision. Keep the slot for the
+			// exact owned Wait instead of consuming it as a live retry.
+			finishing := *request
+			finishing.finishOnly = true
+			c.stopSettlementRecoveryArmed.CompareAndSwap(key, request, &finishing)
 			return
 		}
 	}
