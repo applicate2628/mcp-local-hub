@@ -2,6 +2,7 @@ package gdb
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -84,6 +85,109 @@ func TestCommand_ConsoleThenDone(t *testing.T) {
 	if out != "hello\nworld\n" {
 		t.Errorf("Command output = %q, want %q", out, "hello\nworld\n")
 	}
+
+	for _, tc := range []struct {
+		name              string
+		cause, cleanupErr error
+	}{
+		{name: "caller deadline", cause: context.DeadlineExceeded},
+		{name: "custom caller cause and cleanup refusal", cause: errors.New("fixture receiving budget ended"), cleanupErr: errors.New("fixture read deadline cleanup failed")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancelCause(t.Context())
+			defer cancel(nil)
+			parts := []string{"~\"metadata\\n\"\n", "^done\n", "~\"next metadata\\n\"\n^done\n"}
+			readDeadlines := 0
+			reader := interruptedRead{
+				testReadCloser: testReadCloser{Reader: testReaderFunc(func(p []byte) (int, error) {
+					if len(parts) == 0 {
+						return 0, io.EOF
+					}
+					if len(parts) == 2 {
+						// A complete record still arrives on the already-admitted read.
+						cancel(tc.cause)
+					}
+					n := copy(p, parts[0])
+					parts = parts[1:]
+					return n, nil
+				})},
+				setDeadline: func(time.Time) error {
+					readDeadlines++
+					if readDeadlines == 2 { // cancellation advances the first read deadline
+						return tc.cleanupErr
+					}
+					return nil
+				},
+			}
+			var writes strings.Builder
+			s := newSession(nopWriteCloser{&writes}, reader, nil)
+
+			got, err := s.Command(ctx, "fixture request")
+			missingCleanup := tc.cleanupErr != nil && !errors.Is(err, tc.cleanupErr)
+			if !errors.Is(err, tc.cause) || missingCleanup || errors.Is(err, context.Canceled) || got != "metadata\n" ||
+				s.isClosing() || writes.String() != "fixture request\n" {
+				t.Fatalf("canceled request: output=%q err=%v closing=%t input=%q", got, err, s.isClosing(), writes.String())
+			}
+			got, err = s.Command(t.Context(), "next fixture request")
+			if err != nil || got != "next metadata\n" {
+				t.Fatalf("next request on settled stream: output=%q err=%v", got, err)
+			}
+		})
+	}
+
+	t.Run("local write abort is not caller cancellation", func(t *testing.T) {
+		readErr := errors.New("fixture interrupted read")
+		for _, tc := range []struct {
+			name, line, output string
+			err                error
+		}{
+			{name: "interrupted read reports its own error", err: readErr},
+			{name: "no new read after wakeup", line: "~\"partial metadata\\n\"\n", output: "partial metadata\n"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+				defer cancel()
+				writeErr := errors.New("fixture write failed")
+				readStarted, readInterrupted := make(chan struct{}), make(chan struct{})
+				reads := 0
+				reader := interruptedRead{
+					testReadCloser: testReadCloser{Reader: testReaderFunc(func(p []byte) (int, error) {
+						reads++
+						if reads != 1 {
+							return 0, errors.New("fixture performed another read after the sibling stopped")
+						}
+						close(readStarted)
+						select {
+						case <-readInterrupted:
+							return copy(p, tc.line), tc.err
+						case <-ctx.Done():
+							return 0, context.Cause(ctx)
+						}
+					})},
+					setDeadline: wakeOnExpiredDeadline(func() { close(readInterrupted) }),
+				}
+				writer := nopWriteCloser{testWriterFunc(func([]byte) (int, error) {
+					select {
+					case <-readStarted:
+						return 0, writeErr
+					case <-ctx.Done():
+						return 0, context.Cause(ctx)
+					}
+				})}
+				s := newSession(writer, reader, nil)
+				if err := s.acquireReader(ctx); err != nil {
+					t.Fatal(err)
+				}
+				defer s.releaseReader()
+				reply, err := s.runCommand(ctx, "fixture request", nil, nil)
+				if missingReadErr := tc.err != nil && !errors.Is(err, tc.err); missingReadErr || !errors.Is(err, writeErr) ||
+					errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "gdb command sibling I/O stopped") || ctx.Err() != nil ||
+					reply.class != "" || reply.output != tc.output || reads != 1 || !s.isClosing() {
+					t.Fatalf("local abort: reply=%+v err=%v caller=%v reads=%d closing=%t", reply, err, ctx.Err(), reads, s.isClosing())
+				}
+			})
+		}
+	})
 }
 
 // TestCommand_TargetStreamIncluded: @-target-stream records are surfaced too;
@@ -195,12 +299,12 @@ func TestCommand_EOFBeforeResult(t *testing.T) {
 	mi := "~\"partial output\\n\"\n" // no ^result, then EOF
 	s := newFakeSession(t, mi)
 
-	_, err := s.Command(context.Background(), "info registers")
-	if err == nil {
-		t.Fatalf("expected a stream EOF error")
+	out, err := s.Command(context.Background(), "info registers")
+	if !errors.Is(err, io.EOF) || errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "gdb command sibling I/O stopped") {
+		t.Fatalf("expected the stream EOF, not a request cancellation: %v", err)
 	}
-	if !strings.Contains(err.Error(), "closed its output stream") {
-		t.Errorf("error = %q, want it to report stream closure", err.Error())
+	if !strings.Contains(err.Error(), "closed its output stream") || out != "partial output\n" {
+		t.Errorf("stream closure: output=%q err=%v", out, err)
 	}
 }
 

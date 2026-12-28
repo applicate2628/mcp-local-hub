@@ -250,6 +250,21 @@ func gdbStartArgs(program string) []string {
 
 var errSessionClosing = errors.New("gdb session is closing")
 
+type siblingIOWakeup string
+
+func (e siblingIOWakeup) Error() string { return string(e) }
+
+// errStopSiblingIO is a private pipe wakeup, never a request failure.
+const errStopSiblingIO siblingIOWakeup = "gdb command sibling I/O stopped"
+
+func commandIOErrorCause(ctx context.Context) error {
+	cause := context.Cause(ctx)
+	if cause == errStopSiblingIO {
+		return nil
+	}
+	return cause
+}
+
 // miReply keeps the parsed result separate from transport and settlement errors.
 type miReply struct {
 	output string
@@ -344,9 +359,11 @@ func (s *session) command(ctx context.Context, command string, console *strings.
 }
 
 // runCommand owns the serialized MI reader for the entire write/read exchange.
-func (s *session) runCommand(ctx context.Context, command string, console *strings.Builder, timing *commandTiming) (miReply, error) {
-	ctx, cancel := context.WithTimeout(ctx, runResultDeadline)
-	defer cancel()
+func (s *session) runCommand(callerCtx context.Context, command string, console *strings.Builder, timing *commandTiming) (miReply, error) {
+	budget, cancelBudget := context.WithTimeout(callerCtx, runResultDeadline)
+	defer cancelBudget()
+	ctx, stopIO := context.WithCancelCause(budget)
+	defer stopIO(nil)
 	if s.isClosing() {
 		return miReply{}, errSessionClosing
 	}
@@ -367,7 +384,7 @@ func (s *session) runCommand(ctx context.Context, command string, console *strin
 			timing.written = time.Now() // published through writeDone before reporting
 		}
 		if err != nil {
-			cancel()
+			stopIO(errStopSiblingIO)
 		}
 		writeDone <- err
 	}()
@@ -376,7 +393,7 @@ func (s *session) runCommand(ctx context.Context, command string, console *strin
 	// write has settled. On a read error, interrupt that write first.
 	closeAfterWrite := func(readFailed bool) {
 		if readFailed {
-			cancel()
+			stopIO(errStopSiblingIO)
 		}
 		_ = awaitWrite()
 		s.beginClosing()
@@ -385,7 +402,20 @@ func (s *session) runCommand(ctx context.Context, command string, console *strin
 	if timing != nil {
 		timing.replied = time.Now()
 	}
-	return reply, errors.Join(readErr, awaitWrite(), finish())
+	writeErr := awaitWrite()
+	if readErr == errStopSiblingIO {
+		// A failed write stopped the next read; that write error is retained.
+		readErr = nil
+	}
+	err = errors.Join(readErr, writeErr, finish())
+	cause := context.Cause(callerCtx)
+	if cause == nil {
+		cause = context.Cause(budget)
+	}
+	if cause != nil && !errors.Is(err, cause) {
+		err = errors.Join(err, cause)
+	}
+	return reply, err
 }
 
 // armPipeDeadline sets the absolute I/O bound before entering the kernel. On
@@ -450,7 +480,7 @@ func (s *session) prepareWrite(ctx context.Context, command string, graceful boo
 		err = errors.Join(err, finish())
 		if err != nil {
 			s.beginClosing()
-			return fmt.Errorf("write gdb command %q: %w", command, errors.Join(err, context.Cause(ctx)))
+			return fmt.Errorf("write gdb command %q: %w", command, errors.Join(err, commandIOErrorCause(ctx)))
 		}
 		return nil
 	}, nil
@@ -804,10 +834,11 @@ func (s *session) readLine(ctx context.Context, onClosing func(bool)) (string, e
 		return line, nil
 	}
 	onClosing(true)
+	cause := commandIOErrorCause(ctx)
 	if errors.Is(err, io.EOF) {
-		return line, fmt.Errorf("gdb closed its output stream before the result: %w", errors.Join(err, context.Cause(ctx)))
+		return line, fmt.Errorf("gdb closed its output stream before the result: %w", errors.Join(err, cause))
 	}
-	return line, fmt.Errorf("read gdb output: %w", errors.Join(err, context.Cause(ctx)))
+	return line, fmt.Errorf("read gdb output: %w", errors.Join(err, cause))
 }
 
 // stripStreamPrefix removes the leading stream marker (`~`/`@`/`&`) from an MI
