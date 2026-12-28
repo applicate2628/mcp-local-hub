@@ -1,0 +1,34 @@
+{
+  "max_result_points": 1000,
+  "jobs": {
+    "divider-op": {
+      "analysis": "operating-point",
+      "netlist": "divider.cir",
+      "probe_nets": ["in", "out"]
+    },
+    "divider-ac": {
+      "analysis": "ac",
+      "netlist": "divider.cir",
+      "probe_nets": ["out"],
+      "start_freq_hz": 10,
+      "stop_freq_hz": 1000,
+      "points_per_decade": 5
+    },
+    "divider-transient": {
+      "analysis": "transient",
+      "netlist": "divider.cir",
+      "probe_nets": ["out"],
+      "stop_time_s": 0.001,
+      "step_time_s": 0.00001
+    },
+    "divider-dc": {
+      "analysis": "dc",
+      "netlist": "divider.cir",
+      "probe_nets": ["out"],
+      "source_ref": "V1",
+      "start_v": 0,
+      "stop_v": 10,
+      "step_v": 5
+    }
+  }
+}
