@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
 )
 
 func codexProfileRegistry(t *testing.T, rows ...api.WorkspaceEntry) {
@@ -43,7 +45,7 @@ func codexProfileRegisteredRow(t *testing.T, project, language string) api.Works
 
 func runCodexProfile(t *testing.T, args ...string) ([]byte, error) {
 	t.Helper()
-	workspace := newWorkspaceCmd()
+	workspace := newWorkspaceCmd(func() WorkspaceProfileReads { return api.NewAPI() })
 	var stdout bytes.Buffer
 	workspace.SetOut(&stdout)
 	workspace.SetErr(&bytes.Buffer{})
@@ -248,6 +250,54 @@ func TestWorkspaceCodexProfileUsesActiveEndpointsWithoutOverrides(t *testing.T) 
 		t.Fatal(err)
 	}
 	assertCodexProfileURLs(t, profile, project, "clangd", 28137, 28143)
+}
+
+type codexProfileRootTestReader struct {
+	*api.API
+}
+
+func (codexProfileRootTestReader) StatusContext(context.Context) ([]api.DaemonStatus, error) {
+	return []api.DaemonStatus{
+		{Server: api.BuiltinRouteServer, Daemon: api.BuiltinRouteDaemonName, State: "Running", Port: 38137},
+		{Server: codexProfileBuildServer, Daemon: "default", State: "Running", Port: 38143},
+	}, nil
+}
+
+func TestRootWorkspaceCodexProfileUsesInjectedReadsLazily(t *testing.T) {
+	project := t.TempDir()
+	codexProfileRegistry(t, codexProfileRegisteredRow(t, project, "clangd"))
+	var loads int
+	deps := RootDependencies{
+		WorkspaceProfile: func() WorkspaceProfileReads {
+			loads++
+			return codexProfileRootTestReader{API: api.NewAPI()}
+		},
+	}
+	execute := func(args ...string) ([]byte, error) {
+		t.Helper()
+		before := loads
+		root := NewRootCmdWithDependencies(binaryadmission.WindowsCanonicalEntryBuildBindingV1{}, nil, deps)
+		if loads != before {
+			t.Fatal("building the command tree initialized the profile reader")
+		}
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(args)
+		err := root.Execute()
+		return out.Bytes(), err
+	}
+	if _, err := execute("workspace", "codex-profile", "--help"); err != nil || loads != 0 {
+		t.Fatalf("profile help: reader calls=%d err=%v", loads, err)
+	}
+	if _, err := execute("workspace", "codex-profile", "--route-port", "0"); err == nil || loads != 0 {
+		t.Fatalf("invalid port: reader calls=%d err=%v", loads, err)
+	}
+	profile, err := execute("workspace", "codex-profile", "--project-root", project)
+	if err != nil || loads != 1 {
+		t.Fatalf("profile generation: reader calls=%d err=%v", loads, err)
+	}
+	assertCodexProfileURLs(t, profile, project, "clangd", 38137, 38143)
 }
 
 func assertCodexProfilePathAbsent(t *testing.T, path string) {

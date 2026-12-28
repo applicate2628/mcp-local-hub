@@ -21,7 +21,14 @@ import (
 
 const codexProfileBuildServer = "mcp-cbuild"
 
-func newWorkspaceCodexProfileCmd() *cobra.Command {
+// WorkspaceProfileReads is the read-only Hub service used by codex-profile.
+type WorkspaceProfileReads interface {
+	ManifestGet(name string) (string, error)
+	StatusContext(ctx context.Context) ([]api.DaemonStatus, error)
+	ResolveMCPFrontPort() (int, error)
+}
+
+func newWorkspaceCodexProfileCmd(profile func() WorkspaceProfileReads) *cobra.Command {
 	var projectRoot, language string
 	var routePort, buildPort int
 	var apply bool
@@ -44,7 +51,13 @@ func newWorkspaceCodexProfileCmd() *cobra.Command {
 			if language == "" || url.PathEscape(language) != language || strings.ContainsAny(language, "/\\.?#%") {
 				return fmt.Errorf("invalid --language %q", language)
 			}
-			hub := api.NewAPI()
+			var hub WorkspaceProfileReads
+			if profile != nil {
+				hub = profile()
+			}
+			if hub == nil {
+				return errors.New("Codex profile read service is not configured")
+			}
 			observer, err := api.NewProjectBindingObserver()
 			if err != nil {
 				return err
@@ -100,7 +113,7 @@ func newWorkspaceCodexProfileCmd() *cobra.Command {
 	return cmd
 }
 
-func codexProfileWorkingRoot(hub *api.API, observer *api.RegistrySnapshotObserver, language string) (string, error) {
+func codexProfileWorkingRoot(hub WorkspaceProfileReads, observer *api.RegistrySnapshotObserver, language string) (string, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return "", fmt.Errorf("find current directory: %w", err)
@@ -113,7 +126,7 @@ func codexProfileWorkingRoot(hub *api.API, observer *api.RegistrySnapshotObserve
 	return resolver.ProjectBindingRootFromDirectory(cwd, language)
 }
 
-func codexProfileManifest(hub *api.API, name string) (*config.ServerManifest, error) {
+func codexProfileManifest(hub WorkspaceProfileReads, name string) (*config.ServerManifest, error) {
 	raw, err := hub.ManifestGet(name)
 	if err != nil {
 		return nil, fmt.Errorf("read %s manifest: %w", name, err)
@@ -128,7 +141,7 @@ func codexProfileManifest(hub *api.API, name string) (*config.ServerManifest, er
 	return manifest, nil
 }
 
-func codexProfilePorts(ctx context.Context, hub *api.API, routePort, buildPort int) (int, int, error) {
+func codexProfilePorts(ctx context.Context, hub WorkspaceProfileReads, routePort, buildPort int) (int, int, error) {
 	if routePort != 0 && buildPort != 0 {
 		return routePort, buildPort, nil
 	}

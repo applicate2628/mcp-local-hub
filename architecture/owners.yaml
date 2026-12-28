@@ -103,6 +103,7 @@ rules:
 
   - globs:
       - cmd/**
+      - internal/app/**
     owner: composition-entrypoints
     work_package: WP-11B
     remove_by: 2027-03-31
