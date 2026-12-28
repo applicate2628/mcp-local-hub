@@ -1,12 +1,11 @@
 schema_version: 1
 rules:
   - globs:
-      - internal/archguard/**
-      - tools/archcheck/**
-    owner: architecture-guardrails
-    work_package: WP-11A
+      - internal/binaryadmission/**
+    owner: lifecycle-runtime
+    work_package: WP-11C
     remove_by: 2027-03-31
-    reason: Architecture-tooling debt is reduced while A2-A6 establish the repository ratchet.
+    reason: Native executable admission and retained file-handle custody remain below CLI and GUI orchestration.
 
   - globs:
       - internal/cli/**
@@ -29,8 +28,19 @@ rules:
     reason: The Windows console integration oracle verifies CLI and windowless adapter process-lifecycle behavior.
 
   - globs:
+      - internal/archguard/**
+      - internal/e2e/**
+      - internal/testkit/**
+      - tools/archcheck/**
+    owner: architecture-guardrails
+    work_package: WP-11A
+    remove_by: 2027-03-31
+    reason: Architecture-tooling debt is reduced while A2-A6 establish the repository ratchet.
+
+  - globs:
       - internal/api/**
       - internal/config/**
+      - internal/urlredact/**
     owner: application-services
     work_package: WP-11B
     remove_by: 2027-03-31
@@ -53,6 +63,7 @@ rules:
   - globs:
       - internal/daemon/**
       - internal/mcpcompat/**
+      - internal/mcproute/**
     owner: mcp-runtime
     work_package: WP-11E
     remove_by: 2027-03-31
@@ -67,15 +78,20 @@ rules:
     reason: GUI handlers become thin adapters over process-scoped application services.
 
   - globs:
+      - internal/cbuild/**
       - internal/cmakegraph/**
       - internal/drmemory/**
       - internal/gdb/**
       - internal/godbolt/**
+      - internal/kimi/**
       - internal/lldb/**
       - internal/oneapi/**
       - internal/oneapirun/**
+      - internal/reportfile/**
       - internal/perftools/**
+      - internal/sonnet/**
       - internal/vcpkgmcp/**
+      - internal/unsafegate/**
       - internal/vtune/**
       - internal/hubtemp/**
       - internal/toolchain/**
