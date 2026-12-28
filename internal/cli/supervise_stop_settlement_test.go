@@ -715,18 +715,20 @@ func TestAdmittedTrackedStopResumesOnMatchingOwnedWait(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		freeNow  bool
+		occupied bool
 		replace  bool
 		shutdown bool
 	}{
 		{name: "late_matching_wait"},
 		{name: "free_before_matching_wait", freeNow: true},
+		{name: "occupied_before_matching_wait", occupied: true},
 		{name: "replacement", replace: true},
 		{name: "shutdown", shutdown: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				const taskName = `\mcp-local-hub-time-default`
-				const port, pid = 9242, 4812
+				const port, pid, listenerPID = 9242, 4812, 9412
 				started := time.Now().UTC()
 				statePath := filepath.Join(t.TempDir(), "supervisor-state.json")
 				tracker := NewDaemonRuntimeTracker()
@@ -744,7 +746,9 @@ func TestAdmittedTrackedStopResumesOnMatchingOwnedWait(t *testing.T) {
 				}()
 				var terminates, probes, ticks atomic.Int32
 				firstTick := make(chan struct{})
-				ctrl := &supervisorController{
+				busyObservation := make(chan *stopReceiptObservation, 1)
+				var ctrl *supervisorController
+				ctrl = &supervisorController{
 					ctx:          loopCtx,
 					intentCache:  newIntentCache(),
 					daemonIntent: newDaemonIntentCache(),
@@ -762,11 +766,26 @@ func TestAdmittedTrackedStopResumesOnMatchingOwnedWait(t *testing.T) {
 						return errors.New("unexpected spawn")
 					},
 					stoppedSettlementPortOwnersSnapshot: func(ctx context.Context) (map[int]int, error) {
-						if probes.Add(1) == 1 && !tc.freeNow {
-							<-ctx.Done()
-							return nil, ctx.Err()
+						if probes.Add(1) == 1 {
+							if tc.occupied {
+								slot, _ := ctrl.stopSettlementObservers.Load(taskName)
+								owner, _ := slot.(*stopReceiptObservation)
+								busyObservation <- owner
+								return map[int]int{port: listenerPID}, nil
+							}
+							if !tc.freeNow {
+								<-ctx.Done()
+								return nil, ctx.Err()
+							}
 						}
 						return nil, nil
+					},
+					stoppedSettlementWait: func(ctx context.Context) error {
+						if tc.occupied {
+							<-ctx.Done()
+							return ctx.Err()
+						}
+						return waitForNextTargetSettlementProbe(ctx)
 					},
 				}
 				ctrl.intentCache.Refresh(intent)
@@ -788,18 +807,44 @@ func TestAdmittedTrackedStopResumesOnMatchingOwnedWait(t *testing.T) {
 				ctx, cancel := context.WithTimeout(loopCtx, 100*time.Millisecond)
 				defer cancel()
 				result, err := ctrl.postStopBatchAndSettle(ctx, command)
-				if err != nil || len(result.Settlements) != 1 || result.Settlements[0].State != api.StoppedSettlementIncomplete {
+				if err != nil || len(result.Settlements) != 1 {
 					t.Fatalf("initial response before exact wait: %+v err=%v", result, err)
+				}
+				row := result.Settlements[0]
+				if row.State != api.StoppedSettlementIncomplete &&
+					!(tc.occupied && row.State == api.StoppedSettlementFailed && row.Reason == api.StoppedSettlementReasonListenerAlive) {
+					t.Fatalf("initial response before exact wait: %+v", row)
 				}
 				select {
 				case <-firstTick:
 				case <-time.After(2 * stopSettlementRecoveryRetryDelay):
-					t.Fatal("an incomplete accepted stop did not hand off to existing recovery")
+					t.Fatal("an unresolved accepted stop did not hand off to existing recovery")
 				}
 				original, pending := tracker.StopSettlementReceipt(taskName)
 				entry, _ := tracker.Get(taskName)
 				if !pending || original.Phase != api.StopSettlementPhaseStopRequested || entry.CurrentPID != 0 || probes.Load() != 1 || terminates.Load() != 1 {
 					t.Fatalf("early tick ran without matching exit: receipt=%+v runtime=%+v probes=%d terminates=%d", original, entry, probes.Load(), terminates.Load())
+				}
+				if tc.occupied {
+					var owner *stopReceiptObservation
+					select {
+					case owner = <-busyObservation:
+					default:
+						t.Fatal("busy listener probe was not reached")
+					}
+					if owner == nil {
+						t.Fatal("busy listener probe had no shared receipt observer")
+					}
+					awaitStopSettlementSignal(t, "busy observation terminal result", owner.done)
+					row := owner.row
+					if row.State != api.StoppedSettlementFailed || row.Reason != api.StoppedSettlementReasonListenerAlive ||
+						row.CurrentPID != listenerPID || row.PIDGeneration != generation {
+						t.Fatalf("busy observation did not preserve its diagnostic: %+v", row)
+					}
+					state, err := api.ReadSupervisorState(statePath)
+					if err != nil || original != owner.receipt || state.StopSettlements[taskName] != original {
+						t.Fatalf("deadline changed the original receipt before exact Wait: tracker=%+v state=%+v err=%v", original, state, err)
+					}
 				}
 				var replacement api.StopSettlementReceiptV1
 				if tc.replace {
