@@ -14,6 +14,7 @@ import (
 	"mcp-local-hub/internal/binaryadmission"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
 	"mcp-local-hub/internal/autostart"
 	"mcp-local-hub/internal/scheduler"
 )
@@ -556,14 +557,16 @@ func runSetupInstallServer(out io.Writer, server string) error {
 		return nil
 	}
 	opts := api.InstallOpts{
-		Server:  name,
-		Writer:  out,
-		GUIPort: resolveInstallGUIPort(),
+		SeedOverlay: daemon_env_overlay.SeedInstalledOverlay,
+		Server:      name,
+		Writer:      out,
+		GUIPort:     resolveInstallGUIPort(),
 	}
 	if setupInstallServerFn != nil {
 		return setupInstallServerFn(opts)
 	}
-	return api.NewAPI().Install(opts)
+	a := api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
+	return a.InstallAndClose(opts)
 }
 
 func runSetupBootstrap(out io.Writer) error {

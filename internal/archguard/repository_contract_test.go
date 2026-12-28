@@ -177,6 +177,26 @@ func TestRepositoryArchitectureContracts(t *testing.T) {
 					t.Errorf("missing default architecture owner for %s", file.Path)
 				}
 			}
+			// Static ownership only. Process lifetime needs its own runtime probe.
+			const em = "servers/electromagnetics-mcp/"
+			const gui = "internal/gui/frontend/"
+			for _, dir := range []string{"src", "tests", "native"} {
+				t.Run(em+dir, func(t *testing.T) {
+					if err := checkEMSourceOwners(root, owners, em+dir); err != nil {
+						t.Fatal(err)
+					}
+				})
+			}
+			t.Run(gui+"src", func(t *testing.T) {
+				if err := checkSourceOwners(root, owners, gui+"src", "gui-adapter", ".ts", ".tsx", ".js", ".jsx", ".css"); err != nil {
+					t.Fatal(err)
+				}
+			})
+			for _, name := range []string{"index.html", "vite.config.ts", "vitest.config.ts"} {
+				if err := checkSourceOwners(root, owners, gui+name, "gui-adapter"); err != nil {
+					t.Error(err)
+				}
+			}
 		})
 		if _, err := LoadWorkers(filepath.Join(root, "architecture", "workers.yaml")); err != nil {
 			t.Fatalf("load architecture workers: %v", err)
@@ -219,6 +239,95 @@ func TestRepositoryArchitectureContracts(t *testing.T) {
 				[]string{worker.WorkPackage}, trace.WorkPackages)
 		}
 	})
+}
+
+// Check named roots independently so a missing or empty tree cannot pass.
+// WalkDir skips nested links. Check the starting path's ancestors as well.
+func checkSourceOwners(root string, owners Owners, relative, want string, extensions ...string) error {
+	start := root
+	for part := range strings.SplitSeq(relative, "/") {
+		start = filepath.Join(start, part)
+		info, err := os.Lstat(start)
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("unexpected link in source path %s", start)
+		}
+	}
+	var report Report
+	err := filepath.WalkDir(start, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path == start && len(extensions) > 0 && !entry.IsDir() {
+			return fmt.Errorf("expected source directory at %s", relative)
+		}
+		if entry.IsDir() {
+			if len(extensions) == 0 {
+				return fmt.Errorf("expected source file at %s", relative)
+			}
+			switch entry.Name() {
+			case "vendor", "node_modules", "dist", "build", "generated", ".venv", "venv", "__pycache__", "coverage":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !entry.Type().IsRegular() || (len(extensions) > 0 && !slices.Contains(extensions, filepath.Ext(path))) {
+			return nil
+		}
+		name, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		report.Violations = append(report.Violations, Violation{Location: Location{Path: filepath.ToSlash(name)}})
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(report.Violations) == 0 {
+		return fmt.Errorf("no sources in %s", relative)
+	}
+	baseline, err := ApplyOwners(report, owners)
+	if err != nil {
+		return err
+	}
+	for _, entry := range baseline.Entries {
+		if entry.Owner != want {
+			return fmt.Errorf("%s assigned to %q, want %q", entry.Location.Path, entry.Owner, want)
+		}
+	}
+	return nil
+}
+
+func checkEMSourceOwners(root string, owners Owners, dir string) error {
+	return checkSourceOwners(root, owners, dir, "tool-runtime", ".py", ".c", ".ps1")
+}
+
+func TestSourceOwnersMissingCoverage(t *testing.T) {
+	// Leave Python covered so skipping the native inputs would falsely pass.
+	owners := Owners{Rules: []OwnerRule{{
+		Globs: []string{"native/owned.py"}, Owner: "tool-runtime", WorkPackage: "WP-08",
+		RemoveBy: "2027-03-31", Reason: "Python fixture only",
+	}}}
+	for _, name := range []string{"unowned.py", "unowned.c", "unowned.ps1"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "native")
+			if err := os.Mkdir(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			for _, file := range []string{"owned.py", name} {
+				if err := os.WriteFile(filepath.Join(dir, file), nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := checkEMSourceOwners(root, owners, "native"); err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("expected an ownership failure for %s, got %v", name, err)
+			}
+		})
+	}
 }
 
 func repositoryContractFullCommitID(value string) bool {

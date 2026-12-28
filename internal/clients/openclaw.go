@@ -230,7 +230,11 @@ func (o *openClawClient) setMember(name string, value any) error {
 }
 
 func (o *openClawClient) deleteMember(name string) error {
-	return mutateJSONObjectMemberPath(o.path, openClawServerPath, name, nil, true)
+	return o.removeEntryWithWriter(name, nil)
+}
+
+func (o *openClawClient) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
+	return mutateJSONObjectMemberPathWithWriter(o.path, openClawServerPath, name, nil, true, writer)
 }
 
 // AddEntry writes the hub-managed HTTP server definition under

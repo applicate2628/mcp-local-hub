@@ -39,8 +39,8 @@ func makeOneAPILayout(t *testing.T, components, withDLL []string) string {
 // TestDetectRootFound asserts DetectRoot resolves ONEAPI_ROOT when it
 // points at an existing directory.
 func TestDetectRootFound(t *testing.T) {
-	if len(rootProbePaths()) == 0 {
-		// POSIX: rootProbePaths is empty regardless of env, so DetectRoot can
+	if len(RootProbePaths()) == 0 {
+		// POSIX: RootProbePaths is empty regardless of env, so DetectRoot can
 		// never find a root. Assert the platform contract and return.
 		t.Setenv("ONEAPI_ROOT", t.TempDir())
 		if got, ok := DetectRoot(); ok {

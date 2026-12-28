@@ -345,6 +345,9 @@ func TestRealInstallAdaptersCarryBoundGUIPort(t *testing.T) {
 	if err := s.installer.Install("serena", boundPort); err != nil {
 		t.Fatalf("single install: %v", err)
 	}
+	if single.SeedOverlay == nil {
+		t.Fatal("GUI install skipped binary discovery")
+	}
 	if single.Server != "serena" || single.GUIPort != boundPort {
 		t.Fatalf("single opts = %+v, want server serena and GUI port %d", single, boundPort)
 	}
@@ -359,6 +362,9 @@ func TestRealInstallAdaptersCarryBoundGUIPort(t *testing.T) {
 	}
 	if got := s.installBulk.InstallAll(nil, boundPort); got != nil {
 		t.Fatalf("empty-filter results = %+v, want nil", got)
+	}
+	if all.SeedOverlay == nil {
+		t.Fatal("GUI install skipped binary discovery")
 	}
 	if all.GUIPort != boundPort {
 		t.Fatalf("empty-filter opts = %+v, want GUI port %d", all, boundPort)
@@ -379,6 +385,9 @@ func TestRealInstallAdaptersCarryBoundGUIPort(t *testing.T) {
 		t.Fatalf("subset calls = %d, want 2", len(subset))
 	}
 	for _, opts := range subset {
+		if opts.SeedOverlay == nil {
+			t.Fatal("GUI install skipped binary discovery")
+		}
 		if opts.GUIPort != boundPort {
 			t.Fatalf("subset opts = %+v, want GUI port %d", opts, boundPort)
 		}

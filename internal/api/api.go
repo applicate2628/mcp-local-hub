@@ -26,6 +26,9 @@ import (
 // resource-owning operations. Other resource-free adapters may construct fresh
 // handles; NewAPI itself starts no background work.
 type API struct {
+	// Nil uses the native, no-replace manifest publisher.
+	manifestStorage *manifestCreateStorage
+
 	projectServicePreparationFactory *projectServicePreparationFactory
 	preparedSerenaMu                 sync.Mutex
 	preparedSerenaOwner              *PreparedSerenaRuntimeOwner

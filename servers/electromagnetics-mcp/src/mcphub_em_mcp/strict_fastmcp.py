@@ -32,6 +32,13 @@ class _HFSSQueryValidationTool(_FixedValidationTool):
     )
 
 
+class _HFSSSavedFieldValidationTool(_FixedValidationTool):
+    validation_failure_text: ClassVar[str] = (
+        '{"schema":"mcphub.hfss.saved_field.v1","outcome":"rejected",'
+        '"failure":{"id":"hfss_saved_field.invalid_request","stage":"admission"}}'
+    )
+
+
 def strict_fastmcp(name: str, **kwargs: Any) -> FastMCP:
     """Create FastMCP after making its flat function-argument models closed."""
     config = dict(ArgModelBase.model_config)
@@ -57,6 +64,8 @@ def fix_tool_validation_error(
         tool.__class__ = _FixedValidationTool
     elif failure_id == _FIXED_HFSS_QUERY_VALIDATION_FAILURE:
         tool.__class__ = _HFSSQueryValidationTool
+    elif failure_id == "hfss_saved_field.invalid_request":
+        tool.__class__ = _HFSSSavedFieldValidationTool
     else:
         raise ValueError("unsupported fixed tool validation failure ID")
 

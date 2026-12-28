@@ -171,16 +171,8 @@ func (s *Server) backupsCleanHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		removed, err = s.backups.CleanInClient(client, keepN)
-		if err != nil {
-			writeAPIError(w, err, http.StatusInternalServerError, "BACKUPS_CLEAN_FAILED")
-			return
-		}
 	} else {
 		removed, err = s.backups.Clean(keepN)
-		if err != nil {
-			writeAPIError(w, err, http.StatusInternalServerError, "BACKUPS_CLEAN_FAILED")
-			return
-		}
 	}
 	if removed == nil {
 		removed = []string{}
@@ -203,6 +195,13 @@ func (s *Server) backupsCleanHandler(w http.ResponseWriter, r *http.Request) {
 			"cleaned_count": len(removed),
 			"deleted":       basenames,
 		})
+	}
+	if err != nil {
+		if len(removed) > 0 {
+			err = fmt.Errorf("%d file(s) removed before cleanup failed: %w", len(removed), err)
+		}
+		writeAPIError(w, err, http.StatusInternalServerError, "BACKUPS_CLEAN_FAILED")
+		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"cleaned": len(removed),

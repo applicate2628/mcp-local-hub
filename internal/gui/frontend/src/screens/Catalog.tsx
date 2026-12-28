@@ -5,7 +5,7 @@ import {
   installMarketplaceEntry,
   refreshMarketplace,
 } from "../api";
-import type { MarketplaceInstallResult, ReadinessReport } from "../api";
+import type { MarketplaceInstallResult, PendingManifest, ReadinessReport } from "../api";
 import { directInstallableClients } from "../lib/routing";
 import { groupByTheme } from "../lib/catalog-themes";
 import { InfoTip } from "../components/InfoTip";
@@ -791,6 +791,7 @@ type MarketplaceInstallState =
   | { phase: "idle" }
   | { phase: "installing" }
   | { phase: "installed"; name: string; port: number; warnings: string[] }
+  | ({ phase: "install-pending" } & PendingManifest)
   | { phase: "name-conflict"; suggestedName: string }
   | { phase: "probe-pending"; reason: string }
   | { phase: "required-secret-missing"; reason: string }
@@ -934,6 +935,8 @@ function MarketplaceSection({
           port: result.port,
           warnings: result.warnings,
         });
+      } else if (result.kind === "install-pending") {
+        setState(id, { phase: "install-pending", name: result.name, stage: result.stage, reason: result.reason });
       } else if (result.kind === "name-conflict") {
         setState(id, { phase: "name-conflict", suggestedName: result.suggestedName });
       } else if (result.kind === "probe-pending") {
@@ -1129,6 +1132,13 @@ function MarketplaceCard({
         >
           installed
         </span>
+      ) : state.phase === "install-pending" ? (
+        <p class="catalog-marketplace-status catalog-marketplace-status-warn" role="status">
+          Manifest created for <strong>{state.name}</strong>.{" "}
+          {state.stage === "manifest_release" ? "Manifest cleanup or lock release failed" : "Install pending"}:{" "}
+          {state.reason} Check <a href="#/servers">Servers</a> for its status. To finish installation,
+          use the existing manifest.
+        </p>
       ) : state.phase === "installed" ? (
         <div role="status" data-testid={`catalog-marketplace-installed-${entry.id}`}>
           <p class="catalog-marketplace-status catalog-marketplace-status-ok">

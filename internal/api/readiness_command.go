@@ -277,6 +277,7 @@ func (c CommandCoordinator) InstallBatch(ctx context.Context, names []string, op
 	for _, name := range names {
 		settlement, err := c.Install(ctx, InstallOpts{
 			Server:            name,
+			SeedOverlay:       opts.SeedOverlay,
 			ClientsInclude:    opts.ClientsInclude,
 			IncludeAllClients: opts.IncludeAllClients,
 			DryRun:            opts.DryRun,

@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import time
+from collections.abc import Callable
 from os import replace
 from pathlib import Path
 from tempfile import mkdtemp
@@ -26,12 +27,15 @@ from .contracts import (
     LicensePollSeconds,
     LicenseWaitSeconds,
     PassCount,
-    PositiveTimeoutSeconds,
     SolveAction,
+    SolveTimeoutSeconds,
+    validate_solve_timeout,
 )
 from .hfss_mesh_vendor.extract_hfss_solver_mesh import extract_solver_mesh
+from .hfss_port_metadata import read_hfss_port_metadata
+from .hfss_saved_field import register_hfss_saved_field
 from .hfss_saved_source_query import query_saved_source
-from .jobs import JobContext, JobManager, solve_action, utc_now
+from .jobs import JobContext, JobManager, JobRecord, solve_action, utc_now
 from .provenance import artifact_record, sha256_file, write_json
 from .safety import existing_output_root, existing_project_file, require_confirmation, require_windows
 from .strict_fastmcp import fix_tool_validation_error, strict_fastmcp
@@ -269,7 +273,7 @@ def hfss_solve(
     minimum_converged_passes: PassCount = 1,
     do_material_lambda: bool = True,
     adaptation_frequency: str = "5GHz",
-    timeout_s: PositiveTimeoutSeconds = 21600,
+    timeout_s: SolveTimeoutSeconds = 21600,
     license_wait_timeout_s: LicenseWaitSeconds = 0,
     license_poll_s: LicensePollSeconds = 30,
     confirm: bool = False,
@@ -280,6 +284,7 @@ def hfss_solve(
         routed = solve_action(_jobs, normalized_action, job_id=job_id)
         if routed is not None:
             return routed
+    validate_solve_timeout(timeout_s)
     if project_path is None or output_root is None:
         raise ValueError(f"project_path and output_root are required for action={normalized_action}")
     project = existing_project_file(project_path, (".aedt",))
@@ -351,6 +356,17 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
     record = _jobs.successful(job_id)
     if reference_ohm <= 0:
         raise ValueError("reference_ohm must be positive")
+    with record.hfss_sparams_lock:
+        # A replacement can partially overwrite the fixed paths. Authorize
+        # only the manifest returned after the whole export succeeds.
+        record.hfss_sparams_manifest_sha256 = None
+        exported = _export_hfss_sparams(record, reference_ohm)
+        record.hfss_sparams_manifest_sha256 = exported["manifest"]["sha256"]
+        return exported
+
+
+def _export_hfss_sparams(record: JobRecord, reference_ohm: float) -> dict[str, Any]:
+    job_id = record.job_id
     project = record.output_dir / record.project_path.name
     raw = record.output_dir / "hfss_generalized.s2p"
     renorm = record.output_dir / "hfss_renormalized.s2p"
@@ -409,6 +425,25 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
         "numeric_precision": "%.17g",
         "manifest": artifact_record(export_manifest, record.output_dir, media_type="application/json"),
     }
+
+
+@mcp.tool()
+def hfss_port_info(job_id: str, manifest_sha256: str) -> dict[str, Any]:
+    """Read native complex Gamma and selected port impedance from a saved HFSS S export.
+
+    Pass the job_id and manifest.sha256 from the job's current hfss_export_sparams publication.
+    """
+    record = _jobs.successful(job_id)
+    with record.hfss_sparams_lock:
+        published = record.hfss_sparams_manifest_sha256
+        if published is None:
+            raise RuntimeError("This successful job has not published an HFSS S export")
+        if not isinstance(manifest_sha256, str) or manifest_sha256.lower() != published:
+            raise ValueError("Manifest SHA-256 does not match the job's published HFSS S export")
+        try:
+            return read_hfss_port_metadata(job_id, record.output_dir, published)
+        except OSError as exc:
+            raise RuntimeError("HFSS saved S export is missing or unreadable") from exc
 
 
 @mcp.tool()
@@ -524,6 +559,11 @@ def hfss_query_saved_source(
 
 
 fix_tool_validation_error(mcp, "hfss_query_saved_source", failure_id="hfss_query.invalid_request")
+
+
+def enable_saved_field_query(*, verified_ready: Callable[[], bool]) -> bool:
+    """Enable native saved-field access when an operator-qualified owner supplies readiness."""
+    return register_hfss_saved_field(mcp, verified_ready=verified_ready)
 
 
 def main() -> None:

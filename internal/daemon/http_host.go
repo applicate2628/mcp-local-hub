@@ -10,12 +10,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"mcp-local-hub/internal/mcpcompat"
 	"mcp-local-hub/internal/process"
@@ -103,9 +105,38 @@ type httpHostGETTransport struct {
 	host   *HTTPHost
 	stream *httpHostGETStream
 	next   http.RoundTripper
+	origin url.URL
+}
+
+func httpHostSameHostname(a, b string) bool {
+	if a == b {
+		return true
+	}
+	// DNS case folding applies to ASCII. Unicode folds can conflate
+	// distinct wire names, and IPv6 zone identifiers are case-sensitive.
+	return !strings.Contains(a, "%") && len(a) == utf8.RuneCountInString(a) &&
+		len(b) == utf8.RuneCountInString(b) && strings.EqualFold(a, b)
+}
+
+func httpHostPort(u *url.URL) string {
+	if port := u.Port(); port != "" {
+		return port
+	}
+	if u.Scheme == "https" {
+		return "443"
+	}
+	return "80"
 }
 
 func (t httpHostGETTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// The client can restore initial headers on every redirect. Check each
+	// destination against the original upstream, even after multiple hops.
+	if req.Header.Get(lastEventIDHeader) != "" && (req.URL.Scheme != t.origin.Scheme ||
+		!httpHostSameHostname(req.URL.Hostname(), t.origin.Hostname()) ||
+		httpHostPort(req.URL) != httpHostPort(&t.origin)) {
+		req = req.Clone(req.Context())
+		req.Header.Del(lastEventIDHeader)
+	}
 	if err := t.host.bindGET(t.stream, httpHostGETScopeForRequest(req)); err != nil {
 		return nil, err
 	}
@@ -629,7 +660,7 @@ func (h *HTTPHost) handlePOST(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "build upstream request: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	copyHeadersForUpstream(upstreamReq.Header, r.Header)
+	copyHeadersForUpstream(upstreamReq, r)
 
 	resp, err := h.httpClient.Do(upstreamReq)
 	if err != nil {
@@ -693,8 +724,8 @@ func (h *HTTPHost) handlePOST(w http.ResponseWriter, r *http.Request) {
 // the POST/GET paths use at handlePOST / forwardPassthrough / forwardBytes)
 // so an auth-protected native-http upstream sees the Authorization header —
 // the prior hand-rolled session-only copy 401'd the teardown DELETE and
-// leaked the upstream session while the bridge returned 204. The allowlist
-// intentionally omits MCP-Protocol-Version, so set it explicitly afterwards.
+// leaked the upstream session while the bridge returned 204. DELETE also
+// requires the negotiated version even though it has no event cursor.
 func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), httpHostCleanupTimeout)
 	defer cancel()
@@ -705,10 +736,10 @@ func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 	}
 	// Use the same upstream header allowlist as POST/GET (handlePOST L461,
 	// forwardPassthrough L591, forwardBytes L622) so Authorization reaches an
-	// auth-protected upstream (#5). The allowlist omits MCP-Protocol-Version,
+	// auth-protected upstream (#5). The DELETE allowlist omits MCP-Protocol-Version,
 	// so set it explicitly afterwards (it identifies the session's negotiated
 	// version a strict upstream binds the teardown against).
-	copyHeadersForUpstream(upstreamReq.Header, r.Header)
+	copyHeadersForUpstream(upstreamReq, r)
 	if pv := r.Header.Get("MCP-Protocol-Version"); pv != "" {
 		upstreamReq.Header.Set("MCP-Protocol-Version", pv)
 	}
@@ -873,7 +904,7 @@ func (h *HTTPHost) forwardPassthrough(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	copyHeadersForUpstream(upstreamReq.Header, r.Header)
+	copyHeadersForUpstream(upstreamReq, r)
 	stream := &httpHostGETStream{scope: httpHostGETScopeForRequest(upstreamReq), cancel: cancel}
 	if err := h.registerGET(stream); err != nil {
 		writeHTTPHostGETError(w, err)
@@ -913,7 +944,7 @@ func (h *HTTPHost) forwardPassthrough(w http.ResponseWriter, r *http.Request) {
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
-	client.Transport = httpHostGETTransport{host: h, stream: stream, next: transport}
+	client.Transport = httpHostGETTransport{host: h, stream: stream, next: transport, origin: *upstreamReq.URL}
 	resp, err := client.Do(upstreamReq)
 	if err != nil {
 		_ = writeResponse(func() error {
@@ -961,7 +992,7 @@ func (h *HTTPHost) forwardBytes(w http.ResponseWriter, r *http.Request, body []b
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	copyHeadersForUpstream(upstreamReq.Header, r.Header)
+	copyHeadersForUpstream(upstreamReq, r)
 	resp, err := h.httpClient.Do(upstreamReq)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
@@ -1015,15 +1046,20 @@ func (h *HTTPHost) streamSSEResponse(w http.ResponseWriter, upstream io.Reader,
 // Explicit allowlist rather than full pass-through to avoid leaking
 // hop-by-hop headers (Connection, Keep-Alive, Transfer-Encoding, etc.)
 // that would confuse upstream.
-func copyHeadersForUpstream(dst, src http.Header) {
-	for _, name := range []string{
+func copyHeadersForUpstream(dst, src *http.Request) {
+	names := []string{
 		"Accept",
 		"Content-Type",
 		"Mcp-Session-Id",
 		"Authorization",
-	} {
-		if v := src.Get(name); v != "" {
-			dst.Set(name, v)
+	}
+	// Only GET continues an existing stream. A cursor must never accompany a new POST.
+	if dst.Method == http.MethodGet {
+		names = append(names, lastEventIDHeader, mcpProtocolVersionHeader)
+	}
+	for _, name := range names {
+		if v := src.Header.Get(name); v != "" {
+			dst.Header.Set(name, v)
 		}
 	}
 }

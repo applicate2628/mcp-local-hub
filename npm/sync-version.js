@@ -325,8 +325,11 @@ function captureVersionOutput(binPath) {
     });
     fs.closeSync(fd);
     fd = undefined;
-    if (result.error) {
-      fail(`failed to run "${binPath} version": ${result.error.message}`);
+    if (result.error || result.signal || result.status !== 0) {
+      const reason = result.error?.message ?? (result.signal
+        ? `terminated by signal ${result.signal}`
+        : `exit status ${result.status}`);
+      throw new Error(`failed to run "${binPath} version": ${reason}`);
     }
     return fs.readFileSync(outFile, "utf8");
   } finally {
@@ -346,7 +349,12 @@ function doAssertBinary(binPath) {
     fail(`--assert-binary requires a path to the built mcphub binary`);
   }
   const want = authorityVersion();
-  const out = captureVersionOutput(binPath);
+  let out;
+  try {
+    out = captureVersionOutput(binPath);
+  } catch (error) {
+    fail(error.message);
+  }
   // First line of `mcphub version` is `mcp-local-hub <ver>` (see
   // internal/cli/version.go: cmd.Printf("mcp-local-hub %s\n", version)).
   const m = out.match(/^mcp-local-hub\s+(\S+)/m);

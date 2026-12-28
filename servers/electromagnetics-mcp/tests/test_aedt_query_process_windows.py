@@ -130,6 +130,59 @@ def test_parent_exits_first_waits_for_grandchild_and_copy_can_be_removed(tmp_pat
     assert not copy.exists()
 
 
+
+def test_live_descendant_handle_must_signal_before_settlement(tmp_path: Path) -> None:
+    """Retain one observed-live process handle through the owner's completion."""
+    run, copy, pid_file, marker = _case(tmp_path, "parent_exit", timeout_s=10)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = (ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_ulong)
+    kernel32.WaitForSingleObject.restype = ctypes.c_ulong
+    kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+    kernel32.CloseHandle.restype = ctypes.c_int
+    wait_object_0, wait_timeout = 0, 0x102
+    handle = None
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(run)
+        try:
+            deadline = time.monotonic() + 5
+            pid_text = ""
+            while time.monotonic() < deadline:
+                if pid_file.is_file():
+                    pid_text = pid_file.read_text(encoding="ascii")
+                    if pid_text.isdecimal():
+                        break
+                time.sleep(0.01)
+            assert pid_text.isdecimal(), "owned descendant did not report its identity"
+            handle = kernel32.OpenProcess(0x00100000, False, int(pid_text))
+            if not handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+
+            def assert_exited(status: int) -> None:
+                assert status == wait_object_0, f"process not observed exited: {status:#x}"
+
+            live_status = kernel32.WaitForSingleObject(handle, 0)
+            assert live_status == wait_timeout, f"descendant was not observed live: {live_status:#x}"
+            # Known-bad control: the settlement oracle must reject a live process.
+            with pytest.raises(AssertionError, match="not observed exited"):
+                assert_exited(live_status)
+            assert not future.done(), "owner reported settlement while descendant was live"
+            marker.write_text("release", encoding="ascii")
+            result = future.result(timeout=10)
+            assert result.active_processes == 0
+            assert int(pid_text) in result.owned_pids
+            assert_exited(kernel32.WaitForSingleObject(handle, 0))
+        finally:
+            marker.write_text("release", encoding="ascii")
+            try:
+                future.result(timeout=10)
+            finally:
+                if handle:
+                    assert kernel32.CloseHandle(handle)
+    copy.unlink()
+
+
 def test_both_output_pipes_are_drained_after_capture_limit(tmp_path: Path) -> None:
     run, copy, _, _ = _case(tmp_path, "flood", timeout_s=5, max_output_bytes=4096)
     result = run()

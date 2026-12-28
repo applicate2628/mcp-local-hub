@@ -1154,7 +1154,16 @@ func writeBackup(livePath, clientName string, keepN int) (string, error) {
 	}
 
 	if keepN > 0 {
-		pruneOldTimestamped(livePath, keepN)
+		// The caller relies on the path returned by this operation. Reserve its
+		// slot before ranking older copies, even if their file times run ahead.
+		pruneOldTimestamped(livePath, keepN, bakPath)
+	}
+	info, err := os.Lstat(bakPath)
+	if err != nil {
+		return "", fmt.Errorf("verify returned backup: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("verify returned backup: not a regular file")
 	}
 	return bakPath, nil
 }
@@ -1250,114 +1259,6 @@ func copyFile(src, dst string, perm os.FileMode) error {
 		return err
 	}
 	return nil
-}
-
-// pruneOldTimestamped keeps only the keepN most recent timestamped backups
-// of livePath. The pristine `-original` sentinel is always preserved.
-// Errors during listing or removal are intentionally swallowed — pruning is
-// best-effort; a failed unlink must not break a successful Backup call.
-func pruneOldTimestamped(livePath string, keepN int) {
-	pruneOldTimestampedWithRemove(livePath, keepN, os.Remove)
-}
-
-func pruneOldTimestampedWithRemove(livePath string, keepN int, remove func(string) error) {
-	paths, err := TimestampedBackupRetentionCandidates(livePath, keepN)
-	if err != nil {
-		return
-	}
-	for _, path := range paths {
-		_ = remove(path)
-	}
-}
-
-// TimestampedBackupRetentionCandidates plans retention for one live config.
-// It enumerates only recognized regular timestamped backups. The pristine
-// sentinel, protected checkpoints, and unclassified names stay outside the
-// set. Callers still own serialization, removal, and outcome reporting.
-func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string, error) {
-	if keepN < 0 {
-		return nil, fmt.Errorf("keepN must be >= 0")
-	}
-	dir, base := filepath.Dir(livePath), filepath.Base(livePath)
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	prefix := base + backupSuffixPrefix
-	type row struct {
-		path    string
-		modTime time.Time
-	}
-	var candidates []row
-	for _, e := range entries {
-		suffix, hasPrefix := strings.CutPrefix(e.Name(), prefix)
-		if !hasPrefix || !isTimestampedBackupSuffix(suffix) {
-			continue
-		}
-		fi, err := e.Info()
-		if err != nil || !fi.Mode().IsRegular() {
-			continue
-		}
-		candidates = append(candidates, row{filepath.Join(dir, e.Name()), fi.ModTime()})
-	}
-	if len(candidates) <= keepN {
-		return nil, nil
-	}
-	sort.Slice(candidates, func(i, j int) bool {
-		a, b := candidates[i], candidates[j]
-		if a.modTime.Equal(b.modTime) {
-			return a.path > b.path
-		}
-		return a.modTime.After(b.modTime)
-	})
-	out := make([]string, 0, len(candidates)-keepN)
-	for _, row := range candidates[keepN:] {
-		out = append(out, row.path)
-	}
-	return out, nil
-}
-
-// PruneBackupsForBackupPath applies the rolling timestamped-backup retention
-// cap for the live config that produced backupPath. It is best-effort like
-// BackupKeep pruning: malformed/non-mcphub paths and remove/list failures do
-// not fail the already-successful caller.
-func PruneBackupsForBackupPath(backupPath string, keepN int) error {
-	if keepN <= 0 {
-		return nil
-	}
-	livePath, ok := livePathFromTimestampedBackupPath(backupPath)
-	if !ok {
-		return nil
-	}
-	return withConfigLock(livePath, func() error {
-		pruneOldTimestamped(livePath, keepN)
-		return nil
-	})
-}
-
-func livePathFromTimestampedBackupPath(backupPath string) (string, bool) {
-	dir := filepath.Dir(backupPath)
-	name := filepath.Base(backupPath)
-	idx := strings.LastIndex(name, backupSuffixPrefix)
-	if idx < 0 {
-		return "", false
-	}
-	suffix := name[idx+len(backupSuffixPrefix):]
-	if !isTimestampedBackupSuffix(suffix) {
-		return "", false
-	}
-	return filepath.Join(dir, name[:idx]), true
-}
-
-func isTimestampedBackupSuffix(suffix string) bool {
-	if len(suffix) < len(backupTimestampLayout) {
-		return false
-	}
-	if _, err := time.Parse(backupTimestampLayout, suffix[:len(backupTimestampLayout)]); err != nil {
-		return false
-	}
-	_, ok := sameSecondBackupCounter(suffix, suffix[:len(backupTimestampLayout)])
-	return ok
 }
 
 // BackupsNewestFirst returns every mcp-local-hub backup path for

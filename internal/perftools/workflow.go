@@ -99,8 +99,8 @@ recipe.
 
 Interpretation:
 - ` + "`status: \"ok\"`" + ` — IWYU parsed the file, reports contain actionable suggestions
-- ` + "`status: \"no-suggestions\"`" + ` — IWYU ran clean, file is include-optimal already
-- ` + "`status: \"env-failure\"`" + ` — IWYU couldn't find stdlib headers (typical cause: clang's bundled headers don't match host glibc/msvc). Check ` + "`raw_output`" + ` for the ` + "`fatal error:`" + ` line.
+- ` + "`status: \"no-suggestions\"`" + ` — IWYU exited successfully with no parsed reports
+- ` + "`status: \"env-failure\"`" + ` — IWYU produced no report and exited nonzero or emitted a fatal error. Check exit_code and raw_output for compiler or environment problems.
 
 ### 3. "Did the LTO-linked binary actually vectorize?"
 

@@ -44,6 +44,69 @@ func debuggerExeNames() []string {
 // C Runtime and is the project's default debug toolchain).
 var msys2Subenvs = []string{"ucrt64", "clang64", "mingw64"}
 
+// ExpandWindowsHint binds ordinary environment templates once. Normalize
+// separator spelling at the root, before adding a suffix could turn a
+// drive-relative value into an absolute candidate. Qualified callers supply
+// their own resolver and never use this expansion.
+func ExpandWindowsHint(template string) string {
+	expanded := os.Expand(template, func(key string) string {
+		root := filepath.FromSlash(os.Getenv(key))
+		if !filepath.IsAbs(root) || strings.ContainsRune(root, 0) {
+			return ""
+		}
+		for part := range strings.SplitSeq(root, `\`) {
+			if part == "." || part == ".." {
+				return ""
+			}
+		}
+		return root
+	})
+	return filepath.Clean(expanded)
+}
+
+// MSYS2BinHints returns Windows tool directories in catalogue order. A nil
+// resolver requests environment templates for later expansion by Discover.
+// A supplied resolver binds each root before use, returning literal paths.
+func MSYS2BinHints(resolve func(string) string) []string {
+	return msys2BinHints(resolve, []string{"ucrt64", "mingw64", "clang64"})
+}
+
+func msys2BinHints(resolve func(string) string, subenvs []string) []string {
+	templates := resolve == nil
+	if templates {
+		resolve = ExpandWindowsHint
+	}
+	var dirs []string
+	for _, sub := range subenvs {
+		template := filepath.Join("${MSYS2_ROOT}", sub, "bin")
+		dir := resolve(template)
+		if filepath.IsAbs(dir) && filepath.Clean(dir) == dir {
+			if templates {
+				dir = template
+			}
+			dirs = append(dirs, dir)
+		}
+	}
+	if len(dirs) != 0 {
+		return dirs
+	}
+
+	// SystemDrive is drive-relative (e.g. C:). Take the volume of the
+	// qualified Windows directory to avoid any drive's working directory.
+	system := resolve(`${SystemRoot}\System32`)
+	volume := filepath.VolumeName(system)
+	if !filepath.IsAbs(system) || filepath.Clean(system) != system || len(volume) != 2 || volume[1] != ':' {
+		return nil
+	}
+	for _, sub := range subenvs {
+		dir := filepath.Join(volume+`\`, "msys64", sub, "bin")
+		if qualified := resolve(dir); qualified != "" {
+			dirs = append(dirs, qualified)
+		}
+	}
+	return dirs
+}
+
 // DebuggerDirs returns the directories to prepend to the gdb / lldb daemon PATH
 // so a bare `gdb` / `lldb` resolves. Order: the explicit override env first,
 // then (Windows) the MSYS2 sub-environments that actually contain a debugger.
@@ -78,12 +141,8 @@ func DebuggerDirs() []string {
 
 	// 2. Windows MSYS2 detection. MSYS2_ROOT overrides the conventional location.
 	if runtime.GOOS == "windows" {
-		root := os.Getenv("MSYS2_ROOT")
-		if root == "" {
-			root = `C:\msys64`
-		}
-		for _, sub := range msys2Subenvs {
-			add(filepath.Join(root, sub, "bin"))
+		for _, dir := range msys2BinHints(ExpandWindowsHint, msys2Subenvs) {
+			add(dir)
 		}
 	}
 	return out

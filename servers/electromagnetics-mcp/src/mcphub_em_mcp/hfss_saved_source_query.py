@@ -7,17 +7,18 @@ settlement; this module alone owns the copy, private wire, and public result.
 
 from __future__ import annotations
 
-import ctypes
 import hashlib
 import json
 import math
-import os
 import re
 import tempfile
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from .aedt_discovery import aedt_candidates, file_product_version
 from .aedt_query_process_windows import (
     QueryProcessFailure,
     WorkspaceBoundaryFailure,
@@ -30,6 +31,9 @@ from .windows_private_directory import (
     PrivateDirectoryFailure,
     create_private_directory,
 )
+
+if TYPE_CHECKING:
+    from .hfss_saved_field import HfssSavedFieldAccess
 
 _SCHEMA = "mcphub.hfss.saved_source.v1"
 _RELEASE = "2021 R2"
@@ -153,41 +157,6 @@ def _validated_source(raw: str, suffix: str, expected: str) -> tuple[bytes, dict
     return content, {"sha256": digest, "bytes": len(content)}
 
 
-def _file_product_version(path: Path) -> str:
-    """Read Win32 fixed product version; path names never imply release."""
-    from ctypes import wintypes
-
-    version = ctypes.WinDLL("version", use_last_error=True)
-    version.GetFileVersionInfoSizeW.argtypes = (wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD))
-    version.GetFileVersionInfoSizeW.restype = wintypes.DWORD
-    size = version.GetFileVersionInfoSizeW(str(path), None)
-    if not size:
-        raise OSError("AEDT product version metadata unavailable")
-    buffer = ctypes.create_string_buffer(size)
-    version.GetFileVersionInfoW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID)
-    version.GetFileVersionInfoW.restype = wintypes.BOOL
-    if not version.GetFileVersionInfoW(str(path), 0, size, buffer):
-        raise OSError("AEDT product version metadata unreadable")
-    pointer = wintypes.LPVOID()
-    length = wintypes.UINT()
-    version.VerQueryValueW.argtypes = (
-        wintypes.LPCVOID,
-        wintypes.LPCWSTR,
-        ctypes.POINTER(wintypes.LPVOID),
-        ctypes.POINTER(wintypes.UINT),
-    )
-    version.VerQueryValueW.restype = wintypes.BOOL
-    if (
-        not version.VerQueryValueW(buffer, "\\", ctypes.byref(pointer), ctypes.byref(length))
-        or length.value < 52
-    ):
-        raise OSError("AEDT fixed product version unavailable")
-    fixed = (ctypes.c_uint32 * 13).from_address(pointer.value)
-    if fixed[0] != 0xFEEF04BD:
-        raise OSError("AEDT fixed product version invalid")
-    return f"{fixed[4] >> 16}.{fixed[4] & 0xFFFF}.{fixed[5] >> 16}"
-
-
 def _executable_identity(path: Path) -> tuple:
     stat = path.stat()
     platform = WindowsPathPlatform()
@@ -199,31 +168,15 @@ def _executable_identity(path: Path) -> tuple:
 
 
 def _select_aedt() -> tuple[Path, str, tuple]:
-    override = os.environ.get("MCPHUB_ANSYSEDT_EXE", "").strip()
-    if override:
-        candidates = [Path(override)]
-    else:
-        roots = {Path(os.environ[name]) for name in ("ProgramFiles", "ProgramW6432") if os.environ.get(name)}
-        candidates = sorted(
-            {
-                candidate
-                for root in roots
-                for pattern in ("ANSYS Inc/v*/AnsysEM/ansysedt.exe", "AnsysEM/AnsysEM*/Win64/ansysedt.exe")
-                for candidate in root.glob(pattern)
-            }
-        )
+    override, candidates = aedt_candidates()
     matches = []
     for candidate in candidates:
         try:
-            resolved = candidate.resolve(strict=True)
-            if (
-                resolved.name.casefold() != "ansysedt.exe"
-                or _file_product_version(resolved) != _PRODUCT_VERSION
-            ):
+            if file_product_version(candidate) != _PRODUCT_VERSION:
                 if override:
                     raise _QueryFailure("hfss_query.executable_version_mismatch", "selection")
                 continue
-            matches.append((resolved, _PRODUCT_VERSION, _executable_identity(resolved)))
+            matches.append((candidate, _PRODUCT_VERSION, _executable_identity(candidate)))
         except _QueryFailure:
             raise
         except (OSError, ValueError) as exc:
@@ -238,7 +191,7 @@ def _select_aedt() -> tuple[Path, str, tuple]:
 
 def _selected_aedt_unchanged(path: Path, version: str, identity: tuple) -> bool:
     try:
-        return _file_product_version(path) == version and _executable_identity(path) == identity
+        return file_product_version(path) == version and _executable_identity(path) == identity
     except (OSError, ValueError):
         return False
 
@@ -460,9 +413,36 @@ def query_saved_source(
     expected_aedt_release: str,
     timeout_s: int,
 ) -> dict:
-    """Return one bounded success/rejection after both child runs and exact cleanup."""
+    """Read saved declarations through the existing owned AEDT query."""
     if purpose != "source_declarations":
         return _rejected("hfss_query.physical_oracle_unavailable", "admission")
+    return _query_saved_project(
+        project_path=project_path,
+        expected_project_sha256=expected_project_sha256,
+        mesh_artifact_path=mesh_artifact_path,
+        expected_mesh_artifact_sha256=expected_mesh_artifact_sha256,
+        design=design,
+        setup=setup,
+        expected_nominal_variation=expected_nominal_variation,
+        expected_aedt_release=expected_aedt_release,
+        timeout_s=timeout_s,
+    )
+
+
+def _query_saved_project(
+    *,
+    project_path: str,
+    expected_project_sha256: str,
+    mesh_artifact_path: str,
+    expected_mesh_artifact_sha256: str,
+    design: str,
+    setup: str,
+    expected_nominal_variation: str,
+    expected_aedt_release: str,
+    timeout_s: int,
+    _field_access: HfssSavedFieldAccess | None = None,
+) -> dict:
+    """Return one bounded success/rejection after both child runs and exact cleanup."""
     if (
         expected_aedt_release != _RELEASE
         or any(
@@ -508,6 +488,8 @@ def query_saved_source(
             if hashlib.sha256(copied_bytes).hexdigest() != project_identity["sha256"]:
                 raise _QueryFailure("hfss_query.source_changed", "snapshot")
         del project_bytes, _mesh_bytes, copied_bytes, copy
+        if _field_access is not None:
+            _field_access.prepare(project_copy, deadline)
         result_path = workspace / "result.json"
         sentinel_path = workspace / "sentinel.py"
         sentinel_path.write_text(_SENTINEL, encoding="utf-8", newline="\n")
@@ -552,9 +534,12 @@ def query_saved_source(
             "max_items": 100_000,
             "max_depth": _MAX_GETTER_DEPTH,
         }
-        script_text, request_bytes = materialize_getter_entrypoint(
-            getter_request, max_request_bytes=_MAX_REQUEST_BYTES
-        )
+        if _field_access is None:
+            script_text, request_bytes = materialize_getter_entrypoint(
+                getter_request, max_request_bytes=_MAX_REQUEST_BYTES
+            )
+        else:
+            script_text, request_bytes = _field_access.materialize(project_copy, runtime_version)
         query_path = workspace / "query.py"
         with query_path.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(script_text)
@@ -564,7 +549,8 @@ def query_saved_source(
             raise _QueryFailure("hfss_query.executable_version_mismatch", "selection")
         # The sentinel has exited. Rebind the exact project copy through the
         # held workspace and deny writes/replacement through OpenProject.
-        with workspace_owner.held_read_leaf(project_copy.name, maximum=_MAX_SOURCE_BYTES) as copy:
+        members = nullcontext() if _field_access is None else _field_access.hold(workspace_owner, deadline)
+        with members, workspace_owner.held_read_leaf(project_copy.name, maximum=_MAX_SOURCE_BYTES) as copy:
             if (
                 copy[0] != copied_identity
                 or hashlib.sha256(copy[1]).hexdigest() != project_identity["sha256"]
@@ -591,31 +577,34 @@ def query_saved_source(
             settled = child.active_processes == 0
         if not settled:
             raise _QueryFailure("hfss_query.settlement_failed", "settlement")
-        declarations = _accepted_getter(
-            child.result_bytes,
-            version=runtime_version,
-            design=design,
-            setup=setup,
-            variation=expected_nominal_variation,
-        )
-        outcome = {
-            "schema": _SCHEMA,
-            "outcome": "source_declarations",
-            "physical_complete": False,
-            "identity": {
-                "project": project_identity,
-                "mesh_artifact": mesh_identity,
-                "aedt": {"release": _RELEASE, "runtime_version": runtime_version},
-                "design": design,
-                "setup": setup,
-                "nominal_variation": expected_nominal_variation,
-                "mesh_association": {"state": "unavailable", "reason": "no_verified_saved_run_binding"},
-            },
-            "declarations": declarations,
-            "unresolved": {
-                key: {"state": "unavailable", "reason": reason} for key, reason in _UNRESOLVED.items()
-            },
-        }
+        if _field_access is not None:
+            outcome = _field_access.finish(workspace_owner, child.result_bytes, runtime_version, deadline)
+        else:
+            declarations = _accepted_getter(
+                child.result_bytes,
+                version=runtime_version,
+                design=design,
+                setup=setup,
+                variation=expected_nominal_variation,
+            )
+            outcome = {
+                "schema": _SCHEMA,
+                "outcome": "source_declarations",
+                "physical_complete": False,
+                "identity": {
+                    "project": project_identity,
+                    "mesh_artifact": mesh_identity,
+                    "aedt": {"release": _RELEASE, "runtime_version": runtime_version},
+                    "design": design,
+                    "setup": setup,
+                    "nominal_variation": expected_nominal_variation,
+                    "mesh_association": {"state": "unavailable", "reason": "no_verified_saved_run_binding"},
+                },
+                "declarations": declarations,
+                "unresolved": {
+                    key: {"state": "unavailable", "reason": reason} for key, reason in _UNRESOLVED.items()
+                },
+            }
     except _QueryFailure as exc:
         outcome = _rejected(exc.failure_id, exc.stage, exc.cause)
     except QueryProcessFailure as exc:

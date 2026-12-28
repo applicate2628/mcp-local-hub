@@ -358,15 +358,21 @@ const (
 // repeat them.
 func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 	productRunEntered := false
-	if opts.GUIOwnedPending {
+	if product := opts.WindowsProduct; product != nil {
+		// Run owns cleanup once it accepts task custody. Until handoff, the GUI
+		// preimage must be restored before closing task and entry owners.
 		defer func() {
-			if retErr != nil && !productRunEntered && opts.WindowsProduct != nil && opts.WindowsProduct.prepared != nil {
-				retErr = opts.WindowsProduct.rollback(retErr)
+			if !productRunEntered || product.Opts.Tasks == nil {
+				retErr = errors.Join(retErr, product.Close())
 			}
 		}()
-	}
-	if opts.WindowsProduct != nil {
-		defer func() { retErr = errors.Join(retErr, opts.WindowsProduct.Close()) }()
+		if opts.GUIOwnedPending {
+			defer func() {
+				if !productRunEntered && retErr != nil && product.prepared != nil {
+					retErr = product.rollback(retErr)
+				}
+			}()
+		}
 	}
 	callerQuiesceTimeoutMs := opts.QuiesceTimeoutMs
 	callerExitTimeoutMs := opts.ExitTimeoutMs

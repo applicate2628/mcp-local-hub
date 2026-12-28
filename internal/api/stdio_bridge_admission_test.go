@@ -444,3 +444,60 @@ func reserveAdmissionPort(t *testing.T) int {
 	}
 	return port
 }
+
+// A provisional child returned alongside a startup error still belongs to the
+// installer. Only start and settlement are faked; the install and admission
+// paths must retain the original handle through the final command boundary.
+func TestInstallAndCloseStdioBridgeCustody(t *testing.T) {
+	const name = "setup-custody"
+	for _, tc := range []string{"retry", "refusal", "success"} {
+		t.Run(tc, func(t *testing.T) {
+			first := errors.New("initial cleanup refused")
+			terminal := errors.New("terminal cleanup refused")
+			startup := errors.New("startup failed after acquisition")
+			dir := setupInstallLeaseRemoteFixture(t, name)
+			if tc != "success" {
+				writeManifest(t, dir, name, "name: "+name+"\nkind: global\ntransport: stdio-bridge\ncommand: go\nbase_args: [version]\ndaemons:\n  - name: default\n    port: 19304\nclient_bindings: []\n")
+			}
+			previousStart, previousSettle := startStdioBridgeProvisionalFn, settleStdioBridgeProvisionalFn
+			previousAdmission, previousPort := frozenStdioBridgeAdmissionFn, preflightPortInUse
+			t.Cleanup(func() {
+				startStdioBridgeProvisionalFn, settleStdioBridgeProvisionalFn = previousStart, previousSettle
+				frozenStdioBridgeAdmissionFn, preflightPortInUse = previousAdmission, previousPort
+			})
+			frozenStdioBridgeAdmissionFn = nil
+			preflightPortInUse = func(int) bool { return false }
+			original := new(process.ProvisionalProcess)
+			starts, attempts := 0, 0
+			startStdioBridgeProvisionalFn = func(*exec.Cmd) (*process.ProvisionalProcess, error) {
+				starts++
+				return original, startup
+			}
+			settleStdioBridgeProvisionalFn = func(child *process.ProvisionalProcess, timeout time.Duration) error {
+				if child != original || timeout <= 0 {
+					t.Fatal("settlement lost original child or deadline")
+				}
+				attempts++
+				if attempts == 1 {
+					return first
+				}
+				if tc == "refusal" {
+					return terminal
+				}
+				return nil
+			}
+			a := NewAPI()
+			err := a.InstallAndClose(InstallOpts{Server: name, Writer: io.Discard})
+			if tc == "success" {
+				if err != nil || starts != 0 || attempts != 0 {
+					t.Fatalf("ordinary command install: err=%v starts=%d attempts=%d", err, starts, attempts)
+				}
+			} else if starts != 1 || attempts != 2 || !errors.Is(err, startup) || !errors.Is(err, first) || errors.Is(err, terminal) != (tc == "refusal") {
+				t.Fatalf("install: starts=%d attempts=%d err=%v", starts, attempts, err)
+			}
+			if !a.stdioBridgeAdmissionClosed() {
+				t.Fatal("command returned with admissions open")
+			}
+		})
+	}
+}

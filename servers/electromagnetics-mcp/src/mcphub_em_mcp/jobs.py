@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .contracts import validate_solve_timeout
+
 Runner = Callable[["JobContext"], dict[str, Any]]
 
 
@@ -38,6 +40,10 @@ class JobRecord:
     timeout_event: threading.Event = field(default_factory=threading.Event, repr=False)
     cancel_callback: Callable[[], None] | None = field(default=None, repr=False)
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+    # HFSS S exports replace fixed job-relative paths. Keep their publication
+    # separate from the solver status lock so status remains observable.
+    hfss_sparams_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    hfss_sparams_manifest_sha256: str | None = field(default=None, init=False, repr=False)
 
 
 class JobContext:
@@ -104,8 +110,7 @@ class JobManager:
         timeout_s: float,
         runner: Runner,
     ) -> dict[str, Any]:
-        if not 1.0 <= timeout_s <= 7 * 24 * 3600:
-            raise ValueError("timeout_s must be within [1,604800]")
+        validate_solve_timeout(timeout_s)
         job_id = str(uuid.uuid4())
         output_dir = output_root / job_id
         output_dir.mkdir(mode=0o700)
@@ -129,12 +134,10 @@ class JobManager:
         watchdog.daemon = True
         watchdog.start()
         try:
-            result = runner(JobContext(record))
-            if record.timeout_event.is_set():
-                raise JobTimedOut(f"job exceeded timeout of {record.timeout_s:.17g} seconds")
-            if record.cancel_event.is_set():
-                raise JobCancelled("job cancellation requested")
+            context = JobContext(record)
+            result = runner(context)
             with record.lock:
+                context.check()
                 record.result = result
                 record.progress = 1.0
                 record.stage = "completed"

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
 )
 
 // installer is the narrow interface the /api/install handler needs.
@@ -30,7 +31,7 @@ func (r realInstaller) Install(name string, guiPort int) error {
 	if r.api == nil {
 		return fmt.Errorf("install: missing GUI API lifetime owner")
 	}
-	return realInstallerInstall(r.api, api.InstallOpts{Server: name, GUIPort: guiPort})
+	return realInstallerInstall(r.api, api.InstallOpts{Server: name, GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
 }
 
 // Package-local seams keep the production adapters testable without letting
@@ -81,11 +82,11 @@ func (r realInstallBulkAPI) InstallAll(servers []string, guiPort int) []api.Inst
 		return []api.InstallResult{{Err: fmt.Errorf("install-all: missing GUI API lifetime owner")}}
 	}
 	if len(servers) == 0 {
-		return realInstallBulkAll(r.api, api.InstallAllOpts{GUIPort: guiPort})
+		return realInstallBulkAll(r.api, api.InstallAllOpts{GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
 	}
 	results := make([]api.InstallResult, 0, len(servers))
 	for _, name := range servers {
-		err := realInstallBulkOne(r.api, api.InstallOpts{Server: name, GUIPort: guiPort})
+		err := realInstallBulkOne(r.api, api.InstallOpts{Server: name, GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
 		results = append(results, api.InstallResult{Server: name, Err: err})
 	}
 	return results

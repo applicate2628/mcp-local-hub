@@ -667,6 +667,7 @@ type Server struct {
 	// api.NewAPI() pattern (out of scope for this task; can adopt later
 	// if their workloads benefit).
 	api                    *api.API
+	lspRouterControl       lspRouterControlAPI
 	adoptLeaseOwner        api.AdoptLeaseOwner
 	adoptReceivingVerifier api.AdoptReceivingVerifier
 	onActivateWindow       func() error
@@ -843,6 +844,7 @@ func NewServer(cfg Config) *Server {
 	s.scanner = realScanner{guiPort: s.Port, shadowWarnings: api.NewDiskShadowWarningTracker()}
 	s.status = realStatusProvider{}
 	s.health = realHealthBackend{api: s.api}
+	s.lspRouterControl = s.api
 	s.migrator = realMigrator{guiPort: s.Port}
 	s.demigrater = realDemigrater{}
 	s.clientEntryRemover = s.api

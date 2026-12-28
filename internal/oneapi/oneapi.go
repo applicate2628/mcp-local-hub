@@ -53,9 +53,8 @@ import (
 )
 
 // DisableEnvVar, when set to "1" in the supervisor's process
-// environment, globally opts out of oneAPI PATH injection: DetectRoot
-// still locates the root for diagnostics, but the supervisor wiring skips
-// both DLLDirs and the inject step. Documented in CLAUDE.md "Supervisor"
+// environment, opts out of supervisor DLL detection and PATH injection.
+// Documented in CLAUDE.md "Supervisor"
 // notes.
 const DisableEnvVar = "MCPHUB_DISABLE_ONEAPI_PATH"
 
@@ -99,11 +98,10 @@ var listComponentDirs = func(root string) []string { return realListComponentDir
 //  2. "%ProgramFiles(x86)%\Intel\oneAPI"
 //  3. "%ProgramFiles%\Intel\oneAPI"
 //
-// Returns (root, true) for the FIRST candidate that exists on disk as a
-// directory; else ("", false). On non-Windows it always returns ("",
-// false) (the platform rootProbePaths returns no candidates).
+// Returns the first existing install directory. Setvars detection uses
+// this even when that installation provides no runtime DLL directories.
 func DetectRoot() (string, bool) {
-	for _, cand := range rootProbePaths() {
+	for _, cand := range RootProbePaths() {
 		if cand == "" {
 			continue
 		}
@@ -122,7 +120,7 @@ func DetectRoot() (string, bool) {
 // directories. If none qualify, return the first existing absolute root
 // for diagnostics. Never mix components across installations.
 func DetectDLLDirs() (root string, dirs []string) {
-	for _, candidate := range rootProbePaths() {
+	for _, candidate := range RootProbePaths() {
 		if !filepath.IsAbs(candidate) || !dirExists(candidate) {
 			continue
 		}

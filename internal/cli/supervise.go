@@ -3470,13 +3470,12 @@ func buildOneAPIInjector(events *api.SupervisorEventLog) *oneAPIInjector {
 		return inj // disabled via operator opt-out
 	}
 
-	root, found := oneapi.DetectRoot()
-	if !found {
+	root, dirs := oneapi.DetectDLLDirs()
+	if root == "" {
 		return inj // non-oneAPI host → no-op
 	}
 	inj.Root = root
 
-	dirs := oneapi.DLLDirs(root)
 	if len(dirs) == 0 {
 		if events != nil {
 			_ = events.Emit(api.SupervisorEvent{
@@ -4070,9 +4069,8 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		// composed cmd.Env PATH so neither the oneAPI dirs nor the
 		// operator/base PATH is lost (the original PATH tail is retained). No
 		// other env var is touched — the runtime DLL loader only needs PATH.
-		// The dirs are enumerated ONCE at supervisor startup (DetectRoot +
-		// DLLDirs, both pure + fast — no subprocess) and reused here. A
-		// nil/disabled injector is a clean no-op. The merge runs INSIDE this
+		// The dirs are enumerated ONCE at supervisor startup (DetectDLLDirs,
+		// no subprocess) and reused here. A nil/disabled injector is a clean no-op. The merge runs INSIDE this
 		// single env-composition path (no parallel spawn flow). See
 		// internal/oneapi + the makeProductionSpawnFnWithStatePath oneAPIInj
 		// doc.

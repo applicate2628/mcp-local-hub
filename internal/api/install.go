@@ -379,6 +379,9 @@ type ClientUpdatePlan struct {
 
 // InstallOpts controls an install invocation.
 type InstallOpts struct {
+	// SeedOverlay is an optional post-commit discovery hook supplied by the
+	// CLI. The overlay writer depends on api's secured state-file operations.
+	SeedOverlay                func(context.Context, *config.ServerManifest, string) error `json:"-" yaml:"-"`
 	requireExistingStdioBridge bool
 	ProjectClientRollback      *InstallProjectClientRollback
 	ProjectClientCreate        *InstallProjectClientCreate
@@ -403,6 +406,7 @@ type InstallOpts struct {
 
 // InstallAllOpts controls a bulk install.
 type InstallAllOpts struct {
+	SeedOverlay       func(context.Context, *config.ServerManifest, string) error `json:"-" yaml:"-"`
 	ManifestDir       string
 	ClientsInclude    []string
 	IncludeAllClients bool
@@ -478,6 +482,18 @@ func refuseWorkspaceScopedInstall(m *config.ServerManifest, w io.Writer) error {
 		fmt.Fprintf(w, "Server %q is workspace-scoped; use `mcphub register <workspace> [language...]` instead of `mcphub install`.\n", m.Name)
 	}
 	return fmt.Errorf("server %q is workspace-scoped; use `mcphub register <workspace> [language...]`", m.Name)
+}
+
+// InstallAndClose runs one headless install on a dedicated command API.
+// Callers sharing a longer-lived API must use Install and close admissions
+// only at the end of that lifetime.
+func (a *API) InstallAndClose(opts InstallOpts) (err error) {
+	defer func() {
+		if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
+			err = errors.Join(err, closeErr)
+		}
+	}()
+	return a.Install(opts)
 }
 
 // Install performs the full install flow for one server: reads manifest,
@@ -743,6 +759,16 @@ func (a *API) installFrozenPlanCoreWithManagedDeps(ctx context.Context, m *confi
 	materializationCommitted, err := a.executeManagedRegistrationInstall(ctx, m, plan, opts, authorityRequest, w, allClients, clientConstructionFailures, deps)
 	if materializationCommitted && !opts.DryRun {
 		frozen.Committed = true
+		// Discovery is best effort. Never convert a completed install into
+		// a retryable mutation or refresh from an incomplete install.
+		if err == nil && opts.SeedOverlay != nil {
+			if seedErr := opts.SeedOverlay(ctx, m, opts.DaemonFilter); seedErr != nil {
+				_ = LogHubMcpEvent("warn", "daemon-env-overlay-seed-failed", map[string]any{"server": m.Name, "error": seedErr.Error()})
+				if w != nil {
+					fmt.Fprintln(w, "Warning: installed server, but binary discovery failed. Retry discovery from the GUI.")
+				}
+			}
+		}
 	}
 	// The rollback proof is produced under inner locks. Consume it only after
 	// their deferred releases have settled, while every caller still holds the
@@ -810,6 +836,7 @@ func (a *API) InstallAllWithOpts(opts InstallAllOpts) []InstallResult {
 		var receipt InstallMutationReceiptV1
 		err := a.installUsingEmbedFirstWithReceipt(InstallOpts{
 			Server:            name,
+			SeedOverlay:       opts.SeedOverlay,
 			ClientsInclude:    opts.ClientsInclude,
 			IncludeAllClients: opts.IncludeAllClients,
 			DryRun:            opts.DryRun,
@@ -857,6 +884,7 @@ func (a *API) InstallAllFrom(opts InstallAllOpts) []InstallResult {
 		var receipt InstallMutationReceiptV1
 		err := a.installFromManifestDirWithReceipt(InstallOpts{
 			Server:            e.Name(),
+			SeedOverlay:       opts.SeedOverlay,
 			ClientsInclude:    opts.ClientsInclude,
 			IncludeAllClients: opts.IncludeAllClients,
 			DryRun:            opts.DryRun,
@@ -2001,27 +2029,15 @@ func (a *API) Uninstall(server string) (*UninstallReport, error) {
 		if client == nil || !client.Exists() {
 			continue
 		}
-		entry, err := client.GetEntry(m.Name)
+		removed, err := removeUninstallEntry(client, m.Name, func(entry *clients.MCPEntry) bool {
+			return isHubOwnedEntryForAnyExpectedURL(entry, m.Name, b.Daemon, expectedHubURLs(m, b))
+		})
 		if err != nil {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("read %s entry from %s: %v", m.Name, b.Client, err))
-			continue
-		}
-		if entry == nil {
-			// No entry under this name in this client; nothing to
-			// remove. Not a warning — the binding may have been
-			// removed manually or the client never received it.
-			continue
-		}
-		expectedURLs := expectedHubURLs(m, b)
-		if !isHubOwnedEntryForAnyExpectedURL(entry, m.Name, b.Daemon, expectedURLs) {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("refusing to remove %s from %s: entry is not hub-managed (neither relay tuple nor URL matches what this manifest would install)", m.Name, b.Client))
-			continue
-		}
-		if err := client.RemoveEntry(m.Name); err != nil {
 			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("remove %s from %s: %v", m.Name, b.Client, err))
-			continue
 		}
-		report.ClientsUpdated = append(report.ClientsUpdated, b.Client)
+		if removed {
+			report.ClientsUpdated = append(report.ClientsUpdated, b.Client)
+		}
 	}
 	return report, nil
 }
@@ -2195,7 +2211,7 @@ func stripHubLoopbackHostPrefix(u string) (string, bool) {
 // match would delete any task whose name starts with
 // "mcp-local-hub-<server>-" (e.g. uninstalling "se" would otherwise
 // sweep up "mcp-local-hub-serena-*"). Best-effort: task deletion by
-// prefix + RemoveEntry across every known client. An entry that does
+// prefix and matching hub relays across known clients. An entry that does
 // not exist is not an error.
 func (a *API) uninstallWithoutManifest(server string) (*UninstallReport, error) {
 	report := &UninstallReport{Server: server}
@@ -2230,22 +2246,17 @@ func (a *API) uninstallWithoutManifest(server string) (*UninstallReport, error) 
 		if client == nil || !client.Exists() {
 			continue
 		}
-		// Only touch clients that actually had an entry; RemoveEntry would
-		// otherwise rewrite every client config file (generating a backup)
-		// just to delete a nonexistent key.
-		entry, err := client.GetEntry(server)
+		// A missing manifest cannot prove URL ownership. The retired gdb
+		// default relay still carries the complete server/daemon identity.
+		removed, err := removeUninstallEntry(client, server, func(entry *clients.MCPEntry) bool {
+			return isHubOwnedEntry(entry, server, "default", "")
+		})
 		if err != nil {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("lookup %s in %s: %v", server, name, err))
-			continue
-		}
-		if entry == nil {
-			continue
-		}
-		if err := client.RemoveEntry(server); err != nil {
 			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("remove %s from %s: %v", server, name, err))
-			continue
 		}
-		report.ClientsUpdated = append(report.ClientsUpdated, name)
+		if removed {
+			report.ClientsUpdated = append(report.ClientsUpdated, name)
+		}
 	}
 	return report, nil
 }
@@ -4130,7 +4141,7 @@ clientUpdates:
 	}
 	postCommitWarnings := false
 	for _, backupPath := range installBackupPaths {
-		if err := pruneBackupsForBackupPath(backupPath, keepN); err != nil {
+		if err := pruneBackupsForBackupPath(backupPath, keepN, installBackupPaths...); err != nil {
 			postCommitWarnings = true
 			fmt.Fprintf(w, "warning: backup retention lock lifecycle failed; install changes remain committed: %v\n", err)
 		}

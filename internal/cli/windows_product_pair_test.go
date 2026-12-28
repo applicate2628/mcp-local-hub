@@ -754,7 +754,65 @@ func TestWindowsProductTxnGUIOwnedInProcessRollbackRetainsJournalUntilFleetProof
 	}
 }
 
+func TestRunInstallUpgradeGUIOwnedEarlyRollbackBeforeClose(t *testing.T) {
+	for _, failRestore := range []bool{false, true} {
+		t.Run(fmt.Sprintf("restoreFailure=%t", failRestore), func(t *testing.T) {
+			txn, paths, order := newProductTxnFixture(t)
+			writePairFixture(t, paths.product, []byte("prior-product"))
+			txn.Opts.Mode = WindowsProductPairModeUpgrade
+			txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+			txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+				Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
+					Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
+				Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedPresent,
+			}
+			closeErr := errors.New("injected task close failure")
+			trigger := errors.New("staged admission failure")
+			tasks := &productPairTaskFake{order: order, closeErr: closeErr}
+			if failRestore {
+				tasks.restoreErr = errors.New("injected restore failure")
+			}
+			counter := &productTaskCloseCounter{WindowsProductTaskTxn: tasks}
+			txn.Opts.Tasks = counter
+			txn.Opts.Deps.RecoverPriorSettlement = func(windowsProductRecoveryJournalV3) error {
+				if tasks.closed {
+					t.Error("recovery ran after task custody was released")
+				}
+				return nil
+			}
+			if err := txn.Prepare(); err != nil {
+				t.Fatal(err)
+			}
+			*order = nil
+			err := RunInstallUpgrade(context.Background(), UpgradeOpts{
+				WindowsProduct: txn, GUIOwnedPending: true, Deps: &fakeUpgradeDeps{},
+				AdmitStaged: func(string) (UpgradeCandidateV1, error) { return UpgradeCandidateV1{}, trigger },
+			})
+			if counter.closes != 1 || !reflect.DeepEqual(*order, []string{"tasks-restore"}) {
+				t.Errorf("order=%v closes=%d", *order, counter.closes)
+			}
+			if !errors.Is(err, trigger) || !errors.Is(err, closeErr) ||
+				errors.Is(err, ErrWindowsProductPairRecoveryRollback) != failRestore {
+				t.Fatalf("lost upgrade, rollback or close outcome: %v", err)
+			}
+			_, statErr := os.Stat(filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3))
+			if (failRestore && statErr != nil) || (!failRestore && !errors.Is(statErr, os.ErrNotExist)) {
+				t.Fatalf("journal after rollback: %v", statErr)
+			}
+		})
+	}
+}
+
 func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *testing.T) {
+	testUpgradeProductHandoff(t, nil)
+}
+
+func TestRunInstallUpgradeProductRunOwnsRollbackOnFailure(t *testing.T) {
+	testUpgradeProductHandoff(t, errors.New("injected legacy retirement failure"))
+}
+
+func testUpgradeProductHandoff(t *testing.T, fault error) {
+	t.Helper()
 	dir := t.TempDir()
 	stateDir := filepath.Join(dir, "state")
 	if err := os.MkdirAll(stateDir, 0o700); err != nil {
@@ -766,7 +824,16 @@ func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *tes
 	writePairFixture(t, staged, []byte("new-product"))
 	var order []string
 	tasks := &productPairTaskFake{order: &order}
+	counter := &productTaskCloseCounter{WindowsProductTaskTxn: tasks}
 	deps := productTxnTestDeps(&order)
+	if fault != nil {
+		deps.Fault = func(stage WindowsProductStage) error {
+			if stage == WindowsProductStageLegacyRetired {
+				return fault
+			}
+			return nil
+		}
+	}
 	writeJournal := deps.WriteRecoveryJournal
 	firstJournal := true
 	deps.WriteRecoveryJournal = func(path string, raw []byte) error {
@@ -787,7 +854,7 @@ func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *tes
 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{JournalAllowance: productJournalFixtureAllowance(), Context: productJournalFixtureContext(),
 		StateDir: stateDir, ProductPath: product, LegacyWindowlessPath: legacy,
 		StagedProduct: staged, Mode: WindowsProductPairModeUpgrade,
-		Tasks: tasks, Deps: deps,
+		Tasks: counter, Deps: deps,
 	}}
 	lifecycle := &windowsProductPairLifecycleHooks{
 		Observe: func(context.Context, string, []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error) {
@@ -801,7 +868,7 @@ func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *tes
 	}
 	upgradeDeps := &fakeUpgradeDeps{}
 	var preparedOutputErr error
-	if err := RunInstallUpgrade(context.Background(), UpgradeOpts{
+	err := RunInstallUpgrade(context.Background(), UpgradeOpts{
 		WindowsProduct: txn, WindowsProductPairLifecycle: lifecycle,
 		OnProductPrepared: func() error {
 			raw, err := os.ReadFile(filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3))
@@ -816,8 +883,12 @@ func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *tes
 			return upgradeGUIPreparedStageReporter(upgradeGUIOutputFailure{err: errors.New("synthetic prepared output failure")}, &preparedOutputErr)()
 		},
 		BinaryPath: product, Deps: upgradeDeps,
-	}); err != nil {
+	})
+	if !errors.Is(err, fault) {
 		t.Fatalf("run upgrade: %v", err)
+	}
+	if counter.closes != 1 || tasks.restored != (fault != nil) {
+		t.Fatalf("Product.Run settlement: order=%v closes=%d", order, counter.closes)
 	}
 	if !recoveryStepsOrdered(order, []string{"observe", "tasks-snapshot", "journal", "prepared-stage", "promote-cli"}) {
 		t.Fatalf("initial journal was not persisted before mutation: %v", order)

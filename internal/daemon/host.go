@@ -853,6 +853,10 @@ func (r *rotatingFileWriter) Write(p []byte) (int, error) {
 func (r *rotatingFileWriter) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.closeLocked()
+}
+
+func (r *rotatingFileWriter) closeLocked() error {
 	if r.file == nil {
 		return nil
 	}
@@ -871,7 +875,7 @@ func (r *rotatingFileWriter) maybeRotateLocked() {
 		return
 	}
 	r.written = 0
-	if err := r.file.Close(); err != nil {
+	if err := r.closeLocked(); err != nil {
 		r.disableLocked(fmt.Errorf("close before rotate: %w", err))
 		return
 	}
@@ -888,10 +892,7 @@ func (r *rotatingFileWriter) maybeRotateLocked() {
 }
 
 func (r *rotatingFileWriter) disableLocked(cause error) {
-	if r.file != nil {
-		_ = r.file.Close()
-		r.file = nil
-	}
+	_ = r.closeLocked()
 	if !r.rotateBroke {
 		fmt.Fprintf(daemonDiagWriter(), "warn: stdio log file leg disabled (%v); stderr forwarding continues\n", cause)
 		r.rotateBroke = true

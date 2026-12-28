@@ -312,6 +312,12 @@ func (s *Server) handleMarketplaceHubInstall(w http.ResponseWriter, req *marketp
 	}
 
 	if err := s.manifestCreator.ManifestCreate(name, finalYAML); err != nil {
+		var created *api.ManifestCreatedError
+		if errors.As(err, &created) {
+			log.Printf("/api/marketplace/install ManifestCreate name=%q: %v", name, err)
+			writeMarketplaceInstallPending(w, name, "manifest_release", err)
+			return
+		}
 		// Graceful embed-vs-disk collision handling (decision 2026-07-03): if the
 		// resolved name collides with a shipped (built-in) server, ManifestCreateIn
 		// refuses with ErrManifestNameEmbedded. Map it to a friendly 400 naming the
@@ -336,21 +342,7 @@ func (s *Server) handleMarketplaceHubInstall(w http.ResponseWriter, req *marketp
 		return
 	}
 	if err := s.installer.Install(name, s.Port()); err != nil {
-		var failure *api.LeaseFailure
-		if errors.As(err, &failure) && failure != nil && failure.Retryable {
-			// Creation already committed. Replaying this marketplace request would
-			// collide with its own manifest; continue through install-existing instead.
-			writeJSON(w, http.StatusConflict, map[string]any{
-				"error":      fmt.Sprintf("manifest %q was created, but another operation blocked installation; after it completes, use Install for this server on the Servers screen instead of creating it again", name),
-				"code":       "MANIFEST_CREATED_INSTALL_PENDING",
-				"name":       name,
-				"failure_id": failure.FailureID,
-				"retryable":  false,
-			})
-			return
-		}
-		log.Printf("/api/marketplace/install Install name=%q: %v", name, err)
-		writeAPIError(w, errors.New("internal error installing server"), http.StatusInternalServerError, "INSTALL_FAILED")
+		writeMarketplaceInstallPending(w, name, "install", err)
 		return
 	}
 
@@ -362,6 +354,31 @@ func (s *Server) handleMarketplaceHubInstall(w http.ResponseWriter, req *marketp
 		"mode":     "hub",
 		"warnings": genWarnings,
 	})
+}
+
+// Creation has committed. Only the existing-server install action may continue
+// this operation, even when an underlying lease error is independently retryable.
+func writeMarketplaceInstallPending(w http.ResponseWriter, name, stage string, err error) {
+	status := http.StatusInternalServerError
+	body := map[string]any{
+		"code":      "MANIFEST_CREATED_INSTALL_PENDING",
+		"name":      name,
+		"stage":     stage,
+		"retryable": false,
+	}
+	var failure *api.LeaseFailure
+	switch {
+	case stage == "manifest_release":
+		body["error"] = fmt.Sprintf("manifest %q was created, but cleanup or lock release is unconfirmed; once resolved, use Install for this server on the Servers screen instead of creating it again", name)
+	case errors.As(err, &failure) && failure != nil && failure.Retryable:
+		status = http.StatusConflict
+		body["error"] = fmt.Sprintf("manifest %q was created, but another operation blocked installation; after it completes, use Install for this server on the Servers screen instead of creating it again", name)
+		body["failure_id"] = failure.FailureID
+	default:
+		log.Printf("/api/marketplace/install Install name=%q: %v", name, err)
+		body["error"] = fmt.Sprintf("manifest %q was created, but installation returned an error; review this server on the Servers screen before using Install again", name)
+	}
+	writeJSON(w, status, body)
 }
 
 // handleMarketplaceDirectInstall writes the client-native entry into each

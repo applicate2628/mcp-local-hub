@@ -710,7 +710,7 @@ func TestMarketplaceInstall_HubInstallLeaseConflictReportsCreatedManifest(t *tes
 	}
 }
 
-func TestMarketplaceInstall_HubInstallNonRetryableFailureKeepsInstallFailed500(t *testing.T) {
+func TestMarketplaceInstall_HubInstallNonRetryableFailureReportsPending(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
@@ -746,21 +746,12 @@ func TestMarketplaceInstall_HubInstallNonRetryableFailureKeepsInstallFailed500(t
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("decode fallback body: %v; body=%q", err, rec.Body.String())
 			}
-			var code, message string
-			if err := json.Unmarshal(body["code"], &code); err != nil {
-				t.Fatalf("decode fallback code: %v", err)
+			if string(body["code"]) != `"MANIFEST_CREATED_INSTALL_PENDING"` || string(body["name"]) != `"filesystem"` ||
+				string(body["stage"]) != `"install"` || string(body["retryable"]) != "false" || !strings.Contains(string(body["error"]), "Servers") {
+				t.Fatalf("wrong post-create result: %s", rec.Body.String())
 			}
-			if err := json.Unmarshal(body["error"], &message); err != nil {
-				t.Fatalf("decode fallback error: %v", err)
-			}
-			if code != "INSTALL_FAILED" || message != "internal error installing server" {
-				t.Fatalf("fallback body code=%q error=%q, want INSTALL_FAILED/internal error installing server", code, message)
-			}
-			if _, ok := body["failure_id"]; ok {
-				t.Fatalf("fallback body unexpectedly has failure_id: %q", rec.Body.String())
-			}
-			if _, ok := body["retryable"]; ok {
-				t.Fatalf("fallback body unexpectedly has retryable: %q", rec.Body.String())
+			if body["failure_id"] != nil || strings.Contains(rec.Body.String(), tt.err.Error()) {
+				t.Fatalf("internal error surfaced: %s", rec.Body.String())
 			}
 		})
 	}
