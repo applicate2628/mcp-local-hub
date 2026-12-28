@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
 )
 
@@ -149,6 +150,51 @@ func (r *WorkspaceResolver) HasProjectMarker(root, language string) bool {
 		return false
 	}
 	return r.hasProjectMarker(root, language)
+}
+
+// ProjectBindingRootFromDirectory selects the nearest registered root or
+// marker boundary for a write-capable project profile. A nested .git or
+// registered root is a boundary even when it lacks this language's markers.
+// The caller must still validate the selected binding and every required
+// language against the registry before using the directory.
+func (r *WorkspaceResolver) ProjectBindingRootFromDirectory(dir, language string) (string, error) {
+	if r == nil || !filepath.IsAbs(dir) || isWindowsUNCPath(dir) || strings.TrimSpace(language) == "" {
+		return "", ErrInvalidPath
+	}
+	dir, err := api.CanonicalWorkspacePath(dir)
+	if err != nil {
+		return "", err
+	}
+	view, state, err := r.observer.ObserveView()
+	if err != nil || state != "" {
+		return "", fmt.Errorf("project binding registry unavailable (%s)", state)
+	}
+	registered := make(map[string]bool)
+	for i := 0; i < view.LSPCount(); i++ {
+		candidate, _ := view.LSPCandidate(i)
+		if !filepath.IsAbs(candidate.WorkspacePath) {
+			continue
+		}
+		if path, err := api.CanonicalWorkspacePath(candidate.WorkspacePath); err == nil {
+			registered[clients.CanonicalProjectKey(path)] = true
+		}
+	}
+	markers := append(r.markersFor(language), gitMarker)
+	for current := dir; ; current = filepath.Dir(current) {
+		if registered[clients.CanonicalProjectKey(current)] {
+			return current, nil
+		}
+		for _, marker := range markers {
+			if _, err := os.Lstat(filepath.Join(current, marker)); err == nil {
+				return current, nil
+			} else if !os.IsNotExist(err) {
+				return "", fmt.Errorf("inspect project marker %q: %w", marker, err)
+			}
+		}
+		if current == filepath.Dir(current) {
+			return "", ErrWorkspaceNotFound
+		}
+	}
 }
 
 // RegisteredWorkspace reports whether the registry currently contains a row

@@ -7,6 +7,30 @@ import (
 	"mcp-local-hub/internal/api"
 )
 
+func TestProjectSessionObservationCannotRestoreOrAlterReplacement(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	router := NewSessionRouterWithClock(func() time.Time { return now })
+	scope := ProjectScope{Selector: "project", Language: "go"}
+	id := router.OpenProjectSession("id", scope)
+	older := router.FindProjectSession(id, scope)
+	if older == nil || router.Len() != 1 {
+		t.Fatal("initialize did not create its scoped session")
+	}
+	now = now.Add(DefaultSessionTTL)
+	if count := router.Cleanup(now); count != 1 {
+		t.Fatalf("pending request prevented idle expiry: expired=%d", count)
+	}
+	if router.BeginWorkspaceTouch(id) != nil || older.Refresh() || router.Len() != 0 {
+		t.Fatal("an expired scoped session was restored")
+	}
+	if replacement := router.OpenProjectSession("id", scope); replacement != id {
+		t.Fatalf("failed to arrange replacement with the same ID: %q", replacement)
+	}
+	if older.Refresh() || older.Delete() || router.FindProjectSession(id, scope) == nil {
+		t.Fatal("an older observation changed the replacement session")
+	}
+}
+
 func TestWorkspaceTouch_ProvisionalLegacySession(t *testing.T) {
 	s := NewSessionRouter()
 	first := s.BeginWorkspaceTouch("legacy")

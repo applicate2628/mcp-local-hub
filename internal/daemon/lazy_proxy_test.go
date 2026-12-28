@@ -57,6 +57,58 @@ type fakeLifecycle struct {
 	sendCount        atomic.Int32
 }
 
+func TestLazyProxyProjectIdentityBeforeDispatch(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "project")
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewLazyProxy(LazyProxyConfig{WorkspacePath: root, Language: "go", BackendKind: "gopls-mcp"})
+	h := p.Handler()
+	serve := func(method, language, selector, origin string) int {
+		r := httptest.NewRequest(method, "http://127.0.0.1"+LSPProjectProxyPathPrefix+language+"/"+selector,
+			strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if got := serve(LSPProjectProxyMethod, "go", selector, ""); got != http.StatusOK {
+		t.Fatalf("matching project status=%d", got)
+	}
+	if got := serve(LSPProjectProxyMethod, "python", selector, ""); got != http.StatusNotFound {
+		t.Fatalf("wrong language status=%d", got)
+	}
+	if got := serve(http.MethodPost, "go", selector, ""); got != http.StatusMethodNotAllowed {
+		t.Fatalf("public MCP method on private route status=%d", got)
+	}
+	if got := serve(LSPProjectProxyMethod, "go", selector, "https://external.invalid"); got != http.StatusForbidden {
+		t.Fatalf("foreign Origin status=%d", got)
+	}
+	if err := os.Rename(root, root+"-old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	newSelector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newSelector == selector {
+		t.Fatal("test fixture reused the prior native directory identity")
+	}
+	for _, candidate := range []string{selector, newSelector} {
+		if got := serve(LSPProjectProxyMethod, "go", candidate, ""); got != http.StatusNotFound {
+			t.Fatalf("replaced directory status=%d", got)
+		}
+	}
+}
+
 func (f *fakeLifecycle) Kind() string { return f.kind }
 
 func (f *fakeLifecycle) Materialize(ctx context.Context) (MCPEndpoint, error) {

@@ -1,0 +1,258 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+
+	"mcp-local-hub/internal/api"
+)
+
+func codexProfileRegistry(t *testing.T, rows ...api.WorkspaceEntry) {
+	t.Helper()
+	state := t.TempDir()
+	t.Setenv("LOCALAPPDATA", state)
+	t.Setenv("XDG_STATE_HOME", state)
+	path, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.SecureCreateParentDirForConfigLock(filepath.Dir(path)); err != nil {
+		t.Fatal(err)
+	}
+	registry := api.NewRegistry(path)
+	registry.Workspaces = rows
+	if err := registry.Save(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func codexProfileRegisteredRow(t *testing.T, project, language string) api.WorkspaceEntry {
+	t.Helper()
+	root, err := api.CanonicalWorkspacePath(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return api.WorkspaceEntry{WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, Language: language, Port: 9317}
+}
+
+func runCodexProfile(t *testing.T, args ...string) ([]byte, error) {
+	t.Helper()
+	workspace := newWorkspaceCmd()
+	var stdout bytes.Buffer
+	workspace.SetOut(&stdout)
+	workspace.SetErr(&bytes.Buffer{})
+	workspace.SetArgs(append([]string{"codex-profile"}, args...))
+	err := workspace.Execute()
+	return stdout.Bytes(), err
+}
+
+func assertCodexProfileURLs(t *testing.T, contents []byte, project, language string, routePort, buildPort int) {
+	t.Helper()
+	var parsed struct {
+		Servers map[string]struct {
+			URL     string `toml:"url"`
+			Enabled bool   `toml:"enabled"`
+		} `toml:"mcp_servers"`
+	}
+	if err := toml.Unmarshal(contents, &parsed); err != nil {
+		t.Fatalf("parse Codex profile: %v\n%s", err, contents)
+	}
+	selector, err := api.ProjectBindingSelector(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	langURL := fmt.Sprintf("http://127.0.0.1:%d/lsp/%s/mcp/project/%s", routePort, language, selector)
+	buildURL := fmt.Sprintf("http://127.0.0.1:%d/mcp/project/%s", buildPort, selector)
+	lsp, build := parsed.Servers["mcp-language-server-"+language], parsed.Servers["mcp-cbuild"]
+	if len(parsed.Servers) != 2 || lsp.URL != langURL || build.URL != buildURL || !lsp.Enabled || !build.Enabled {
+		t.Fatalf("unexpected profile %s", contents)
+	}
+}
+
+func TestWorkspaceCodexProfileDiscoversNestedWorkingDirectory(t *testing.T) {
+	project := t.TempDir()
+	if err := os.WriteFile(filepath.Join(project, "compile_commands.json"), []byte("[]"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	nested := filepath.Join(project, "src", "nested")
+	if err := os.MkdirAll(nested, 0700); err != nil {
+		t.Fatal(err)
+	}
+	codexProfileRegistry(t, codexProfileRegisteredRow(t, project, "clangd"))
+	t.Chdir(nested)
+	profile, err := runCodexProfile(t, "--route-port=18137", "--cbuild-port=18143")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCodexProfileURLs(t, profile, project, "clangd", 18137, 18143)
+	assertCodexProfilePathAbsent(t, filepath.Join(project, ".codex"))
+}
+
+func TestWorkspaceCodexProfilePrefersNearestProjectBoundary(t *testing.T) {
+	outer := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outer, ".clangd"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	inner := filepath.Join(outer, "registered")
+	child := filepath.Join(inner, "child")
+	unregistered := filepath.Join(inner, "different-repository")
+	for _, dir := range []string{child, filepath.Join(unregistered, ".git")} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := []string{"--route-port=18137", "--cbuild-port=18143"}
+	outerRow := codexProfileRegisteredRow(t, outer, "clangd")
+	innerRow := codexProfileRegisteredRow(t, inner, "clangd")
+	t.Run("nearest registered root at cwd and from child", func(t *testing.T) {
+		codexProfileRegistry(t, outerRow, innerRow)
+		t.Setenv("CODEX_HOME", t.TempDir())
+		for _, cwd := range []string{outer, inner, child} {
+			t.Chdir(cwd)
+			profile, err := runCodexProfile(t, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := inner
+			if cwd == outer {
+				want = outer
+			}
+			assertCodexProfileURLs(t, profile, want, "clangd", 18137, 18143)
+		}
+		if _, err := runCodexProfile(t, append(args, "--apply")...); err != nil {
+			t.Fatal(err)
+		}
+		assertCodexProfilePathAbsent(t, filepath.Join(outer, ".codex"))
+		assertCodexProfilePathAbsent(t, filepath.Join(child, ".codex"))
+		if _, err := os.Stat(filepath.Join(inner, ".codex", "config.toml")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("unregistered nearer git repository", func(t *testing.T) {
+		codexProfileRegistry(t, outerRow, innerRow)
+		t.Chdir(unregistered)
+		if _, err := runCodexProfile(t, append(args, "--apply")...); err == nil || !strings.Contains(err.Error(), "no registered project") {
+			t.Fatalf("unexpected nested registration outcome: %v", err)
+		}
+		assertCodexProfilePathAbsent(t, filepath.Join(unregistered, ".codex"))
+		assertCodexProfilePathAbsent(t, filepath.Join(outer, ".codex"))
+	})
+	t.Run("duplicate rows for the same nearest directory", func(t *testing.T) {
+		codexProfileRegistry(t, outerRow, innerRow, innerRow)
+		t.Chdir(child)
+		if _, err := runCodexProfile(t, append(args, "--apply")...); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+			t.Fatalf("unexpected duplicate registration outcome: %v", err)
+		}
+		assertCodexProfilePathAbsent(t, filepath.Join(outer, ".codex"))
+	})
+	t.Run("nearest root has another registered language", func(t *testing.T) {
+		codexProfileRegistry(t, outerRow, codexProfileRegisteredRow(t, inner, "go"))
+		t.Chdir(child)
+		if _, err := runCodexProfile(t, append(args, "--apply")...); err == nil || !strings.Contains(err.Error(), "no registered project") {
+			t.Fatalf("unexpected wrong language outcome: %v", err)
+		}
+		assertCodexProfilePathAbsent(t, filepath.Join(outer, ".codex"))
+	})
+	t.Run("explicit alias resolves the selected registration", func(t *testing.T) {
+		codexProfileRegistry(t, outerRow, innerRow)
+		alias := filepath.Join(t.TempDir(), "alias")
+		if err := os.Symlink(inner, alias); err != nil {
+			t.Skipf("symlink support unavailable: %v", err)
+		}
+		profile, err := runCodexProfile(t, append(args, "--project-root", alias)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertCodexProfileURLs(t, profile, inner, "clangd", 18137, 18143)
+	})
+}
+
+func TestWorkspaceCodexProfileAppliesOnceAndPreservesExistingBytes(t *testing.T) {
+	project := t.TempDir()
+	codexProfileRegistry(t, codexProfileRegisteredRow(t, project, "go"))
+	args := []string{"--project-root", project, "--language=go", "--route-port=18137", "--cbuild-port=18143"}
+	profile, err := runCodexProfile(t, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCodexProfileURLs(t, profile, project, "go", 18137, 18143)
+	args = append(args, "--apply")
+	if _, err := runCodexProfile(t, args...); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(project, ".codex", "config.toml")
+	if written, err := os.ReadFile(path); err != nil || !bytes.Equal(written, profile) {
+		t.Fatalf("created bytes %q, err=%v\nwant %q", written, err, profile)
+	}
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCodexProfile(t, args...); err != nil {
+		t.Fatal(err)
+	}
+	if after, err := os.Stat(path); err != nil || !os.SameFile(before, after) || !after.ModTime().Equal(before.ModTime()) {
+		t.Fatalf("exact reapply changed config identity or mtime: %v", err)
+	}
+	userBytes := []byte("custom user bytes [\n")
+	if err := os.WriteFile(path, userBytes, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCodexProfile(t, args...); err == nil || !strings.Contains(err.Error(), "different contents") {
+		t.Fatalf("unexpected existing config outcome: %v", err)
+	}
+	if written, err := os.ReadFile(path); err != nil || !bytes.Equal(written, userBytes) {
+		t.Fatalf("existing config changed: %q, err=%v", written, err)
+	}
+}
+
+func TestWorkspaceCodexProfileRefusesUnregisteredOrAmbiguousProjects(t *testing.T) {
+	project := t.TempDir()
+	matching := codexProfileRegisteredRow(t, project, "clangd")
+	for _, test := range []struct {
+		name  string
+		rows  []api.WorkspaceEntry
+		error string
+	}{
+		{"unregistered", nil, "no registered project"},
+		{"ambiguous", []api.WorkspaceEntry{matching, matching}, "ambiguous"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			codexProfileRegistry(t, test.rows...)
+			_, err := runCodexProfile(t, "--project-root", project, "--route-port=18137", "--cbuild-port=18143", "--apply")
+			if err == nil || !strings.Contains(err.Error(), test.error) {
+				t.Fatalf("unexpected registration outcome: %v", err)
+			}
+			assertCodexProfilePathAbsent(t, filepath.Join(project, ".codex"))
+		})
+	}
+}
+
+func TestWorkspaceCodexProfileUsesActiveEndpointsWithoutOverrides(t *testing.T) {
+	project := t.TempDir()
+	codexProfileRegistry(t, codexProfileRegisteredRow(t, project, "clangd"))
+	t.Cleanup(api.SetTestStatusFn(func() ([]api.DaemonStatus, error) {
+		return []api.DaemonStatus{
+			{Server: api.BuiltinRouteServer, Daemon: api.BuiltinRouteDaemonName, State: "Running", Port: 28137},
+			{Server: "mcp-cbuild", Daemon: "default", State: "Running", Port: 28143},
+		}, nil
+	}))
+	profile, err := runCodexProfile(t, "--project-root", project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCodexProfileURLs(t, profile, project, "clangd", 28137, 28143)
+}
+
+func assertCodexProfilePathAbsent(t *testing.T, path string) {
+	t.Helper()
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatalf("expected absent %s; stat err=%v", path, err)
+	}
+}

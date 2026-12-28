@@ -2,6 +2,7 @@ package lsp_routing
 
 import (
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,6 +18,21 @@ type sessionBinding struct {
 	workspaces map[string]api.WorkspaceEntry
 	lastSeen   time.Time
 	pending    int
+	project    ProjectScope
+}
+
+// ProjectScope is the exact URL binding of an initialized project session.
+type ProjectScope struct {
+	Selector string
+	Language string
+}
+
+const projectSessionPrefix = "lsp-project-"
+
+// IsProjectSessionID reserves project IDs even after expiry or deletion, so
+// the sessionless legacy route cannot recreate one as a provisional session.
+func IsProjectSessionID(sessionID string) bool {
+	return strings.HasPrefix(sessionID, projectSessionPrefix)
 }
 
 // SessionRouter tracks which workspaces a client-side LSP router session has
@@ -54,7 +70,7 @@ type WorkspaceTouch struct {
 // activity. An unknown legacy ID can acquire a binding on the first successful
 // forward. Concurrent first calls share a provisional binding until then.
 func (s *SessionRouter) BeginWorkspaceTouch(sessionID string) *WorkspaceTouch {
-	if s == nil || sessionID == "" {
+	if s == nil || sessionID == "" || IsProjectSessionID(sessionID) {
 		return nil
 	}
 	s.mu.Lock()
@@ -122,7 +138,7 @@ func (s *SessionRouter) TouchWorkspace(sessionID string, ws *api.WorkspaceEntry)
 // path then key for stable ambiguous-error rendering. Successful lookup
 // refreshes the idle timestamp even when no workspace has been touched yet.
 func (s *SessionRouter) Candidates(sessionID string) []api.WorkspaceEntry {
-	if s == nil || sessionID == "" {
+	if s == nil || sessionID == "" || IsProjectSessionID(sessionID) {
 		return nil
 	}
 	s.mu.Lock()
@@ -152,7 +168,7 @@ func (s *SessionRouter) candidatesLocked(b *sessionBinding) []api.WorkspaceEntry
 // workspace. This lets empty sessions expire even if a client never makes a
 // file-scoped call.
 func (s *SessionRouter) EnsureSession(sessionID string) {
-	if s == nil || sessionID == "" {
+	if s == nil || sessionID == "" || IsProjectSessionID(sessionID) {
 		return
 	}
 	s.mu.Lock()
@@ -173,12 +189,71 @@ func (b *sessionBinding) establish() {
 }
 
 func (s *SessionRouter) UnbindSession(sessionID string) {
-	if s == nil || sessionID == "" {
+	if s == nil || sessionID == "" || IsProjectSessionID(sessionID) {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.sessions, sessionID)
+}
+
+// OpenProjectSession records a new scoped initialize in the same idle-expiry
+// store as legacy sessions. A collision cannot overwrite an existing owner.
+func (s *SessionRouter) OpenProjectSession(id string, scope ProjectScope) string {
+	if s == nil || id == "" || scope.Selector == "" || scope.Language == "" {
+		return ""
+	}
+	id = projectSessionPrefix + id
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[id] != nil {
+		return ""
+	}
+	s.sessions[id] = &sessionBinding{project: scope, lastSeen: s.clock()}
+	return id
+}
+
+// ProjectSession holds the exact session observed before potentially slow
+// path/registry validation. It cannot refresh or delete a replacement.
+type ProjectSession struct {
+	router    *SessionRouter
+	sessionID string
+	binding   *sessionBinding
+}
+
+func (s *SessionRouter) FindProjectSession(sessionID string, scope ProjectScope) *ProjectSession {
+	if s == nil || !IsProjectSessionID(sessionID) {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.sessions[sessionID]
+	if b == nil || b.project != scope {
+		return nil
+	}
+	return &ProjectSession{s, sessionID, b}
+}
+
+func (p *ProjectSession) Refresh() bool {
+	s := p.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[p.sessionID] != p.binding {
+		return false
+	}
+	p.binding.lastSeen = s.clock()
+	return true
+}
+
+func (p *ProjectSession) Delete() bool {
+	s := p.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[p.sessionID] != p.binding {
+		return false
+	}
+	delete(s.sessions, p.sessionID)
+	return true
 }
 
 func (s *SessionRouter) Cleanup(now time.Time) int {
@@ -210,7 +285,7 @@ func (s *SessionRouter) Len() int {
 	defer s.mu.Unlock()
 	n := 0
 	for _, b := range s.sessions {
-		if b.workspaces != nil {
+		if b.workspaces != nil || b.project.Selector != "" {
 			n++
 		}
 	}

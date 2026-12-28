@@ -18,7 +18,7 @@ import (
 
 func acquireSessionID(t *testing.T, h *StdioHost) string {
 	t.Helper()
-	sid, err := h.createSession("2025-11-25")
+	sid, err := h.createSession("2025-11-25", "")
 	if err != nil {
 		t.Fatalf("create test session: %v", err)
 	}

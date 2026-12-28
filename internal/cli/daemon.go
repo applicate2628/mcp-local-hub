@@ -297,13 +297,21 @@ See also: install, logs, restart, status.`,
 					cmdPath = launchCapability.DirectImage.ImagePath
 					childArgs = append([]string{}, launchCapability.DirectImage.FrontendArgs...)
 				}
+				var projectBindingObserver *api.RegistrySnapshotObserver
+				if server == "mcp-cbuild" {
+					projectBindingObserver, err = api.NewProjectBindingObserver()
+					if err != nil {
+						fmt.Fprintln(cmd.ErrOrStderr(), "mcp-cbuild project endpoint unavailable:", err)
+					}
+				}
 				h, err := launchContext.NewStdioHost(daemon.HostConfig{
-					Command:          cmdPath,
-					Args:             childArgs,
-					Env:              env,
-					UnsetEnv:         unsetEnv,
-					LogPath:          logPath,
-					LaunchCapability: launchCapability,
+					Command:                cmdPath,
+					Args:                   childArgs,
+					Env:                    env,
+					UnsetEnv:               unsetEnv,
+					LogPath:                logPath,
+					LaunchCapability:       launchCapability,
+					ProjectBindingObserver: projectBindingObserver,
 					// spec.Cwd is the manifest-declared per-daemon working
 					// directory (validated absolute at parse time; empty means
 					// inherit mcphub's own cwd). cmd.Dir is set from this in

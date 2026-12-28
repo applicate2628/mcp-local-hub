@@ -1741,7 +1741,7 @@ func TestForwardLSPNotificationDetached_UsesProvidedAuditFnNotHardcodedLogHubMcp
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	upstreamURL := fmt.Sprintf("http://127.0.0.1:%d/mcp", deadPort)
-	forwardLSPNotificationDetached(ctx, http.DefaultClient, upstreamURL, "textDocument/didOpen", nil, []byte(`{"jsonrpc":"2.0","method":"textDocument/didOpen"}`), deadPort, auditFn)
+	forwardLSPNotificationDetached(ctx, http.DefaultClient, upstreamURL, "textDocument/didOpen", nil, []byte(`{"jsonrpc":"2.0","method":"textDocument/didOpen"}`), deadPort, auditFn, lsp_routing.ProjectScope{})
 
 	if atomic.LoadInt32(&auditCalls) == 0 {
 		t.Fatal("the supplied auditFn was never called — forwardLSPNotificationDetached must route its diagnostics through the caller-supplied sink")

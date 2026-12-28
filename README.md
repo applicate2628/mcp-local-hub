@@ -47,6 +47,23 @@ Reload the MCP configuration in Codex CLI and check that its Memory tools are av
 
 Default and optional client bindings depend on the server manifest. Claude Code and Codex CLI are the usual default targets. Pass `--clients` when you want an explicit subset; use [client setup](INSTALL.md#per-client-notes) and the preview to check the exact entry.
 
+### Bind CBuild and language tools to a Codex project
+
+Use a Hub build that includes both project endpoints, with the CBuild daemon and the Hub router available. The workspace must already be registered for the selected language and have a matching lazy language-server proxy.
+
+From the project directory, print the proposed configuration and then apply it:
+
+~~~powershell
+mcphub workspace codex-profile --language clangd
+mcphub workspace codex-profile --language clangd --apply
+~~~
+
+Choose the language registered for the project. For custom listeners, pass the same `--route-port` and `--cbuild-port` values to both commands.
+
+`--apply` creates the project's `.codex/config.toml` if it is absent. Applying identical bytes again succeeds without a write. The command refuses different existing contents or a global configuration target. Trust the project in Codex and open a session there to load its project configuration.
+
+CBuild calls without `working_dir` use that project root. An explicit directory must resolve to the same root. See [Codex project routing](docs/superpowers/specs/2026-12-28-codex-project-routing.md) for the endpoint and removal contracts.
+
 ## CLI surface
 
 | Command | Use |
@@ -119,6 +136,7 @@ The npm instructions apply to the published package. This matrix describes the f
 | GUI dashboard | ⚠ Preview | Local dashboard and server controls. |
 | GUI logs viewer | ⚠ Preview | View and follow server logs. |
 | Workspace-scoped LSP lazy proxies | ⚠ Preview | Workspace registration and on-demand language-server startup. |
+| Codex project profiles | ⚠ Preview | Routes CBuild and language tools to a registered workspace through a trusted project configuration. |
 | Encrypted secrets vault | ⚠ Preview | Encrypted storage for server credentials. |
 | Local manifest authoring | ⚠ Preview | Create and import local server configurations. |
 | Backups, rollback and migration | ⚠ Preview | Client configuration backups and explicit restore and migration commands. |
