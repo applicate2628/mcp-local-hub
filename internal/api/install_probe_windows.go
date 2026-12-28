@@ -12,12 +12,15 @@ import (
 )
 
 func resolveKiCadMarketplaceInstall(entry *MarketplaceEntry, marker string) (kiCadInstallBinding, string) {
+	return resolveKiCadMarketplaceInstallWithVersion(entry, marker, kiCadExecutableVersion)
+}
+
+func resolveKiCadMarketplaceInstallWithVersion(entry *MarketplaceEntry, marker string, readVersion func(string) string) (kiCadInstallBinding, string) {
 	versionDirectory := filepath.Dir(filepath.Dir(filepath.FromSlash(marker)))
 	selector := filepath.Base(versionDirectory)
 	if key, override, ambiguous := kiCadExplicitOverride(entry.Env); key != "" {
 		binding := kiCadInstallBinding{envKey: key}
-		if ambiguous || !strings.EqualFold(filepath.Base(override), kiCadExecutable) ||
-			!kiCadUsableMarker(override) || !kiCadVersionMatches(selector, kiCadExecutableVersion(override)) {
+		if ambiguous || !kiCadSupportedExecutable(override, selector, readVersion) {
 			return binding, "override " + key + " does not identify a supported local KiCad executable"
 		}
 		binding.path = override
@@ -25,7 +28,7 @@ func resolveKiCadMarketplaceInstall(entry *MarketplaceEntry, marker string) (kiC
 	}
 
 	legacyProgramFolder := filepath.Dir(filepath.Dir(versionDirectory))
-	if path := kiCadInstallInProgramFolder(legacyProgramFolder, selector); path != "" {
+	if path := kiCadInstallInProgramFolder(legacyProgramFolder, selector, readVersion); path != "" {
 		return kiCadInstallBinding{path: path, envKey: kiCadCLIEnvironment}, ""
 	}
 	for _, folder := range []*windows.KNOWNFOLDERID{
@@ -36,12 +39,12 @@ func resolveKiCadMarketplaceInstall(entry *MarketplaceEntry, marker string) (kiC
 	} {
 		root, err := windows.KnownFolderPath(folder, windows.KF_FLAG_DONT_VERIFY)
 		if err == nil && !strings.EqualFold(root, legacyProgramFolder) {
-			if path := kiCadInstallInProgramFolder(root, selector); path != "" {
+			if path := kiCadInstallInProgramFolder(root, selector, readVersion); path != "" {
 				return kiCadInstallBinding{path: path, envKey: kiCadCLIEnvironment}, ""
 			}
 		}
 	}
-	if path := registeredKiCadInstall(selector); path != "" {
+	if path := registeredKiCadInstall(selector, readVersion); path != "" {
 		return kiCadInstallBinding{path: path, envKey: kiCadCLIEnvironment}, ""
 	}
 	return kiCadInstallBinding{}, "does not exist"
@@ -96,7 +99,7 @@ func isDriveVolume(volume string) bool {
 	return len(volume) == 2 && volume[1] == ':' && ((volume[0] >= 'A' && volume[0] <= 'Z') || (volume[0] >= 'a' && volume[0] <= 'z'))
 }
 
-func kiCadInstallInProgramFolder(root, selector string) string {
+func kiCadInstallInProgramFolder(root, selector string, readVersion func(string) string) string {
 	if !ordinaryLocalInstallPath(root, true) {
 		return ""
 	}
@@ -110,7 +113,7 @@ func kiCadInstallInProgramFolder(root, selector string) string {
 	}
 	for _, entry := range versions {
 		if entry.IsDir() && kiCadVersionMatches(selector, entry.Name()) {
-			if path := kiCadMarker(filepath.Join(dir, entry.Name())); path != "" {
+			if path := kiCadMarker(filepath.Join(dir, entry.Name()), selector, readVersion); path != "" {
 				return path
 			}
 		}
@@ -118,7 +121,7 @@ func kiCadInstallInProgramFolder(root, selector string) string {
 	return ""
 }
 
-func registeredKiCadInstall(selector string) string {
+func registeredKiCadInstall(selector string, readVersion func(string) string) string {
 	const uninstallPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
 	for _, h := range []struct {
 		key  registry.Key
@@ -137,7 +140,7 @@ func registeredKiCadInstall(selector string) string {
 			key.Close()
 			continue
 		}
-		path := kiCadInstallInUninstallKey(key, h.view, names, selector)
+		path := kiCadInstallInUninstallKey(key, h.view, names, selector, readVersion)
 		key.Close()
 		if path != "" {
 			return path
@@ -146,7 +149,7 @@ func registeredKiCadInstall(selector string) string {
 	return ""
 }
 
-func kiCadInstallInUninstallKey(key registry.Key, view uint32, names []string, selector string) string {
+func kiCadInstallInUninstallKey(key registry.Key, view uint32, names []string, selector string, readVersion func(string) string) string {
 	for _, name := range names {
 		major := kiCadUninstallKeyMajor(name)
 		if !kiCadVersionMatches(selector, major) {
@@ -168,18 +171,18 @@ func kiCadInstallInUninstallKey(key registry.Key, view uint32, names []string, s
 				continue
 			}
 		}
-		if path := kiCadRegisteredMarker(selector, major, version, root); path != "" {
+		if path := kiCadRegisteredMarker(selector, major, version, root, readVersion); path != "" {
 			return path
 		}
 	}
 	return ""
 }
 
-func kiCadRegisteredMarker(selector, keyMajor, version, root string) string {
+func kiCadRegisteredMarker(selector, keyMajor, version, root string, readVersion func(string) string) string {
 	if !kiCadVersionMatches(selector, keyMajor) || kiCadVersionMajor(version) != keyMajor {
 		return ""
 	}
-	return kiCadMarker(root)
+	return kiCadMarker(root, selector, readVersion)
 }
 
 func kiCadUninstallKeyMajor(name string) string {
@@ -209,14 +212,22 @@ func kiCadVersionMajor(version string) string {
 	return majorText
 }
 
-func kiCadMarker(root string) string {
+func kiCadMarker(root, selector string, readVersion func(string) string) string {
 	root = strings.TrimRight(root, `/\`)
 	if ordinaryLocalInstallPath(root, true) {
-		if path := filepath.Join(root, "bin", kiCadExecutable); kiCadUsableMarker(path) {
+		if path := filepath.Join(root, "bin", kiCadExecutable); kiCadSupportedExecutable(path, selector, readVersion) {
 			return path
 		}
 	}
 	return ""
+}
+
+// Directory and registration versions are discovery hints; the selected
+// executable itself must meet the catalog's supported version.
+func kiCadSupportedExecutable(path, selector string, readVersion func(string) string) bool {
+	return strings.EqualFold(filepath.Base(path), kiCadExecutable) &&
+		kiCadUsableMarker(path) &&
+		kiCadVersionMatches(selector, readVersion(path))
 }
 
 func kiCadUsableMarker(path string) bool {
