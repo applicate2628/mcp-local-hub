@@ -342,6 +342,101 @@ describe("AddServerScreen — readiness inline secrets", () => {
   });
 });
 
+describe("AddServerScreen — committed create recovery", () => {
+  function mockCreateFlow(create: (name: string) => Response) {
+    const writes: string[] = [];
+    mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+      if (url === "/api/manifest/validate") {
+        return Promise.resolve(jsonResponse({ warnings: [] }));
+      }
+      if (url === "/api/server/readiness") {
+        return Promise.resolve(jsonResponse({ server: "demo", ready: true, requirements: [] }));
+      }
+      if (url === "/api/manifest/create") {
+        const { name } = JSON.parse(String(init?.body)) as { name: string };
+        writes.push(`create:${name}`);
+        return Promise.resolve(create(name));
+      }
+      if (init?.method && init.method !== "GET") writes.push(url);
+      if (url === "/api/secrets") {
+        return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+      }
+      if (url === "/api/manifest/get?name=other") {
+        return Promise.resolve(jsonResponse({ yaml: "name: other", hash: "other-hash" }));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    return writes;
+  }
+
+  async function renderDemoDraft() {
+    const user = userEvent.setup();
+    render(<AddServerScreen />);
+    await user.type(screen.getByLabelText("Name", { selector: "#field-name" }), "demo");
+    await user.click(screen.getByRole("button", { name: /Command/i }));
+    await user.type(screen.getByLabelText("Command"), "node");
+    return user;
+  }
+
+  it("holds both Save actions for an already-created name without blocking a different name", async () => {
+    const writes = mockCreateFlow((name) => name === "demo"
+      ? jsonResponse({
+        code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
+        error: 'manifest "demo" was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again',
+        retryable: false,
+      }, 500)
+      : jsonResponse({ restart_required: false, hub_live: false }));
+    const user = await renderDemoDraft();
+    const install = screen.getByRole("button", { name: "Save & Install" }) as HTMLButtonElement;
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    const validate = screen.getByRole("button", { name: "Validate" }) as HTMLButtonElement;
+    await user.click(install);
+    await screen.findByText(/manifest "demo" was created/);
+    await waitFor(() => expect(validate.disabled).toBe(false));
+    expect(save.disabled).toBe(true);
+    expect(install.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
+
+    await user.click(validate);
+    await screen.findByText(/Validation passed/);
+    expect(screen.getByRole("link", { name: "Open existing manifest" }).getAttribute("href"))
+      .toBe("#/edit-server?name=demo");
+    await user.click(save);
+    await user.click(install);
+    expect(writes).toEqual(["create:demo"]);
+
+    const name = screen.getByLabelText("Name", { selector: "#field-name" });
+    await user.clear(name);
+    await user.type(name, "other");
+    expect(save.disabled).toBe(false);
+    expect(install.disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Open existing manifest" })).toBeNull();
+    await user.click(save);
+    await screen.findByText(/Saved servers\/other\/manifest\.yaml/);
+    await user.clear(name);
+    await user.type(name, "demo");
+    expect(save.disabled).toBe(true);
+    expect(install.disabled).toBe(true);
+    expect(writes).toEqual(["create:demo", "create:other"]);
+  });
+
+  it.each([
+    { code: "MANIFEST_CREATE_FAILED", retryable: false },
+    { code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED", retryable: true },
+  ])("leaves both Save actions available for other error envelopes ($code, retryable=$retryable)", async (body) => {
+    const writes = mockCreateFlow(() => jsonResponse({ ...body, error: "Could not complete." }, 500));
+    const user = await renderDemoDraft();
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    await user.click(save);
+    await screen.findByText("/api/manifest/create: Could not complete.");
+    await waitFor(() => expect(save.disabled).toBe(false));
+    expect((screen.getByRole("button", { name: "Save & Install" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Open existing manifest" })).toBeNull();
+    expect(writes).toEqual(["create:demo"]);
+  });
+});
+
 describe("AddServerScreen — create save follow-up edits", () => {
   it("reports only the completed install after an empty 204 response", async () => {
     mockFetch.mockImplementation((input: RequestInfo | URL) => {
