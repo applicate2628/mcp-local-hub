@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -71,6 +72,47 @@ func TestDetectRootMissing(t *testing.T) {
 	if ok || got != "" {
 		t.Fatalf("DetectRoot with nothing on disk = (%q, %v), want (\"\", false)", got, ok)
 	}
+}
+
+func TestDetectDLLDirs(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows runtime DLL discovery")
+	}
+	first := makeOneAPILayout(t, []string{"mkl"}, nil)
+	pf := t.TempDir()
+	valid := filepath.Join(pf, "Intel", "oneAPI")
+	bin := filepath.Join(valid, "tbb", "latest", "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ONEAPI_ROOT", first)
+	t.Setenv("ProgramFiles(x86)", pf)
+	t.Setenv("ProgramFiles", "")
+
+	check := func(wantRoot string, wantDirs ...string) {
+		t.Helper()
+		root, dirs := DetectDLLDirs()
+		if root != wantRoot || !reflect.DeepEqual(dirs, wantDirs) {
+			t.Fatalf("got (%q, %v), want (%q, %v)", root, dirs, wantRoot, wantDirs)
+		}
+	}
+	check(first) // empty roots retained for diagnostics
+	if err := os.WriteFile(filepath.Join(bin, "x.dll"), []byte("MZ"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check(valid, bin)
+	if root, _ := DetectRoot(); root != first {
+		t.Fatalf("setvars lookup changed to %q", root)
+	}
+
+	preferred := makeOneAPILayout(t, []string{"mkl"}, []string{"mkl"})
+	t.Setenv("ONEAPI_ROOT", preferred)
+	check(preferred, filepath.Join(preferred, "mkl", "latest", "bin"))
+	t.Chdir(filepath.Dir(preferred))
+	t.Setenv("ONEAPI_ROOT", filepath.Base(preferred))
+	check(valid, bin)
+	t.Setenv("ProgramFiles(x86)", "")
+	check("")
 }
 
 // TestDLLDirsEnumeratesPriorityFirst asserts DLLDirs returns the

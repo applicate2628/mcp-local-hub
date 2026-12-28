@@ -56,16 +56,8 @@ type OneAPIRunServer struct {
 	// seam is oneapi.SetvarsEnv.
 	captureVSEnv func() (env []string, ok bool)
 
-	// oneAPIDLLDirs returns the ordered Intel oneAPI component DLL
-	// directories to prepend to PATH (empty when no oneAPI install is
-	// found). Overridable in tests.
-	oneAPIDLLDirs func() []string
-
-	// detectRoot locates the Intel oneAPI install root, returning (root, true)
-	// when found. Backs the read-only oneapi_env_status probe's `root` /
-	// `oneapi_present` fields without running setvars. The production seam is
-	// oneapi.DetectRoot; overridable in tests so detection is faked.
-	detectRoot func() (string, bool)
+	// Keep the runtime root and its component list from the same probe.
+	runtimeDLLs func() (string, []string)
 }
 
 // Run wires up a fresh OneAPIRunServer with the production env-computation
@@ -94,9 +86,8 @@ func Run(ctx context.Context) error {
 
 func newOneAPIRunServer(ctx context.Context, enabled bool, stateDir func() (string, error)) (*OneAPIRunServer, error) {
 	rs := &OneAPIRunServer{
-		captureVSEnv:  oneapi.SetvarsEnv,
-		oneAPIDLLDirs: detectOneAPIDLLDirs,
-		detectRoot:    oneapi.DetectRoot,
+		captureVSEnv: oneapi.SetvarsEnv,
+		runtimeDLLs:  oneapi.DetectDLLDirs,
 	}
 	rs.server = mcp.NewServer(&mcp.Implementation{
 		Name:    "oneapi-run",

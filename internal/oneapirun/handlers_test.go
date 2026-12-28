@@ -46,8 +46,8 @@ func isolateOneAPIRunTemp(t *testing.T) string {
 // stubbed to fixed values, so tests never invoke the real ~1-3s setvars.
 func newTestServer(vsEnv []string, vsOK bool, dllDirs []string) *OneAPIRunServer {
 	return &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return vsEnv, vsOK },
-		oneAPIDLLDirs: func() []string { return dllDirs },
+		captureVSEnv: func() ([]string, bool) { return vsEnv, vsOK },
+		runtimeDLLs:  func() (string, []string) { return "", dllDirs },
 	}
 }
 
@@ -625,8 +625,8 @@ func TestRunInOneAPIEnvTool_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// assert the deferred recover produced a structured runResult JSON (never
 	// empty, never a crash) with exit_code -1 and the panic on stderr.
 	rs := &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { panic("simulated env-merge fault") },
-		oneAPIDLLDirs: func() []string { return nil },
+		captureVSEnv: func() ([]string, bool) { panic("simulated env-merge fault") },
+		runtimeDLLs:  func() (string, []string) { return "", nil },
 	}
 	rawArgs, _ := json.Marshal(map[string]any{"command": "anything", "timeout_sec": 5})
 	result, err := rs.runInOneAPIEnvTool(t.Context(), (&mockCallToolRequest{Arguments: rawArgs}).toReal())

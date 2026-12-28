@@ -8,15 +8,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// newStatusTestServer builds an OneAPIRunServer with the three detection seams
-// stubbed to fixed values, so the read-only status probe is exercised without
-// the real ~1-3s setvars subprocess or a real oneAPI install. Mirrors
-// newTestServer but also wires the detectRoot seam the status tool reads.
-func newStatusTestServer(root string, rootOK bool, vsOK bool, dllDirs []string) *OneAPIRunServer {
+// newStatusTestServer supplies fixed runtime and setvars probes.
+func newStatusTestServer(root string, vsOK bool, dllDirs []string) *OneAPIRunServer {
 	return &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return nil, vsOK },
-		oneAPIDLLDirs: func() []string { return dllDirs },
-		detectRoot:    func() (string, bool) { return root, rootOK },
+		captureVSEnv: func() ([]string, bool) { return nil, vsOK },
+		runtimeDLLs:  func() (string, []string) { return root, dllDirs },
 	}
 }
 
@@ -68,7 +64,7 @@ func TestOneAPIEnvStatus_SetvarsSourceWhenCapturable(t *testing.T) {
 		root + `\tbb\latest\bin`,
 		root + `\compiler\latest\bin`,
 	}
-	rs := newStatusTestServer(root, true /*rootOK*/, true /*vsOK*/, dllDirs)
+	rs := newStatusTestServer(root, true /*vsOK*/, dllDirs)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -95,7 +91,7 @@ func TestOneAPIEnvStatus_OneAPIOnlyWhenSetvarsMissingButDirsPresent(t *testing.T
 	// setvars NOT capturable, but DLL dirs found → "oneapi-only", still present.
 	root := `C:\oneAPI`
 	dllDirs := []string{root + `\mkl\latest\bin`}
-	rs := newStatusTestServer(root, true, false /*vsOK*/, dllDirs)
+	rs := newStatusTestServer(root, false /*vsOK*/, dllDirs)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -117,7 +113,7 @@ func TestOneAPIEnvStatus_OneAPIOnlyWhenSetvarsMissingButDirsPresent(t *testing.T
 func TestOneAPIEnvStatus_PlainWhenNothingPresent(t *testing.T) {
 	// Neither setvars nor DLL dirs nor a root → "plain", not present, no
 	// components, empty root.
-	rs := newStatusTestServer("" /*root*/, false /*rootOK*/, false /*vsOK*/, nil)
+	rs := newStatusTestServer("" /*root*/, false /*vsOK*/, nil)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -140,10 +136,10 @@ func TestOneAPIEnvStatus_PlainWhenNothingPresent(t *testing.T) {
 }
 
 func TestOneAPIEnvStatus_RootReportedEvenInOneAPIOnly(t *testing.T) {
-	// Operator visibility: a root detected via DetectRoot is reported even when
+	// Operator visibility: a root detected via DetectDLLDirs is reported even when
 	// setvars itself could not be captured (env_source "oneapi-only").
 	root := `D:\Intel\oneAPI`
-	rs := newStatusTestServer(root, true, false, []string{root + `\tbb\latest\bin`})
+	rs := newStatusTestServer(root, false, []string{root + `\tbb\latest\bin`})
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -158,7 +154,7 @@ func TestOneAPIEnvStatus_RootReportedEvenInOneAPIOnly(t *testing.T) {
 func TestOneAPIEnvStatus_ComponentsOmittedWhenEmpty(t *testing.T) {
 	// With a root but no DLL dirs, the JSON must omit `components` entirely
 	// (omitempty) so a consumer can distinguish "no components" cleanly.
-	rs := newStatusTestServer(`C:\oneAPI`, true, true, nil)
+	rs := newStatusTestServer(`C:\oneAPI`, true, nil)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -181,9 +177,8 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// A panic from a detection seam must be recovered into a structured,
 	// non-empty statusResult JSON (never a crash / empty result).
 	rs := &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return nil, false },
-		oneAPIDLLDirs: func() []string { return nil },
-		detectRoot:    func() (string, bool) { panic("simulated detect fault") },
+		captureVSEnv: func() ([]string, bool) { return nil, false },
+		runtimeDLLs:  func() (string, []string) { panic("simulated detect fault") },
 	}
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -210,7 +205,7 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 func TestRegisterTools_StatusToolRegisteredWithoutUnsafeOptIn(t *testing.T) {
 	t.Setenv(enableUnsafeOneAPIRunEnv, "") // unsafe run tool withheld
 
-	rs := newStatusTestServer(`C:\oneAPI`, true, true, []string{`C:\oneAPI\mkl\latest\bin`})
+	rs := newStatusTestServer(`C:\oneAPI`, true, []string{`C:\oneAPI\mkl\latest\bin`})
 	rs.server = mcp.NewServer(&mcp.Implementation{Name: "oneapi-run", Version: "test"}, nil)
 
 	// Must not panic — the status tool registers (valid schema) ahead of the

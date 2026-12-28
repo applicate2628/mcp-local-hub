@@ -34,9 +34,8 @@
 // see internal/oneapi/setvars_windows.go. This direct enumeration is kept for
 // the speed/runtime-only consumers above, independent of that capture.)
 //
-// Platform scope: Windows-focused. On Linux / other platforms this is a
-// no-op (DetectRoot returns ("", false), so DLLDirs is never reached with
-// a real root; the supervisor never injects).
+// Direct DLL enumeration is Windows-focused. Setvars discovery has its
+// own platform-specific requirements.
 //
 // Failure posture: every failure mode (root missing, no component bin
 // dirs) is a CLEAN no-op — the supervisor injects nothing and (when a root
@@ -117,6 +116,24 @@ func DetectRoot() (string, bool) {
 // ---------------------------------------------------------------------------
 // DLL-dir enumeration (pure + fast — no subprocess).
 // ---------------------------------------------------------------------------
+
+// DetectDLLDirs selects the first absolute install root with runtime DLL
+// directories. If none qualify, return the first existing absolute root
+// for diagnostics. Never mix components across installations.
+func DetectDLLDirs() (root string, dirs []string) {
+	for _, candidate := range rootProbePaths() {
+		if !filepath.IsAbs(candidate) || !dirExists(candidate) {
+			continue
+		}
+		if root == "" {
+			root = candidate
+		}
+		if dirs := DLLDirs(candidate); len(dirs) != 0 {
+			return candidate, dirs
+		}
+	}
+	return root, nil
+}
 
 // DLLDirs enumerates "<root>\<component>\latest\bin" for every component
 // directory under root that EXISTS and contains at least one *.dll file,
@@ -296,6 +313,17 @@ func RuntimeEnv() []string {
 		out = append(out, e)
 	}
 	return out
+}
+
+// RuntimeEnvOrFallback supplies the runtime environment for prebuilt
+// profiling and instrumentation targets. Prefer the complete runtime
+// capture, then prepend discovered DLL dirs to the inherited environment.
+func RuntimeEnvOrFallback() []string {
+	if env := RuntimeEnv(); env != nil {
+		return env
+	}
+	_, dirs := DetectDLLDirs()
+	return PrependEnvList(os.Environ(), PathKey, dirs)
 }
 
 // mergeEnv returns base with every overlay entry applied on top: an overlay

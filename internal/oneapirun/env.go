@@ -59,16 +59,10 @@ func envSourceFor(vsCaptured, haveDLLDirs bool) string {
 	}
 }
 
-// detectOneAPIDLLDirs is the production oneAPIDLLDirs seam: it reuses the
-// internal/oneapi package's DetectRoot + DLLDirs to enumerate the component
-// runtime DLL directories (mkl / tbb / compiler / …). Returns nil on any
-// non-Windows host or when no oneAPI install is found — the no-op path.
-func detectOneAPIDLLDirs() []string {
-	root, ok := oneapi.DetectRoot()
-	if !ok {
-		return nil
-	}
-	return oneapi.DLLDirs(root)
+// oneAPIDLLDirs adapts the shared runtime lookup to computeRunEnv.
+func (rs *OneAPIRunServer) oneAPIDLLDirs() []string {
+	_, dirs := rs.runtimeDLLs()
+	return dirs
 }
 
 // pathKeyMatches reports whether an env-var KEY (the part before '=' in a
