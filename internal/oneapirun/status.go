@@ -18,9 +18,8 @@ type statusResult struct {
 	// run: true when env_source is "setvars" or "oneapi-only", false when
 	// "plain" (neither setvars.bat nor any oneAPI runtime DLL dir was found).
 	OneAPIPresent bool `json:"oneapi_present"`
-	// Root is the detected Intel oneAPI install root (oneapi.DetectRoot), or ""
-	// when no install was located. Reported even when EnvSource is "oneapi-only"
-	// (DLL dirs found) so an operator sees where the runtime came from.
+	// Root identifies the setvars capture or the selected fallback installation.
+	// With no capture or component directories it may identify the first existing root.
 	Root string `json:"root"`
 	// EnvSource is the SAME three-way label a real run_in_oneapi_env call would
 	// report for the current host ("setvars" / "oneapi-only" / "plain"),
@@ -76,17 +75,12 @@ func (rs *OneAPIRunServer) oneAPIEnvStatusTool(ctx context.Context, req *mcp.Cal
 		}
 	}()
 
-	root, _ := rs.detectRoot()
-	dllDirs := rs.oneAPIDLLDirs()
-	_, vsOK := rs.captureVSEnv()
-
-	source := envSourceFor(vsOK, len(dllDirs) > 0)
-
+	selected := rs.selectRunEnv()
 	res := statusResult{
-		OneAPIPresent: source != envSourcePlain,
-		Root:          root,
-		EnvSource:     source,
-		Components:    componentsFromDLLDirs(dllDirs),
+		OneAPIPresent: selected.source != envSourcePlain,
+		Root:          selected.root,
+		EnvSource:     selected.source,
+		Components:    componentsFromDLLDirs(selected.dllDirs),
 	}
 
 	payload, err := json.Marshal(res)

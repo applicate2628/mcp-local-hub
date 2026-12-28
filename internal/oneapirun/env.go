@@ -59,16 +59,24 @@ func envSourceFor(vsCaptured, haveDLLDirs bool) string {
 	}
 }
 
-// detectOneAPIDLLDirs is the production oneAPIDLLDirs seam: it reuses the
-// internal/oneapi package's DetectRoot + DLLDirs to enumerate the component
-// runtime DLL directories (mkl / tbb / compiler / …). Returns nil on any
-// non-Windows host or when no oneAPI install is found — the no-op path.
-func detectOneAPIDLLDirs() []string {
-	root, ok := oneapi.DetectRoot()
-	if !ok {
-		return nil
+type runEnvSelection struct {
+	root     string
+	captured []string
+	dllDirs  []string
+	source   string
+}
+
+// selectRunEnv keeps the build capture and its supplemental runtime paths
+// together. Only a failed capture may select a different installation.
+func (rs *OneAPIRunServer) selectRunEnv() runEnvSelection {
+	root, env, ok := rs.captureVSEnv()
+	var dirs []string
+	if ok {
+		dirs = rs.dllDirsFromRoot(root)
+	} else {
+		root, dirs = rs.runtimeDLLs()
 	}
-	return oneapi.DLLDirs(root)
+	return runEnvSelection{root: root, captured: env, dllDirs: dirs, source: envSourceFor(ok, len(dirs) > 0)}
 }
 
 // pathKeyMatches reports whether an env-var KEY (the part before '=' in a
@@ -129,32 +137,16 @@ func prependOneAPIToPath(baseEnv []string, dllDirs []string) []string {
 	return out
 }
 
-// computeRunEnv builds the final environment for a run, returning the
-// "KEY=VALUE" env slice and the env_source label. The composition:
-//
-//  1. setvars.bat captured → the COMPLETE VS + oneAPI env (PATH/LIB/INCLUDE/
-//     MKLROOT/…); the oneAPI DLL dirs are additionally prepended to PATH as a
-//     redundant belt-and-suspenders → "setvars".
-//  2. setvars not found, oneAPI DLL dirs present → os.Environ()+oneAPI DLL dirs
-//     on PATH (runtime-only DEGRADED fallback) → "oneapi-only".
-//  3. neither → os.Environ() unchanged → "plain".
-//
-// captureVS (the setvars capture) and oneAPIDirs (the hand-enumerated DLL-dir
-// fallback) are passed in as the server's injectable seams so this is fully
-// testable without the real subprocess. It never errors — it always yields a
-// runnable environment, only the label changes.
-func computeRunEnv(captureVS func() ([]string, bool), oneAPIDirs func() []string) (env []string, source string) {
-	vsEnv, vsOK := captureVS()
-	dllDirs := oneAPIDirs()
-
-	// envSourceFor is the single owner of the three-way precedence so the
-	// read-only status probe reports the SAME label a real run would use.
-	source = envSourceFor(vsOK, len(dllDirs) > 0)
-	switch source {
+// computeRunEnv builds the child environment from the same selection used by
+// status. A successful setvars capture gets only same-root DLL directories;
+// an unavailable capture falls back to inherited env and detected DLL dirs.
+func (rs *OneAPIRunServer) computeRunEnv() (env []string, source string) {
+	selected := rs.selectRunEnv()
+	switch selected.source {
 	case envSourceSetvars:
-		env = prependOneAPIToPath(vsEnv, dllDirs)
+		env = prependOneAPIToPath(selected.captured, selected.dllDirs)
 	case envSourceOneAPIOnly:
-		env = prependOneAPIToPath(os.Environ(), dllDirs)
+		env = prependOneAPIToPath(os.Environ(), selected.dllDirs)
 	default:
 		env = os.Environ()
 	}
@@ -167,7 +159,7 @@ func computeRunEnv(captureVS func() ([]string, bool), oneAPIDirs func() []string
 	// never has to. Best-effort: if the dir can't be created TEMP is left
 	// as-is rather than blocking the run.
 	env = withWritableTemp(env)
-	return env, source
+	return env, selected.source
 }
 
 // envValue reads the value of the named env-var KEY from a "KEY=VALUE"

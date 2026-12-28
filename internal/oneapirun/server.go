@@ -48,24 +48,12 @@ type OneAPIRunServer struct {
 	server     *mcp.Server
 	asyncOwner *asyncRunOwner
 
-	// captureVSEnv returns the COMPLETE VS + oneAPI environment as a slice of
-	// "KEY=VALUE" strings (from oneAPI's setvars.bat) and a bool reporting
-	// whether the capture succeeded. When ok is false the caller falls back to
-	// os.Environ() and reports env_source accordingly. Cached once per process
-	// in production (setvars is slow); overridable in tests. The production
-	// seam is oneapi.SetvarsEnv.
-	captureVSEnv func() (env []string, ok bool)
-
-	// oneAPIDLLDirs returns the ordered Intel oneAPI component DLL
-	// directories to prepend to PATH (empty when no oneAPI install is
-	// found). Overridable in tests.
-	oneAPIDLLDirs func() []string
-
-	// detectRoot locates the Intel oneAPI install root, returning (root, true)
-	// when found. Backs the read-only oneapi_env_status probe's `root` /
-	// `oneapi_present` fields without running setvars. The production seam is
-	// oneapi.DetectRoot; overridable in tests so detection is faked.
-	detectRoot func() (string, bool)
+	// A successful capture includes the root used to produce that environment.
+	captureVSEnv func() (root string, env []string, ok bool)
+	// Supplemental DLLs must come from the capture root. Detect a fallback
+	// installation only when no setvars environment was captured.
+	dllDirsFromRoot func(string) []string
+	runtimeDLLs     func() (string, []string)
 }
 
 // Run wires up a fresh OneAPIRunServer with the production env-computation
@@ -94,9 +82,9 @@ func Run(ctx context.Context) error {
 
 func newOneAPIRunServer(ctx context.Context, enabled bool, stateDir func() (string, error)) (*OneAPIRunServer, error) {
 	rs := &OneAPIRunServer{
-		captureVSEnv:  oneapi.SetvarsEnv,
-		oneAPIDLLDirs: detectOneAPIDLLDirs,
-		detectRoot:    oneapi.DetectRoot,
+		captureVSEnv:    oneapi.SetvarsEnvWithRoot,
+		dllDirsFromRoot: oneapi.DLLDirs,
+		runtimeDLLs:     oneapi.DetectDLLDirs,
 	}
 	rs.server = mcp.NewServer(&mcp.Implementation{
 		Name:    "oneapi-run",
