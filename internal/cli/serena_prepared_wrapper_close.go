@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"syscall"
 	"time"
 )
 
@@ -98,12 +99,14 @@ func (s *preparedWrapperServerScope) result(cause, stopErr, receiveErr error) er
 	serveErr := s.serveError
 	if s.shutdownError == nil && stopErr == nil && receiveErr == nil {
 		// ListenAndServe returns this direct Listen error before entering Serve.
-		// Require the bind/listen syscall, not a socket or Accept error with the
-		// same platform error code.
+		// Require a direct bind/listen errno, not a socket, Accept, or
+		// wrapped error that merely matches the same platform error code.
 		if op, ok := serveErr.(*net.OpError); ok && op != nil && op.Op == "listen" {
 			if call, ok := op.Err.(*os.SyscallError); ok && call != nil &&
 				(call.Syscall == "bind" || call.Syscall == "listen") {
-				serveErr = bindRefusedExit(serveErr)
+				if _, directErrno := call.Err.(syscall.Errno); directErrno {
+					serveErr = bindRefusedExit(serveErr)
+				}
 			}
 		}
 	}

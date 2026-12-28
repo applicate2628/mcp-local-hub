@@ -11,6 +11,13 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+type preparedWrapperBindErrnoAlias struct{}
+
+func (preparedWrapperBindErrnoAlias) Error() string { return "synthetic bind errno alias" }
+func (preparedWrapperBindErrnoAlias) Is(target error) bool {
+	return target == windows.WSAEADDRINUSE
+}
+
 func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 	operation := func(op, call string, err error) error {
 		return &net.OpError{Op: op, Net: "tcp", Err: &os.SyscallError{Syscall: call, Err: err}}
@@ -35,6 +42,8 @@ func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 		{name: "socket_setup_same_error", serveErr: operation("listen", "socket", windows.WSAEACCES)},
 		{name: "unattributed_errno", serveErr: windows.WSAEADDRINUSE},
 		{name: "ambiguous_join", serveErr: errors.Join(bindBusy, childErr)},
+		{name: "joined_errno_under_bind", serveErr: operation("listen", "bind", errors.Join(windows.WSAEADDRINUSE, closedErr))},
+		{name: "custom_is_under_bind", serveErr: operation("listen", "bind", preparedWrapperBindErrnoAlias{})},
 		{name: "different_bind_errno", serveErr: operation("listen", "bind", windows.WSAEINVAL)},
 		{name: "shutdown_failed", serveErr: bindBusy, shutErr: closedErr},
 		{name: "stop_failed", serveErr: bindBusy, stopErr: closedErr},
