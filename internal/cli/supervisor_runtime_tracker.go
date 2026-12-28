@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/semaphore"
 
 	"mcp-local-hub/internal/api"
 )
@@ -95,7 +98,7 @@ type DaemonRuntimeEntry struct {
 
 type DaemonRuntimeTracker struct {
 	mu        sync.RWMutex
-	persistMu sync.Mutex
+	persistMu daemonRuntimePersistenceLock
 	entries   map[string]DaemonRuntimeEntry
 	failures  map[string][]time.Time // per-task crash timestamps (sliding window, not persisted)
 	// reallocations is the per-task sliding window of ephemeral-collision port
@@ -119,6 +122,27 @@ type DaemonRuntimeTracker struct {
 	// another lifecycle transaction overwrite evidence of a still-live daemon.
 	stopSettlementIntegrityErr string
 	ownershipGeneration        atomic.Uint64
+}
+
+// daemonRuntimePersistenceLock is the one tracker persistence gate. Admission
+// and ordinary snapshots take it unconditionally; bounded settlement can leave
+// the queue when its own context ends. The zero value is ready to use.
+type daemonRuntimePersistenceLock struct {
+	once sync.Once
+	gate *semaphore.Weighted
+}
+
+func (l *daemonRuntimePersistenceLock) Lock() {
+	_ = l.LockContext(context.Background())
+}
+
+func (l *daemonRuntimePersistenceLock) LockContext(ctx context.Context) error {
+	l.once.Do(func() { l.gate = semaphore.NewWeighted(1) })
+	return l.gate.Acquire(ctx, 1)
+}
+
+func (l *daemonRuntimePersistenceLock) Unlock() {
+	l.gate.Release(1)
 }
 
 type daemonReadinessSettlementTuple struct {
@@ -1018,6 +1042,10 @@ func (t *DaemonRuntimeTracker) BeginStopSettlementBatch(path string, command api
 // AdvanceStopSettlement persists one exact receipt revision. A stale async
 // completion is rejected rather than overwriting the later phase.
 func (t *DaemonRuntimeTracker) AdvanceStopSettlement(path string, expected api.StopSettlementReceiptV1, phase api.StopSettlementPhase, failureClass api.StopSettlementFailureClass, failureDetail string) (api.StopSettlementReceiptV1, error) {
+	return t.advanceStopSettlement(context.Background(), path, expected, phase, failureClass, failureDetail)
+}
+
+func (t *DaemonRuntimeTracker) advanceStopSettlement(ctx context.Context, path string, expected api.StopSettlementReceiptV1, phase api.StopSettlementPhase, failureClass api.StopSettlementFailureClass, failureDetail string) (api.StopSettlementReceiptV1, error) {
 	if t == nil {
 		return api.StopSettlementReceiptV1{}, fmt.Errorf("nil daemon runtime tracker")
 	}
@@ -1027,7 +1055,9 @@ func (t *DaemonRuntimeTracker) AdvanceStopSettlement(path string, expected api.S
 	if !validStopSettlementReceipt(expected) || phase == "" {
 		return api.StopSettlementReceiptV1{}, fmt.Errorf("invalid stop settlement transition")
 	}
-	t.persistMu.Lock()
+	if err := t.persistMu.LockContext(ctx); err != nil {
+		return api.StopSettlementReceiptV1{}, err
+	}
 	defer t.persistMu.Unlock()
 	t.mu.RLock()
 	current, ok := t.stopSettlements[expected.TaskName]
@@ -1042,16 +1072,18 @@ func (t *DaemonRuntimeTracker) AdvanceStopSettlement(path string, expected api.S
 	if sameStopSettlementRevision(next, expected) {
 		return expected, nil
 	}
-	if err := api.MutateSupervisorState(path, func(file *api.SupervisorStateFile) error {
+	if err := api.MutateSupervisorStateIfChangedContext(ctx, path, func(file *api.SupervisorStateFile) (bool, error) {
 		durable, exists := file.StopSettlements[expected.TaskName]
 		if !exists || !sameStopSettlementRevision(durable, expected) {
-			return fmt.Errorf("stale or absent durable stop settlement receipt for %s", expected.TaskName)
+			return false, fmt.Errorf("stale or absent durable stop settlement receipt for %s", expected.TaskName)
 		}
 		file.StopSettlements[expected.TaskName] = next
-		return advanceStopSettlementMapMetadata(file)
+		return true, advanceStopSettlementMapMetadata(file)
 	}); err != nil {
 		return api.StopSettlementReceiptV1{}, fmt.Errorf("persist stop settlement transition: %w", err)
 	}
+	// A successful durable commit must install its mirror even if ctx
+	// was canceled after the atomic writer started.
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	current, ok = t.stopSettlements[expected.TaskName]
@@ -1067,6 +1099,10 @@ func (t *DaemonRuntimeTracker) AdvanceStopSettlement(path string, expected api.S
 // removes the exact receipt after the caller has durably recorded that the
 // expected listener is released; a write failure leaves the receipt intact.
 func (t *DaemonRuntimeTracker) RemoveStopSettlement(path string, expected api.StopSettlementReceiptV1) error {
+	return t.removeStopSettlement(context.Background(), path, expected)
+}
+
+func (t *DaemonRuntimeTracker) removeStopSettlement(ctx context.Context, path string, expected api.StopSettlementReceiptV1) error {
 	if t == nil {
 		return fmt.Errorf("nil daemon runtime tracker")
 	}
@@ -1076,7 +1112,9 @@ func (t *DaemonRuntimeTracker) RemoveStopSettlement(path string, expected api.St
 	if !validStopSettlementReceipt(expected) || expected.Phase != api.StopSettlementPhasePortReleased {
 		return fmt.Errorf("stop settlement removal requires an exact port-released receipt")
 	}
-	t.persistMu.Lock()
+	if err := t.persistMu.LockContext(ctx); err != nil {
+		return err
+	}
 	defer t.persistMu.Unlock()
 	t.mu.RLock()
 	current, ok := t.stopSettlements[expected.TaskName]
@@ -1084,13 +1122,13 @@ func (t *DaemonRuntimeTracker) RemoveStopSettlement(path string, expected api.St
 	if !ok || !sameStopSettlementRevision(current, expected) {
 		return fmt.Errorf("stale or absent stop settlement receipt for %s", expected.TaskName)
 	}
-	if err := api.MutateSupervisorState(path, func(file *api.SupervisorStateFile) error {
+	if err := api.MutateSupervisorStateIfChangedContext(ctx, path, func(file *api.SupervisorStateFile) (bool, error) {
 		durable, exists := file.StopSettlements[expected.TaskName]
 		if !exists || !sameStopSettlementRevision(durable, expected) {
-			return fmt.Errorf("stale or absent durable stop settlement receipt for %s", expected.TaskName)
+			return false, fmt.Errorf("stale or absent durable stop settlement receipt for %s", expected.TaskName)
 		}
 		delete(file.StopSettlements, expected.TaskName)
-		return advanceStopSettlementMapMetadata(file)
+		return true, advanceStopSettlementMapMetadata(file)
 	}); err != nil {
 		return fmt.Errorf("persist stop settlement removal: %w", err)
 	}

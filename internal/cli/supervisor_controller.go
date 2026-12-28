@@ -447,10 +447,9 @@ type supervisorController struct {
 	// schema change), resets on cold restart by design.
 	quarantineParole sync.Map // canonicalTaskName -> *quarantineParoleEntry
 
-	// stopSettlementRecoveryArmed bounds recovery retries to one scheduled sweep
-	// per task. The timer only invokes recoverPendingStopReceipts; it never
-	// starts a child or loops on a failed observation.
-	stopSettlementRecoveryArmed sync.Map // canonicalTaskName -> struct{}
+	// stopSettlementRecoveryArmed keeps one valid queued recovery per task.
+	// The ticket binds its timer and FIFO event to that receipt attempt.
+	stopSettlementRecoveryArmed sync.Map // canonicalTaskName -> *stopSettlementRecoveryRequest
 }
 
 // quarantineParoleEntry is the per-task F2 parole ladder state (in-memory only).
@@ -2872,7 +2871,11 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// off-loop watcher / IPC / follow-up-timer goroutines now only DETECT + POST).
 	switch ev.Kind {
 	case evOwnedChildWaitExit, evForeignTerminationExit:
-		c.recordExactStopReceiptExit(ev)
+		if request := c.recordExactStopReceiptExit(ev); request != nil {
+			// Finish-only recovery must observe the runtime after this
+			// event's ordinary child-exit transition, not before it.
+			defer c.runStopSettlementRecoveryOnLoop(request)
+		}
 		ev.Kind = api.EvChildExit
 	case evReapScan:
 		prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
@@ -2902,15 +2905,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		}
 		return
 	case evStopSettlementRecovery:
-		c.stopSettlementRecoveryArmed.Delete(canonicalSupervisorTaskName(ev.TaskName))
-		receipt, ok := c.recoverStopReceiptOnLoop(ev.TaskName)
-		if ok {
-			go func() {
-				ctx, cancel := context.WithTimeout(c.ctx, api.DefaultTargetedReconcileTimeout)
-				defer cancel()
-				target := api.StopBatchTargetV1{TaskName: receipt.TaskName, ExpectedPort: receipt.Port}
-				c.settleStopBatchTargets(ctx, []api.StopBatchTargetV1{target}, []api.StopSettlementReceiptV1{receipt})
-			}()
+		if request, ok := ev.Body[stopSettlementRecoveryRequestKey].(*stopSettlementRecoveryRequest); ok &&
+			request != nil && request.receipt.TaskName == canonicalSupervisorTaskName(ev.TaskName) {
+			c.runStopSettlementRecoveryOnLoop(request)
 		}
 		return
 	case evParoleTick:
@@ -3404,25 +3401,39 @@ func (c *supervisorController) recordMatchedTransition(taskName string, currentS
 // event that echoes the receipt's full immutable identity.  Synthetic exit
 // events deliberately carry no complete tuple and can never make a requested
 // stop look terminal.
-func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) {
+func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) *stopSettlementRecoveryRequest {
 	if c == nil || c.tracker == nil || strings.TrimSpace(c.statePath) == "" || (ev.Kind != evOwnedChildWaitExit && ev.Kind != evForeignTerminationExit) || ev.Body == nil {
-		return
+		return nil
 	}
 	pid, pidOK := ev.Body["pid"].(int)
 	generation, generationOK := ev.Body["pid_generation"].(int)
 	startedAt, startedAtOK := ev.Body["started_at"].(string)
 	if !pidOK || !generationOK || !startedAtOK {
-		return
+		return nil
 	}
-	if !c.advanceExactStopReceiptExit(terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}) && c.events != nil {
-		_ = c.events.Emit(api.SupervisorEvent{
-			Severity: api.SupervisorEventSeverityError,
-			Source:   "lifecycle",
-			Event:    "stop-settlement-exit-record-failed",
-			TaskName: ev.TaskName,
-			Body:     map[string]any{"reason": "exact receipt token missing, mismatched, or persist failed"},
-		})
+	expected := terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}
+	receipt, recorded := c.advanceExactStopReceiptExit(expected)
+	if !recorded {
+		if c.events != nil {
+			_ = c.events.Emit(api.SupervisorEvent{
+				Severity: api.SupervisorEventSeverityError,
+				Source:   "lifecycle",
+				Event:    "stop-settlement-exit-record-failed",
+				TaskName: ev.TaskName,
+				Body:     map[string]any{"reason": "exact receipt token missing, mismatched, or persist failed"},
+			})
+		}
+		return nil
 	}
+	if ev.Kind == evOwnedChildWaitExit && receipt.Mode == "stop" {
+		if armed, ok := c.stopSettlementRecoveryArmed.Load(receipt.TaskName); ok {
+			request := armed.(*stopSettlementRecoveryRequest)
+			if request.finishOnly && sameStopSettlementAttempt(request.receipt, receipt) {
+				return request
+			}
+		}
+	}
+	return nil
 }
 
 // advanceExactStopReceiptExit records a terminal child-exit only when a
@@ -3430,28 +3441,25 @@ func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) {
 // exit_observed arm is idempotent for the same immutable token; a retry after
 // an IPC response loss does not fabricate a second receipt revision. Receipt
 // absence is the ordinary foreign warm-start path, so it is not an error.
-func (c *supervisorController) advanceExactStopReceiptExit(expected terminationExpectedTuple) bool {
+func (c *supervisorController) advanceExactStopReceiptExit(expected terminationExpectedTuple) (api.StopSettlementReceiptV1, bool) {
 	if c == nil || c.tracker == nil || !expected.Valid {
-		return false
+		return api.StopSettlementReceiptV1{}, false
 	}
 	receipt, pending := c.tracker.StopSettlementReceipt(expected.CanonicalTaskName)
 	if !pending {
-		return true
+		return api.StopSettlementReceiptV1{}, true
 	}
-	if strings.TrimSpace(c.statePath) == "" {
-		return false
-	}
-	if !terminationTupleMatchesReceipt(expected, receipt) {
-		return false
+	if strings.TrimSpace(c.statePath) == "" || !terminationTupleMatchesReceipt(expected, receipt) {
+		return api.StopSettlementReceiptV1{}, false
 	}
 	switch receipt.Phase {
 	case api.StopSettlementPhaseExitObserved:
-		return true
+		return receipt, true
 	case api.StopSettlementPhaseStopRequested:
-		_, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseExitObserved, "", "")
-		return err == nil
+		exited, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseExitObserved, "", "")
+		return exited, err == nil
 	default:
-		return false
+		return api.StopSettlementReceiptV1{}, false
 	}
 }
 
