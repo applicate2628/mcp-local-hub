@@ -315,14 +315,108 @@ func TestSettleReconcileTarget_FIFORequiresUnambiguousSelectedIdentity(t *testin
 			h.ctrl.targetSettlementWait = func(context.Context) error { return context.DeadlineExceeded }
 			result := h.ctrl.settleReconcileTarget(ctx, h.target)
 			want := api.ReconcileTargetSettlementIncomplete
+			wantSamples := 1
 			if tc.alter == nil {
 				want = api.ReconcileTargetSettlementReady
+				wantSamples = 2
 			}
-			if sampled != 1 || result.State != want || result.CurrentPID != 4812 || result.PIDGeneration != 1 {
-				t.Fatalf("sampled %d typed observations; got %+v, want %s for original generation", sampled, result, want)
+			if sampled != wantSamples || result.State != want || result.CurrentPID != 4812 || result.PIDGeneration != 1 {
+				t.Fatalf("sampled %d typed observations, want %d; got %+v, want %s for original generation", sampled, wantSamples, result, want)
 			}
 			if tc.alter != nil && result.Reason != api.ReconcileTargetReasonSettlementTimeout {
 				t.Fatalf("unmatched selected identity was not held as incomplete: %+v", result)
+			}
+		})
+	}
+}
+
+func TestSettleReconcileTarget_ResamplesRuntimeAfterRegistryRecheck(t *testing.T) {
+	type firstReadinessSample struct {
+		observed targetReadinessObservation
+		reply    chan<- targetReadinessObservation
+	}
+	for _, tc := range []struct {
+		name              string
+		replaceRegistry   bool
+		changeRuntime     func(*DaemonRuntimeTracker, string, DaemonRuntimeEntry)
+		wantPID           int
+		wantPIDGeneration int
+	}{
+		{name: "exited", changeRuntime: func(tracker *DaemonRuntimeTracker, task string, _ DaemonRuntimeEntry) {
+			tracker.MarkExited(task)
+		}, wantPIDGeneration: 1},
+		{name: "same_pid_new_generation", changeRuntime: func(tracker *DaemonRuntimeTracker, task string, entry DaemonRuntimeEntry) {
+			tracker.MarkSpawned(task, entry.CurrentPID, entry.StartedAt.Add(time.Second))
+		}, wantPID: 4812, wantPIDGeneration: 2},
+		{name: "registry_replacement", replaceRegistry: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			first := make(chan firstReadinessSample, 1)
+			sampled := false // FIFO goroutine only
+			h := newTargetSettlementHarnessWithLoop(t, func(ctrl *supervisorController, ev api.LoopEvent) bool {
+				if ev.Kind != evControllerBarrier || sampled {
+					return false
+				}
+				request, typed := ev.Body[controllerBarrierResultBodyKey].(targetReadinessLoopRequest)
+				if !typed {
+					return false
+				}
+				sampled = true
+				// Complete the original FIFO sample through its real handler.
+				// Keep that reply private until the gap has been exercised.
+				relay := make(chan targetReadinessObservation, 1)
+				forward := request
+				forward.reply = relay
+				ev.Body = map[string]any{controllerBarrierResultBodyKey: forward}
+				ctrl.handleLoopEvent(ev)
+				observed := <-relay
+				if tc.changeRuntime != nil {
+					tc.changeRuntime(ctrl.tracker, request.target.TaskName, observed.entry)
+				}
+				first <- firstReadinessSample{observed: observed, reply: request.reply}
+				return true
+			})
+			h.ctrl.targetSettlementWait = func(context.Context) error { return context.DeadlineExceeded }
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			done := make(chan api.ReconcileTargetSettlement, 1)
+			go func() { done <- h.ctrl.settleReconcileTarget(ctx, h.target) }()
+			var sample firstReadinessSample
+			select {
+			case sample = <-first:
+			case early := <-done:
+				t.Fatalf("settled before first FIFO sample: %+v", early)
+			case <-ctx.Done():
+				t.Fatal("first FIFO sample did not reach the relay")
+			}
+			if sample.observed.detail != "" || sample.observed.entry.CurrentPID != 4812 || sample.observed.entry.PIDGeneration != 1 {
+				t.Fatalf("fixture did not capture the original positive FIFO sample: %+v", sample.observed)
+			}
+			if tc.replaceRegistry {
+				replacement := h.row
+				replacement.RegisteredAt = replacement.RegisteredAt.Add(time.Nanosecond)
+				writeTargetSettlementRegistryRow(t, h.registry, replacement)
+			}
+			sample.reply <- sample.observed
+
+			var got api.ReconcileTargetSettlement
+			select {
+			case got = <-done:
+			case <-ctx.Done():
+				t.Fatal("settlement did not complete after the FIFO sample was released")
+			}
+			if tc.replaceRegistry {
+				if got.State != api.ReconcileTargetSettlementFailed || got.Reason != api.ReconcileTargetReasonTargetGenerationReplaced {
+					t.Fatalf("registry replacement after the first FIFO sample was not rejected: %+v", got)
+				}
+				return
+			}
+			if got.State == api.ReconcileTargetSettlementReady {
+				t.Fatalf("stale readiness after registry recheck: %+v", got)
+			}
+			if got.State != api.ReconcileTargetSettlementIncomplete || got.Reason != api.ReconcileTargetReasonSettlementTimeout ||
+				got.CurrentPID != tc.wantPID || got.PIDGeneration != tc.wantPIDGeneration {
+				t.Fatalf("settlement = %+v, want incomplete for runtime PID %d generation %d", got, tc.wantPID, tc.wantPIDGeneration)
 			}
 		})
 	}

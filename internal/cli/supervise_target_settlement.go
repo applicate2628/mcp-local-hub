@@ -626,6 +626,15 @@ func (c *supervisorController) settleReconcileTarget(ctx context.Context, target
 						break
 					}
 					observed, err := c.observeTargetReadiness(ctx, target, entry)
+					if err == nil && observed.detail == "" {
+						// Recheck persisted registration after the queued observation,
+						// then resample the same runtime so the registry read cannot
+						// leave a stale positive result. Keep all file I/O off the loop.
+						if _, changed := c.observeReconcileTargetIdentity(registryPath, target); changed != nil {
+							return *changed
+						}
+						observed, err = c.observeTargetReadiness(ctx, target, entry)
+					}
 					if err != nil {
 						incomplete := targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, entry, "")
 						return targetSettlementContextResult(incomplete, err)
@@ -633,11 +642,6 @@ func (c *supervisorController) settleReconcileTarget(ctx context.Context, target
 					if observed.detail != "" {
 						last = targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, observed.entry, observed.detail)
 					} else {
-						// Keep the persisted registry read off-loop and recheck it
-						// after the FIFO observation so queueing cannot hide replacement.
-						if _, changed := c.observeReconcileTargetIdentity(registryPath, target); changed != nil {
-							return *changed
-						}
 						ready := targetSettlementWithRuntime(result, api.ReconcileTargetSettlementReady, api.ReconcileTargetReasonReady, observed.entry, "")
 						if err := ctx.Err(); err != nil {
 							return targetSettlementContextResult(ready, err)
