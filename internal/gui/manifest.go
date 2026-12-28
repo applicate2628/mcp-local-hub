@@ -256,6 +256,18 @@ func registerManifestRoutes(s *Server) {
 			return
 		}
 		if err := s.manifestCreator.ManifestCreate(name, req.YAML); err != nil {
+			// The creator is the publication owner. A confirmed create with
+			// unfinished cleanup is neither an unknown failure nor retryable.
+			var created *api.ManifestCreatedError
+			if errors.As(err, &created) && created != nil {
+				log.Printf("/api/manifest/create name=%q: %v", name, err)
+				writeJSON(w, http.StatusInternalServerError, map[string]any{
+					"code":      "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
+					"error":     fmt.Sprintf("manifest %q was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again", name),
+					"retryable": false,
+				})
+				return
+			}
 			// Embed-vs-disk collision (decision 2026-07-03): ManifestCreateIn
 			// refuses a shipped/embedded server name with ErrManifestNameEmbedded.
 			// Surface it as a loud, actionable 400 — mirroring the marketplace
