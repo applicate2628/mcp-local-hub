@@ -2,7 +2,9 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -95,5 +97,52 @@ func TestRunProcess_KillsWrapperGrandchildOnCancel(t *testing.T) {
 func TestRunProcess_EmptyCommandErrors(t *testing.T) {
 	if err := RunProcess(context.Background(), ProcessConfig{}); err == nil {
 		t.Error("RunProcess with empty Command must return an error")
+	}
+}
+
+func TestRunProcess_ClosesCurrentLogAfterRotation(t *testing.T) {
+	const firstRecord = "before rotation\n"
+	const lastRecord = "after rotation\n"
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "companion.log")
+	var current *os.File
+
+	err := runCompanionProcess(t.Context(), ProcessConfig{
+		Command: filepath.Join(dir, "not-started.exe"),
+		LogPath: logPath,
+	}, func(cmd *exec.Cmd) error {
+		w, ok := cmd.Stdout.(*rotatingFileWriter)
+		if !ok {
+			t.Fatalf("stdout uses %T, want rotating log", cmd.Stdout)
+		}
+		t.Cleanup(func() { _ = w.Close() })
+		if cmd.Stderr != w {
+			t.Fatal("stderr does not share the rotating log")
+		}
+
+		initial := w.file
+		w.maxBytes = int64(len(firstRecord))
+		_, _ = cmd.Stdout.Write([]byte(firstRecord))
+		_, _ = cmd.Stderr.Write([]byte(lastRecord))
+		current = w.file
+		if current == nil || current == initial {
+			t.Fatal("fixture did not replace the initial log handle")
+		}
+		if _, err := current.Stat(); err != nil {
+			t.Fatalf("replacement log is not open before runner return: %v", err)
+		}
+		return nil
+	})
+	if err == nil {
+		t.Fatal("synthetic clean exit must still signal a restart")
+	}
+	if current == nil {
+		t.Fatal("synthetic runner did not produce a replacement log handle")
+	}
+	if got, err := os.ReadFile(logPath); err != nil || string(got) != lastRecord {
+		t.Fatalf("replacement log content = %q, %v; want %q", got, err, lastRecord)
+	}
+	if _, err := current.Stat(); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("replacement log Stat after runner return: got %v, want os.ErrClosed", err)
 	}
 }

@@ -51,6 +51,10 @@ type ProcessConfig struct {
 //     the supervisor's restart policy respawns it. A long-lived companion is not
 //     expected to self-exit, so even a clean exit is surfaced as an error.
 func RunProcess(ctx context.Context, cfg ProcessConfig) error {
+	return runCompanionProcess(ctx, cfg, process.RunUnderKillJob)
+}
+
+func runCompanionProcess(ctx context.Context, cfg ProcessConfig, run func(*exec.Cmd) error) error {
 	if cfg.Command == "" {
 		return fmt.Errorf("companion process: command is empty")
 	}
@@ -75,13 +79,14 @@ func RunProcess(ctx context.Context, cfg ProcessConfig) error {
 				w := &rotatingFileWriter{path: cfg.LogPath, file: f, maxBytes: 10 * 1024 * 1024, keep: 5}
 				cmd.Stdout = w
 				cmd.Stderr = w
-				defer func() { _ = f.Close() }()
+				// Rotation can replace the file; close the writer's current handle.
+				defer func() { _ = w.Close() }()
 			}
 		}
 	}
 
 	// RunUnderKillJob owns Start + Assign-to-Job + Wait + Close (tree reaping).
-	waitErr := process.RunUnderKillJob(cmd)
+	waitErr := run(cmd)
 	if ctx.Err() != nil {
 		// Supervisor cancelled (stop / shutdown). The child + its tree are being
 		// torn down by CommandContext + the Job Close; a graceful stop is not a
