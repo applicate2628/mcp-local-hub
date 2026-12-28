@@ -86,6 +86,17 @@ func TestClassifyWorkspaceOrphan(t *testing.T) {
 			wantOrphan: true,
 		},
 		{
+			name: "activity exactly at threshold → healthy",
+			path: live,
+			opts: ClassifyOpts{
+				IdleThreshold:   48 * time.Hour,
+				LastToolsCallAt: now.Add(-48 * time.Hour),
+				Now:             now,
+			},
+			wantReason: "",
+			wantOrphan: false,
+		},
+		{
 			name: "idle threshold 0 disables idle → healthy",
 			path: live,
 			opts: ClassifyOpts{

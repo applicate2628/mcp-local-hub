@@ -289,6 +289,72 @@ func TestWorkspacePrune_IdleAddsCandidates(t *testing.T) {
 	}
 }
 
+func TestWorkspacePrune_IdleUsesMostRecentActivityAcrossRows(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		name   string
+		serena time.Time
+		lsp    time.Time
+	}{
+		{name: "active LSP after stale Serena", serena: now.Add(-72 * time.Hour), lsp: now.Add(-1 * time.Hour)},
+		{name: "active Serena before stale LSP", serena: now.Add(-1 * time.Hour), lsp: now.Add(-72 * time.Hour)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withStateDir(t)
+			workspace := t.TempDir()
+			canonical := canonicalForCleanup(t, workspace)
+			regPath, err := api.DefaultRegistryPath()
+			if err != nil {
+				t.Fatalf("DefaultRegistryPath: %v", err)
+			}
+			reg := api.NewRegistry(regPath)
+			unlock, err := reg.Lock()
+			if err != nil {
+				t.Fatalf("registry lock: %v", err)
+			}
+			release := func() {
+				if unlock != nil {
+					assertRegistryReleased(t, unlock)
+					unlock = nil
+				}
+			}
+			defer release()
+			if err := reg.Load(); err != nil {
+				release()
+				t.Fatalf("registry load: %v", err)
+			}
+			key := api.WorkspaceKey(canonical)
+			if err := reg.PutSerena(api.WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: api.SerenaLanguageSentinel,
+				Backend: "serena", Port: 9121, TaskName: api.SerenaTaskNameForWorkspace(canonical), LastToolsCallAt: tc.serena,
+			}); err != nil {
+				release()
+				t.Fatalf("PutSerena: %v", err)
+			}
+			if err := reg.PutLSP(api.WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: "go", Backend: "gopls-mcp", Port: 9424,
+				TaskName: api.LSPTaskNameForWorkspaceLanguage(key, "go"), LastToolsCallAt: tc.lsp,
+			}); err != nil {
+				release()
+				t.Fatalf("PutLSP: %v", err)
+			}
+			if err := reg.Save(); err != nil {
+				release()
+				t.Fatalf("registry save: %v", err)
+			}
+			release()
+
+			out, err := runWorkspacePruneCmd(t, "", "--idle", "48h", "--dry-run")
+			if err != nil {
+				t.Fatalf("idle dry-run: %v\n%s", err, out)
+			}
+			if !strings.Contains(out, "No orphaned workspaces") || strings.Contains(out, string(api.OrphanReasonIdle)) {
+				t.Fatalf("workspace with recent activity in either row must stay; output:\n%s", out)
+			}
+		})
+	}
+}
+
 // TestWorkspacePrune_NoOrphansReportsClean asserts a registry with only a live
 // workspace reports no orphans and exits 0.
 func TestWorkspacePrune_NoOrphansReportsClean(t *testing.T) {
