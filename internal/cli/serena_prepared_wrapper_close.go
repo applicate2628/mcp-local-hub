@@ -3,7 +3,9 @@ package cli
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -78,7 +80,8 @@ func (s *preparedWrapperServerScope) receive(ctx context.Context) *preparedWrapp
 	}
 	s.finalized = true
 	d, finite := ctx.Deadline()
-	err := errors.Join(s.serveError, s.shutdownError)
+	// A received Serve error is the operation result, not a failure to close.
+	err := s.shutdownError
 	if !finite || !d.Equal(s.deadline) || s.adapter == nil || s.adapter.wrapper != s ||
 		(s.serveEntered && (!s.serveReceived || !s.shutdownEntered || !s.shutdownReceived)) ||
 		(!s.serveEntered && (s.server != nil || s.shutdownEntered)) {
@@ -86,6 +89,25 @@ func (s *preparedWrapperServerScope) receive(ctx context.Context) *preparedWrapp
 	}
 	s.proof = &preparedWrapperServerCloseObservation{owner: s, deadline: d, completedInBound: ctx.Err() == nil, err: err}
 	return s.proof
+}
+
+// The caller first receives the original Shutdown, StopObserved and consumer
+// closure results. Keep Serve failures visible without letting other phases
+// authorize the existing bind-refused exit.
+func (s *preparedWrapperServerScope) result(cause, stopErr, receiveErr error) error {
+	serveErr := s.serveError
+	if s.shutdownError == nil && stopErr == nil && receiveErr == nil {
+		// ListenAndServe returns this direct Listen error before entering Serve.
+		// Require the bind/listen syscall, not a socket or Accept error with the
+		// same platform error code.
+		if op, ok := serveErr.(*net.OpError); ok && op != nil && op.Op == "listen" {
+			if call, ok := op.Err.(*os.SyscallError); ok && call != nil &&
+				(call.Syscall == "bind" || call.Syscall == "listen") {
+				serveErr = bindRefusedExit(serveErr)
+			}
+		}
+	}
+	return errors.Join(cause, s.shutdownError, serveErr, stopErr, receiveErr)
 }
 
 func (o *preparedWrapperServerCloseObservation) validate(ctx context.Context, p *preparedConsumerLifecycleAdapter) error {
