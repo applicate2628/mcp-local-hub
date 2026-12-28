@@ -4,8 +4,13 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 func completedPreparedWrapperCloseTestScope(t *testing.T) (*preparedWrapperServerScope, context.Context) {
@@ -56,5 +61,42 @@ func TestPreparedWrapperCloseProofSeparatesServeOutcome(t *testing.T) {
 				t.Fatalf("close proof lost Shutdown cause: %v", proof.err)
 			}
 		})
+	}
+}
+
+func TestPreparedWrapperBindRefusalDiagnostic(t *testing.T) {
+	// This fixture supplies the already-classified result; Windows tests own
+	// the real raw-errno and original-close qualification.
+	bindCause := errors.New("synthetic native bind refusal")
+	earlierCause := errors.New("synthetic child failure before Serve receipt")
+	result := errors.Join(earlierCause, &daemonBindRefusedExitError{err: bindCause})
+	descriptor := api.SupervisorDaemon{Server: "serena", Daemon: "prepared-test"}
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "qualified.log")
+
+	if got := reportPreparedSerenaWrapperResult(result, descriptor, logPath); got != result {
+		t.Fatalf("reported result = %v, want the original %v", got, result)
+	}
+	data, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("missing prepared bind-refusal diagnostic: %v", err)
+	}
+	log := string(data)
+	if strings.Count(log, "[mcphub-launch-failure ") != 1 ||
+		!strings.Contains(log, "server=serena daemon=prepared-test]") ||
+		!strings.Contains(log, bindCause.Error()) ||
+		!strings.Contains(log, earlierCause.Error()) {
+		t.Fatalf("expected one diagnostic containing both original causes: %q", log)
+	}
+
+	// Identical text without the qualified exit marker stays on the ordinary
+	// error path and must not be sent to the special launch-log path.
+	ordinary := errors.New(result.Error())
+	ordinaryPath := filepath.Join(dir, "ordinary.log")
+	if got := reportPreparedSerenaWrapperResult(ordinary, descriptor, ordinaryPath); got != ordinary {
+		t.Fatalf("ordinary result = %v, want %v", got, ordinary)
+	}
+	if _, err := os.Stat(ordinaryPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("ordinary error unexpectedly reached the bind diagnostic: %v", err)
 	}
 }

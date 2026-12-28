@@ -6,7 +6,11 @@ import (
 	"errors"
 	"net"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/api"
 
 	"golang.org/x/sys/windows"
 )
@@ -25,6 +29,7 @@ func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 	bindBusy := operation("listen", "bind", windows.WSAEADDRINUSE)
 	closedErr := errors.New("synthetic cleanup failure")
 	childErr := errors.New("child exited before Serve was received")
+	descriptor := api.SupervisorDaemon{Server: "serena", Daemon: "prepared-test"}
 	for _, tc := range []struct {
 		name       string
 		serveErr   error
@@ -35,6 +40,7 @@ func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 		incomplete bool
 		wantExit   bool
 	}{
+		{name: "clean_shutdown"},
 		{name: "direct_bind_refused", serveErr: bindBusy, wantExit: true},
 		{name: "late_direct_listen_refused", serveErr: operation("listen", "listen", windows.WSAEACCES), cause: childErr, wantExit: true},
 		{name: "accept_same_busy_error", serveErr: operation("accept", "accept", windows.WSAEADDRINUSE)},
@@ -56,7 +62,8 @@ func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 			scope.shutdownError = tc.shutErr
 			scope.serveReceived = !tc.incomplete
 			receiveErr := scope.receive(ctx).validate(ctx, scope.adapter)
-			result := scope.result(tc.cause, tc.stopErr, errors.Join(receiveErr, tc.receiveErr))
+			logPath := filepath.Join(t.TempDir(), "logs", "serena-prepared-test.log")
+			result := reportPreparedSerenaWrapperResult(scope.result(tc.cause, tc.stopErr, errors.Join(receiveErr, tc.receiveErr)), descriptor, logPath)
 			var exit *daemonBindRefusedExitError
 			if got := errors.As(result, &exit); got != tc.wantExit {
 				t.Fatalf("bind-refused exit=%t, want %t: %v", got, tc.wantExit, result)
@@ -68,6 +75,25 @@ func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
 				if err != nil && !errors.Is(result, err) {
 					t.Fatalf("lost original cause %v in %v", err, result)
 				}
+			}
+			data, logErr := os.ReadFile(logPath)
+			if !tc.wantExit {
+				if !errors.Is(logErr, os.ErrNotExist) {
+					t.Fatalf("unexpected prepared bind-refusal diagnostic: %q (%v)", data, logErr)
+				}
+				return
+			}
+			if logErr != nil {
+				t.Fatalf("missing prepared bind-refusal diagnostic: %v", logErr)
+			}
+			log := string(data)
+			if strings.Count(log, "[mcphub-launch-failure ") != 1 ||
+				!strings.Contains(log, "server=serena daemon=prepared-test]") ||
+				!strings.Contains(log, tc.serveErr.Error()) {
+				t.Fatalf("expected one diagnostic with the original bind cause %v: %q", tc.serveErr, log)
+			}
+			if tc.cause != nil && !strings.Contains(log, tc.cause.Error()) {
+				t.Fatalf("diagnostic lost the independent earlier cause %v: %q", tc.cause, log)
 			}
 		})
 	}
