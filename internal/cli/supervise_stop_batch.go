@@ -13,63 +13,157 @@ import (
 const stopBatchRequestBodyKey = "stop_batch_request"
 
 type stopBatchLoopRequest struct {
-	command api.StopBatchCommandV1
-	reply   chan stopBatchLoopResult
+	command  api.StopBatchCommandV1
+	deadline time.Time
+	reply    chan stopBatchLoopResult
 }
 
 type stopBatchLoopResult struct {
 	err               error
 	receipts          []api.StopSettlementReceiptV1
 	applicationErrors map[string]string
+	joined            bool
+	observations      []*stopReceiptObservation
 }
 
-// postStopBatchAndSettle serializes one complete transaction through the
-// controller FIFO, then waits outside the loop for terminal per-target
-// evidence.  A buffered reply guarantees the loop never blocks if the IPC
-// caller times out after admission.
+// postStopBatchAndSettle submits the transaction to the FIFO and waits for
+// the result. After fresh admission, canceling this wait does not cancel the
+// Supervisor-owned settlement sweep.
 func (c *supervisorController) postStopBatchAndSettle(ctx context.Context, command api.StopBatchCommandV1) (api.StopBatchResultV1, error) {
 	result := api.StopBatchResultV1{ProtocolVersion: command.ProtocolVersion, BatchID: command.BatchID, Targets: append([]api.StopBatchTargetV1(nil), command.Targets...), IntentGeneration: command.IntentGeneration, SupervisorIntent: command.SupervisorIntent, UnifiedStops: command.UnifiedStops}
-	if c == nil || c.eventLoop == nil || c.tracker == nil {
+	if c == nil || c.ctx == nil || c.eventLoop == nil || c.tracker == nil {
 		return result, fmt.Errorf("supervisor controller runtime unavailable")
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		// Use the same bounded budget as the stop-batch IPC handler for
+		// direct callers. Posting, waiting and settlement share one deadline.
+		bounded, cancel := context.WithTimeout(ctx, reconcileHandlerTimeout)
+		defer cancel()
+		ctx = bounded
+		deadline, _ = bounded.Deadline()
+	}
 	reply := make(chan stopBatchLoopResult, 1)
-	if err := c.eventLoop.PostCtx(ctx, api.LoopEvent{Kind: evStopBatch, Body: map[string]any{stopBatchRequestBodyKey: stopBatchLoopRequest{command: command, reply: reply}}}); err != nil {
+	request := stopBatchLoopRequest{command: command, deadline: deadline, reply: reply}
+	if err := c.eventLoop.PostCtx(ctx, api.LoopEvent{Kind: evStopBatch, Body: map[string]any{stopBatchRequestBodyKey: request}}); err != nil {
 		return result, err
 	}
+	var admitted stopBatchLoopResult
 	select {
-	case admitted := <-reply:
-		if admitted.err != nil {
-			return result, admitted.err
+	case admitted = <-reply:
+	case <-ctx.Done():
+		// A queued acknowledgement wins over a racing caller timeout.
+		select {
+		case admitted = <-reply:
+		default:
+			return result, ctx.Err()
 		}
-		result.Settlements = c.settleStopBatchTargets(ctx, command.Targets, admitted.receipts)
-		for i := range result.Settlements {
-			if cause := admitted.applicationErrors[result.Settlements[i].TaskName]; cause != "" && result.Settlements[i].State != api.StoppedSettlementStopped {
-				result.Settlements[i].State = api.StoppedSettlementFailed
-				result.Settlements[i].Reason = api.StoppedSettlementReasonIdentityUnverified
-				result.Settlements[i].Error = cause
+	}
+	if admitted.err != nil {
+		return result, admitted.err
+	}
+	// The caller owns only this ordered copy. Different batches may join
+	// overlapping targets and apply their own application errors independently.
+	result.Settlements = make([]api.StoppedSettlement, len(result.Targets))
+	for i, target := range result.Targets {
+		slot := admitted.observations[i]
+		select {
+		case <-slot.done:
+			result.Settlements[i] = slot.row
+		case <-ctx.Done():
+			// A result already published wins over a racing deadline.
+			select {
+			case <-slot.done:
+				result.Settlements[i] = slot.row
+			default:
+				result.Settlements[i] = stoppedSettlementContextResult(api.StoppedSettlement{TaskName: target.TaskName}, ctx.Err())
 			}
 		}
-		return result, nil
-	case <-ctx.Done():
-		return result, ctx.Err()
 	}
+	for i := range result.Settlements {
+		if cause := admitted.applicationErrors[result.Settlements[i].TaskName]; cause != "" && result.Settlements[i].State != api.StoppedSettlementStopped {
+			result.Settlements[i].State = api.StoppedSettlementFailed
+			result.Settlements[i].Reason = api.StoppedSettlementReasonIdentityUnverified
+			result.Settlements[i].Error = cause
+		}
+	}
+	return result, nil
 }
 
-// handleStopBatchOnLoop validates all targets and makes exactly one durable
-// receipt mutation before recursively applying the stop intent transitions on
-// this same FIFO goroutine.  Returning an error means no transition/terminate
-// was issued for any target.
+// A closed done channel publishes one immutable result to every caller
+// waiting on this exact durable attempt. There is no per-client worker.
+type stopReceiptObservation struct {
+	receipt api.StopSettlementReceiptV1
+	done    chan struct{}
+	row     api.StoppedSettlement
+}
+
+// Admission and observer registration share one FIFO turn. No wait for IPC,
+// the controller barrier or listener evidence happens on this goroutine.
 func (c *supervisorController) handleStopBatchOnLoop(request stopBatchLoopRequest) {
-	respond := func(err error) {
-		request.reply <- stopBatchLoopResult{err: err}
+	admitted := c.admitStopBatchOnLoop(request.command)
+	if admitted.err == nil {
+		admitted.observations = c.observeStopReceiptsOnLoop(admitted.receipts, request.deadline)
 	}
-	command := request.command
+	request.reply <- admitted
+}
+
+// observeStopReceiptsOnLoop is shared by admissions, compatible joins and
+// recovery. The loop alone installs slots. A batch starts one bounded sweep
+// for just its unowned rows, retaining the caller's ordering for attached rows.
+func (c *supervisorController) observeStopReceiptsOnLoop(receipts []api.StopSettlementReceiptV1, deadline time.Time) []*stopReceiptObservation {
+	slots := make([]*stopReceiptObservation, len(receipts))
+	var fresh []*stopReceiptObservation
+	var bound []api.StopSettlementReceiptV1
+	var targets []api.StopBatchTargetV1
+	for i, receipt := range receipts {
+		if active, ok := c.stopSettlementObservers.Load(receipt.TaskName); ok {
+			slot := active.(*stopReceiptObservation)
+			if sameStopSettlementAttempt(slot.receipt, receipt) {
+				slots[i] = slot
+				continue
+			}
+		}
+		slot := &stopReceiptObservation{receipt: receipt, done: make(chan struct{})}
+		c.stopSettlementObservers.Store(receipt.TaskName, slot)
+		slots[i] = slot
+		fresh = append(fresh, slot)
+		bound = append(bound, receipt)
+		targets = append(targets, api.StopBatchTargetV1{TaskName: receipt.TaskName, ExpectedPort: receipt.Port})
+	}
+	if len(fresh) == 0 {
+		return slots
+	}
+
+	c.stopSettlementWorkers.Go(func() {
+		defer guardSupervisorGoroutine(c.events, "stop-batch-settlement", "")
+		ctx, cancel := context.WithDeadline(c.ctx, deadline)
+		defer cancel()
+		rows := c.settleStopBatchTargets(ctx, targets, bound)
+		for i, slot := range fresh {
+			receipt := slot.receipt
+			slot.row = rows[i]
+			c.stopSettlementObservers.CompareAndDelete(receipt.TaskName, slot)
+			// Recovery is another bounded observation. A timeout there must
+			// retain the exact same finish-only handoff as the initial sweep.
+			if slot.row.State == api.StoppedSettlementIncomplete && c.ctx.Err() == nil {
+				c.armStopSettlementRecovery(receipt, true)
+			}
+			close(slot.done)
+		}
+	})
+	return slots
+}
+
+// admitStopBatchOnLoop validates all targets and makes exactly one durable
+// receipt mutation before applying the stop transitions on this FIFO turn.
+// A refused admission issues no transition or terminate for any target.
+func (c *supervisorController) admitStopBatchOnLoop(command api.StopBatchCommandV1) stopBatchLoopResult {
 	if command.ProtocolVersion != 1 || command.BatchID == "" || len(command.Targets) == 0 || command.IntentGeneration == 0 || command.SupervisorIntent == nil || command.UnifiedStops == nil || c.intentCache == nil || c.tracker == nil || c.statePath == "" {
-		respond(fmt.Errorf("invalid or unavailable stop_batch v1"))
-		return
+		return stopBatchLoopResult{err: fmt.Errorf("invalid or unavailable stop_batch v1")}
 	}
 	// Admission is deliberately split in two.  This first pass is pure: it
 	// validates every target against the command snapshot and current controller
@@ -77,30 +171,25 @@ func (c *supervisorController) handleStopBatchOnLoop(request stopBatchLoopReques
 	// An invalid Nth row therefore cannot partially select a new intent or issue
 	// work for any preceding target.
 	if err := c.preflightStopBatch(command); err != nil {
-		respond(err)
-		return
+		return stopBatchLoopResult{err: err}
 	}
 	joined, err := c.joinPendingStopBatch(command)
 	if err != nil {
-		respond(err)
-		return
+		return stopBatchLoopResult{err: err}
 	}
 	if joined != nil {
 		// A semantically identical stop is already durable and in flight.  The
 		// caller joins its existing receipt and uses the ordinary FIFO
 		// settlement barrier; it must not allocate a second epoch or issue a
 		// duplicate terminate for the same owned generation.
-		request.reply <- stopBatchLoopResult{receipts: joined}
-		return
+		return stopBatchLoopResult{receipts: joined, joined: true}
 	}
 	if err := c.selectStopBatchIntent(command); err != nil {
-		respond(err)
-		return
+		return stopBatchLoopResult{err: err}
 	}
 	receipts, err := c.tracker.BeginStopSettlementBatch(c.statePath, command, stopBatchPorts(command))
 	if err != nil {
-		respond(err)
-		return
+		return stopBatchLoopResult{err: err}
 	}
 	applicationErrors := make(map[string]string)
 	for i, target := range command.Targets {
@@ -112,10 +201,10 @@ func (c *supervisorController) handleStopBatchOnLoop(request stopBatchLoopReques
 					applicationErrors[target.TaskName] += "; persist failure: " + persistErr.Error()
 				}
 			}
-			c.armStopSettlementRecovery(target.TaskName)
+			c.armStopSettlementRecovery(receipts[i], false)
 		}
 	}
-	request.reply <- stopBatchLoopResult{receipts: receipts, applicationErrors: applicationErrors}
+	return stopBatchLoopResult{receipts: receipts, applicationErrors: applicationErrors}
 }
 
 // preflightStopBatch validates every operation prerequisite without side

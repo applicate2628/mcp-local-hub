@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -169,6 +170,74 @@ func TestMutateSupervisorStateReadsUnderStateFileFlock(t *testing.T) {
 	if got.MaintenanceFiredAt["workspace-weekly-refresh"] != "2026-06-30T00:00:00Z" {
 		t.Fatalf("maintenance fired-at mutation missing: %+v", got.MaintenanceFiredAt)
 	}
+}
+
+func TestMutateSupervisorStateContextDoesNotPublishAfterCancellation(t *testing.T) {
+	for _, name := range []string{"waiting_for_state_file_lock", "staged_before_atomic_write"} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(hardenedTempDir(t), "supervisor-state.json")
+			before := []byte(`{"version":1}`)
+			if err := os.WriteFile(path, before, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			var err error
+			if name == "waiting_for_state_file_lock" {
+				lock := flock.New(path + ".lock")
+				if err := lock.Lock(); err != nil {
+					t.Fatal(err)
+				}
+				defer func() { _ = lock.Unlock() }()
+				waiting := make(chan struct{}, 1)
+				witness := supervisorStateFlockWaitContext{Context: ctx, waiting: waiting}
+				done := make(chan error, 1)
+				go func() {
+					done <- MutateSupervisorStateIfChangedContext(witness, path, func(file *SupervisorStateFile) (bool, error) {
+						file.Version = 2
+						return true, nil
+					})
+				}()
+				select {
+				case <-waiting:
+				case <-time.After(time.Second):
+					t.Fatal("mutation did not reach the held state-file flock")
+				}
+				cancel()
+				select {
+				case err = <-done:
+				case <-time.After(time.Second):
+					t.Fatal("cancelled mutation waited for the held state-file flock")
+				}
+			} else {
+				err = MutateSupervisorStateIfChangedContext(ctx, path, func(file *SupervisorStateFile) (bool, error) {
+					file.Version = 2
+					cancel()
+					return true, nil
+				})
+			}
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("mutation returned %v, want context.Canceled", err)
+			}
+			after, err := os.ReadFile(path)
+			if err != nil || string(after) != string(before) {
+				t.Fatalf("cancelled mutation changed durable bytes: got=%s err=%v", after, err)
+			}
+		})
+	}
+}
+
+type supervisorStateFlockWaitContext struct {
+	context.Context
+	waiting chan<- struct{}
+}
+
+func (c supervisorStateFlockWaitContext) Done() <-chan struct{} {
+	select {
+	case c.waiting <- struct{}{}:
+	default:
+	}
+	return c.Context.Done()
 }
 
 func TestSupervisorState_ReadRejectsSymlinkTarget(t *testing.T) {
