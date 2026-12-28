@@ -175,7 +175,8 @@ func registerMarketplaceInstallRoutes(s *Server) {
 		// probe-pending gate to the name-conflict retry UI. 412 keeps the
 		// AVAILABILITY_PROBE_PENDING code on a distinct status the frontend renders
 		// as its own "probe pending / host app not detected" message.
-		if err := api.AvailabilityAdmissionEntry(entry); err != nil {
+		entry, err = api.PrepareMarketplaceEntryInstall(entry)
+		if err != nil {
 			writeAPIError(w, err, http.StatusPreconditionFailed, "AVAILABILITY_PROBE_PENDING")
 			return
 		}

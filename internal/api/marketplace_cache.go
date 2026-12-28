@@ -60,6 +60,14 @@ func LoadMarketplaceCatalog(ctx context.Context, rawURL string) (*MarketplaceCat
 // supplied client must enforce the same downgrade-redirect +
 // compression policy as production (use injectTLSTestClient).
 func LoadMarketplaceCatalogWithClient(ctx context.Context, client *http.Client, rawURL string) (*MarketplaceCatalog, MarketplaceSource, error) {
+	cat, source, err := loadMarketplaceCatalogWithClient(ctx, client, rawURL)
+	if err == nil {
+		bindMarketplaceRegistry(cat, rawURL)
+	}
+	return cat, source, err
+}
+
+func loadMarketplaceCatalogWithClient(ctx context.Context, client *http.Client, rawURL string) (*MarketplaceCatalog, MarketplaceSource, error) {
 	// codex deep-sec PR #163 lane 1 P3 closure: cache READ errors
 	// (DACL rejection / corrupted JSON / unreadable bytes) used to
 	// be silently discarded — fail-closed for stale-cache use but
@@ -172,7 +180,16 @@ func RefreshMarketplaceCatalogWithClient(ctx context.Context, client *http.Clien
 			"path": "refresh",
 		})
 	}
+	bindMarketplaceRegistry(cat, rawURL)
 	return cat, nil
+}
+
+// bindMarketplaceRegistry attaches runtime provenance after the configured
+// registry or its matching cache has supplied the validated catalog.
+func bindMarketplaceRegistry(cat *MarketplaceCatalog, rawURL string) {
+	for i := range cat.Entries {
+		cat.Entries[i].fromDefaultRegistry = rawURL == DefaultMarketplaceRegistryURL
+	}
 }
 
 // MarketplaceCacheAge returns the (non-negative) age of the cached
