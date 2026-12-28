@@ -613,19 +613,40 @@ func (c *supervisorController) settleReconcileTarget(ctx context.Context, target
 			case daemonRuntimeStateBackoff:
 				return targetSettlementWithRuntime(result, api.ReconcileTargetSettlementFailed, api.ReconcileTargetReasonBackoff, entry, entry.LastError)
 			case daemonRuntimeStateRunning:
+				if detail := c.reconcileTargetStopPending(target.TaskName); detail != "" {
+					last = targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, entry, detail)
+					break
+				}
 				verdict := c.probeReconcileTargetLiveness(ctx, *descriptor, entry)
 				if verdict.TargetReady() {
-					// Close both replacement windows opened by the liveness probe:
-					// persisted intent/registry replacement and tracker PID generation
-					// replacement. Ready is returned only if both identities remain exact.
-					if _, changed := c.observeReconcileTargetIdentity(registryPath, target); changed != nil {
-						return *changed
+					// An already-exiting actor is a sufficient negative observation.
+					// Absence of that state is not a positive readiness proof.
+					if c.stopBatchSMState(canonicalSupervisorTaskName(target.TaskName)) == api.StExiting {
+						last = targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, entry, "target is exiting")
+						break
 					}
-					current, present := c.tracker.Get(target.TaskName)
-					if !present || current.CurrentPID != entry.CurrentPID || current.PIDGeneration != entry.PIDGeneration {
-						last = targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, current, "runtime generation changed during readiness probe")
+					observed, err := c.observeTargetReadiness(ctx, target, entry)
+					if err == nil && observed.detail == "" {
+						// Recheck persisted registration after the queued observation,
+						// then resample the same runtime so the registry read cannot
+						// leave a stale positive result. Keep all file I/O off the loop.
+						if _, changed := c.observeReconcileTargetIdentity(registryPath, target); changed != nil {
+							return *changed
+						}
+						observed, err = c.observeTargetReadiness(ctx, target, entry)
+					}
+					if err != nil {
+						incomplete := targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, entry, "")
+						return targetSettlementContextResult(incomplete, err)
+					}
+					if observed.detail != "" {
+						last = targetSettlementWithRuntime(result, api.ReconcileTargetSettlementIncomplete, api.ReconcileTargetReasonLivenessUnverified, observed.entry, observed.detail)
 					} else {
-						return targetSettlementWithRuntime(result, api.ReconcileTargetSettlementReady, api.ReconcileTargetReasonReady, current, "")
+						ready := targetSettlementWithRuntime(result, api.ReconcileTargetSettlementReady, api.ReconcileTargetReasonReady, observed.entry, "")
+						if err := ctx.Err(); err != nil {
+							return targetSettlementContextResult(ready, err)
+						}
+						return ready
 					}
 				} else if verdict.Live && verdict.PortBound {
 					// A TCP listener without either a strong proof or the canonical
@@ -656,6 +677,108 @@ func (c *supervisorController) settleReconcileTarget(ctx context.Context, target
 			return targetSettlementContextResult(last, err)
 		}
 	}
+}
+
+// The controller enters StExiting before the tracked PID can be retired. A
+// durable stop receipt can also precede that controller state transition.
+func (c *supervisorController) reconcileTargetStopPending(taskName string) string {
+	if state, _ := c.GetSMState(canonicalSupervisorTaskName(taskName)); state == api.StExiting {
+		return "target is exiting"
+	}
+	if _, pending := c.tracker.StopSettlementReceipt(taskName); pending {
+		return "target stop settlement is pending"
+	}
+	return ""
+}
+
+type targetReadinessLoopRequest struct {
+	target   api.ReconcileTarget
+	expected DaemonRuntimeEntry
+	reply    chan<- targetReadinessObservation
+}
+
+type targetReadinessObservation struct {
+	entry  DaemonRuntimeEntry
+	detail string
+}
+
+func (c *supervisorController) observeTargetReadiness(ctx context.Context, target api.ReconcileTarget, expected DaemonRuntimeEntry) (targetReadinessObservation, error) {
+	// A caller may expire after posting. The one reply must not block the FIFO.
+	reply := make(chan targetReadinessObservation, 1)
+	request := targetReadinessLoopRequest{target: target, expected: expected, reply: reply}
+	if err := c.eventLoop.PostCtx(ctx, api.LoopEvent{
+		Kind: evControllerBarrier,
+		Body: map[string]any{controllerBarrierResultBodyKey: request},
+	}); err != nil {
+		return targetReadinessObservation{}, err
+	}
+	select {
+	case observed := <-reply:
+		return observed, ctx.Err()
+	case <-ctx.Done():
+		return targetReadinessObservation{}, ctx.Err()
+	}
+}
+
+func (c *supervisorController) handleControllerBarrier(ev api.LoopEvent) {
+	switch request := ev.Body[controllerBarrierResultBodyKey].(type) {
+	case chan struct{}:
+		close(request)
+	case targetReadinessLoopRequest:
+		if request.reply != nil {
+			request.reply <- c.observeTargetReadinessOnLoop(request.target, request.expected)
+		}
+	}
+}
+
+// The FIFO is the sole issuer of new durable stop receipts. Observe the
+// selected intent and runtime after any earlier admission turn has finished;
+// never wait for persistence or read files from this observation.
+func (c *supervisorController) observeTargetReadinessOnLoop(target api.ReconcileTarget, expected DaemonRuntimeEntry) targetReadinessObservation {
+	taskName := canonicalSupervisorTaskName(target.TaskName)
+	if c.tracker == nil {
+		return targetReadinessObservation{entry: expected, detail: "runtime tracker unavailable"}
+	}
+	current, detail := c.tracker.tryReconcileTargetReadiness(taskName, expected)
+	observation := targetReadinessObservation{entry: current, detail: detail}
+	if detail != "" {
+		return observation
+	}
+	if c.stopBatchSMState(taskName) == api.StExiting {
+		observation.detail = "target is exiting"
+		return observation
+	}
+	observation.detail = selectedTargetReadinessBlock(c.intentCache.Snapshot(), target)
+	return observation
+}
+
+func selectedTargetReadinessBlock(intent *api.SupervisorIntentFile, target api.ReconcileTarget) string {
+	if intent == nil {
+		return "selected intent unavailable"
+	}
+	taskName := canonicalSupervisorTaskName(target.TaskName)
+	// The name index can collapse duplicate raw rows. Exact readiness needs
+	// exactly one canonical match in this same immutable selected snapshot.
+	var descriptor *api.SupervisorDaemon
+	for i := range intent.Daemons {
+		d := &intent.Daemons[i]
+		if canonicalSupervisorTaskName(d.TaskName) != taskName {
+			continue
+		}
+		if descriptor != nil {
+			return "selected intent has ambiguous target descriptors"
+		}
+		descriptor = d
+	}
+	if _, ok := reconcileTargetDescriptorPort(descriptor, target); !ok {
+		return "selected intent does not describe the exact target"
+	}
+	if stop, present := intent.Stops[taskName]; present && stop.Desired == api.IntentDesiredStopped {
+		if active, _ := stop.IsActiveStop(time.Now().UTC()); active {
+			return "target has selected stop intent"
+		}
+	}
+	return ""
 }
 
 func (c *supervisorController) waitForControllerBarrier(ctx context.Context) error {
@@ -723,9 +846,8 @@ func (c *supervisorController) observeReconcileTargetIdentity(registryPath strin
 		out.Reason = api.ReconcileTargetReasonIntentMissing
 		return nil, &out
 	}
-	effectivePort, portOK := api.EffectiveDaemonPort(*descriptor)
-	if canonicalSupervisorTaskName(descriptor.TaskName) != canonicalSupervisorTaskName(target.TaskName) ||
-		descriptor.Workspace != target.WorkspacePath || !portOK || effectivePort != target.ExpectedPort {
+	effectivePort, matches := reconcileTargetDescriptorPort(descriptor, target)
+	if !matches {
 		out := base
 		out.State = api.ReconcileTargetSettlementFailed
 		out.Reason = api.ReconcileTargetReasonTargetGenerationReplaced
@@ -734,6 +856,15 @@ func (c *supervisorController) observeReconcileTargetIdentity(registryPath strin
 	copy := *descriptor
 	copy.Port = effectivePort
 	return &copy, nil
+}
+
+func reconcileTargetDescriptorPort(descriptor *api.SupervisorDaemon, target api.ReconcileTarget) (int, bool) {
+	if descriptor == nil {
+		return 0, false
+	}
+	port, ok := api.EffectiveDaemonPort(*descriptor)
+	return port, ok && port == target.ExpectedPort && descriptor.Workspace == target.WorkspacePath &&
+		canonicalSupervisorTaskName(descriptor.TaskName) == canonicalSupervisorTaskName(target.TaskName)
 }
 
 func (c *supervisorController) probeReconcileTargetLiveness(ctx context.Context, d api.SupervisorDaemon, entry DaemonRuntimeEntry) supervisorLivenessVerdict {

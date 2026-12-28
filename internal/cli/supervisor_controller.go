@@ -2900,9 +2900,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		c.handleReapFollowup(ev.TaskName, generation)
 		return
 	case evControllerBarrier:
-		if ch, ok := ev.Body[controllerBarrierResultBodyKey].(chan struct{}); ok {
-			close(ch)
-		}
+		c.handleControllerBarrier(ev)
 		return
 	case evStopBatch:
 		if request, ok := ev.Body[stopBatchRequestBodyKey].(stopBatchLoopRequest); ok {
