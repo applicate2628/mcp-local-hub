@@ -275,6 +275,7 @@ def test_t05_red_cst_frontend_imports_daemon_only_and_seven_names_stay_exact() -
         "hfss_solve",
         "hfss_export_mesh",
         "hfss_export_sparams",
+        "hfss_port_info",
         "hfss_query_saved_source",
     }
 

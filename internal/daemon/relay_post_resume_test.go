@@ -46,6 +46,11 @@ func relayResumeResponse(req *http.Request, body io.ReadCloser) *http.Response {
 // A real HTTP exchange proves the consumer sends one effectful POST and
 // continues that response through GET. It does not benchmark a deployed server.
 func TestRelayPOSTResumesOriginalStream(t *testing.T) {
+	t.Run("direct", func(t *testing.T) { testRelayPOSTResumesOriginalStream(t, false) })
+	t.Run("bridge", func(t *testing.T) { testRelayPOSTResumesOriginalStream(t, true) })
+}
+
+func testRelayPOSTResumesOriginalStream(t *testing.T, viaBridge bool) {
 	var initializes, effects, resumes atomic.Int32
 	bothPosts := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -102,8 +107,24 @@ func TestRelayPOSTResumesOriginalStream(t *testing.T) {
 		}
 	}))
 	defer server.Close()
+	endpoint := server.URL
+	if viaBridge {
+		host := newHTTPHostAgainstURL(server.URL, server.Client())
+		bridge := httptest.NewServer(host.HTTPHandler())
+		defer bridge.Close()
+		endpoint = bridge.URL + "/mcp"
+		// An upstream without a standalone event stream may still resume POSTs.
+		resp, err := bridge.Client().Get(endpoint)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Fatalf("GET without cursor = %d, want 405", resp.StatusCode)
+		}
+	}
 	var output bytes.Buffer
-	r := &HTTPToStdioRelay{URL: server.URL, Stdin: strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" + relayResumeRequest + "\n" + strings.Replace(relayResumeRequest, `"id":42`, `"id":43`, 1) + "\n"), Stdout: &output, Stderr: io.Discard, HTTPClient: server.Client()}
+	r := &HTTPToStdioRelay{URL: endpoint, Stdin: strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" + relayResumeRequest + "\n" + strings.Replace(relayResumeRequest, `"id":42`, `"id":43`, 1) + "\n"), Stdout: &output, Stderr: io.Discard, HTTPClient: server.Client()}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := r.Run(ctx); err != nil {
@@ -279,4 +300,42 @@ func TestRelayPOSTResumptionKeepsAbsoluteDeadline(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestHTTPHostGETCursorFollowsOnlyOriginalOrigin(t *testing.T) {
+	const cursor = "post-42"
+	hops := []struct{ target, wantCursor string }{
+		{"https://fixture-test.invalid/start", cursor},
+		{"https://FIXTURE-TEST.invalid:443/continue", cursor},
+		{"https://fixture-test.invalid:8443/other-port", ""},
+		{"https://other.invalid/other-host", ""},
+		{"http://fixture-test.invalid/other-scheme", ""},
+		{"https://fixture-te%C5%BFt.invalid/other-host", ""},
+		{"https://fixture-test.invalid/return", cursor},
+	}
+	next := 0
+	client := &http.Client{Transport: relayResumeTransport(func(req *http.Request) (*http.Response, error) {
+		if next >= len(hops) {
+			return nil, errors.New("unexpected additional redirect")
+		}
+		hop := hops[next]
+		if req.URL.String() != hop.target || req.Header.Get(lastEventIDHeader) != hop.wantCursor {
+			t.Errorf("hop %d: URL=%s, cursor=%q, want %s, %q", next, req.URL, req.Header.Get(lastEventIDHeader), hop.target, hop.wantCursor)
+		}
+		next++
+		resp := relayResumeResponse(req, http.NoBody)
+		if next < len(hops) {
+			resp.StatusCode = http.StatusTemporaryRedirect
+			resp.Header.Set("Location", hops[next].target)
+		}
+		return resp, nil
+	})}
+	host := newHTTPHostAgainstURL(hops[0].target, client)
+	req := httptest.NewRequest(http.MethodGet, "/mcp", nil).WithContext(t.Context())
+	req.Header.Set(lastEventIDHeader, cursor)
+	rec := httptest.NewRecorder()
+	host.HTTPHandler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || next != len(hops) {
+		t.Fatalf("GET status=%d after %d hops, want 200 after %d", rec.Code, next, len(hops))
+	}
 }

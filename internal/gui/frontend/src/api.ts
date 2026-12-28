@@ -1899,7 +1899,14 @@ export interface MarketplaceInstallRequest {
 //                      on the Secrets screen, not to install a host app.
 //   "direct"         → 200/207: per-client updated / failed split. `partial`
 //                      is true on 207 (some client writes failed).
+export type PendingManifest = {
+  name: string;
+  stage: "manifest_release" | "install";
+  reason: string;
+};
+
 export type MarketplaceInstallResult =
+  | ({ kind: "install-pending" } & PendingManifest)
   | { kind: "hub-installed"; name: string; port: number; warnings: string[] }
   | { kind: "name-conflict"; suggestedName: string }
   | { kind: "probe-pending"; reason: string }
@@ -1927,29 +1934,41 @@ export async function installMarketplaceEntry(
     body: JSON.stringify(req),
   });
 
-  // 409 has two distinct contracts. NAME_CONFLICT is an expected result with a
-  // suggested name; manifest-lease contention is a retryable backend error and
-  // must retain its actionable envelope instead of being mislabelled as a name
-  // conflict.
-  if (resp.status === 409) {
-    type ConflictBody = {
+  // Publication can succeed before lock release or installation fails. Check
+  // the committed result before offering a name change or a fresh create.
+  if (resp.status === 409 || resp.status === 500) {
+    type FailureBody = {
+      name?: string;
+      stage?: string;
       error_code?: string;
       suggested_name?: string;
       error?: string;
       code?: string;
       retryable?: boolean;
     };
-    let body: ConflictBody | null = null;
+    let body: FailureBody | null = null;
     try {
-      body = (await resp.json()) as ConflictBody;
+      body = (await resp.json()) as FailureBody;
     } catch {
-      // Non-JSON 409 body; fall through to a generic conflict error.
+      // Non-JSON error body; use the status-specific fallback.
     }
-    if (body?.error_code === "NAME_CONFLICT" && body.suggested_name) {
+    if (
+      req.mode === "hub" &&
+      body?.code === "MANIFEST_CREATED_INSTALL_PENDING" &&
+      body.retryable === false &&
+      typeof body.name === "string" && body.name.trim() &&
+      (body.stage === "manifest_release" || body.stage === "install") &&
+      typeof body.error === "string"
+    ) {
+      return { kind: "install-pending", name: body.name, stage: body.stage, reason: body.error };
+    }
+    if (resp.status === 409 && body?.error_code === "NAME_CONFLICT" && body.suggested_name) {
       return { kind: "name-conflict", suggestedName: body.suggested_name };
     }
-    const msg = body?.error ?? "conflict response did not include a supported recovery action";
-    const code = body?.code ?? body?.error_code ?? "HTTP_409";
+    const msg = body?.error ?? (resp.status === 409
+      ? "conflict response did not include a supported recovery action"
+      : resp.statusText ?? "install failed");
+    const code = body?.code ?? (resp.status === 409 ? body?.error_code : undefined) ?? `HTTP_${resp.status}`;
     throw new Error(`/api/marketplace/install [${code}]: ${msg}`);
   }
 

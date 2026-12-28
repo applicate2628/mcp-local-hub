@@ -1013,6 +1013,14 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 			return fmt.Errorf("adopt: resolve manifest root: %w", manifestDirErr)
 		}
 		if err := a.manifestCreateInWithAdoptLeaseHeld(manifestDir, plan.ManifestName, plan.ManifestYAML); err != nil {
+			var published *ManifestCreatedError
+			if errors.As(err, &published) {
+				// The manifest already references the routed keys. Keep the adopting
+				// record and provider recovery state without proceeding to Install.
+				providerManagedInstalled = plan.providerSource != nil
+				commitState = "committed_unverified"
+				return fmt.Errorf("adopt manifest published; provenance and routed vault keys preserved for recovery: %w", err)
+			}
 			abortNote := ""
 			if plan.providerSource == nil {
 				abortNote = abortProvenanceNote(abortAdoptProvenance(rec))

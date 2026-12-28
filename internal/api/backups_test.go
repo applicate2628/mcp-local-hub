@@ -1,8 +1,10 @@
 package api
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -36,6 +38,61 @@ func TestBackupsListFiltersByKind(t *testing.T) {
 	}
 	if ts != 2 {
 		t.Errorf("expected 2 timestamped, got %d", ts)
+	}
+}
+
+type failingBackupEntry struct {
+	os.DirEntry
+	err error
+}
+
+func (e failingBackupEntry) Info() (os.FileInfo, error) { return nil, e.err }
+
+func TestBackupsListIncompleteInventory(t *testing.T) {
+	home := hermeticHome(t)
+	a := NewAPI()
+	live := filepath.Join(home, ".claude.json")
+	if err := os.WriteFile(live+".bak-mcp-local-hub-original", []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := a.BackupsList()
+	if err != nil || len(rows) != 1 || rows[0].Client != "claude-code" {
+		t.Fatalf("missing client directories: rows=%v err=%v", rows, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(home, ".codex"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = a.BackupsList()
+	if err == nil || rows != nil || strings.Contains(err.Error(), home) {
+		t.Fatalf("blocked config directory: rows=%v err=%v", rows, err)
+	}
+}
+
+func TestBackupsListInvalidClientConfigRoot(t *testing.T) {
+	home := hermeticHome(t)
+	t.Setenv("CODEX_HOME", filepath.Join(home, "missing-config-root"))
+	rows, err := NewAPI().BackupsList()
+	if err == nil || rows != nil || !strings.Contains(err.Error(), "codex-cli") || strings.Contains(err.Error(), home) {
+		t.Fatalf("unresolved client config: rows=%v err=%v", rows, err)
+	}
+}
+
+func TestBackupsListEntryFailure(t *testing.T) {
+	dir := t.TempDir()
+	for _, suffix := range []string{"original", "timestamp"} {
+		if err := os.WriteFile(filepath.Join(dir, "config.toml.bak-mcp-local-hub-"+suffix), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries[1] = failingBackupEntry{entries[1], os.ErrNotExist}
+	rows, err := backupRows(dir, "config.toml", entries)
+	if rows != nil || !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("disappeared matching entry: rows=%v err=%v", rows, err)
 	}
 }
 

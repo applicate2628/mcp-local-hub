@@ -683,7 +683,11 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 			return newAdoptStageError("provenance-capture", commitState, err)
 		}
 		if err := a.manifestCreateWithAdoptLeaseHeld(plan.ManifestName, string(p.manifest)); err != nil {
-			return newAdoptStageError("manifest-create", "pending", err)
+			var published *ManifestCreatedError
+			if errors.As(err, &published) {
+				commitState = "committed_unverified"
+			}
+			return newAdoptStageError("manifest-create", commitState, err)
 		}
 		readback, err := a.ManifestGetObserved(p.ctx, plan.ManifestName)
 		if err != nil {

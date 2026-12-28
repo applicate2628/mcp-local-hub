@@ -257,6 +257,14 @@ func TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig(t *tes
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newW10InstallCompositionFixture(t)
 			fixture.opts.DryRun = tc.dryRun
+			seeded := 0
+			fixture.opts.SeedOverlay = func(_ context.Context, m *config.ServerManifest, filter string) error {
+				if m != fixture.manifest || filter != fixture.opts.DaemonFilter {
+					t.Fatal("discovery did not receive committed manifest and selection")
+				}
+				seeded++
+				return nil
+			}
 			fixture.opts.SkipClientConfigWrites = tc.skipClientConfig
 			if tc.emptyTargets {
 				fixture.plan.ClientUpdates = nil
@@ -273,6 +281,9 @@ func TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig(t *tes
 			err := fixture.api.installFrozenPlanCoreWithManagedDeps(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, func(got InstallMutationReceiptV1) { receipt = got }, deps)
 			if err != nil {
 				t.Fatalf("installFrozenPlanCoreWithManagedDeps: %v", err)
+			}
+			if seeded != 0 && tc.dryRun || seeded != 1 && !tc.dryRun {
+				t.Fatalf("post-install discovery calls = %d, dry run %t", seeded, tc.dryRun)
 			}
 			if materializeCalls != 1 || materialRows != tc.wantMaterialRows || core.calls != 0 || receipt.Committed != tc.wantReceiptCommit || receipt.DryRun != tc.dryRun {
 				t.Fatalf("materialize/rows/core/committed/dry = %d/%d/%d/%t/%t", materializeCalls, materialRows, core.calls, receipt.Committed, receipt.DryRun)
@@ -291,6 +302,10 @@ func TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig(t *tes
 func TestW10_PRCoreFailureSkipsManagedSettlement(t *testing.T) {
 	fixture := newW10InstallCompositionFixture(t)
 	core := &w10ManagedInstallCoreFake{}
+	fixture.opts.SeedOverlay = func(context.Context, *config.ServerManifest, string) error {
+		t.Fatal("failed installation attempted discovery")
+		return nil
+	}
 	coreFailure := errors.New("injected PR core failure")
 	deps := fixture.deps(core, func(context.Context, *API, *config.ServerManifest, *Plan, InstallOpts, ClientRoutingAuthorityRequest, io.Writer) error {
 		return coreFailure

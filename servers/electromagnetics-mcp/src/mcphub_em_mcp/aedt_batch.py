@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from pathlib import Path
 
+from .aedt_discovery import aedt_candidates, file_product_version
 from .jobs import JobContext
 from .safety import require_windows
 
@@ -122,23 +123,23 @@ finally:
 
 def find_ansysedt(environ: Mapping[str, str] | None = None) -> Path:
     require_windows()
-    env = os.environ if environ is None else environ
-    override = env.get("MCPHUB_ANSYSEDT_EXE", "").strip()
+    override, candidates = aedt_candidates(environ)
     if override:
-        candidate = Path(override).resolve()
-        if candidate.is_file() and candidate.name.lower() == "ansysedt.exe":
-            return candidate
+        if candidates:
+            return candidates[0]
         raise FileNotFoundError("MCPHUB_ANSYSEDT_EXE is not a regular ansysedt.exe")
 
-    roots = [Path(env[name]) for name in ("ProgramFiles", "ProgramW6432") if env.get(name)]
-    candidates: set[Path] = set()
-    for root in roots:
-        candidates.update(root.glob("ANSYS Inc/v*/AnsysEM/ansysedt.exe"))
-        candidates.update(root.glob("AnsysEM/AnsysEM*/Win64/ansysedt.exe"))
-    regular = sorted((path.resolve() for path in candidates if path.is_file()), reverse=True)
+    # Keep legacy installations without readable metadata behind versioned ones.
+    regular = []
+    for candidate in candidates:
+        try:
+            version = tuple(map(int, file_product_version(candidate).split(".")))
+        except OSError:
+            version = ()
+        regular.append((version, candidate))
     if not regular:
         raise FileNotFoundError("Ansys Electronics Desktop executable was not found")
-    return regular[0]
+    return max(regular)[1]
 
 
 def aedt_command(

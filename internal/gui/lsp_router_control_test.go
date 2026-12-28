@@ -77,13 +77,11 @@ func (f *fakeLSPRouterControlAPI) EnsureLSPRouterClientEntries(opts api.LSPClien
 func withFakeLSPRouterControlAPI(t *testing.T, fake *fakeLSPRouterControlAPI) *Server {
 	t.Helper()
 	// The control API itself is faked, but the handler still resolves the target
-	// through lspRouterControlClientAdapter → clients.AllClients()
-	// (lsp_router_control.go:102, :126), which constructs the whole registry.
+	// through lspRouterControlClientAdapter → clients.AllClients(), which constructs the whole registry.
 	sandboxClientConfigHome(t)
-	orig := lspRouterControlAPIFactory
-	lspRouterControlAPIFactory = func() lspRouterControlAPI { return fake }
-	t.Cleanup(func() { lspRouterControlAPIFactory = orig })
-	return newEphemeralServer(t, Config{Port: 7777})
+	s := newEphemeralServer(t, Config{Port: 7777})
+	s.lspRouterControl = fake
+	return s
 }
 
 func postLSPRouterControl(t *testing.T, s *Server, path, client string) *httptest.ResponseRecorder {
@@ -190,5 +188,26 @@ func TestLSPRouterStatusRouteReportsPersistedClientOptOut(t *testing.T) {
 	}
 	if len(got.MissingEntries) != 1 || got.MissingEntries[0] != "mcp-language-server-python" {
 		t.Fatalf("missing entries=%+v", got.MissingEntries)
+	}
+}
+
+func TestLSPRouterControlIsolatedPerServer(t *testing.T) {
+	for _, client := range []string{"codex-cli", "claude-code"} {
+		// Construct both servers before either parallel request starts.
+		fake := &fakeLSPRouterControlAPI{
+			statuses: []api.LSPRouterClientStatus{{Client: client}},
+		}
+		s := withFakeLSPRouterControlAPI(t, fake)
+		t.Run(client, func(t *testing.T) {
+			t.Parallel()
+			req := httptest.NewRequest(http.MethodGet, "/api/lsp-router/status", nil)
+			rec := httptest.NewRecorder()
+			s.mux.ServeHTTP(rec, req)
+			var resp lspRouterStatusResponse
+			if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &resp) != nil ||
+				len(resp.Clients) != 1 || resp.Clients[0].Client != client {
+				t.Fatalf("want only %s, got status=%d body=%q", client, rec.Code, rec.Body.String())
+			}
+		})
 	}
 }

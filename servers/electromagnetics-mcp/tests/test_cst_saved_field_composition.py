@@ -82,9 +82,10 @@ def test_fresh_composition_default_off_has_exact_baseline_catalogue(snapshot, br
     }
 
 
-def test_fresh_enabled_composition_has_four_cst_and_eight_total_tools() -> None:
+def test_fresh_enabled_composition_adds_only_the_cst_saved_field_tool() -> None:
     from mcphub_em_mcp import hfss
 
+    hfss_names_before = set(hfss.mcp._tool_manager._tools)
     server = _fresh_cst_server()
     snapshot = _Snapshot()
     assert cst._compose_saved_field_tool(server, snapshot, _BrokerClient(True)) is True
@@ -94,9 +95,7 @@ def test_fresh_enabled_composition_has_four_cst_and_eight_total_tools() -> None:
         "cst_export_results",
         "cst_sample_saved_field",
     }
-    assert len(server._tool_manager._tools) == 4
-    assert len(hfss.mcp._tool_manager._tools) == 4
-    assert len(server._tool_manager._tools) + len(hfss.mcp._tool_manager._tools) == 8
+    assert set(hfss.mcp._tool_manager._tools) == hfss_names_before
 
 
 @pytest.mark.asyncio

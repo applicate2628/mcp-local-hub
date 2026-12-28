@@ -173,7 +173,11 @@ func (z *zedClient) setMember(name string, value any) error {
 }
 
 func (z *zedClient) deleteMember(name string) error {
-	return mutateJSONObjectMember(z.path, contextServersKey, name, nil, true)
+	return z.removeEntryWithWriter(name, nil)
+}
+
+func (z *zedClient) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
+	return mutateJSONObjectMemberWithWriter(z.path, contextServersKey, name, nil, true, writer)
 }
 
 // AddEntry writes a stdio relay entry under context_servers.<name>. Zed

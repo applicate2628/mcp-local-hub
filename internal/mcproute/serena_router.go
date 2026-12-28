@@ -1128,7 +1128,8 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				sid := sessionID
 				sessionLive = func() bool { return s.serenaRouterSessions.known(sid) }
 			}
-			daemonSessionID, daemonProtocolVersion, daemonSessionCached, hsErr := s.serenaDaemonSessions.resolveDaemonSession(r.Context(), httpClient, upstreamURL, sessionID, ws, clientProtocolVersion, upstreamTimeout, sessionLive)
+			attempt := s.backendLossSnapshot()
+			daemonSessionID, daemonProtocolVersion, daemonSessionCached, hsErr := s.serenaDaemonSessions.resolveDaemonSession(r.Context(), httpClient, upstreamURL, sessionID, ws, clientProtocolVersion, upstreamTimeout, sessionLive, &attempt)
 			if hsErr != nil {
 				// Finding 4: the router session was DELETEd/swept during the handshake.
 				// resolveDaemonSession already best-effort-released the just-minted daemon
@@ -1182,7 +1183,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// of all three stores so the next request fails loud (-32600 / 503) and
 				// the client re-initializes, instead of a zombie.
 				if isConnectionLossErr(hsErr) {
-					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, hsErr, auditFn)
+					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, attempt, hsErr, auditFn)
 				}
 				http.Error(w, fmt.Sprintf("upstream serena daemon at port %d MCP handshake failed: %s", ws.Port, hsErr.Error()), http.StatusBadGateway)
 				return
@@ -1202,7 +1203,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// rebuild serenaBackendLastPID without this (not-yet-bound) workspace,
 				// dropping the just-seeded baseline (PR #288 r5 adversarial review).
 				//
-				s.serenaRouterSessions.bindWorkspace(sessionID, ws.WorkspaceKey)
+				attempt.routeGeneration = s.serenaRouterSessions.recordWorkspace(sessionID, ws.WorkspaceKey, daemonSessionCached)
 				s.seedSerenaBackendPIDBaseline(r.Context(), ws)
 			}
 
@@ -1382,7 +1383,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// a genuine connection loss so a non-connection transport error does not
 				// over-eagerly evict a workspace's sessions.
 				if isConnectionLossErr(doErr) {
-					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, doErr, auditFn)
+					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, attempt, doErr, auditFn)
 				}
 				http.Error(w, fmt.Sprintf("upstream serena daemon at port %d unreachable: %s", ws.Port, doErr.Error()), http.StatusBadGateway)
 				return

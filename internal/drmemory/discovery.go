@@ -1,10 +1,11 @@
 package drmemory
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"mcp-local-hub/internal/process"
@@ -14,19 +15,10 @@ import (
 // drmemory.exe can be located via any of the known install locations,
 // %DRMEMORY_HOME%, or PATH. The message names every place that was
 // searched so the operator can fix their install or set the env var.
-var ErrDrMemoryNotFound = fmt.Errorf(
-	"drmemory.exe not found: looked under %%DRMEMORY_HOME%%, " +
-		`"C:\Program Files (x86)\Dr. Memory\bin64", ` +
-		`"C:\Program Files (x86)\Dr. Memory\bin", and PATH. ` +
+var ErrDrMemoryNotFound = errors.New(
+	"drmemory.exe not found: looked under %DRMEMORY_HOME%, " +
+		`%ProgramFiles(x86)%\Dr. Memory and %ProgramFiles%\Dr. Memory (bin64, bin), and PATH. ` +
 		"Install Dr. Memory (https://drmemory.org) or set DRMEMORY_HOME to its install root")
-
-// drMemoryInstallRoots are the canonical Dr. Memory install locations on
-// Windows, probed in order. bin64 is preferred over bin (a 64-bit target
-// is the common case; Dr. Memory itself dispatches to the right bitness
-// once invoked, but the launcher under bin64 is the documented default).
-var drMemoryInstallRoots = []string{
-	`C:\Program Files (x86)\Dr. Memory`,
-}
 
 // drMemoryBinSubdirs are the per-root subdirectories that hold the
 // drmemory.exe launcher, probed in order (bin64 first, then bin).
@@ -42,18 +34,18 @@ var drMemoryBinSubdirs = []string{"bin64", "bin"}
 // fake that returns a fixed path (or an error) so they never depend on a
 // real Dr. Memory install.
 func findDrMemory() (string, error) {
-	// 1. DRMEMORY_HOME explicit override.
-	if home := os.Getenv("DRMEMORY_HOME"); home != "" {
-		for _, sub := range drMemoryBinSubdirs {
-			candidate := filepath.Join(home, sub, "drmemory.exe")
-			if isExecutableFile(candidate) {
-				return candidate, nil
+	roots := []string{os.Getenv("DRMEMORY_HOME")}
+	if runtime.GOOS == "windows" {
+		for _, env := range []string{"ProgramFiles(x86)", "ProgramFiles"} {
+			if base := os.Getenv(env); base != "" {
+				roots = append(roots, filepath.Join(base, "Dr. Memory"))
 			}
 		}
 	}
-
-	// 2. Known install roots.
-	for _, root := range drMemoryInstallRoots {
+	for _, root := range roots {
+		if !filepath.IsAbs(root) {
+			continue
+		}
 		for _, sub := range drMemoryBinSubdirs {
 			candidate := filepath.Join(root, sub, "drmemory.exe")
 			if isExecutableFile(candidate) {

@@ -82,6 +82,7 @@ const maxRouterSessions = 4096
 // protocol version it negotiated at initialize, plus lastSeen for idle
 // expiry.
 type routerSessionBinding struct {
+	routeGeneration   uint64
 	negotiatedVersion string
 	lastSeen          time.Time
 }
@@ -113,11 +114,12 @@ type routerSessionBinding struct {
 // path-routed) simply has no reverse-index entry — it is not reachable by
 // workspace enumeration, which is correct (it has no daemon to lose).
 type routerSessionStore struct {
-	mu       sync.Mutex
-	bindings map[string]*routerSessionBinding
-	lru      *list.List               // values are session-id strings; front == most-recently-seen
-	lruIndex map[string]*list.Element // session id -> its lru element
-	clock    func() time.Time         // injectable; nil -> time.Now
+	routeGeneration uint64
+	mu              sync.Mutex
+	bindings        map[string]*routerSessionBinding
+	lru             *list.List               // values are session-id strings; front == most-recently-seen
+	lruIndex        map[string]*list.Element // session id -> its lru element
+	clock           func() time.Time         // injectable; nil -> time.Now
 
 	// wsByID maps a session id -> the workspace key it is currently routed
 	// to (its last bindWorkspace). idsByWS is the inverse: workspace key ->
@@ -213,8 +215,14 @@ func (st *routerSessionStore) removeWorkspaceIndexLocked(clientSessionID string)
 // not in bindings would be an orphan edge a sweep/unbind never cleans), so a
 // missing bindings entry skips the index write.
 func (st *routerSessionStore) bindWorkspace(clientSessionID, wsKey string) {
+	st.recordWorkspace(clientSessionID, wsKey, false)
+}
+
+// Reusing a cached daemon session is not a new binding. Concurrent requests
+// using that same session must still observe its loss.
+func (st *routerSessionStore) recordWorkspace(clientSessionID, wsKey string, cached bool) uint64 {
 	if clientSessionID == "" || wsKey == "" {
-		return
+		return 0
 	}
 	st.mu.Lock()
 	st.ensureInitLocked()
@@ -224,15 +232,21 @@ func (st *routerSessionStore) bindWorkspace(clientSessionID, wsKey string) {
 	// on a known id) would ever clean.
 	if _, known := st.bindings[clientSessionID]; !known {
 		st.mu.Unlock()
-		return
+		return 0
 	}
+	b := st.bindings[clientSessionID]
+	if !cached || st.wsByID[clientSessionID] != wsKey {
+		st.routeGeneration++
+		b.routeGeneration = st.routeGeneration
+	}
+	generation := b.routeGeneration
 	// Re-home: drop any prior workspace edge for this id before adding the new
 	// one, so a workspace switch does not leave the session listed under both.
 	emptiedWSKey := ""
 	if prior, ok := st.wsByID[clientSessionID]; ok {
 		if prior == wsKey {
 			st.mu.Unlock()
-			return
+			return generation
 		}
 		emptiedWSKey = st.removeWorkspaceIndexLocked(clientSessionID)
 	}
@@ -245,6 +259,7 @@ func (st *routerSessionStore) bindWorkspace(clientSessionID, wsKey string) {
 	set[clientSessionID] = struct{}{}
 	st.mu.Unlock()
 	st.notifyWorkspaceEmpty(emptiedWSKey)
+	return generation
 }
 
 func (st *routerSessionStore) notifyWorkspaceEmpty(wsKeys ...string) {
@@ -950,6 +965,59 @@ func (s *WorkspaceRoutes) handleSerenaRouterWorkspaceEmpty(wsKey string) {
 	}
 }
 
+// A loss may affect multiple clients. Fence both the reverse index and the
+// daemon cache: a new handshake publishes its binding before bindWorkspace,
+// and a sessionless daemon publishes only the router edge. Neither workspace
+// names nor upstream session IDs distinguish successive incarnations.
+type bindingCutoff struct {
+	routeGeneration, daemonGeneration uint64
+}
+
+// Only the failed client follows the binding actually returned by the lookup
+// or handshake. Peers retain the original snapshot across slow handshakes.
+type backendLossAttempt struct {
+	bindingCutoff
+	peers bindingCutoff
+}
+
+func (s *WorkspaceRoutes) backendLossSnapshot() backendLossAttempt {
+	d, r := &s.serenaDaemonSessions, &s.serenaRouterSessions
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	snapshot := bindingCutoff{routeGeneration: r.routeGeneration, daemonGeneration: d.generation}
+	return backendLossAttempt{bindingCutoff: snapshot, peers: snapshot}
+}
+
+// Compare and remove while both indexes are stable. No external callbacks
+// or I/O under the store locks. A switch in flight owns its reservation.
+func (s *WorkspaceRoutes) unbindLostRoute(id, wsKey string, cutoff bindingCutoff, sticky sessionRouter) bool {
+	d, r := &s.serenaDaemonSessions, &s.serenaRouterSessions
+	d.mu.Lock()
+	r.mu.Lock()
+	b, daemon := r.bindings[id], d.bindings[id]
+	routeKey := r.wsByID[id]
+	current := (b == nil || b.routeGeneration <= cutoff.routeGeneration) &&
+		(routeKey == "" || routeKey == wsKey) &&
+		(daemon == nil || (daemon.generation <= cutoff.daemonGeneration &&
+			daemon.workspaceKey == wsKey && daemon.reservations == 0))
+	empty := ""
+	if current {
+		empty = r.removeLocked(id)
+		d.invalidateBindingLocked(id, daemon)
+	}
+	r.mu.Unlock()
+	d.mu.Unlock()
+	if current {
+		r.notifyWorkspaceEmpty(empty)
+		if sticky != nil {
+			sticky.UnbindSession(id)
+		}
+	}
+	return current
+}
+
 // handleSerenaBackendLossOnForwardFailure is the ALWAYS-ON FLOOR of the §3.x
 // backend-loss trigger (§12 Phase 1). The serena router calls it from the
 // in-process forward-failure sites — a tool-call forward OR the upstream
@@ -961,7 +1029,7 @@ func (s *WorkspaceRoutes) handleSerenaRouterWorkspaceEmpty(wsKey string) {
 // 2026-06-10 zombie (a live routerSessionStore entry keeping /serena/mcp at
 // HTTP 200 on a dead backend).
 //
-// failedSessionID is the session that hit the dead forward; it is torn down
+// failedSessionID is the session that hit the dead forward. Its binding is checked
 // directly too even if its workspace edge was not yet recorded (e.g. a
 // sessionless one-shot, or a race where the bindWorkspace had not run) — the
 // per-id unbind is a cheap no-op when there is nothing to drop. The audit is
@@ -972,19 +1040,22 @@ func (s *WorkspaceRoutes) handleSerenaRouterWorkspaceEmpty(wsKey string) {
 // RunSerenaBackendLossEventSubscriber below — it subscribes to the GUI event
 // bus's `daemon-backend-lost` event and wakes the IPC reconcile immediately,
 // ahead of the 30s fallback interval. This floor stays the always-on backstop.
-func (s *WorkspaceRoutes) handleSerenaBackendLossOnForwardFailure(wsKey, failedSessionID string, cause error, auditFn func(level, event string, fields map[string]any) error) {
+func (s *WorkspaceRoutes) handleSerenaBackendLossOnForwardFailure(wsKey, failedSessionID string, attempt backendLossAttempt, cause error, auditFn func(level, event string, fields map[string]any) error) {
 	var sticky sessionRouter
 	if deps := s.serenaRouterDepsProd(); deps != nil {
 		sticky = deps.Sessions
 	}
-	// Tear down the failed session directly first (covers a session whose
-	// workspace edge was not yet indexed, incl. the sessionless one-shot case
-	// where failedSessionID is "" — coordinateBackendLossUnbind no-ops an empty
-	// id). Then enumerate-and-tear-down every OTHER session bound to wsKey.
+	// Include unindexed sessions, but never retry the failed ID through the
+	// workspace sweep after its generation check declined the removal.
 	if failedSessionID != "" {
-		s.coordinateBackendLossUnbind(failedSessionID, sticky)
+		s.unbindLostRoute(failedSessionID, wsKey, attempt.bindingCutoff, sticky)
 	}
-	n := s.terminateSerenaSessionsForWorkspace(wsKey)
+	n := 0
+	for _, id := range s.serenaRouterSessions.sessionsForWorkspace(wsKey) {
+		if id != failedSessionID && s.unbindLostRoute(id, wsKey, attempt.peers, sticky) {
+			n++
+		}
+	}
 	if auditFn != nil {
 		errStr := ""
 		if cause != nil {

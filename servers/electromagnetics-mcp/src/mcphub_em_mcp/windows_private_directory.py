@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import secrets
@@ -77,7 +78,9 @@ def _open_relative_native(
     handle = wintypes.HANDLE()
     ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
     ntdll.NtCreateFile.restype = ctypes.c_long
-    desired = 0x00100080 | (0x00000027 if directory else 0)
+    desired = 0x00100080 | (0x00000027 if directory and not stable_read else 0)
+    if directory and stable_read:
+        desired |= 0x00000020  # FILE_TRAVERSE
     if stable_read:
         desired |= 0x00000001  # FILE_READ_DATA
     share = 0x00000001 if stable_read else 0x00000001 | 0x00000002
@@ -537,40 +540,74 @@ class OwnedPrivateDirectory:
 
 
     @contextmanager
-    def held_read_leaf(self, name: str, *, maximum: int) -> Iterator[tuple[WindowsPathIdentityV1, bytes]]:
-        """Read one plain child through its anchored handle and keep it pinned for the caller."""
-        validate_component(name)
+    def _held_read_member(
+        self, parts: tuple[str, ...],
+    ) -> Iterator[tuple[object, int, WindowsPathIdentityV1]]:
+        if not parts:
+            raise PathIdentityFailure("namespace")
+        for name in parts:
+            validate_component(name)
         self.revalidate()
         kernel32 = _kernel32()
-        handle = _open_relative_native(self.handle, name, directory=False, stable_read=True)
+        handles: list[tuple[str, int]] = []
+        parent_handle = self.handle
+        path = self.path
         operation_error = None
         try:
-            raw = str(self.path / name)
-            _assert_opened_nofollow_kind(handle, directory=False)
-            evidence = _evidence_from_handle(kernel32, handle, raw, "file")
-            # The same private path rules admit ordinal case-only spelling
-            # differences for the already-held root and its immediate leaf.
-            validate_private_path_evidence(raw, evidence, kind="file")
-            if evidence.volume_serial != self.evidence.volume_serial:
-                raise PrivateDirectoryFailure("changed")
-            token = _file_change_token(kernel32, handle)
-            if not 0 < token[2] <= maximum:
-                raise PathIdentityFailure("limit")
-            data = _read_held_file(kernel32, handle, maximum)
-            if len(data) != token[2] or _file_change_token(kernel32, handle) != token:
-                raise PrivateDirectoryFailure("changed")
-            yield evidence, data
+            for index, name in enumerate(parts):
+                directory = index < len(parts) - 1
+                kind = "directory" if directory else "file"
+                handle = _open_relative_native(parent_handle, name, directory=directory, stable_read=True)
+                handles.append((kind, handle))
+                path /= name
+                _assert_opened_nofollow_kind(handle, directory=directory)
+                evidence = _evidence_from_handle(kernel32, handle, str(path), kind)
+                validate_private_path_evidence(str(path), evidence, kind=kind)
+                if evidence.volume_serial != self.evidence.volume_serial:
+                    raise PrivateDirectoryFailure("changed")
+                parent_handle = handle
+            yield kernel32, handle, evidence
         except BaseException as exc:
             operation_error = exc
             raise
         finally:
-            uncertain = _close_owned_handles(kernel32, (("leaf", handle),))
+            uncertain = _close_owned_handles(kernel32, tuple(reversed(handles)))
             if uncertain:
+                previous = self._quarantine
                 self._quarantine = PrivateDirectoryFailure(
                     "cleanup_failed", retained_path=self.path, retained_identity=self.evidence,
-                    uncertain_closes=uncertain, original_error=operation_error,
+                    uncertain_closes=(previous.uncertain_closes if previous is not None else ()) + uncertain,
+                    original_error=previous.original_error if previous is not None else operation_error,
+                    delete_error=previous.delete_error if previous is not None else None,
                 )
-                raise self._quarantine from (operation_error or uncertain[0].cause)
+                raise self._quarantine from (previous or operation_error or uncertain[0].cause)
+
+    @staticmethod
+    def _read_stable_member(kernel32: object, handle: int, maximum: int, *, allow_empty: bool) -> bytes:
+        token = _file_change_token(kernel32, handle)
+        if not (0 if allow_empty else 1) <= token[2] <= maximum:
+            raise PathIdentityFailure("limit")
+        data = _read_held_file(kernel32, handle, maximum)
+        if len(data) != token[2] or _file_change_token(kernel32, handle) != token:
+            raise PrivateDirectoryFailure("changed")
+        return data
+
+    @contextmanager
+    def held_read_leaf(self, name: str, *, maximum: int) -> Iterator[tuple[WindowsPathIdentityV1, bytes]]:
+        """Read one plain child through its anchored handle and keep it pinned for the caller."""
+        with self._held_read_member((name,)) as (kernel32, handle, evidence):
+            yield evidence, self._read_stable_member(kernel32, handle, maximum, allow_empty=False)
+
+    @contextmanager
+    def hold_verified_member(self, parts: tuple[str, ...], *, maximum: int, sha256: str) -> Iterator[None]:
+        """Bind one digest-verified aggregate member until its native consumer settles."""
+        with self._held_read_member(parts) as (kernel32, handle, _):
+            content = self._read_stable_member(kernel32, handle, maximum, allow_empty=True)
+            digest = hashlib.sha256(content).hexdigest()
+            del content
+            if digest != sha256:
+                raise PrivateDirectoryFailure("changed")
+            yield
 
     def read_leaf(self, name: str, *, maximum: int) -> bytes:
         with self.held_read_leaf(name, maximum=maximum) as (_, data):

@@ -1,6 +1,7 @@
 package perftools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -32,35 +34,56 @@ func TestIWYUTool_RejectsOversizedStderr(t *testing.T) {
 	}
 }
 
-// iwyuHelperModeEnv carries the mode from the parent test into the
-// re-exec'd test binary that stands in for the iwyu binary. We use an
-// env var instead of an extra-args positional because the new strict
-// validator (validatePerfToolExtraArgs) rejects positional entries —
-// including the `--, mode` flag-stop form the original test used.
-const iwyuHelperModeEnv = "MCP_LOCAL_HUB_TEST_IWYU_HELPER_MODE"
+// Pass the mode in the validated input filename. The oneAPI overlay can
+// retain the first helper's environment across subsequent invocations.
+const iwyuHelperSelector = "-test.run=^TestIWYUHelperProcess$"
 
 func callIWYUHelper(t *testing.T, mode string) *mcp.CallToolResult {
 	t.Helper()
 	// Path-validation requires file to exist inside project_root, so we
-	// stage a real file there and let the tool resolve it. The mode is
-	// passed via env var; extra_args carries only flag-shaped entries.
+	// stage a real file there and let the tool resolve it.
 	root := t.TempDir()
-	file := filepath.Join(root, "main.cpp")
+	file := filepath.Join(root, mode+".cpp")
 	if err := os.WriteFile(file, []byte("// empty\n"), 0o644); err != nil {
 		t.Fatalf("write fixture: %v", err)
 	}
-	t.Setenv(iwyuHelperModeEnv, mode)
 	tb := &PerfToolbox{tools: &ToolCatalog{
 		IWYU: &ToolInfo{Installed: true, Path: os.Args[0]},
 	}}
 	args, _ := json.Marshal(map[string]any{
 		"file":         file,
 		"project_root": root,
-		"extra_args":   []string{"-test.run=TestIWYUHelperProcess"},
+		"extra_args":   []string{iwyuHelperSelector},
 	})
 	req := &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Arguments: args}}
 
-	res, err := tb.iwyuTool(t.Context(), req)
+	ctx := t.Context()
+	if mode == "interrupted" {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithCancel(ctx)
+		waited := make(chan struct{})
+		defer func() {
+			cancel()
+			<-waited
+		}()
+		go func() {
+			defer close(waited)
+			tick := time.NewTicker(10 * time.Millisecond)
+			defer tick.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+					if _, err := os.Stat(filepath.Join(root, "report-ready")); err == nil {
+						cancel()
+						return
+					}
+				}
+			}
+		}()
+	}
+	res, err := tb.iwyuTool(ctx, req)
 	if err != nil {
 		t.Fatalf("iwyuTool returned unexpected error: %v", err)
 	}
@@ -68,13 +91,29 @@ func callIWYUHelper(t *testing.T, mode string) *mcp.CallToolResult {
 }
 
 func TestIWYUHelperProcess(t *testing.T) {
-	mode := os.Getenv(iwyuHelperModeEnv)
-	if mode == "" {
+	if len(os.Args) != 3 || os.Args[1] != iwyuHelperSelector {
 		return
 	}
 
 	payload := strings.Repeat("A", 3*1024*1024)
+	mode := strings.TrimSuffix(filepath.Base(os.Args[2]), ".cpp")
 	switch mode {
+	case "silent":
+		os.Exit(1)
+	case "diagnostic":
+		fmt.Fprintln(os.Stderr, "unknown argument")
+		os.Exit(2)
+	case "fatal":
+		fmt.Fprintln(os.Stderr, "fatal error: missing header")
+	case "report", "interrupted":
+		fmt.Fprintln(os.Stderr, "main.cpp should add these lines:\n#include <map>\n---")
+		if mode == "interrupted" {
+			if err := os.WriteFile("report-ready", nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(10 * time.Second)
+		}
+		os.Exit(3)
 	case "helper-iwyu-stdout":
 		fmt.Fprint(os.Stdout, payload)
 	case "helper-iwyu-stderr":
@@ -327,3 +366,43 @@ func TestIWYUTool_RejectsExtraArgsPathValuedFlag(t *testing.T) {
 // TestIWYUTool_RequiresProjectRoot above: even when a client crafts a
 // raw tools/call that omits project_root, the runtime returns an
 // IsError result with the missing-required-parameter message.)
+
+func TestIWYUTool_CapturedOutcome(t *testing.T) {
+	for _, tc := range []struct {
+		mode    string
+		exit    int
+		status  iwyuStatus
+		reports int
+	}{
+		{"clean", 0, iwyuStatusNoSuggestions, 0},
+		{"silent", 1, iwyuStatusEnvFailure, 0},
+		{"diagnostic", 2, iwyuStatusEnvFailure, 0},
+		{"fatal", 0, iwyuStatusEnvFailure, 0},
+		{"report", 3, iwyuStatusOK, 1},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			res := callIWYUHelper(t, tc.mode)
+			var got iwyuResult
+			if err := json.Unmarshal([]byte(contentText(res)), &got); err != nil || res.IsError {
+				t.Fatalf("unexpected result: %s (%v)", contentText(res), err)
+			}
+			if got.Status != tc.status || got.ExitCode != tc.exit || got.Reports == nil || len(got.Reports) != tc.reports {
+				t.Fatalf("unexpected outcome: %+v", got)
+			}
+		})
+	}
+}
+
+func TestIWYUTool_CanceledReport(t *testing.T) {
+	res := callIWYUHelper(t, "interrupted")
+	if !res.IsError || !strings.Contains(contentText(res), context.Canceled.Error()) {
+		t.Fatalf("expected cancellation after partial report, got %s", contentText(res))
+	}
+}
+
+func TestCaptureAnalyzerExit(t *testing.T) {
+	got, err := runCapture(t.Context(), os.Args[0], t.TempDir(), []string{iwyuHelperSelector, "report.cpp"})
+	if err != nil || got.ExitCode != 3 || !strings.Contains(string(got.Stderr), "#include <map>") {
+		t.Fatalf("expected captured diagnostics with exit 3, got %+v, %v", got, err)
+	}
+}

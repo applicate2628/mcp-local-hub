@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import hashlib
 import importlib
 import importlib.util
 import os
 import subprocess
+from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 
@@ -134,6 +136,70 @@ def test_held_leaf_binds_one_read_and_blocks_replacement_under_mixed_case_parent
             owner.delete_tree(children_settled=True)
         finally:
             owner.close()
+
+
+@pytest.mark.parametrize("operation_failed", (False, True))
+def test_two_held_member_close_faults_preserve_all_uncertain_handles(tmp_path, monkeypatch, operation_failed):
+    private = _private()
+    owner = private.create_private_directory(tmp_path)
+    names = ("first.fld", "second.fld")
+    content = b"fixture"
+    digest = hashlib.sha256(content).hexdigest()
+    for name in names:
+        (owner.path / name).write_bytes(content)
+
+    original_open = private._open_relative_native
+    original_close = private._close_handle
+    opened = {}
+    attempts = []
+    close_faults = {name: OSError(f"synthetic close fault for {name}") for name in names}
+    primary = ValueError("synthetic query error") if operation_failed else None
+
+    def watch_open(*args, **kwargs):
+        handle = original_open(*args, **kwargs)
+        name = args[1]
+        if name in names and kwargs.get("stable_read"):
+            opened[name] = handle
+        return handle
+
+    def fault_after_close(kernel32, handle):
+        attempts.append(handle)
+        original_close(kernel32, handle)
+        for name, leaf_handle in opened.items():
+            if handle == leaf_handle:
+                raise close_faults[name]
+
+    monkeypatch.setattr(private, "_open_relative_native", watch_open)
+    monkeypatch.setattr(private, "_close_handle", fault_after_close)
+    try:
+        with pytest.raises(private.PrivateDirectoryFailure) as member_error, ExitStack() as held:
+            for name in names:
+                held.enter_context(owner.hold_verified_member((name,), maximum=len(content), sha256=digest))
+            if primary is not None:
+                raise primary
+        with pytest.raises(private.PrivateDirectoryFailure) as refused_delete:
+            owner.delete_tree(children_settled=True)
+        assert refused_delete.value is member_error.value
+        with pytest.raises(private.PrivateDirectoryFailure) as owner_error:
+            owner.close()
+        with pytest.raises(private.PrivateDirectoryFailure) as repeated_error:
+            owner.close()
+
+        expected = tuple(opened[name] for name in reversed(names))
+        expected_causes = tuple(close_faults[name] for name in reversed(names))
+        for failure in (member_error.value, owner_error.value, repeated_error.value):
+            assert failure.reason == "cleanup_failed"
+            assert failure.uncertain_handles == expected
+            assert tuple(uncertain.cause for uncertain in failure.uncertain_closes) == expected_causes
+            assert failure.original_error is primary
+        assert all(attempts.count(handle) == 1 for handle in expected)
+    finally:
+        if not owner._close_attempted:
+            if owner._quarantine is None:
+                owner.close()
+            else:
+                with pytest.raises(private.PrivateDirectoryFailure, match="cleanup_failed"):
+                    owner.close()
 
 
 def test_held_result_read_refuses_hard_link_to_foreign_leaf(tmp_path: Path) -> None:

@@ -15,6 +15,7 @@ from pathlib import PurePosixPath
 from typing import Any, Literal
 
 from .cst_saved_field_port import (
+    CST_PHASOR_CONVENTIONS,
     AcquisitionSettlement,
     AuthorizedVendorPathLease,
     FieldFrameCandidate,
@@ -184,7 +185,7 @@ def _validate_record(record: object) -> FieldFrameCandidate:
     if time_status != "verified":
         raise _record_invalid("the vendor time-dependence status is not verified")
     time_dependence = _required_text(record, "time_dependence")
-    if time_dependence not in {"exp(+jwt)", "exp(-jwt)"}:
+    if time_dependence not in CST_PHASOR_CONVENTIONS:
         raise _record_invalid("the vendor time-dependence convention is unsupported")
     frequency_hz = _finite_positive(record, "frequency_hz")
     initial_frequency_hz = _finite_positive(record, "initial_frequency_hz")

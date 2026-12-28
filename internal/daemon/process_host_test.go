@@ -2,7 +2,6 @@ package daemon
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,7 +141,8 @@ func TestRunProcess_ClosesCurrentLogAfterRotation(t *testing.T) {
 	if got, err := os.ReadFile(logPath); err != nil || string(got) != lastRecord {
 		t.Fatalf("replacement log content = %q, %v; want %q", got, err, lastRecord)
 	}
-	if _, err := current.Stat(); !errors.Is(err, os.ErrClosed) {
-		t.Fatalf("replacement log Stat after runner return: got %v, want os.ErrClosed", err)
+	// Stat on a closed Windows file can report an invalid native handle.
+	if current.Fd() != ^uintptr(0) {
+		t.Fatal("replacement log handle is still open after runner return")
 	}
 }

@@ -95,6 +95,7 @@ rules:
       - internal/vtune/**
       - internal/hubtemp/**
       - internal/toolchain/**
+      - servers/electromagnetics-mcp/**
     owner: tool-runtime
     work_package: WP-08
     remove_by: 2027-03-31

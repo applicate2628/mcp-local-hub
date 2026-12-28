@@ -820,12 +820,18 @@ func (l *lockingClient) conditionalManagedRegistrationMutation(ctx context.Conte
 			observed.Failure = ManagedRegistrationFailureBeforeWrite
 			return nil
 		}
-		if request.BackupKeepN > 0 {
-			pruneOldTimestamped(l.Client.ConfigPath(), request.BackupKeepN)
-		}
+		// A causal journal acknowledgement is not proof the retained file
+		// survived the callback. Recheck before pruning older copies or writing.
+		retained, retainedErr := readManagedRegistrationBackup(ctx, request.BackupIO, rawBefore.configPath, backupID, before.ConfigSHA256.String())
+		clear(retained)
 		if ctx.Err() != nil {
 			observed.Phase = ManagedRegistrationPhaseBackup
 			observed.Failure = ManagedRegistrationFailureBackup
+			return nil
+		}
+		if retainedErr != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackupReferenceInvalid
 			return nil
 		}
 		observed.Settlement = ManagedRegistrationSettlementPrepared
@@ -840,6 +846,25 @@ func (l *lockingClient) conditionalManagedRegistrationMutation(ctx context.Conte
 			observed.Failure = ManagedRegistrationFailurePreconditionConflict
 			observed.PreconditionConflict = true
 			observed.Settlement = ManagedRegistrationSettlementConflict
+			return nil
+		}
+		if ctx.Err() != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackup
+			return nil
+		}
+		if request.BackupKeepN > 0 {
+			parent, leaf, ok := managedRegistrationBackupLocation(rawBefore.configPath, backupID)
+			if !ok {
+				observed.Phase = ManagedRegistrationPhaseBackup
+				observed.Failure = ManagedRegistrationFailureBackupReferenceInvalid
+				return nil
+			}
+			pruneOldTimestamped(rawBefore.configPath, request.BackupKeepN, filepath.Join(parent, leaf))
+		}
+		if ctx.Err() != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackup
 			return nil
 		}
 		observed.Invoked = true
@@ -1140,22 +1165,6 @@ func (l *lockingClient) managedRegistrationSnapshotFromBytes(entryName string, c
 		config: configBytes, rawEntry: rawEntry, exists: exists,
 	}
 	return managedRegistrationSafeSnapshot(raw)
-}
-
-func readManagedRegistrationBackup(ctx context.Context, backupIO ManagedRegistrationBackupIO, configPath string, id ManagedRegistrationBackupID, expectedSHA256 string) ([]byte, error) {
-	if ctx == nil || backupIO == nil || expectedSHA256 == "" || ctx.Err() != nil {
-		return nil, managedRegistrationError(ManagedRegistrationFailureBackupReferenceInvalid)
-	}
-	parentDir, leaf, ok := managedRegistrationBackupLocation(configPath, id)
-	if !ok {
-		return nil, managedRegistrationError(ManagedRegistrationFailureBackupReferenceInvalid)
-	}
-	contents, err := backupIO.Read(ctx, parentDir, leaf, expectedSHA256)
-	if err != nil || managedRegistrationBytesSHA256(contents).String() != expectedSHA256 {
-		clear(contents)
-		return nil, managedRegistrationError(ManagedRegistrationFailureBackupReferenceInvalid)
-	}
-	return contents, nil
 }
 
 // createManagedRegistrationBackup allocates the bounded timestamped backup
@@ -1613,26 +1622,6 @@ func managedRegistrationClassifyRawIdentity(raw managedRegistrationRawState) (Ma
 		return ManagedRegistrationTransportStdioDirect, ManagedRegistrationIdentityExternal, ManagedRegistrationFingerprint{}
 	}
 	return ManagedRegistrationTransportUnknown, ManagedRegistrationIdentityUnavailable, ManagedRegistrationFingerprint{}
-}
-
-// managedRegistrationBackupLocation derives the only backup directory and
-// leaf accepted for an opaque backup identity. It performs no filesystem
-// lookup: the request-scoped BackupIO owns no-follow object validation.
-func managedRegistrationBackupLocation(configPath string, id ManagedRegistrationBackupID) (parentDir string, leaf string, ok bool) {
-	parsed, err := ParseManagedRegistrationBackupID(id.String())
-	if err != nil || parsed != id {
-		return "", "", false
-	}
-	configAbs, err := filepath.Abs(configPath)
-	if err != nil {
-		return "", "", false
-	}
-	configAbs = filepath.Clean(configAbs)
-	leaf = id.String()
-	if !strings.HasPrefix(leaf, filepath.Base(configAbs)+backupSuffixPrefix) {
-		return "", "", false
-	}
-	return filepath.Dir(configAbs), leaf, true
 }
 
 func managedRegistrationFingerprintTextValid(fingerprint string) bool {

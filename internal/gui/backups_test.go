@@ -571,3 +571,27 @@ func TestBackupsCleanPreview_GET_PerClientIOFailure_500(t *testing.T) {
 		t.Errorf("body must NOT misclassify I/O failure as unknown-client: %s", rr.Body.String())
 	}
 }
+
+func TestBackupsClean_AuditsPartialRemovalOnLockFailure(t *testing.T) {
+	s, fb := newBackupsTestServer(t)
+	fb.cleaned = []string{"config.bak-mcp-local-hub-20261203-090000"}
+	fb.cleanErr = errors.New("config lock release unconfirmed")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ch := s.Broadcaster().Subscribe(ctx)
+	req := httptest.NewRequest("POST", "/api/backups/clean", nil)
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	rr := httptest.NewRecorder()
+	s.mux.ServeHTTP(rr, req)
+	if rr.Code != http.StatusInternalServerError || !strings.Contains(rr.Body.String(), "BACKUPS_CLEAN_FAILED") || !strings.Contains(rr.Body.String(), "1 file(s) removed") {
+		t.Fatalf("partial error: %d, %s", rr.Code, rr.Body.String())
+	}
+	select {
+	case ev := <-ch:
+		if ev.Body["action"] != "backup-clean" || ev.Body["cleaned_count"] != 1 {
+			t.Fatalf("partial cleanup audit: %+v", ev)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("missing audit for partial cleanup")
+	}
+}

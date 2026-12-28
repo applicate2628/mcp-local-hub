@@ -988,6 +988,47 @@ describe("CatalogScreen", () => {
     expect(bodies[1]).toMatchObject({ id: "git", mode: "hub", name: "git-2" });
   });
 
+  it.each([
+    [409, "install", "Install pending"],
+    [500, "install", "Install pending"],
+    [500, "manifest_release", "Manifest cleanup or lock release failed"],
+  ] as const)("preserves a created manifest after %s at %s", async (status, stage, label) => {
+    let calls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      fetchRouter({
+        "/api/catalog": () => jsonResponse(200, { catalog: [entry("memory")] }),
+        "/api/status": () => jsonResponse(200, [] as DaemonStatus[]),
+        "/api/marketplace/install": () => {
+          calls++;
+          return calls === 1
+            ? jsonResponse(409, { error_code: "NAME_CONFLICT", suggested_name: "git-2" })
+            : jsonResponse(status, {
+                code: "MANIFEST_CREATED_INSTALL_PENDING",
+                name: "git-2",
+                stage,
+                retryable: false,
+                error: "Operation interrupted",
+              });
+        },
+        "/api/marketplace": () =>
+          jsonResponse(200, { entries: [mpEntry("git", "Git", "x", [], "", "stdio")] }),
+      }) as unknown as typeof fetch,
+    );
+
+    render(<CatalogScreen />);
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-hub-git"));
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-conflict-retry-git"));
+    const link = await screen.findByRole("link", { name: "Servers" });
+    expect(link.getAttribute("href")).toBe("#/servers");
+    expect(link.parentElement?.textContent).toContain("git-2");
+    expect(link.parentElement?.textContent).toContain(label);
+    expect(link.parentElement?.textContent).toContain("Operation interrupted");
+    expect(screen.queryByTestId("catalog-marketplace-hub-git")).toBeNull();
+    expect(screen.queryByTestId("catalog-marketplace-conflict-retry-git")).toBeNull();
+    expect(screen.queryByTestId("catalog-marketplace-installed-git")).toBeNull();
+    expect(calls).toBe(2);
+  });
+
   it("direct mode: client multiselect + POST {mode:'direct', clients:[…]} shape", async () => {
     const bodies: unknown[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(

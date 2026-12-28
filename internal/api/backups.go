@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"mcp-local-hub/internal/clients"
 	"os"
@@ -10,17 +11,21 @@ import (
 
 // BackupsList returns all mcp-local-hub backups found next to managed client
 // config files, classified as "original" (sentinel) or "timestamped". Missing
-// client configs are silently skipped.
+// directories are empty. An incomplete inventory returns an error and no rows.
 func (a *API) BackupsList() ([]BackupInfo, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
 	}
+	files, err := clientFiles(home)
+	if err != nil {
+		return nil, err
+	}
 	var all []BackupInfo
-	for _, c := range clientFiles(home) {
+	for _, c := range files {
 		rows, err := a.BackupsListIn(filepath.Dir(c.Path), filepath.Base(c.Path))
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("%s: %w", c.Client, &backupListError{err})
 		}
 		for i := range rows {
 			rows[i].Client = c.Client
@@ -30,12 +35,29 @@ func (a *API) BackupsList() ([]BackupInfo, error) {
 	return all, nil
 }
 
-// BackupsListIn inspects dir for backups of the given live-file name.
+// The GUI publishes the error text. Preserve the cause without exposing paths.
+type backupListError struct{ cause error }
+
+func (e *backupListError) Error() string { return "backup inventory incomplete" }
+func (e *backupListError) Unwrap() error { return e.cause }
+
+// BackupsListIn treats a missing directory as empty. Once a matching entry
+// has been observed, even a not-found error from Info invalidates the list.
 func (a *API) BackupsListIn(dir, liveName string) ([]BackupInfo, error) {
 	entries, err := os.ReadDir(dir)
+	if entries == nil && errors.Is(err, os.ErrNotExist) {
+		// Windows can also report path not found for an existing regular file.
+		if _, statErr := os.Lstat(dir); errors.Is(statErr, os.ErrNotExist) {
+			return nil, nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
+	return backupRows(dir, liveName, entries)
+}
+
+func backupRows(dir, liveName string, entries []os.DirEntry) ([]BackupInfo, error) {
 	prefix := liveName + ".bak-mcp-local-hub-"
 	var out []BackupInfo
 	for _, e := range entries {
@@ -52,7 +74,7 @@ func (a *API) BackupsListIn(dir, liveName string) ([]BackupInfo, error) {
 		}
 		fi, err := e.Info()
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("read backup metadata: %w", err)
 		}
 		out = append(out, BackupInfo{
 			Client:   clientNameFromLive(liveName),
@@ -67,6 +89,7 @@ func (a *API) BackupsListIn(dir, liveName string) ([]BackupInfo, error) {
 
 // BackupsClean prunes timestamped backups for managed clients, keeping only
 // keepN most recent per client. Sentinels never touched.
+// A lock error can accompany paths removed before or despite the failure.
 func (a *API) BackupsClean(keepN int) ([]string, error) {
 	return a.backupsCleanAll(keepN, false)
 }
@@ -90,14 +113,22 @@ func (a *API) backupsCleanAll(keepN int, dryRun bool) ([]string, error) {
 		return nil, err
 	}
 	var removed []string
-	for _, c := range clientFiles(home) {
-		r, err := a.backupsCleanInImpl(filepath.Dir(c.Path), filepath.Base(c.Path), keepN, dryRun)
-		if err != nil {
-			continue
+	var applyErr error
+	files, _ := clientFiles(home) // Cleanup remains best-effort for unresolved clients.
+	for _, c := range files {
+		paths, err := a.BackupsCleanPreviewIn(filepath.Dir(c.Path), filepath.Base(c.Path), keepN)
+		if err != nil || len(paths) == 0 {
+			continue // Missing or unreadable client configs have always been skipped.
 		}
-		removed = append(removed, r...)
+		if !dryRun {
+			paths, err = applyBackupCleanup(c.Path, keepN)
+			if err != nil {
+				applyErr = errors.Join(applyErr, fmt.Errorf("%s: %w", c.Client, err))
+			}
+		}
+		removed = append(removed, paths...)
 	}
-	return removed, nil
+	return removed, applyErr
 }
 
 // BackupsCleanIn is the tempdir-capable form of BackupsClean.
@@ -105,31 +136,42 @@ func (a *API) BackupsCleanIn(dir, liveName string, keepN int) ([]string, error) 
 	if keepN < 0 {
 		return nil, fmt.Errorf("keepN must be >= 0")
 	}
-	return a.backupsCleanInImpl(dir, liveName, keepN, false)
+	// Skip the creating lock for empty series. Never apply this unlocked plan.
+	paths, err := a.BackupsCleanPreviewIn(dir, liveName, keepN)
+	if err != nil || len(paths) == 0 {
+		return nil, err
+	}
+	return applyBackupCleanup(filepath.Join(dir, liveName), keepN)
 }
 
 // BackupsCleanPreviewIn previews the same per-client plan used by apply.
 func (a *API) BackupsCleanPreviewIn(dir, liveName string, keepN int) ([]string, error) {
-	return a.backupsCleanInImpl(dir, liveName, keepN, true)
-}
-
-// backupsCleanInImpl uses the ordinary backup owner's plan for preview and apply.
-func (a *API) backupsCleanInImpl(dir, liveName string, keepN int, dryRun bool) ([]string, error) {
 	if liveName == "" || liveName == "." || liveName == ".." || filepath.Base(liveName) != liveName || filepath.VolumeName(liveName) != "" || strings.ContainsAny(liveName, "/\\") {
 		return nil, fmt.Errorf("backup live name must be a single file name")
 	}
-	paths, err := clients.TimestampedBackupRetentionCandidates(filepath.Join(dir, liveName), keepN)
-	if err != nil || dryRun {
-		return paths, err
+	return clients.TimestampedBackupRetentionCandidates(filepath.Join(dir, liveName), keepN)
+}
+
+// Configuration-lock errors can embed absolute paths. Keep their causes for
+// errors.Is/As without forwarding those paths to the GUI error response.
+type backupCleanupError struct{ cause error }
+
+func (e *backupCleanupError) Error() string {
+	if errors.Is(e.cause, clients.ErrConfigLockReleaseUnconfirmed) {
+		return "backup cleanup lock release unconfirmed"
 	}
-	var removed []string
-	for _, path := range paths {
-		if err := os.Remove(path); err == nil {
-			removed = append(removed, path)
-		} else {
-			// Keep the existing operational diagnostic for a failed eligible removal.
-			_ = LogHubMcpEvent("warn", "backup-clean-remove-failed", map[string]any{"path": path, "err": err.Error()})
-		}
+	return "backup cleanup failed during lock acquisition or inventory"
+}
+
+func (e *backupCleanupError) Unwrap() error { return e.cause }
+
+func applyBackupCleanup(livePath string, keepN int) ([]string, error) {
+	removed, failures, err := clients.CleanTimestampedBackups(livePath, keepN)
+	for _, failure := range failures {
+		_ = LogHubMcpEvent("warn", "backup-clean-remove-failed", map[string]any{"path": failure.Path, "err": failure.Err.Error()})
+	}
+	if err != nil {
+		return removed, &backupCleanupError{cause: err}
 	}
 	return removed, nil
 }
@@ -151,7 +193,8 @@ func (a *API) RollbackOriginal() ([]RollbackResult, error) {
 		return nil, err
 	}
 	var results []RollbackResult
-	for _, live := range clientFiles(home) {
+	files, _ := clientFiles(home) // Rollback operates on resolved clients only.
+	for _, live := range files {
 		sentinel := live.Path + ".bak-mcp-local-hub-original"
 		client := live.Client
 		if _, err := os.Stat(sentinel); os.IsNotExist(err) {
@@ -187,16 +230,18 @@ type clientFile struct {
 // clientFiles returns absolute paths to all managed client configs. The home
 // argument is retained for call-site symmetry (every caller already resolves
 // it) but is unused: config paths resolve through clients.ConfigPathForName.
-func clientFiles(_ string) []clientFile {
+func clientFiles(_ string) ([]clientFile, error) {
+	var resolveErr error
 	var out []clientFile
 	for _, name := range clients.SupportedClientNames() {
 		path, err := clients.ConfigPathForName(name)
 		if err != nil {
+			resolveErr = errors.Join(resolveErr, fmt.Errorf("%s: %w", name, &backupListError{err}))
 			continue
 		}
 		out = append(out, clientFile{Client: name, Path: path})
 	}
-	return out
+	return out, resolveErr
 }
 
 // clientNameFromLive maps a live config filename to the canonical client id.

@@ -609,6 +609,9 @@ type ConditionalEntryMutationRequest struct {
 	// RemovalSourceToken opts explicit removal into the physical compare/splice
 	// owner. It grants no historical restore or stdio cleanup capability.
 	RemovalSourceToken string
+	// For format-owned removal without a physical token, bind the concrete
+	// serializer to the same guarded publisher. Only the lock owner supplies it.
+	removalSnapshot *ConfigWriteSnapshot
 }
 
 // EntryMutationDependency is one additional live-entry predicate that must
@@ -927,7 +930,7 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 					}
 				}
 			} else {
-				observed.MutationErr = l.Client.RemoveEntry(req.EntryName)
+				observed.MutationErr = l.removeEntryWithSnapshot(req.EntryName, req.removalSnapshot)
 			}
 		}
 		observed.After, observed.ObservationErr = l.Client.GetEntry(req.EntryName)
@@ -964,7 +967,14 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 	}
 	var lockErr error
 	if req.Context == nil {
-		lockErr = l.withPlainMutationLock(body)
+		if _, projectBound := l.projectCodex(); projectBound {
+			lockErr = l.withPlainMutationLock(body)
+		} else {
+			var execution configLockExecution
+			execution, lockErr = withConfigLockExecution(l.Client.ConfigPath(), body)
+			observed.ReleaseConfirmed = execution.releaseConfirmed
+			observed.ReleaseErr = execution.releaseErr
+		}
 	} else if _, projectBound := l.projectCodex(); projectBound {
 		observed.PreparationErr = errors.New("conditional entry mutation: bounded project lock unsupported")
 		return observed

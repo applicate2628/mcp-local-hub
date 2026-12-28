@@ -2584,7 +2584,7 @@ func TestDaemonSessionStore_BackendLossDuringSlowWorkspaceSwitchKeepsReservation
 	go func() {
 		dsid, _, _, err := s.serenaDaemonSessions.resolveDaemonSession(context.Background(), upstream.Client(), upstream.URL, sid, wsB, "2025-11-25", time.Second, func() bool {
 			return s.serenaRouterSessions.known(sid)
-		})
+		}, nil)
 		resolved <- result{dsid: dsid, err: err}
 	}()
 	select {
@@ -3604,5 +3604,180 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDZeroTearsDownBoundSess
 	}
 	if got := deps.Sessions.LookupSession(sid); got != nil {
 		t.Errorf("sticky sessionRouter STILL resolves sid after first PID=0 stopped tick; want it unbound. got %+v", got)
+	}
+}
+
+type lateLossTransport func(*http.Request) (*http.Response, error)
+
+func (f lateLossTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestSerenaRouter_BackendLoss_LateFailurePreservesRebind(t *testing.T) {
+	for _, tc := range []struct {
+		name, target, replacement string
+	}{
+		{"workspace switch", "beta", "new"},
+		{"same workspace", "alpha", "new"},
+		{"reused upstream ID", "alpha", "old"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := tc.target
+			a := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+			b := &api.WorkspaceEntry{WorkspaceKey: target, WorkspacePath: "/proj/" + target, Port: 9202}
+			deps := &serenaRouterDeps{
+				Resolver:      &stubResolver{entries: []*api.WorkspaceEntry{a}},
+				Sessions:      NewInMemorySessionRouter(),
+				UpstreamURLFn: func(*api.WorkspaceEntry) string { return "http://daemon.invalid" },
+				AuditFn:       func(string, string, map[string]any) error { return nil },
+			}
+			s := newSerenaTestServer(t, deps)
+			sid := mintRouterSession(t, s, "2025-11-25")
+			bind := func(ws *api.WorkspaceEntry, id string) {
+				if !s.serenaDaemonSessions.store(sid, ws.WorkspaceKey, id, "2025-11-25") {
+					t.Fatal("store failed")
+				}
+				s.serenaRouterSessions.bindWorkspace(sid, ws.WorkspaceKey)
+				deps.Sessions.BindSession(sid, ws)
+			}
+			bind(a, "old")
+			deps.HTTPClient = &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+				if req.Header.Get("Mcp-Session-Id") != "old" {
+					t.Fatalf("unexpected upstream session %q", req.Header.Get("Mcp-Session-Id"))
+				}
+				bind(b, tc.replacement)
+				return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+			})}
+			body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/alpha/main.go"})
+			rr := postSerena(t, s, body, map[string]string{"Mcp-Session-Id": sid})
+			if rr.Code != http.StatusBadGateway {
+				t.Fatalf("late failure status %d: %s", rr.Code, rr.Body.String())
+			}
+			if !s.serenaRouterSessions.known(sid) || !reflect.DeepEqual(s.serenaRouterSessions.sessionsForWorkspace(target), []string{sid}) {
+				t.Error("late failure removed current router binding")
+			}
+			if key, id, _, ok := s.serenaDaemonSessions.bindingFor(sid); !ok || key != target || id != tc.replacement {
+				t.Errorf("late failure lost daemon binding: %q %q", key, id)
+			}
+			if got := deps.Sessions.LookupSession(sid); !reflect.DeepEqual(got, b) {
+				t.Errorf("late failure lost sticky binding: %+v", got)
+			}
+		})
+	}
+}
+
+func TestSerenaRouter_BackendLoss_HandshakeSnapshotProtectsReplacedDaemonBeforeIndex(t *testing.T) {
+	deps := &serenaRouterDeps{Sessions: NewInMemorySessionRouter()}
+	s := newSerenaTestServer(t, deps)
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+	sid, peer := "rebound", "current"
+	for _, id := range []string{sid, peer} {
+		s.serenaRouterSessions.store(id, "2025-11-25")
+		s.serenaRouterSessions.bindWorkspace(id, ws.WorkspaceKey)
+		deps.Sessions.BindSession(id, ws)
+	}
+	attempt := s.backendLossSnapshot()
+	// A new handshake has published its binding while the index still names alpha.
+	if !s.serenaDaemonSessions.store(sid, ws.WorkspaceKey, "replacement", "2025-11-25") {
+		t.Fatal("replacement handshake failed")
+	}
+	s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sid, attempt, errors.New("lost"), nil)
+	if !s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) == nil {
+		t.Fatal("lost current binding during handshake publication")
+	}
+	if _, id, _, ok := s.serenaDaemonSessions.bindingFor(sid); !ok || id != "replacement" {
+		t.Fatal("lost replacement daemon binding")
+	}
+	if s.serenaRouterSessions.known(peer) || deps.Sessions.LookupSession(peer) != nil {
+		t.Fatal("current peer survived workspace loss")
+	}
+}
+
+func TestSerenaRouter_BackendLoss_ForwardUsesActualBindingAndOriginalPeerCutoff(t *testing.T) {
+	for _, cached := range []bool{true, false} {
+		t.Run(fmt.Sprintf("cached=%t", cached), func(t *testing.T) {
+			deps := &serenaRouterDeps{Sessions: NewInMemorySessionRouter()}
+			s := newSerenaTestServer(t, deps)
+			ws := &api.WorkspaceEntry{WorkspaceKey: "alpha"}
+			const sid, peer = "forwarded", "new-peer"
+			for _, id := range []string{sid, peer} {
+				s.serenaRouterSessions.store(id, "2025-11-25")
+			}
+			attempt := s.backendLossSnapshot()
+			// A different client joined during the handshake. Its generation
+			// predates the binding we actually forward on, but not the request.
+			if !s.serenaDaemonSessions.store(peer, "alpha", "peer", "2025-11-25") {
+				t.Fatal("peer publication failed")
+			}
+			s.serenaRouterSessions.bindWorkspace(peer, "alpha")
+			deps.Sessions.BindSession(peer, ws)
+			if cached {
+				if !s.serenaDaemonSessions.store(sid, "alpha", "actual", "2025-11-25") {
+					t.Fatal("binding publication failed")
+				}
+				s.serenaRouterSessions.bindWorkspace(sid, "alpha")
+				id, _, hit, err := s.serenaDaemonSessions.resolveDaemonSession(context.Background(), nil, "", sid, ws, "2025-11-25", time.Second, nil, &attempt)
+				if err != nil || !hit || id != "actual" {
+					t.Fatalf("cache hit = %v, session = %q, error = %v", hit, id, err)
+				}
+			} else if !s.serenaDaemonSessions.storeForAttempt(sid, "alpha", "actual", "2025-11-25", &attempt) {
+				t.Fatal("fresh handshake failed")
+			}
+			attempt.routeGeneration = s.serenaRouterSessions.recordWorkspace(sid, "alpha", cached)
+			deps.Sessions.BindSession(sid, ws)
+			s.handleSerenaBackendLossOnForwardFailure("alpha", sid, attempt, errors.New("lost"), nil)
+			if _, _, _, ok := s.serenaDaemonSessions.bindingFor(sid); ok || s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) != nil {
+				t.Error("failed forward left its actual binding live")
+			}
+			if _, id, _, ok := s.serenaDaemonSessions.bindingFor(peer); !ok || id != "peer" || !s.serenaRouterSessions.known(peer) || deps.Sessions.LookupSession(peer) == nil {
+				t.Error("failed forward removed a newer peer")
+			}
+		})
+	}
+}
+
+func TestSerenaRouter_BackendLoss_StatefulToSessionlessSwitch(t *testing.T) {
+	a := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+	b := &api.WorkspaceEntry{WorkspaceKey: "beta", WorkspacePath: "/proj/beta", Port: 9202}
+	deps := &serenaRouterDeps{
+		Resolver:      &stubResolver{entries: []*api.WorkspaceEntry{a, b}},
+		Sessions:      NewInMemorySessionRouter(),
+		UpstreamURLFn: func(*api.WorkspaceEntry) string { return "http://daemon.invalid" },
+		AuditFn:       func(string, string, map[string]any) error { return nil },
+	}
+	s := newSerenaTestServer(t, deps)
+	sid := mintRouterSession(t, s, "2025-11-25")
+	if !s.serenaDaemonSessions.store(sid, "alpha", "old", "2025-11-25") {
+		t.Fatal("initial binding failed")
+	}
+	s.serenaRouterSessions.bindWorkspace(sid, "alpha")
+	deps.Sessions.BindSession(sid, a)
+	old := s.backendLossSnapshot()
+	calls := 0
+	deps.HTTPClient = &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+				Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{}}`))}, nil
+		}
+		if calls != 2 || req.Header.Get("Mcp-Session-Id") != "" {
+			t.Fatal("expected sessionless forward")
+		}
+		s.handleSerenaBackendLossOnForwardFailure("alpha", sid, old, errors.New("late alpha loss"), nil)
+		if !s.serenaRouterSessions.known(sid) || !reflect.DeepEqual(s.serenaRouterSessions.sessionsForWorkspace("beta"), []string{sid}) {
+			t.Fatal("old failure removed beta")
+		}
+		if _, _, _, ok := s.serenaDaemonSessions.bindingFor(sid); ok {
+			t.Error("sessionless switch retained alpha's daemon mapping")
+		}
+		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	})}
+	body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/beta/main.go"})
+	rr := postSerena(t, s, body, map[string]string{"Mcp-Session-Id": sid})
+	if rr.Code != http.StatusBadGateway || calls != 2 {
+		t.Fatalf("status = %d, requests = %d, body = %s", rr.Code, calls, rr.Body.String())
+	}
+	if s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) != nil {
+		t.Error("current sessionless failure left client binding live")
 	}
 }

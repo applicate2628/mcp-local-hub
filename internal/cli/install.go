@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
@@ -328,6 +329,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 					return err
 				}
 				bulkOpts := api.InstallAllOpts{
+					SeedOverlay:       daemon_env_overlay.SeedInstalledOverlay,
 					ClientsInclude:    include,
 					IncludeAllClients: allClients,
 					DryRun:            dryRun,
@@ -388,6 +390,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			}
 			settlement, installErr := api.NewCommandCoordinator(a).Install(cmd.Context(), api.InstallOpts{
 				Server:                 server,
+				SeedOverlay:            daemon_env_overlay.SeedInstalledOverlay,
 				DaemonFilter:           daemonFilter,
 				ClientsInclude:         include,
 				IncludeAllClients:      allClients,

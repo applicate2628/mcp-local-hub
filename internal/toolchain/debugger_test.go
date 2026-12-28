@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -153,5 +154,36 @@ func TestDefaultGdbPath_BareFallback(t *testing.T) {
 
 	if got := DefaultGdbPath(); got != gdbExeName() {
 		t.Errorf("DefaultGdbPath with no gdb in detected dir = %q, want bare %q", got, gdbExeName())
+	}
+}
+
+func TestDebuggerDirsMSYS2Order(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows MSYS2 discovery")
+	}
+	root := t.TempDir()
+	explicit := t.TempDir()
+	fakeDebugger(t, explicit)
+	t.Setenv(OverrideEnvVar, explicit)
+	t.Setenv("MSYS2_ROOT", filepath.ToSlash(root)+"/")
+	want := []string{explicit}
+	for _, sub := range []string{"ucrt64", "clang64", "mingw64"} {
+		dir := filepath.Join(root, sub, "bin")
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		fakeDebugger(t, dir)
+		want = append(want, dir)
+	}
+	if got := DebuggerDirs(); !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	t.Chdir(filepath.Dir(root))
+	t.Setenv("SystemRoot", "")
+	for _, invalid := range []string{filepath.Base(root), filepath.VolumeName(root), root + "\\.", root + "\\child\\.."} {
+		t.Setenv("MSYS2_ROOT", invalid)
+		if got := DebuggerDirs(); !slices.Equal(got, []string{explicit}) {
+			t.Fatalf("invalid MSYS2 root %q admitted: %q", invalid, got)
+		}
 	}
 }

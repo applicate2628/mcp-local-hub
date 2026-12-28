@@ -185,7 +185,7 @@ func TestConfigEnvUnsetMissingKeyPreservesAutoDiscoverySource(t *testing.T) {
 		RequiredBinaries: []string{"clangd"},
 	}
 	firstBinDir := seedConfigEnvFakeBinary(t, "clangd")
-	if err := seedOverlayFromDiscovery(context.Background(), []*config.ServerManifest{manifest}, overlayPath, []string{firstBinDir}); err != nil {
+	if err := daemon_env_overlay.SeedFromDiscovery(context.Background(), []*config.ServerManifest{manifest}, overlayPath, []string{firstBinDir}, ""); err != nil {
 		t.Fatalf("initial seedOverlayFromDiscovery: %v", err)
 	}
 
@@ -203,7 +203,7 @@ func TestConfigEnvUnsetMissingKeyPreservesAutoDiscoverySource(t *testing.T) {
 	}
 
 	secondBinDir := seedConfigEnvFakeBinary(t, "clangd")
-	if err := seedOverlayFromDiscovery(context.Background(), []*config.ServerManifest{manifest}, overlayPath, []string{secondBinDir}); err != nil {
+	if err := daemon_env_overlay.SeedFromDiscovery(context.Background(), []*config.ServerManifest{manifest}, overlayPath, []string{secondBinDir}, ""); err != nil {
 		t.Fatalf("refresh seedOverlayFromDiscovery: %v", err)
 	}
 	refreshed, err := daemon_env_overlay.Load(overlayPath)

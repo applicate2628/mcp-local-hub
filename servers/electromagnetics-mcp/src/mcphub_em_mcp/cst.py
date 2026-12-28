@@ -6,16 +6,17 @@ import math
 import os
 import re
 import secrets
+import shutil
 import sys
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import suppress
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
 
 from mcp.types import CallToolResult, TextContent
-
-from .cst_bundle import _copy_cst_bundle
 
 from .contracts import (
     CSTTetOrder,
@@ -27,9 +28,11 @@ from .contracts import (
     PassCount,
     PortModeChecks,
     PositiveFiniteFloat,
-    PositiveTimeoutSeconds,
     SolveAction,
+    SolveTimeoutSeconds,
+    validate_solve_timeout,
 )
+from .cst_bundle import _copy_cst_bundle
 from .cst_results import export_result_tree
 from .cst_saved_field import (
     AllowSolveFalse,
@@ -69,33 +72,107 @@ mcp = strict_fastmcp(
 _jobs = JobManager("cst")
 
 
-def _version_key(path: Path) -> tuple[int, ...]:
-    return tuple(int(value) for value in re.findall(r"\d+", path.name)) or (0,)
+def _absolute_drive_path(path: Path) -> bool:
+    return path.is_absolute() and re.fullmatch(r"[A-Za-z]:", path.drive) is not None
+
+
+def _registered_cst_installs() -> Iterator[tuple[str, Path]]:
+    import winreg
+
+    uninstall = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+    try:
+        access = winreg.KEY_READ | winreg.KEY_WOW64_64KEY
+        opened = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, uninstall, 0, access)
+    except OSError:
+        return
+    with opened as key:
+        try:
+            count = winreg.QueryInfoKey(key)[0]
+        except OSError:
+            return
+        for index in range(count):
+            try:
+                with winreg.OpenKey(key, winreg.EnumKey(key, index)) as entry:
+                    name, kind = winreg.QueryValueEx(entry, "DisplayName")
+                    if kind != winreg.REG_SZ or not re.fullmatch(
+                        r"CST Studio Suite \d+(?:\.\d+)*", name, re.I
+                    ):
+                        continue
+                    publisher, kind = winreg.QueryValueEx(entry, "Publisher")
+                    if kind != winreg.REG_SZ or publisher.casefold() != "dassault systemes":
+                        continue
+                    location, kind = winreg.QueryValueEx(entry, "InstallLocation")
+                    if kind != winreg.REG_SZ:
+                        continue
+                    if _absolute_drive_path(Path(location)):
+                        yield name, Path(location)
+            except OSError:
+                continue
+
+
+def _cst_library(root: Path) -> Path | None:
+    package = root / "AMD64" / "python_cst_libraries" / "cst"
+    if not _absolute_drive_path(root) or not (root / "CST DESIGN ENVIRONMENT.exe").is_file():
+        return None
+    if not (package / "__init__.py").is_file():
+        return None
+    for module in ("interface", "results"):
+        if not (package / f"{module}.py").is_file() and not (package / module / "__init__.py").is_file():
+            return None
+    library = package.parent.resolve(strict=True)
+    return library if _absolute_drive_path(library) else None
 
 
 def _cst_library_root() -> Path:
     require_windows()
-    candidates: list[Path] = []
     configured = os.environ.get("CST_INSTALL_ROOT", "").strip()
     if configured:
-        candidates.append(Path(configured))
-    program_files_value = os.environ.get("PROGRAMFILES", "").strip()
-    if not program_files_value:
-        raise RuntimeError("PROGRAMFILES is not defined; set CST_INSTALL_ROOT explicitly")
-    program_files = Path(program_files_value)
-    candidates.extend(sorted(program_files.glob("CST Studio Suite *"), key=_version_key, reverse=True))
-    for root in candidates:
-        library = root / "AMD64" / "python_cst_libraries"
-        if library.is_dir():
-            return library.resolve(strict=True)
+        library = _cst_library(Path(configured))
+        if library is None:
+            raise RuntimeError("CST_INSTALL_ROOT must identify a complete CST Studio Suite installation")
+        return library
+
+    candidates = list(_registered_cst_installs())
+    for variable in ("ProgramW6432", "PROGRAMFILES"):
+        directory = os.environ.get(variable, "").strip()
+        if directory and _absolute_drive_path(Path(directory)):
+            candidates.extend((root.name, root) for root in Path(directory).glob("CST Studio Suite *"))
+
+    def version_key(candidate: tuple[str, Path]) -> tuple[tuple[int, ...], str]:
+        name, root = candidate
+        return tuple(int(value) for value in re.findall(r"\d+", name)), str(root).casefold()
+
+    for _, root in sorted(candidates, key=version_key, reverse=True):
+        try:
+            library = _cst_library(root)
+        except OSError:
+            continue
+        if library is not None:
+            return library
     raise RuntimeError("CST Studio Suite Python libraries were not found")
 
 
+_cst_import_lock = threading.RLock()
+
+
+def _check_cst_origin(module: Any, package: Path) -> None:
+    source = getattr(module, "__file__", None)
+    if not source or not Path(source).resolve().is_relative_to(package):
+        raise RuntimeError("CST installation changed or conflicts with loaded modules; restart the server")
+
+
 def _cst_module(name: str) -> Any:
-    library = str(_cst_library_root())
-    if library not in sys.path:
-        sys.path.insert(0, library)
-    return importlib.import_module(name)
+    with _cst_import_lock:
+        library = _cst_library_root()
+        package = library / "cst"
+        for key in ("cst", name):
+            if key in sys.modules:
+                _check_cst_origin(sys.modules[key], package)
+        if "cst" not in sys.modules and sys.path[:1] != [str(library)]:
+            sys.path.insert(0, str(library))
+        module = importlib.import_module(name)
+        _check_cst_origin(module, package)
+        return module
 
 
 def _is_license_error(exc: BaseException) -> bool:
@@ -291,7 +368,7 @@ def cst_solve(
     adaptation_frequency_ghz: PositiveFiniteFloat = 5.0,
     frequency_range_ghz: FrequencyRangeGHz | None = None,
     frequency_samples_ghz: FrequencySamplesGHz | None = None,
-    timeout_s: PositiveTimeoutSeconds = 21600,
+    timeout_s: SolveTimeoutSeconds = 21600,
     license_wait_timeout_s: LicenseWaitSeconds = 0,
     license_poll_s: LicensePollSeconds = 30,
     confirm: bool = False,
@@ -302,6 +379,7 @@ def cst_solve(
         routed = solve_action(_jobs, normalized_action, job_id=job_id)
         if routed is not None:
             return routed
+    validate_solve_timeout(timeout_s)
     if project_path is None or output_root is None:
         raise ValueError(f"project_path and output_root are required for action={normalized_action}")
     project = existing_project_file(project_path, (".cst",))
@@ -451,37 +529,50 @@ def cst_export_results(job_id: str) -> dict[str, Any]:
     results = _cst_module("cst.results")
     project = record.output_dir / record.project_path.name
     module = results.ProjectFile(project).get_3d()
-    paths = export_result_tree(
-        module,
-        record.output_dir,
-        propagation_constant_accuracy=float(record.settings["propagation_constant_accuracy"]),
-        propagation_constant_checks=int(record.settings["propagation_constant_checks"]),
-    )
-    artifacts = [artifact_record(path, record.output_dir, media_type="text/csv") for path in paths]
     manifest_path = record.output_dir / "cst_results_manifest.json"
-    base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
-    write_json(
-        manifest_path,
-        {
-            "schema": "mcphub.cst.results.v1",
-            "job_id": job_id,
-            "created_utc": utc_now(),
-            "solver": base["solver"],
-            "project": base["project"],
-            "settings": base["settings"],
-            "determinism": base["determinism"],
-            "numeric_precision": "%.17g",
-            "complex_convention": "separate real and imaginary columns",
-            "gamma_unit": "rad_per_m",
-            "renormalized_reference_ohm": 50.0,
-            "artifacts": artifacts,
-        },
-    )
-    return {
-        "job_id": job_id,
-        "artifacts": artifacts,
-        "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
-    }
+    generation_dir = Path(mkdtemp(prefix="cst_results_", dir=record.output_dir))
+    try:
+        generation_manifest = generation_dir / manifest_path.name
+        paths = export_result_tree(
+            module,
+            generation_dir,
+            propagation_constant_accuracy=float(record.settings["propagation_constant_accuracy"]),
+            propagation_constant_checks=int(record.settings["propagation_constant_checks"]),
+        )
+        artifacts = [artifact_record(path, record.output_dir, media_type="text/csv") for path in paths]
+        base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
+        write_json(
+            generation_manifest,
+            {
+                "schema": "mcphub.cst.results.v1",
+                "job_id": job_id,
+                "created_utc": utc_now(),
+                "solver": base["solver"],
+                "project": base["project"],
+                "settings": base["settings"],
+                "determinism": base["determinism"],
+                "numeric_precision": "%.17g",
+                "complex_convention": "separate real and imaginary columns",
+                "gamma_unit": "rad_per_m",
+                "renormalized_reference_ohm": 50.0,
+                "artifacts": artifacts,
+            },
+        )
+        manifest_record = artifact_record(
+            generation_manifest, record.output_dir, media_type="application/json"
+        )
+        response = {"job_id": job_id, "artifacts": artifacts, "manifest": manifest_record}
+        # Each receipt owns an immutable manifest. Publish a separate copy for latest-path readers.
+        latest = generation_dir / "latest.json"
+        shutil.copyfile(generation_manifest, latest)
+        os.replace(latest, manifest_path)
+    except Exception as error:
+        try:
+            shutil.rmtree(generation_dir)
+        except OSError:
+            error.add_note("Could not remove the unpublished CST results generation.")
+        raise
+    return response
 
 
 SAVED_FIELD_RESPONSE_MAX = 1_048_576
