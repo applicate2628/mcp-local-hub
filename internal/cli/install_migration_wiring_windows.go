@@ -57,6 +57,7 @@ type upgradeGUIFencedDeps struct {
 	PublishCurrent   func(string, string, string, WindowsProductPairMode) (bool, error)
 	OnNewTransaction func() error
 	ExitAndReserve   func(context.Context, string, string) (gui.OwnedSingleInstanceLease, error)
+	PreflightPair    func(context.Context, string, upgradeSupervisorProbeSource) error
 	ObservePair      func(context.Context, string, string) (*upgradeGUIHeldTopology, error)
 	ExitPair         func(context.Context, *upgradeGUIHeldTopology, *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error)
 	ObserveAfterPair func(context.Context, string, string, []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error)
@@ -1599,6 +1600,7 @@ func upgradeGUIFencedDepsForCommand(cmd *cobra.Command) upgradeGUIFencedDeps {
 				return err
 			})
 		},
+		PreflightPair: preflightUpgradeSupervisor,
 		ObservePair: func(ctx context.Context, stateDir, target string) (*upgradeGUIHeldTopology, error) {
 			return observeUpgradeGUIOwnedPairHeldTopologyWithInputs(ctx, stateDir, target, productionUpgradeGUIObservationInputs())
 		},
@@ -1681,7 +1683,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	if optIn && (guiDeps.Classify == nil || guiDeps.PublishCurrent == nil || guiDeps.OnNewTransaction == nil || guiDeps.ExitAndReserve == nil) {
 		return errors.New("UPGRADE_GUI_PRIOR_STATE_UNVERIFIABLE: GUI upgrade dependencies are incomplete")
 	}
-	if pairOptIn && (guiDeps.ObservePair == nil || guiDeps.ExitPair == nil || guiDeps.ObserveAfterPair == nil || guiDeps.AfterCommitPair == nil) {
+	if pairOptIn && (guiDeps.PreflightPair == nil || guiDeps.ObservePair == nil || guiDeps.ExitPair == nil || guiDeps.ObserveAfterPair == nil || guiDeps.AfterCommitPair == nil) {
 		return errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: GUI-owned pair dependencies are incomplete")
 	}
 	fenceCtx := ctx
@@ -1715,6 +1717,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	}
 	legacyWindowlessTarget := scheduler.WindowsLegacyEntrypointPath(target)
 	var original *binaryadmission.WindowsCanonicalEntrySetV2
+	var probeSource upgradeSupervisorProbeSource
 	if current {
 		original, err = binaryadmission.AcquireExecutingWindowsCanonicalEntrySetV2(ctx, input.binding)
 		if original != nil {
@@ -1767,7 +1770,9 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 			return err
 		}
 		request.CanonicalEntryPath, request.ProductPath, request.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
-		if err := original.Close(); err != nil {
+		if pairOptIn {
+			probeSource = original
+		} else if err := original.Close(); err != nil {
 			return err
 		}
 		prior, err := request.EntryBundle.acquirePrior(ctx)
@@ -1804,7 +1809,9 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		}
 		request.CanonicalEntryPath, request.ProductPath, request.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
 		request.StagedProduct = stageTargets.ProductPath
-		if err := legacySource.Close(); err != nil {
+		if pairOptIn {
+			probeSource = legacySource
+		} else if err := legacySource.Close(); err != nil {
 			return err
 		}
 		request.EntrySet = &stagedWindowsCanonicalEntrySetV1{original: stage}
@@ -1883,6 +1890,17 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		present, journalErr := inspectWindowsProductRecoveryLeaves(stateDir)
 		if journalErr != nil || present {
 			return fmt.Errorf("UPGRADE_GUI_PENDING_RECOVERY: pair-stop admission journal present=%v error=%v", present, journalErr)
+		}
+		// Prove the new launch policy before observing or disturbing the old pair.
+		// Both original admission owners retain the executing Product until here.
+		if err := guiDeps.PreflightPair(ctx, exe, probeSource); err != nil {
+			return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: cannot confirm an independent supervisor; retry the upgrade from a normal interactive Windows terminal before stopping the GUI or services: %w", err)
+		}
+		if err := probeSource.Close(); err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		pairHeld, err = guiDeps.ObservePair(ctx, stateDir, priorPath)
 		if err != nil {
@@ -4369,7 +4387,11 @@ func portBindWaitForRelease(port int, timeout time.Duration) error {
 // Every degraded retry rebuilds through this function and therefore reapplies
 // the same no-window contract without environment markers or argv propagation.
 func newInstallSupervisorCmd(exePath string, args []string) *exec.Cmd {
-	c := exec.Command(exePath, args...)
+	return newInstallSupervisorCmdContext(context.Background(), exePath, args)
+}
+
+func newInstallSupervisorCmdContext(ctx context.Context, exePath string, args []string) *exec.Cmd {
+	c := exec.CommandContext(ctx, exePath, args...)
 	c.SysProcAttr = &windows.SysProcAttr{
 		CreationFlags: windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP,
 	}

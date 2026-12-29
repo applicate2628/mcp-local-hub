@@ -1666,7 +1666,8 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 			t.Fatal("old independent exit path used")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn {
 				t.Fatal("exact pair/transaction changed")
@@ -1839,7 +1840,8 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 			t.Fatal("old exit path")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn || txn.prepared == nil || txn.prepared.journal.Phase != WindowsProductRecoveryGUIOwnedStopPending {
 				t.Fatal("stop before V3 pending readback")
