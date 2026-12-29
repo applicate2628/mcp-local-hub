@@ -2,6 +2,7 @@ package gui
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,6 +10,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/clients"
+
+	"github.com/gofrs/flock"
 )
 
 // fakeBackupActions records the args it was called with and returns
@@ -85,6 +90,80 @@ func TestBackupsRestore_HappyPath(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &got)
 	if got["snapshot"] != fa.restoreSnap {
 		t.Errorf("snapshot in response = %v, want %q", got["snapshot"], fa.restoreSnap)
+	}
+}
+
+// The two advisory handles model ordinary Hub writers in independent
+// processes, on one temporary config. The existing parent preparation hook
+// lets a peer write at the former second acquisition without sleeps.
+func TestRealBackupsRestore_SnapshotMatchesDisplacedConfig(t *testing.T) {
+	home, backupPath := seedHomeWithClaudeBackup(t)
+	livePath := filepath.Join(home, ".claude.json")
+	const revisionA = "{\"mcpServers\":{},\"revision\":\"A\"}\n"
+	const revisionB = "{\"mcpServers\":{},\"revision\":\"B\"}\r\n"
+	if err := os.WriteFile(livePath, []byte(revisionA), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	displaced := revisionA
+	prev := clients.SecureCreateParentDir
+	t.Cleanup(func() { clients.SecureCreateParentDir = prev })
+	acquisitions := 0
+	clients.SecureCreateParentDir = func(dir string) error {
+		if err := prev(dir); err != nil {
+			return err
+		}
+		if !pathsEqual(dir, home) {
+			return nil
+		}
+		acquisitions++
+		if acquisitions != 2 {
+			return nil
+		}
+		peer := flock.New(livePath + ".lock")
+		acquired, err := peer.TryLock()
+		if err != nil || !acquired {
+			return err
+		}
+		writeErr := clients.WriteConfigFile(livePath, []byte(revisionB))
+		if writeErr == nil {
+			displaced = revisionB
+		}
+		return errors.Join(writeErr, peer.Unlock())
+	}
+
+	snapshot, err := (realBackupActionsAPI{}).Restore("claude-code", backupPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != displaced {
+		t.Errorf("snapshot = %q; it must preserve the exact displaced config %q", got, displaced)
+	}
+	restored, err := os.ReadFile(livePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != "{\"mcpServers\":{}}" {
+		t.Fatalf("live config = %q, want the selected backup", restored)
+	}
+}
+
+func TestRealBackupsRestore_AbsentLiveConfigNeedsNoSnapshot(t *testing.T) {
+	home, backupPath := seedHomeWithClaudeBackup(t)
+	snapshot, err := (realBackupActionsAPI{}).Restore("claude-code", backupPath)
+	if err != nil || snapshot != "" {
+		t.Fatalf("restore with no live config: snapshot=%q, err=%v", snapshot, err)
+	}
+	restored, err := os.ReadFile(filepath.Join(home, ".claude.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != "{\"mcpServers\":{}}" {
+		t.Fatalf("live config = %q, want the selected backup", restored)
 	}
 }
 
