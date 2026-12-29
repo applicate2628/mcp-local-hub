@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -296,12 +297,71 @@ func (child *pidfdTestChild) cleanup(t *testing.T) {
 	}
 }
 
+func pollPIDFDTestUntil(fds []unix.PollFd, deadline time.Time, poll func([]unix.PollFd, int) (int, error)) (int, error) {
+	for time.Now().Before(deadline) {
+		n, err := poll(fds, 0)
+		if !errors.Is(err, unix.EINTR) {
+			return n, err
+		}
+		time.Sleep(min(time.Millisecond, time.Until(deadline)))
+	}
+	return 0, os.ErrDeadlineExceeded
+}
+
+func TestPollPIDFDTestUntil(t *testing.T) {
+	t.Run("interrupted_then_readable", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			fds := []unix.PollFd{{Fd: 7, Events: unix.POLLIN}}
+			attempts := 0
+			n, err := pollPIDFDTestUntil(fds, time.Now().Add(time.Second), func(polled []unix.PollFd, _ int) (int, error) {
+				attempts++
+				if attempts == 1 {
+					return -1, unix.EINTR
+				}
+				polled[0].Revents = unix.POLLIN
+				return 1, nil
+			})
+			if n != 1 || fds[0].Revents != unix.POLLIN || err != nil || attempts != 2 {
+				t.Fatalf("interrupted read did not recover: n=%d revents=%#x err=%v attempts=%d", n, fds[0].Revents, err, attempts)
+			}
+		})
+	})
+	t.Run("other_error_is_fatal", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			attempts := 0
+			n, err := pollPIDFDTestUntil(nil, time.Now().Add(time.Second), func([]unix.PollFd, int) (int, error) {
+				attempts++
+				return -1, unix.EBADF
+			})
+			if n != -1 || err != unix.EBADF || attempts != 1 {
+				t.Fatalf("noninterruption error changed: n=%d err=%v attempts=%d", n, err, attempts)
+			}
+		})
+	})
+	t.Run("persistent_interrupt_stops_at_original_deadline", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			deadline := time.Now().Add(2500 * time.Microsecond)
+			attempts := 0
+			n, err := pollPIDFDTestUntil(nil, deadline, func(_ []unix.PollFd, timeout int) (int, error) {
+				if timeout != 0 || !time.Now().Before(deadline) {
+					t.Fatalf("poll exceeded its admission bound: timeout=%d now=%v deadline=%v", timeout, time.Now(), deadline)
+				}
+				attempts++
+				return -1, unix.EINTR
+			})
+			if n != 0 || !errors.Is(err, os.ErrDeadlineExceeded) || attempts < 2 || !time.Now().Equal(deadline) {
+				t.Fatalf("persistent interruption did not exhaust original deadline: n=%d err=%v attempts=%d now=%v deadline=%v", n, err, attempts, time.Now(), deadline)
+			}
+		})
+	})
+}
+
 func waitForPIDFDTestChildReady(t *testing.T, readyReader *os.File) {
 	t.Helper()
 	deadline := time.Now().Add(time.Second)
 	for {
 		fds := []unix.PollFd{{Fd: int32(readyReader.Fd()), Events: unix.POLLIN}}
-		n, err := unix.Poll(fds, 0)
+		n, err := pollPIDFDTestUntil(fds, deadline, unix.Poll)
 		if err != nil {
 			t.Fatalf("poll child readiness: %v", err)
 		}
@@ -378,7 +438,7 @@ func TestRetainedPIDFDAlive_LinuxRejectsExitedUnreapedChild(t *testing.T) {
 	deadline := time.Now().Add(time.Second)
 	for {
 		fds := []unix.PollFd{{Fd: int32(pidfd), Events: unix.POLLIN}}
-		n, err := unix.Poll(fds, 0)
+		n, err := pollPIDFDTestUntil(fds, deadline, unix.Poll)
 		if err != nil {
 			t.Fatalf("poll child pidfd: %v", err)
 		}
