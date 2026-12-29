@@ -918,10 +918,10 @@ func reserveUpgradeGUIOwnerPath(observedPath string) (gui.OwnedSingleInstanceLea
 }
 
 func exitAndReserveUpgradeGUIWithStage(ctx context.Context, stateDir, target string, emitExitRequested func() error) (gui.OwnedSingleInstanceLease, error) {
-	return exitAndReserveUpgradeGUIWithOriginalRuntime(ctx, stateDir, target, nil, emitExitRequested)
+	return exitAndReserveUpgradeGUIWithOriginalRuntime(ctx, stateDir, target, nil, emitExitRequested, nil)
 }
 
-func exitAndReserveUpgradeGUIWithOriginalRuntime(ctx context.Context, stateDir, target string, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, emitExitRequested func() error) (gui.OwnedSingleInstanceLease, error) {
+func exitAndReserveUpgradeGUIWithOriginalRuntime(ctx context.Context, stateDir, target string, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, emitExitRequested func() error, reserved *upgradeGUIReservedOwner) (gui.OwnedSingleInstanceLease, error) {
 	return exitAndReserveUpgradeGUIWithOps(ctx, stateDir, target, upgradeGUIExitOps{
 		Observe: func(ctx context.Context, stateDir, target string) (*upgradeGUIHeldTopology, error) {
 			held, err := observeUpgradeGUIHeldTopology(ctx, stateDir, target)
@@ -933,7 +933,15 @@ func exitAndReserveUpgradeGUIWithOriginalRuntime(ctx context.Context, stateDir, 
 		PreExitCheck:    recheckUpgradeGUIBeforeExit,
 		OnExitRequested: emitExitRequested,
 		Reserve:         reserveUpgradeGUIOwnerPath,
-		PostExitCheck:   recheckUpgradeGUIAfterExit,
+		PostExitCheck: func(ctx context.Context, held *upgradeGUIHeldTopology) error {
+			if err := recheckUpgradeGUIAfterExit(ctx, held); err != nil {
+				return err
+			}
+			if reserved != nil {
+				*reserved = upgradeGUIReservedOwner{pidportPath: held.PidportPath, generation: held.OwnerRecord.Generation}
+			}
+			return nil
+		},
 	})
 }
 
@@ -1887,8 +1895,12 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		return finishV5UpgradeWindowsCommand(cmd, optIn, "", err, nil, fence)
 	}
 	var guiLease gui.OwnedSingleInstanceLease
+	var independentGUI upgradeGUIReservedOwner
+	var finishGUI func() error
+	var preparedOutputErr error
 	completionText := ""
 	defer func() {
+		retErr = finishUpgradeGUIBeforeReporting(retErr, preparedOutputErr, finishGUI)
 		retErr = finishV5UpgradeWindowsCommand(cmd, optIn, completionText, retErr, guiLease, fence)
 	}()
 	if optIn {
@@ -2106,7 +2118,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		guiLease, err = exitAndReserveUpgradeGUIWithOriginalRuntime(ctx, stateDir, priorPath, priorRuntime, func() error {
 			_, err := fmt.Fprintln(cmd.ErrOrStderr(), "UPGRADE_GUI_EXIT_REQUESTED: force-exiting exact GUI/tray; unsaved GUI-only work may be lost")
 			return err
-		})
+		}, &independentGUI)
 		if err != nil {
 			return err
 		}
@@ -2226,7 +2238,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	}
 
 	var emitProductPrepared func() error
-	var preparedOutputErr error
 	if optIn && !pairOptIn {
 		emitProductPrepared = upgradeGUIPreparedStageReporter(cmd.ErrOrStderr(), &preparedOutputErr)
 		if _, err := fmt.Fprintln(cmd.ErrOrStderr(), "UPGRADE_GUI_TXN_ENTERED: entering existing Product transaction"); err != nil {
@@ -2256,8 +2267,14 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		admitPrior = nil
 		verifyPrior = nil
 	}
+	var productResult WindowsProductCommitted
+	var receiveProductResult *WindowsProductCommitted
+	if optIn && !pairOptIn {
+		receiveProductResult = &productResult
+	}
 	txnErr := runInstallUpgradeWindowsFn(ctx, UpgradeOpts{
 		WindowsProduct:    productTxn,
+		committedProduct:  receiveProductResult,
 		priorRuntime:      priorRuntime,
 		StateDir:          stateDir,
 		GUIOwnedPending:   pairOptIn,
@@ -2300,12 +2317,17 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 			return errors.Join(fmt.Errorf("%w: committed Product requires forward GUI/tray recovery", ErrWindowsProductRecoveryPending), txnErr)
 		}
 		if optIn && productTxn.prepared == nil {
-			return errors.Join(fmt.Errorf("UPGRADE_GUI_PREPARE_FAILED: %w", txnErr), preparedOutputErr)
+			return fmt.Errorf("UPGRADE_GUI_PREPARE_FAILED: %w", txnErr)
 		}
-		return errors.Join(fmt.Errorf("v0.5 upgrade: %w", txnErr), preparedOutputErr)
+		return fmt.Errorf("v0.5 upgrade: %w", txnErr)
 	}
-	if preparedOutputErr != nil {
-		return preparedOutputErr
+	if receiveProductResult != nil {
+		finishGUI = func() error {
+			lease := guiLease
+			guiLease = nil
+			return finishIndependentUpgradeGUI(ctx, stateDir, independentGUI, productResult, lease,
+				autostart.RequestOwnerForExpectedOptions, gui.VerifyManagedRouterGeneration)
+		}
 	}
 	if optIn {
 		completionText = "UPGRADE_GUI_TXN_SETTLED: requested Product transaction complete"

@@ -982,8 +982,9 @@ func testUpgradeProductHandoff(t *testing.T, fault error, verifyIndependent func
 	}
 	upgradeDeps := &fakeUpgradeDeps{}
 	var preparedOutputErr error
+	var committed WindowsProductCommitted
 	err := RunInstallUpgrade(context.Background(), UpgradeOpts{
-		WindowsProduct: txn, WindowsProductPairLifecycle: lifecycle,
+		WindowsProduct: txn, WindowsProductPairLifecycle: lifecycle, committedProduct: &committed,
 		OnProductPrepared: func() error {
 			raw, err := os.ReadFile(filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3))
 			if err != nil {
@@ -1000,6 +1001,14 @@ func testUpgradeProductHandoff(t *testing.T, fault error, verifyIndependent func
 	})
 	if !errors.Is(err, fault) {
 		t.Fatalf("run upgrade: %v", err)
+	}
+	if fault == nil {
+		want, err := deps.AdmitProduct(binaryadmission.WindowsArtifact{Path: product, Role: binaryadmission.WindowsArtifactRoleProduct})
+		if err != nil || committed.Schema != UpgradeReceiptSchemaV3 || committed.Outcome != WindowsProductPairCommittedOutcome || committed.Artifact != want {
+			t.Fatalf("caller did not receive installed Product identity: result=%+v, want=%+v, error=%v", committed, want, err)
+		}
+	} else if committed.Artifact.Path != "" {
+		t.Fatalf("failed Product transaction delivered a committed artifact: %+v", committed)
 	}
 	if verifyIndependent != nil {
 		if !recoveryStepsOrdered(order, []string{"bind-launch", "successor-ready", "observe-successor-job"}) ||

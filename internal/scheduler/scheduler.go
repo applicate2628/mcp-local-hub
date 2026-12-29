@@ -74,6 +74,10 @@ const (
 // failures.
 var ErrTaskNotFound = errors.New("scheduler: task not found")
 var ErrTaskNotRunning = errors.New("scheduler: task not running")
+
+// ErrTaskAlreadyStarting reports a verified queued or running task for an opt-in owned run.
+var ErrTaskAlreadyStarting = errors.New("scheduler: task already starting")
+
 var ErrPermissionDenied = errors.New("scheduler: permission denied")
 var ErrTaskCorrupt = errors.New("scheduler: task corrupt")
 var ErrUnavailable = errors.New("scheduler: unavailable")

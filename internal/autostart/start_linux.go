@@ -18,6 +18,6 @@ func StartOwner() error {
 }
 
 // RequestOwnerForExpectedOptions is the Windows scheduled-task recovery path.
-func RequestOwnerForExpectedOptions(context.Context, string, Options) error {
+func RequestOwnerForExpectedOptions(context.Context, string, Options, ...OwnerStartRequestOption) error {
 	return scheduler.ErrNotImplemented
 }
