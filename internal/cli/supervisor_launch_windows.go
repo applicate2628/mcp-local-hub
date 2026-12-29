@@ -158,6 +158,12 @@ func (l *ownedSupervisorLaunch) BindControl(ctx context.Context, expected Superv
 				l.proof = &supervisorControlProof{issuer: l, expected: expected, owner: owner, peer: l.peer, creator: l.cmd.Process}
 				proof := l.proof
 				proof.originalOutcome = l.originalChildOutcome
+				proof.verifyIndependent = func(ctx context.Context) error {
+					if err := proof.validateCreator(); err != nil {
+						return err
+					}
+					return observeCreatedSupervisorOutsideJob(ctx, proof, process.HoldPIDForJobObservation)
+				}
 				proof.validateCreator = func() error {
 					l.mu.Lock()
 					defer l.mu.Unlock()
@@ -175,6 +181,34 @@ func (l *ownedSupervisorLaunch) BindControl(ctx context.Context, expected Superv
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
+}
+
+func observeCreatedSupervisorOutsideJob(ctx context.Context, proof *supervisorControlProof, hold func(int) (process.HeldPIDJobObservation, error)) (retErr error) {
+	held, err := hold(proof.owner.PID)
+	if err != nil {
+		return err
+	}
+	if held == nil {
+		return errors.New("original supervisor Job observation handle unavailable")
+	}
+	defer api.ReleaseAndJoin(&retErr, held.Close, "close supervisor Job observation")
+	if err := held.VerifyIdentity(process.PIDIdentityProof{
+		PID: proof.owner.PID, ExecutablePath: proof.expected.ProductPath,
+		StartedAt: proof.owner.StartedAt, StartTolerance: time.Nanosecond,
+	}); err != nil {
+		return err
+	}
+	member, err := held.InAnyJob()
+	if err != nil {
+		return err
+	}
+	if member {
+		return errors.New("original supervisor belongs to a Windows Job")
+	}
+	if exited, err := proof.originalOutcome(); exited {
+		return errors.Join(errors.New("original supervisor exited during Job observation"), err)
+	}
+	return ctx.Err()
 }
 
 func (l *ownedSupervisorLaunch) Handoff(ctx context.Context, binding SupervisorControlBinding) error {

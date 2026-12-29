@@ -693,6 +693,20 @@ func (h *upgradeGUIAuthorityJobHold) Wait() (process.PIDWaitObservation, error) 
 	return process.PIDWaitObservation{}, errors.New("unexpected wait")
 }
 
+func syntheticGUICommands(lookup func(int) (process.ProcessIdentity, error)) func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+	return func(_ context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+		rows := make(map[int]process.ProcessIdentity, len(pids))
+		for _, pid := range pids {
+			row, err := lookup(pid)
+			if err != nil {
+				return nil, err
+			}
+			rows[pid] = row
+		}
+		return rows, nil
+	}
+}
+
 func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 	for _, tc := range []struct {
 		name                            string
@@ -701,6 +715,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 		wantID                          string
 		pair                            bool
 		cancelPortOwners, cancelRecheck bool
+		lateCancel, driftGeneration     bool
+		missing, mismatched             int
+		recheckOnly, wrongChronology    bool
 	}{
 		{name: "stable v2 owner and pre-exit recheck", wantGUI: 1, wantTray: 1, wantJob: 1},
 		{name: "PortOwners cancellation retains acquired cleanup", cancelPortOwners: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
@@ -739,22 +756,29 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			}
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "GUI role contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, target string, _ time.Time) {
-			old := in.CommandIdentity
-			in.CommandIdentity = func(ctx context.Context, pid int) (process.ProcessIdentity, error) {
-				if pid == 101 {
-					return process.ProcessIdentity{PID: 101, ExecutablePath: target, CommandLine: target + " daemon", CreationDateUnix: time.Date(2026, 9, 28, 8, 0, 0, 0, time.UTC).Unix()}, nil
-				}
-				return old(ctx, pid)
+			original := in.CommandIdentities
+			in.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+				rows, err := original(ctx, pids)
+				row := rows[101]
+				row.CommandLine = target + " daemon"
+				rows[101] = row
+				return rows, err
 			}
-		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "GUI SID contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.SIDMatches = func(pid int) (bool, error) { return pid != 101, nil }
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "cancelled metadata after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
-			in.CommandIdentity = func(context.Context, int) (process.ProcessIdentity, error) {
-				return process.ProcessIdentity{}, context.Canceled
+			in.CommandIdentities = func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+				return nil, context.Canceled
 			}
-		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "missing tray row", missing: 102, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "wrong supervisor row PID", mismatched: 100, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "wrong supervisor chronology before command collection", wrongChronology: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "fresh pre-exit batch missing GUI", recheckOnly: true, missing: 101, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "late successful command set after cancellation", lateCancel: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "GUI generation changed while reading commands", driftGeneration: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "tray parent contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ParentPID = func(int) (int, error) { return 999, nil }
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
@@ -835,14 +859,14 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 					}
 					return id, nil
 				},
-				CommandIdentity: func(_ context.Context, pid int) (process.ProcessIdentity, error) {
+				CommandIdentities: syntheticGUICommands(func(pid int) (process.ProcessIdentity, error) {
 					id, ok := base[pid]
 					if !ok {
 						return process.ProcessIdentity{}, os.ErrNotExist
 					}
 					role := map[int]string{100: "supervise", 101: "gui", 102: "tray"}[pid]
 					return process.ProcessIdentity{PID: pid, ExecutablePath: target, CommandLine: target + " " + role, CreationDateUnix: id.StartedAt.Unix()}, nil
-				},
+				}),
 				SIDMatches: func(int) (bool, error) { return true, nil },
 				ParentPID:  func(int) (int, error) { return 101, nil },
 				SupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
@@ -874,6 +898,36 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			if tc.mutate != nil {
 				tc.mutate(&inputs, guiHold, trayHold, jobHold, target, supervisorStart)
 			}
+			commands, commandCalls := inputs.CommandIdentities, 0
+			inputs.CommandIdentities = func(received context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+				commandCalls++
+				if received != ctx || len(pids) != 3 || pids[0] != 101 || pids[1] != 102 || pids[2] != 100 {
+					t.Fatal("expected one command set for the three held roles under the caller context")
+				}
+				rows, err := commands(received, pids)
+				if !tc.recheckOnly || commandCalls > 1 {
+					if tc.missing != 0 {
+						delete(rows, tc.missing)
+					}
+					if tc.mismatched != 0 {
+						row := rows[tc.mismatched]
+						row.PID++
+						rows[tc.mismatched] = row
+					}
+				}
+				if tc.lateCancel {
+					cancel()
+				}
+				if tc.driftGeneration {
+					guiHold.identity.StartedAt = guiHold.identity.StartedAt.Add(500 * time.Millisecond)
+				}
+				return rows, err
+			}
+			if tc.wrongChronology {
+				inputs.SupervisorOwner = func(string) (api.SupervisorLockOwner, error) {
+					return api.SupervisorLockOwner{PID: 100, StartedAt: guiStart.Format(time.RFC3339Nano)}, nil
+				}
+			}
 			if tc.pair {
 				jobHold.member = true
 			}
@@ -899,6 +953,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				if err := held.Close(); err != nil {
 					t.Fatal(err)
 				}
+				if commandCalls != 2 {
+					t.Fatalf("command set calls=%d, want one at admission and another before exit", commandCalls)
+				}
 				if jobHold.queries != 2 {
 					t.Fatalf("stable same-handle Job query count=%d, want admission and recheck", jobHold.queries)
 				}
@@ -915,6 +972,13 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				terminates = guiHold.terminated + trayHold.terminated
 				if err == nil || !strings.Contains(err.Error(), tc.wantID) || terminates != 0 || reserves != 0 {
 					t.Fatalf("refusal=%v terminations=%d reservations=%d", err, terminates, reserves)
+				}
+				if (tc.wrongChronology && commandCalls != 0) || (tc.recheckOnly && commandCalls != 2) ||
+					(!tc.recheckOnly && !tc.wrongChronology && (tc.missing != 0 || tc.mismatched != 0) && commandCalls != 1) {
+					t.Fatalf("unexpected command set calls: %d", commandCalls)
+				}
+				if tc.lateCancel && !errors.Is(err, context.Canceled) {
+					t.Fatalf("lost command cancellation: %v", err)
 				}
 				if tc.cancelPortOwners && (!errors.Is(err, context.Canceled) || !errors.Is(err, cancelPrimary) || !errors.Is(err, cancelCleanup) || !pendingRuntimeStopsRecovery(err) || cancelHold.closed != 1) {
 					t.Fatalf("cancelled initial PortOwners lost acquired outcomes: %v", err)
@@ -1602,7 +1666,8 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 			t.Fatal("old independent exit path used")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn {
 				t.Fatal("exact pair/transaction changed")
@@ -1775,7 +1840,8 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 			t.Fatal("old exit path")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn || txn.prepared == nil || txn.prepared.journal.Phase != WindowsProductRecoveryGUIOwnedStopPending {
 				t.Fatal("stop before V3 pending readback")
@@ -2866,7 +2932,7 @@ func TestPendingJoinedHeldCleanupStopsInitialAndFinalReceiving(t *testing.T) {
 				probeCtx, cancelProbe := context.WithCancel(observationCtx)
 				defer cancelProbe()
 				_, _, received := observeWindowsProductIntentPortsWithInputs(probeCtx, `C:\fixture\mcphub.exe`, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false,
-					func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(int) (process.PIDHandleIdentity, error) {
+					func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(int) (process.PIDHandleIdentity, error) {
 						joined = errors.Join(mismatch, held.Close())
 						cancelProbe()
 						return process.PIDHandleIdentity{}, joined
@@ -2992,7 +3058,7 @@ func TestPendingCancellationRetainsRoleAndCurrentPortCaptureOutcomes(t *testing.
 			cancel()
 			return process.PIDHandleIdentity{}, failure
 		}, ParentPID: func(int) (int, error) { return 203, nil }, SIDMatches: func(int) (bool, error) { return true, nil }}
-		_, _, _, err := captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, 203, [32]byte{1}, rows, inputs, func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+		_, _, _, err := captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, 203, [32]byte{1}, rows, inputs, func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
 			return map[int]process.ProcessIdentity{501: {PID: 501, ExecutablePath: target, CommandLine: strings.Join(argv, " "), CreationDateUnix: now.Unix()}}, nil
 		})
 		if !errors.Is(err, context.Canceled) || !errors.Is(err, primary) || !errors.Is(err, cleanup) || !pendingRuntimeStopsRecovery(err) || lookups != 2 || query.closed != 1 {
@@ -3002,7 +3068,7 @@ func TestPendingCancellationRetainsRoleAndCurrentPortCaptureOutcomes(t *testing.
 	t.Run("nil-error cancellation remains cancellation", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		_, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false, func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(int) (process.PIDHandleIdentity, error) {
+		_, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false, func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(int) (process.PIDHandleIdentity, error) {
 			cancel()
 			return process.PIDHandleIdentity{PID: 501, ExecutablePath: target, StartedAt: now}, nil
 		})

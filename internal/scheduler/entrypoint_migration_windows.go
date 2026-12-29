@@ -450,12 +450,17 @@ type OwnedEntrypointTaskBackup struct {
 // whose executable remains under mcphub's managed entrypoint pair.  It carries
 // no XML or arguments, so callers cannot use the scan as a task mutation path.
 type OwnedEntrypointTaskReference struct {
-	TaskName string
-	Command  string
+	TaskName  string
+	Command   string
+	XMLSHA256 [32]byte
+}
+
+type ownedEntrypointTaskInventory interface {
+	listOwnedTaskSnapshots(context.Context, string) ([]ownedTaskSnapshot, error)
 }
 
 // ScanOwnedEntrypointTaskReferences returns only current-user hub task
-// commands that equal either member of the admitted CLI/runtime pair.  Other
+// commands that equal either member of the admitted CLI/runtime pair. Other
 // current-user tasks using the hub name prefix but an operator executable are
 // explicitly outside this transaction and are not returned or changed.
 func ScanOwnedEntrypointTaskReferences(ctx context.Context, operatorCLI, runtime string) ([]OwnedEntrypointTaskReference, error) {
@@ -463,52 +468,63 @@ func ScanOwnedEntrypointTaskReferences(ctx context.Context, operatorCLI, runtime
 	if err != nil {
 		return nil, fmt.Errorf("entrypoint task scan: scheduler: %w", err)
 	}
+	inventory, ok := backend.(ownedEntrypointTaskInventory)
+	if !ok {
+		return nil, errors.New("entrypoint task scan: scheduler inventory unavailable")
+	}
 	owner, err := currentWindowsTaskOwner()
 	if err != nil {
 		return nil, err
 	}
-	return scanOwnedEntrypointTaskReferences(ctx, backend, owner, operatorCLI, runtime)
+	return scanOwnedEntrypointTaskReferences(ctx, inventory, owner, operatorCLI, runtime)
 }
 
-func scanOwnedEntrypointTaskReferences(ctx context.Context, backend ownedEntrypointTaskBackend, owner, operatorCLI, runtime string) ([]OwnedEntrypointTaskReference, error) {
+func scanOwnedEntrypointTaskReferences(ctx context.Context, inventory ownedEntrypointTaskInventory, owner, operatorCLI, runtime string) ([]OwnedEntrypointTaskReference, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if backend == nil || strings.TrimSpace(owner) == "" || strings.TrimSpace(operatorCLI) == "" || strings.TrimSpace(runtime) == "" || operatorCLI == runtime {
+	if inventory == nil || strings.TrimSpace(owner) == "" || strings.TrimSpace(operatorCLI) == "" || strings.TrimSpace(runtime) == "" || operatorCLI == runtime {
 		return nil, errors.New("entrypoint task scan: invalid admitted pair")
 	}
-	statuses, err := backend.List(ownedEntrypointTaskPrefix)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	snapshots, err := inventory.listOwnedTaskSnapshots(ctx, ownedEntrypointTaskPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("entrypoint task scan: list: %w", err)
 	}
-	sort.Slice(statuses, func(i, j int) bool {
-		return canonicalOwnedEntrypointTaskName(statuses[i].Name) < canonicalOwnedEntrypointTaskName(statuses[j].Name)
+	sort.Slice(snapshots, func(i, j int) bool {
+		return canonicalOwnedEntrypointTaskName(snapshots[i].status.Name) < canonicalOwnedEntrypointTaskName(snapshots[j].status.Name)
 	})
-	refs := make([]OwnedEntrypointTaskReference, 0, len(statuses))
-	seen := make(map[string]struct{}, len(statuses))
-	for _, status := range statuses {
+	refs := make([]OwnedEntrypointTaskReference, 0, len(snapshots))
+	seen := make(map[string]struct{}, len(snapshots))
+	for _, snapshot := range snapshots {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		status := snapshot.status
 		name := canonicalOwnedEntrypointTaskName(status.Name)
-		if !strings.HasPrefix(name, `\mcp-local-hub-`) || !sameWindowsUser(status.Owner, owner) {
+		if !strings.HasPrefix(name, "\\mcp-local-hub-") || !sameWindowsUser(status.Owner, owner) {
 			continue
 		}
 		if _, duplicate := seen[name]; duplicate {
 			return nil, fmt.Errorf("entrypoint task scan: duplicate task %q", name)
 		}
 		seen[name] = struct{}{}
-		raw, err := backend.ExportXML(status.Name)
-		if err != nil {
-			return nil, fmt.Errorf("entrypoint task scan: export %q: %w", name, err)
+		if snapshot.xml == "" {
+			return nil, fmt.Errorf("entrypoint task scan: %q: %w: empty task XML", name, ErrTaskCorrupt)
 		}
+		raw := []byte(snapshot.xml)
 		shape, err := parseOwnedEntrypointTaskXML(raw)
 		if err != nil || shape.uri != name {
-			return nil, fmt.Errorf("entrypoint task scan: invalid owned task %q", name)
+			return nil, fmt.Errorf("entrypoint task scan: invalid owned task %q: %w", name, ErrTaskCorrupt)
 		}
 		if sameWindowsEntrypointPath(shape.command, operatorCLI) || sameWindowsEntrypointPath(shape.command, runtime) {
-			refs = append(refs, OwnedEntrypointTaskReference{TaskName: name, Command: shape.command})
+			refs = append(refs, OwnedEntrypointTaskReference{TaskName: name, Command: shape.command, XMLSHA256: sha256.Sum256(raw)})
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return refs, nil
 }

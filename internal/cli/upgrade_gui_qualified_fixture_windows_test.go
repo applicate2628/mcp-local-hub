@@ -487,7 +487,7 @@ func useQualifiedUpgradeCommandSuccessorBackend(t *testing.T, f *qualifiedUpgrad
 				t.Fatal("successor backend received a path other than the canonical Product")
 			}
 			f.successorStarts++
-			return &fixtureSupervisorLaunch{order: f.order}, nil
+			return &fixtureSupervisorLaunch{order: f.order, verifyIndependent: func(context.Context) error { return nil }}, nil
 		}
 		ready := func(_ context.Context, path string, product binaryadmission.WindowsArtifact) error {
 			if path != f.txn.Opts.ProductPath || product.SHA256 != f.candidateDigest {

@@ -20,6 +20,52 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
+func TestObserveCreatedSupervisorOutsideJob(t *testing.T) {
+	queryErr := errors.New("synthetic Job query failure")
+	closeErr := errors.New("synthetic Job close failure")
+	started := time.Date(2026, 9, 11, 0, 0, 1, 0, time.UTC)
+	proof := &supervisorControlProof{
+		owner:           api.SupervisorLockOwner{PID: 42, StartedAt: started.Format(time.RFC3339Nano)},
+		expected:        SupervisorControlExpectation{ProductPath: filepath.Join(t.TempDir(), "mcphub.exe")},
+		originalOutcome: func() (bool, error) { return false, nil },
+	}
+	for _, tc := range []struct {
+		name               string
+		member, stale      bool
+		queryErr, closeErr error
+	}{
+		{name: "outside Job"},
+		{name: "member", member: true},
+		{name: "query and close fail", queryErr: queryErr, closeErr: closeErr},
+		{name: "close fails", closeErr: closeErr},
+		{name: "different generation", stale: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			held := &upgradeGUIAuthorityJobHold{
+				identity: process.PIDHandleIdentity{PID: 42, StartedAt: started},
+				member:   tc.member, queryErr: tc.queryErr, closeErr: tc.closeErr,
+			}
+			if tc.stale {
+				held.identity.StartedAt = started.Add(time.Second)
+			}
+			err := observeCreatedSupervisorOutsideJob(context.Background(), proof, func(pid int) (process.HeldPIDJobObservation, error) {
+				if pid != proof.owner.PID {
+					t.Fatalf("held PID %d differs from bound creator %d", pid, proof.owner.PID)
+				}
+				return held, nil
+			})
+			wantError := tc.member || tc.stale || tc.queryErr != nil || tc.closeErr != nil
+			if (err != nil) != wantError ||
+				(tc.queryErr != nil && !errors.Is(err, tc.queryErr)) ||
+				(tc.closeErr != nil && !errors.Is(err, tc.closeErr)) ||
+				(tc.stale && (!errors.Is(err, process.ErrProcessIdentityMismatch) || held.queries != 0)) ||
+				(!tc.stale && held.queries != 1) || held.closed != 1 {
+				t.Fatalf("Job observation err=%v query calls=%d close calls=%d", err, held.queries, held.closed)
+			}
+		})
+	}
+}
+
 func TestSupervisorLaunchCommittedStartupFailureKeepsForwardPending(t *testing.T) {
 	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
 	tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}

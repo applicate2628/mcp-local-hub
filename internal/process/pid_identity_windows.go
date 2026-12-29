@@ -285,6 +285,12 @@ func (h *heldPIDJobObservation) Close() error {
 	return nil
 }
 
+// CurrentProcessInAnyJob reports all Job membership, including Jobs without
+// kill-on-close. Only the launched child can report its actual placement.
+func CurrentProcessInAnyJob() (bool, error) {
+	return processInAnyJob(windows.CurrentProcess())
+}
+
 func processInAnyJob(h windows.Handle) (bool, error) {
 	var member uint32
 	r1, _, callErr := procIsProcessInJob.Call(uintptr(h), 0, uintptr(unsafe.Pointer(&member)))

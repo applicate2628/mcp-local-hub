@@ -544,9 +544,14 @@ func finishWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d wi
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("%w: restart committed successor: %v", ErrWindowsProductCleanupPending, err), abortStartedSupervisor(launch))
 		}
-		if err := receiveStartedSupervisor(req.Context, launch, supervisorExpectation(req.StateDir, journal.Product.Target, journal.Product.NewSHA256), func() error {
+		var admit supervisorLaunchAdmission
+		if journal.Mode == WindowsProductPairModeUpgrade {
+			admit = SupervisorControlBinding.verifyIndependentSuccessor
+		}
+		expected := supervisorExpectation(req.StateDir, journal.Product.Target, journal.Product.NewSHA256)
+		if err := receiveStartedSupervisorWithAdmission(req.Context, launch, expected, func() error {
 			return req.WaitSupervisorReady(req.Context, journal.Product.Target, journal.Product.NewSHA256)
-		}); err != nil {
+		}, admit); err != nil {
 			return nil, fmt.Errorf("%w: committed successor readiness/control: %w", ErrWindowsProductCleanupPending, err)
 		}
 	}

@@ -61,6 +61,9 @@ func classifyWindowsEntrypointMode(args []string) windowsEntrypointMode {
 }
 
 func main() {
+	if handled, code := cli.HandleUpgradeSupervisorProbe(os.Args); handled {
+		os.Exit(code)
+	}
 	args := os.Args
 	consolePolicy, args := cli.ResolveWindowsConsolePolicy(args)
 	entrypointMode := classifyWindowsEntrypointMode(args)
