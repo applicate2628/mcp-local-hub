@@ -510,7 +510,6 @@ func TestHandleIncumbentActivationResultGuidance(t *testing.T) {
 func TestPresentActivatedGUI(t *testing.T) {
 	const port = 19123
 	const listening = "GUI listening on http://127.0.0.1:19123\n"
-	refusal := errors.New("injected ServeFull refusal")
 	for _, tc := range []struct {
 		name      string
 		activate  bool
@@ -519,11 +518,9 @@ func TestPresentActivatedGUI(t *testing.T) {
 		wantErr   error
 	}{
 		{name: "activation", activate: true},
-		{name: "serve refusal", serveDone: true, wantErr: refusal},
-		{name: "quiet serve stop", serveDone: true},
+		{name: "server completion", serveDone: true},
 		{name: "cancellation", cancel: true, wantErr: context.Canceled},
-		{name: "activation and refusal ready", activate: true, serveDone: true, wantErr: refusal},
-		{name: "activation and quiet stop ready", activate: true, serveDone: true},
+		{name: "activation and completion ready", activate: true, serveDone: true},
 		{name: "activation and cancellation ready", activate: true, cancel: true, wantErr: context.Canceled},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -531,13 +528,13 @@ func TestPresentActivatedGUI(t *testing.T) {
 				ctx, cancel := context.WithCancel(t.Context())
 				defer cancel()
 				activated := make(chan struct{})
-				serveDone := make(chan error, 1)
+				serveDone := make(chan struct{})
 				signal := func() {
 					if tc.activate {
 						close(activated)
 					}
 					if tc.serveDone {
-						serveDone <- tc.wantErr
+						close(serveDone)
 					}
 					if tc.cancel {
 						cancel()

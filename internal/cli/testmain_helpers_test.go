@@ -2,9 +2,12 @@ package cli
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -21,6 +24,11 @@ func TestCLITestBinaryRejectsMalformedHelperDispatch(t *testing.T) {
 		{name: "conflicting helpers", args: []string{"-test.run=^$"}, env: []string{"MCPHUB_PRODUCTION_TERMINATE_HELPER=1", "MCPHUB_PID_MATCH_HELPER=1"}},
 		{name: "unknown overlay sentinel value", args: []string{"-test.run=^$"}, env: []string{overlayMarkerHelperSentinelEnv + "=2"}},
 		{name: "codegraph selector without separator", args: []string{codeGraphCompatHelperRunArg}, env: []string{codeGraphCompatHelperEnv + "=1"}},
+		{name: "precontrol selector without sentinel", args: []string{cliPrecontrolHelperRunArg}},
+		{name: "empty precontrol sentinel", args: []string{cliPrecontrolHelperRunArg}, env: []string{cliPrecontrolHelperEnv + "="}},
+		{name: "precontrol sentinel with wrong selector", args: []string{"-test.run=^$"}, env: []string{cliPrecontrolHelperEnv + "=1"}},
+		{name: "precontrol with extra argv", args: []string{cliPrecontrolHelperRunArg, "-test.count=1"}, env: []string{cliPrecontrolHelperEnv + "=1"}},
+		{name: "precontrol with competing helper", args: []string{cliPrecontrolHelperRunArg}, env: []string{cliPrecontrolHelperEnv + "=1", "MCPHUB_TEST_CHILD_EXIT_CODE=42"}},
 		{name: "raw route", args: []string{"route"}},
 		{name: "incomplete route", args: []string{"route", "--port"}},
 		{name: "raw supervise", args: []string{"supervise"}},
@@ -39,6 +47,51 @@ func TestCLITestBinaryRejectsMalformedHelperDispatch(t *testing.T) {
 	}
 }
 
+func TestCLITestBinaryOverlayDumpReportsWriteResult(t *testing.T) {
+	root := t.TempDir()
+	const sample = "MCPHUB_TEST_ENV_DUMP_VALUE=synthetic"
+	runDump := func(path string) (string, error) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestSpawnEnvDumpHelper$")
+		// Simulate an inherited competing role spelled with mixed case.
+		cmd.Env = append(withoutCLITestHelperEnvironment([]string{"mCpHuB_TEST_CHILD_EXIT_CODE=42", sample}),
+			overlayMarkerHelperSentinelEnv+"=1", overlayMarkerHelperDumpPathEnv+"="+path,
+			"TEMP="+root, "TMP="+root, "TMPDIR="+root)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	checkDump := func(path string) {
+		t.Helper()
+		if out, err := runDump(path); err != nil {
+			t.Fatalf("write dump: %v, output %q", err, out)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains("\n"+string(data)+"\n", "\n"+sample+"\n") {
+			t.Fatal("successful dump did not contain the synthetic value")
+		}
+	}
+
+	checkDump(filepath.Join(root, "env.txt"))
+	missingDir := filepath.Join(root, "missing")
+	retryPath := filepath.Join(missingDir, "env.txt")
+	out, err := runDump(retryPath)
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 3 || !strings.Contains(out, "write env-dump result:") || strings.Contains(out, sample) {
+		t.Fatalf("failed write did not report its own failure: %v, output %q", err, out)
+	}
+	if _, err := os.Stat(retryPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("failed write left a result: %v", err)
+	}
+	if err := os.Mkdir(missingDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	checkDump(retryPath)
+}
+
 func withoutCLITestHelperEnvironment(env []string) []string {
 	keys := []string{
 		"MCPHUB_TEST_CHILD_EXIT_CODE",
@@ -52,12 +105,14 @@ func withoutCLITestHelperEnvironment(env []string) []string {
 		forensicsSinkChildModeEnv,
 		cliProductionArgvHelperEnv,
 		codeGraphCompatHelperEnv,
+		cliPrecontrolHelperEnv,
 	}
 	result := make([]string, 0, len(env))
 	for _, entry := range env {
+		singleEntry := []string{entry}
 		keep := true
 		for _, key := range keys {
-			if len(entry) > len(key) && entry[:len(key)+1] == key+"=" {
+			if _, present := lookupEnvValueCaseFold(singleEntry, key); present {
 				keep = false
 				break
 			}

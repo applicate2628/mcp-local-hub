@@ -1,13 +1,17 @@
 package gui
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/daemon_env_overlay"
+	appinstall "mcp-local-hub/internal/app/install"
 )
 
 // installer is the narrow interface the /api/install handler needs.
@@ -17,7 +21,7 @@ import (
 // defaults: no daemon filter (install every daemon in the manifest),
 // DryRun=false, Writer=nil (falls back to os.Stderr inside api.Install).
 type installer interface {
-	Install(name string, guiPort int) error
+	Install(ctx context.Context, name, expectedHash string, guiPort int) (api.CommandSettlementV1, error)
 }
 
 // realInstaller is the production adapter for /api/install. Follows the
@@ -27,18 +31,16 @@ type installer interface {
 // owner needs both facts to select the stable client target.
 type realInstaller struct{ api *api.API }
 
-func (r realInstaller) Install(name string, guiPort int) error {
+func (r realInstaller) Install(ctx context.Context, name, expectedHash string, guiPort int) (api.CommandSettlementV1, error) {
 	if r.api == nil {
-		return fmt.Errorf("install: missing GUI API lifetime owner")
+		return api.CommandSettlementV1{}, errors.New("install: missing GUI API lifetime owner")
 	}
-	return realInstallerInstall(r.api, api.InstallOpts{Server: name, GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
+	return realInstallerInstall(ctx, r.api, appinstall.ServerOptions(name, expectedHash, guiPort))
 }
 
 // Package-local seams keep the production adapters testable without letting
 // route tests touch the live API state. Production uses the retained Server API.
-var realInstallerInstall = func(a *api.API, opts api.InstallOpts) error {
-	return a.Install(opts)
-}
+var realInstallerInstall = appinstall.Server
 
 // uninstaller is the narrow interface the DELETE /api/install/:server
 // handler needs. It returns the structured *api.UninstallReport so the
@@ -59,49 +61,35 @@ func (realUninstaller) Uninstall(server string) (*api.UninstallReport, error) {
 	return api.NewAPI().Uninstall(server)
 }
 
-// installBulkAPI is the narrow interface the POST /api/install-all handler
-// needs. api.InstallAllWithOpts returns []InstallResult and never an error
-// at the call level (per-server errors ride inside each row's Err), so the
-// interface mirrors that exactly. realInstallBulkAPI retains the Server API;
-// the optional clients filter is left at install-all defaults
-// (all clients) — the GUI bulk-install affordance installs everything.
 type installBulkAPI interface {
-	InstallAll(servers []string, guiPort int) []api.InstallResult
+	InstallAll(ctx context.Context, servers []string, guiPort int) []api.InstallResult
 }
 
-// realInstallBulkAPI is the production adapter for POST /api/install-all.
-// When servers is empty it installs every shipped manifest
-// (InstallAllWithOpts consults the embed-first manifest set). When servers
-// is non-empty it filters to that subset by installing each name in turn,
-// preserving the same []InstallResult row shape so the handler renders one
-// path regardless of filter.
+// Both bulk selectors settle through the same per-server install command.
 type realInstallBulkAPI struct{ api *api.API }
 
-func (r realInstallBulkAPI) InstallAll(servers []string, guiPort int) []api.InstallResult {
+func (r realInstallBulkAPI) InstallAll(ctx context.Context, servers []string, guiPort int) []api.InstallResult {
 	if r.api == nil {
-		return []api.InstallResult{{Err: fmt.Errorf("install-all: missing GUI API lifetime owner")}}
+		return []api.InstallResult{{Err: errors.New("install-all: missing GUI API lifetime owner")}}
 	}
+	opts := api.InstallAllOpts{GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay}
 	if len(servers) == 0 {
-		return realInstallBulkAll(r.api, api.InstallAllOpts{GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
+		return realInstallBulkAll(ctx, r.api, opts)
 	}
-	results := make([]api.InstallResult, 0, len(servers))
-	for _, name := range servers {
-		err := realInstallBulkOne(r.api, api.InstallOpts{Server: name, GUIPort: guiPort, SeedOverlay: daemon_env_overlay.SeedInstalledOverlay})
-		results = append(results, api.InstallResult{Server: name, Err: err})
-	}
-	return results
+	return realInstallBulkBatch(ctx, r.api, servers, opts)
 }
 
-var realInstallBulkAll = func(a *api.API, opts api.InstallAllOpts) []api.InstallResult {
-	return a.InstallAllWithOpts(opts)
+var realInstallBulkAll = func(ctx context.Context, a *api.API, opts api.InstallAllOpts) []api.InstallResult {
+	return api.NewCommandCoordinator(a).InstallAll(ctx, opts)
 }
 
-var realInstallBulkOne = func(a *api.API, opts api.InstallOpts) error {
-	return a.Install(opts)
+var realInstallBulkBatch = func(ctx context.Context, a *api.API, servers []string, opts api.InstallAllOpts) []api.InstallResult {
+	return api.NewCommandCoordinator(a).InstallBatch(ctx, servers, opts)
 }
 
 type installRequest struct {
-	Name string `json:"name"`
+	Name         string          `json:"name"`
+	ExpectedHash json.RawMessage `json:"expected_hash"`
 }
 
 // installShadowWarnFn resolves the pre-existing embed-vs-disk collision warning
@@ -157,14 +145,16 @@ type installResultDTO struct {
 	// manifest shadowing a shipped name that the embed-first install ignores)
 	// so the operator sees it in the response, not only on process stderr
 	// (bot PR #494 P2). Empty for the common case; omitted from the wire.
-	Warning string `json:"warning,omitempty"`
+	Warning     string `json:"warning,omitempty"`
+	CommitState string `json:"commit_state,omitempty"`
 }
+
+const committedInstallGuidance = "Installation changes were applied, but readiness could not be confirmed. Review the server status on the Servers screen."
 
 // registerInstallRoutes wires POST /api/install onto the server's mux.
 // The handler accepts `name` via either the query string (`?name=...`)
-// or a JSON body ({"name":"..."}); the query path is the one the frontend
-// uses so install triggers are shell-greppable in server logs. 204 on
-// success, writeAPIError envelope on failure.
+// or a JSON body. A JSON expected_hash binds the request to that revision.
+
 func registerInstallRoutes(s *Server) {
 	s.mux.HandleFunc("/api/install", s.requireSameOrigin(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -172,20 +162,50 @@ func registerInstallRoutes(s *Server) {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		name := strings.TrimSpace(r.URL.Query().Get("name"))
-		if name == "" {
-			var req installRequest
+		query := r.URL.Query()
+		if query.Has("expected_hash") {
+			writeAPIError(w, errors.New("expected_hash must be supplied in the JSON body"), http.StatusBadRequest, "BAD_REQUEST")
+			return
+		}
+		name := strings.TrimSpace(query.Get("name"))
+		var req installRequest
+		if name == "" || (r.Body != nil && r.Body != http.NoBody) {
 			if err := decodeJSONBodyLimited(w, r, &req, maxControlBodyBytes); err != nil {
 				writeDecodeBodyError(w, err, "BAD_REQUEST")
 				return
 			}
-			name = strings.TrimSpace(req.Name)
+			if name == "" {
+				name = strings.TrimSpace(req.Name)
+			}
+		}
+		var expectedHash string
+		if req.ExpectedHash != nil {
+			if err := json.Unmarshal(req.ExpectedHash, &expectedHash); err != nil || strings.TrimSpace(expectedHash) == "" {
+				writeAPIError(w, errors.New("expected_hash must be a nonempty string"), http.StatusBadRequest, "BAD_REQUEST")
+				return
+			}
 		}
 		if name == "" {
 			writeAPIError(w, fmt.Errorf("name required"), http.StatusBadRequest, "BAD_REQUEST")
 			return
 		}
-		if err := s.installer.Install(name, s.Port()); err != nil {
+		settlement, err := s.installer.Install(r.Context(), name, expectedHash, s.Port())
+		if err != nil {
+			if settlement.CommitState == api.CommandCommitStateCommittedUnverified {
+				s.events.PublishOperatorAction("install", api.CurrentOSUser(), map[string]any{
+					"server": name, "commit_state": settlement.CommitState,
+				})
+				log.Printf("/api/install name=%q: %v", name, err)
+				writeJSON(w, http.StatusInternalServerError, map[string]any{
+					"code": "INSTALL_FAILED", "error": committedInstallGuidance,
+					"commit_state": settlement.CommitState, "retryable": false,
+				})
+				return
+			}
+			if errors.Is(err, api.ErrManifestHashMismatch) {
+				writeAPIError(w, api.ErrManifestHashMismatch, http.StatusConflict, "MANIFEST_HASH_MISMATCH")
+				return
+			}
 			if writeRetryableManifestLeaseConflict(w, err) {
 				return
 			}
@@ -269,15 +289,22 @@ func registerInstallRoutes(s *Server) {
 			return
 		}
 		servers := parseServersFilter(r.URL.Query().Get("servers"))
-		results := s.installBulk.InstallAll(servers, s.Port())
+		results := s.installBulk.InstallAll(r.Context(), servers, s.Port())
 		rows := make([]installResultDTO, 0, len(results))
 		anyFailed := false
 		installed := 0
 		failed := 0
+		committedUnverified := 0
 		for _, res := range results {
 			row := installResultDTO{Server: res.Server}
 			if res.Err != nil {
 				row.Error = res.Err.Error()
+				if res.Settlement.CommitState == api.CommandCommitStateCommittedUnverified {
+					log.Printf("/api/install-all name=%q: %v", res.Server, res.Err)
+					row.Error = committedInstallGuidance
+					row.CommitState = res.Settlement.CommitState
+					committedUnverified++
+				}
 				anyFailed = true
 				failed++
 			} else {
@@ -292,17 +319,17 @@ func registerInstallRoutes(s *Server) {
 		// gui-events.log audit row: one summary row for the bulk install
 		// (each row is a real fleet mutation, same audit class as the single
 		// /api/install row). `requested` is the explicit ?servers subset or
-		// "all"; installed/failed are the committed counts — no secret
-		// material is in scope for install identifiers.
+		// "all". Installed counts verified rows. Failed includes committed
+		// rows whose readiness remains unverified.
 		requested := any("all")
 		if len(servers) > 0 {
 			requested = servers
 		}
-		s.events.PublishOperatorAction("install-all", api.CurrentOSUser(), map[string]any{
-			"requested": requested,
-			"installed": installed,
-			"failed":    failed,
-		})
+		audit := map[string]any{"requested": requested, "installed": installed, "failed": failed}
+		if committedUnverified != 0 {
+			audit["committed_unverified"] = committedUnverified
+		}
+		s.events.PublishOperatorAction("install-all", api.CurrentOSUser(), audit)
 		status := http.StatusOK
 		if anyFailed {
 			status = http.StatusMultiStatus // 207

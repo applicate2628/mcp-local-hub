@@ -115,13 +115,56 @@ func decodeArgs(raw json.RawMessage, v any) error {
 	return nil
 }
 
-// timeoutOrDefault converts an optional per-call timeout (seconds) to a
-// duration, falling back to def when unset. Zero/negative means "use default".
+// timeoutOrDefault resolves the same bounded execution budget for the
+// command and its response wait. Compare seconds before converting to a
+// duration so an oversized client value cannot overflow into a short wait.
 func timeoutOrDefault(sec int, def time.Duration) time.Duration {
 	if sec <= 0 {
 		return def
 	}
+	if sec > int(hardCapTimeout/time.Second) {
+		return hardCapTimeout
+	}
 	return time.Duration(sec) * time.Second
+}
+
+// ToolCallCompletionBudget reports the admitted execution and wait/cleanup
+// budget for a CBuild tools/call. Untimed or invalid calls return zero so the
+// transport keeps its default. The transport owns reply delivery time.
+func ToolCallCompletionBudget(params json.RawMessage) time.Duration {
+	var call struct {
+		Name      string          `json:"name"`
+		Arguments json.RawMessage `json:"arguments"`
+	}
+	if err := json.Unmarshal(params, &call); err != nil {
+		return 0
+	}
+	var fallback time.Duration
+	switch call.Name {
+	case "cmake_configure":
+		fallback = defaultConfigureTimeout
+	case "cmake_build":
+		fallback = defaultBuildTimeout
+	case "cmake_test":
+		fallback = defaultTestTimeout
+	case "cmake_workflow":
+		fallback = defaultWorkflowTimeout
+	case "cmake_clean":
+		fallback = defaultCleanTimeout
+	case "vcpkg_install":
+		fallback = defaultVcpkgTimeout
+	case "vcpkg_list", "vcpkg_search":
+		fallback = defaultQueryTimeout
+	default:
+		return 0
+	}
+	var args struct {
+		TimeoutSec int `json:"timeout_sec"`
+	}
+	if err := decodeArgs(call.Arguments, &args); err != nil {
+		return 0
+	}
+	return timeoutOrDefault(args.TimeoutSec, fallback) + waitDelay
 }
 
 // --- JSON Schema builders ----------------------------------------------------

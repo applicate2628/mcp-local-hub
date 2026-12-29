@@ -5,9 +5,7 @@ import re
 import shutil
 import time
 from collections.abc import Callable
-from os import replace
 from pathlib import Path
-from tempfile import mkdtemp
 from typing import Any
 
 from mcp.types import CallToolResult, TextContent
@@ -32,11 +30,11 @@ from .contracts import (
     validate_solve_timeout,
 )
 from .hfss_mesh_vendor.extract_hfss_solver_mesh import extract_solver_mesh
-from .hfss_port_metadata import read_hfss_port_metadata
+from .hfss_port_metadata import HFSS_SPARAMS_GENERATION_PREFIX, HFSS_SPARAMS_MANIFEST, read_hfss_port_metadata
 from .hfss_saved_field import register_hfss_saved_field
 from .hfss_saved_source_query import query_saved_source
 from .jobs import JobContext, JobManager, JobRecord, solve_action, utc_now
-from .provenance import artifact_record, sha256_file, write_json
+from .provenance import artifact_record, export_generation, publish_latest_manifest, sha256_file, write_json
 from .safety import existing_output_root, existing_project_file, require_confirmation, require_windows
 from .strict_fastmcp import fix_tool_validation_error, strict_fastmcp
 
@@ -187,7 +185,7 @@ def _runner(
         ctx.update("copying_project", 0.05)
         project_copy = ctx.output_dir / project.name
         shutil.copy2(project, project_copy)
-        input_sha = sha256_file(project)
+        input_sha = sha256_file(project_copy)
 
         _run_batch_save(ctx, executable, project_copy)
         configure = _run_script(
@@ -357,19 +355,22 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
     if reference_ohm <= 0:
         raise ValueError("reference_ohm must be positive")
     with record.hfss_sparams_lock:
-        # A replacement can partially overwrite the fixed paths. Authorize
-        # only the manifest returned after the whole export succeeds.
-        record.hfss_sparams_manifest_sha256 = None
-        exported = _export_hfss_sparams(record, reference_ohm)
-        record.hfss_sparams_manifest_sha256 = exported["manifest"]["sha256"]
+        # A failed attempt revokes port-info authorization. Issued artifacts stay readable.
+        record.hfss_sparams_manifest = None
+        with export_generation(record.output_dir, prefix=HFSS_SPARAMS_GENERATION_PREFIX) as generation_dir:
+            exported = _export_hfss_sparams(record, reference_ohm, generation_dir)
+        manifest = exported["manifest"]
+        record.hfss_sparams_manifest = (manifest["path"], manifest["sha256"])
         return exported
 
 
-def _export_hfss_sparams(record: JobRecord, reference_ohm: float) -> dict[str, Any]:
+def _export_hfss_sparams(
+    record: JobRecord, reference_ohm: float, generation_dir: Path
+) -> dict[str, Any]:
     job_id = record.job_id
     project = record.output_dir / record.project_path.name
-    raw = record.output_dir / "hfss_generalized.s2p"
-    renorm = record.output_dir / "hfss_renormalized.s2p"
+    raw = generation_dir / "hfss_generalized.s2p"
+    renorm = generation_dir / "hfss_renormalized.s2p"
     ctx = JobContext(record)
     executable = find_ansysedt()
     try:
@@ -391,6 +392,7 @@ def _export_hfss_sparams(record: JobRecord, reference_ohm: float) -> dict[str, A
             },
             stage="exporting_sparameters",
         )
+        ctx.require_clean_cleanup()
     finally:
         with record.lock:
             record.stage = "completed"
@@ -400,7 +402,7 @@ def _export_hfss_sparams(record: JobRecord, reference_ohm: float) -> dict[str, A
     base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
     raw_record = artifact_record(raw, record.output_dir, media_type="application/touchstone")
     renorm_record = artifact_record(renorm, record.output_dir, media_type="application/touchstone")
-    export_manifest = record.output_dir / "hfss_sparams_manifest.json"
+    export_manifest = generation_dir / HFSS_SPARAMS_MANIFEST
     write_json(
         export_manifest,
         {
@@ -435,13 +437,13 @@ def hfss_port_info(job_id: str, manifest_sha256: str) -> dict[str, Any]:
     """
     record = _jobs.successful(job_id)
     with record.hfss_sparams_lock:
-        published = record.hfss_sparams_manifest_sha256
-        if published is None:
+        if record.hfss_sparams_manifest is None:
             raise RuntimeError("This successful job has not published an HFSS S export")
+        manifest_path, published = record.hfss_sparams_manifest
         if not isinstance(manifest_sha256, str) or manifest_sha256.lower() != published:
             raise ValueError("Manifest SHA-256 does not match the job's published HFSS S export")
         try:
-            return read_hfss_port_metadata(job_id, record.output_dir, published)
+            return read_hfss_port_metadata(job_id, record.output_dir, published, manifest_path=manifest_path)
         except OSError as exc:
             raise RuntimeError("HFSS saved S export is missing or unreadable") from exc
 
@@ -463,8 +465,7 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
         raise RuntimeError("hfss_results_missing: solved project has no .aedtresults directory")
     output_dir = record.output_dir
     manifest_path = output_dir / "hfss_mesh_manifest.json"
-    generation_dir = Path(mkdtemp(prefix="hfss_mesh_", dir=output_dir))
-    try:
+    with export_generation(output_dir, prefix="hfss_mesh_") as generation_dir:
         extracted = extract_solver_mesh(
             results_dir,
             out_dir=generation_dir,
@@ -479,9 +480,9 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
         Path(extracted["summary_path"]).unlink(missing_ok=True)
         mesh_record = artifact_record(mesh_path, output_dir, media_type="application/vnd.gmsh")
         validation_record = artifact_record(validation_path, output_dir, media_type="text/csv")
-        staged_manifest = generation_dir / manifest_path.name
+        generation_manifest = generation_dir / manifest_path.name
         write_json(
-            staged_manifest,
+            generation_manifest,
             {
                 "schema": "mcphub.hfss.mesh.v1",
                 "job_id": job_id,
@@ -496,8 +497,7 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
                 "validation": validation_record,
             },
         )
-        manifest_record = artifact_record(staged_manifest, output_dir, media_type="application/json")
-        manifest_record["path"] = manifest_path.name
+        manifest_record = artifact_record(generation_manifest, output_dir, media_type="application/json")
         response = {
             "job_id": job_id,
             "adaptive_pass": "latest",
@@ -506,14 +506,7 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
             "validation": validation_record,
             "manifest": manifest_record,
         }
-        # The latest pointer is replaced only after the payloads and response are ready.
-        replace(staged_manifest, manifest_path)
-    except Exception as error:
-        try:
-            shutil.rmtree(generation_dir)
-        except OSError:
-            error.add_note("Could not remove the unpublished HFSS mesh generation.")
-        raise
+        publish_latest_manifest(generation_manifest, manifest_path)
     return response
 
 

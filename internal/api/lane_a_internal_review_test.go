@@ -95,6 +95,46 @@ func TestStopAllSkipsHubInfrastructureSchedulerTasks(t *testing.T) {
 	}
 }
 
+func TestLegacySchedulerStopRefusalBlocksRestartAndAppearsInResults(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		run  func(*API) ([]RestartResult, error)
+	}{
+		{"stop", func(a *API) ([]RestartResult, error) { return a.Stop("laneatest", "default") }},
+		{"stop-all", (*API).StopAll},
+		{"restart", func(a *API) ([]RestartResult, error) { return a.Restart("laneatest", "default") }},
+		{"restart-all", (*API).RestartAll},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupLaneAState(t)
+			installRecordingAudit(t, &recordingAuditWriter{})
+			seedManifestsWithDaemons(t, map[string]map[string]int{"laneatest": {"default": 9302}})
+			const taskName = `\mcp-local-hub-laneatest-default`
+			fake := &restartAllFakeScheduler{
+				tasks:   []scheduler.TaskStatus{{Name: taskName}},
+				stopErr: errors.New("controlled scheduler Stop refusal"),
+			}
+			oldStop, oldRestart := stopSchedulerFactory, restartSchedulerFactory
+			stopSchedulerFactory = func() (scheduler.Scheduler, error) { return fake, nil }
+			restartSchedulerFactory = func() (scheduler.Scheduler, error) { return fake, nil }
+			t.Cleanup(func() { stopSchedulerFactory, restartSchedulerFactory = oldStop, oldRestart })
+			oldKill, oldWait := killByPortFn, waitForPortFreeFn
+			killByPortFn = func(int, time.Duration) error { return nil }
+			waitForPortFreeFn = func(int, time.Duration) error { return nil }
+			t.Cleanup(func() { killByPortFn, waitForPortFreeFn = oldKill, oldWait })
+
+			result, err := tc.run(NewAPI())
+			if err != nil || len(result) != 1 || result[0].TaskName != taskName ||
+				!strings.Contains(result[0].Err, fake.stopErr.Error()) {
+				t.Errorf("result=%+v error=%v; want per-task Stop refusal", result, err)
+			}
+			if len(fake.stopNames) != 1 || len(fake.runNames) != 0 {
+				t.Errorf("Stop calls=%v Run calls=%v; want one Stop and no Run", fake.stopNames, fake.runNames)
+			}
+		})
+	}
+}
+
 func TestPreflight_AllowsSupervisorIntentNativeHTTPInternalPortAndRejectsRowlessPort(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
@@ -183,12 +223,12 @@ func TestStopForceUsesSupervisorPIDThenWaitsOnDescriptorPort(t *testing.T) {
 	origIdent := processIdentityByPID
 	origForcePort := forceKillByPortFn
 	origPIDKill := stopForceKillPIDFn
-	origLookup := lookupProcess
+	origLookup := stopPortPIDProbe
 	t.Cleanup(func() {
 		processIdentityByPID = origIdent
 		forceKillByPortFn = origForcePort
 		stopForceKillPIDFn = origPIDKill
-		lookupProcess = origLookup
+		stopPortPIDProbe = origLookup
 	})
 
 	processIdentityByPID = func(pid int) (string, string, bool) {
@@ -204,12 +244,12 @@ func TestStopForceUsesSupervisorPIDThenWaitsOnDescriptorPort(t *testing.T) {
 		return portKillNoListener, nil
 	}
 	var portLookups int
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stopPortPIDProbe = func(port int) (int, bool, error) {
 		portLookups++
 		if port != 33002 {
-			t.Fatalf("lookupProcess port = %d, want 33002", port)
+			t.Fatalf("stopPortPIDProbe port = %d, want 33002", port)
 		}
-		return 0, 0, 0, false
+		return 0, false, nil
 	}
 	var pidKills []int
 	stopForceKillPIDFn = func(pid int) error {
@@ -228,131 +268,11 @@ func TestStopForceUsesSupervisorPIDThenWaitsOnDescriptorPort(t *testing.T) {
 		t.Fatalf("PID kills = %v, want [62001]", pidKills)
 	}
 	if portLookups == 0 {
-		t.Fatal("lookupProcess was not consulted to wait for descriptor-port release after PID kill")
+		t.Fatal("stopPortPIDProbe was not consulted to wait for descriptor-port release after PID kill")
 	}
 	if len(portKills) != 0 {
 		t.Fatalf("port kills = %v, want none after successful PID kill", portKills)
 	}
-}
-
-func TestStopForcePIDIdentityRefusalFallsThroughToPortClassifier(t *testing.T) {
-	const taskName = `\mcp-local-hub-laneatest-default`
-	const bareTask = "mcp-local-hub-laneatest-default"
-	const stalePID = 62101
-
-	t.Run("port unbound returns already-not-running success", func(t *testing.T) {
-		const port = 33005
-		origLookup := lookupProcess
-		origIdent := processIdentityByPID
-		origForcePort := forceKillByPortFn
-		origPIDKill := stopForceKillPIDFn
-		t.Cleanup(func() {
-			lookupProcess = origLookup
-			processIdentityByPID = origIdent
-			forceKillByPortFn = origForcePort
-			stopForceKillPIDFn = origPIDKill
-		})
-
-		forceKillByPortFn = killDaemonByPortOutcome
-		processIdentityByPID = func(pid int) (string, string, bool) {
-			if pid != stalePID {
-				t.Fatalf("processIdentityByPID pid = %d, want stale PID %d", pid, stalePID)
-			}
-			return "node.exe", "explorer.exe", true
-		}
-		var portLookups int
-		lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
-			portLookups++
-			if gotPort != port {
-				t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
-			}
-			return 0, 0, 0, false
-		}
-		stopForceKillPIDFn = func(pid int) error {
-			t.Fatalf("stopForceKillPIDFn called for refused foreign PID %d", pid)
-			return nil
-		}
-
-		result := forceKillOneSupervisorTarget(
-			SupervisorDaemon{TaskName: taskName, Port: port},
-			map[string]int{bareTask: stalePID},
-		)
-		if result.Err != "" {
-			t.Fatalf("forceKillOneSupervisorTarget error = %q, want success after port classifier reports no listener", result.Err)
-		}
-		if portLookups == 0 {
-			t.Fatal("port classifier was not consulted after PID identity refusal")
-		}
-	})
-
-	t.Run("port rebound by mcphub is killed by port path", func(t *testing.T) {
-		const port = 33006
-		const portOwnerPID = 62102
-		origLookup := lookupProcess
-		origIdent := processIdentityByPID
-		origForcePort := forceKillByPortFn
-		origTaskkill := taskkillProcessTreeByPIDFn
-		origPIDKill := stopForceKillPIDFn
-		t.Cleanup(func() {
-			lookupProcess = origLookup
-			processIdentityByPID = origIdent
-			forceKillByPortFn = origForcePort
-			taskkillProcessTreeByPIDFn = origTaskkill
-			stopForceKillPIDFn = origPIDKill
-		})
-		// This subtest drives a SUCCESSFUL port-path kill of a same-user mcphub
-		// rebind via fake PIDs; pin the SEC-F3 owner-SID arm to a same-user pass
-		// (the sibling stop-force tests already do) so the Windows production seam
-		// does not open a token for the fake PID and fail-closed refuse the kill —
-		// which left taskkill uncalled and failed this subtest on Windows (it
-		// passed on POSIX where the arm is a no-op). The owner-SID refusal path has
-		// its own dedicated tests.
-		pinOwnerSIDMatch(t)
-
-		forceKillByPortFn = killDaemonByPortOutcome
-		killed := false
-		lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
-			if gotPort != port {
-				t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
-			}
-			if killed {
-				return 0, 0, 0, false
-			}
-			return portOwnerPID, 0, 0, true
-		}
-		processIdentityByPID = func(pid int) (string, string, bool) {
-			switch pid {
-			case stalePID:
-				return "node.exe", "explorer.exe", true
-			case portOwnerPID:
-				return "mcphub.exe", "svchost.exe", true
-			default:
-				t.Fatalf("processIdentityByPID pid = %d, want stale PID %d or port owner PID %d", pid, stalePID, portOwnerPID)
-				return "", "", false
-			}
-		}
-		var taskkillPIDs []int
-		taskkillProcessTreeByPIDFn = func(pid int) error {
-			taskkillPIDs = append(taskkillPIDs, pid)
-			killed = true
-			return nil
-		}
-		stopForceKillPIDFn = func(pid int) error {
-			t.Fatalf("stopForceKillPIDFn called for refused foreign PID %d", pid)
-			return nil
-		}
-
-		result := forceKillOneSupervisorTarget(
-			SupervisorDaemon{TaskName: taskName, Port: port},
-			map[string]int{bareTask: stalePID},
-		)
-		if result.Err != "" {
-			t.Fatalf("forceKillOneSupervisorTarget error = %q, want port-path kill success", result.Err)
-		}
-		if len(taskkillPIDs) != 1 || taskkillPIDs[0] != portOwnerPID {
-			t.Fatalf("taskkill PIDs = %v, want [%d]", taskkillPIDs, portOwnerPID)
-		}
-	})
 }
 
 // TestStopForceAlreadyGonePIDKillShortCircuitsToSuccess pins the bot PR #288
@@ -422,89 +342,6 @@ func TestStopForceAlreadyGonePIDKillShortCircuitsToSuccess(t *testing.T) {
 	}
 	if portLookups != 0 {
 		t.Fatalf("port classifier consulted %d times after an already-gone PID kill; want 0 — already-gone short-circuits to success before the port path", portLookups)
-	}
-}
-
-func TestStopForcePortKillRejectsForeignProcessOwner(t *testing.T) {
-	const port = 33003
-
-	origLookup := lookupProcess
-	origIdent := processIdentityByPID
-	origTaskkill := taskkillProcessTreeByPIDFn
-	t.Cleanup(func() {
-		lookupProcess = origLookup
-		processIdentityByPID = origIdent
-		taskkillProcessTreeByPIDFn = origTaskkill
-	})
-
-	lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
-		if gotPort != port {
-			t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
-		}
-		return 63001, 0, 0, true
-	}
-	processIdentityByPID = func(pid int) (string, string, bool) {
-		if pid != 63001 {
-			t.Fatalf("processIdentityByPID pid = %d, want 63001", pid)
-		}
-		return "python.exe", "explorer.exe", true
-	}
-	taskkillProcessTreeByPIDFn = func(pid int) error {
-		t.Fatalf("taskkillProcessTreeByPIDFn called for foreign pid %d", pid)
-		return nil
-	}
-
-	result := forceKillOneSupervisorTarget(SupervisorDaemon{TaskName: `\mcp-local-hub-laneatest-default`, Port: port}, nil)
-	if result.Err == "" {
-		t.Fatal("forceKillOneSupervisorTarget returned success for foreign port owner; want explicit error")
-	}
-	if !strings.Contains(result.Err, "port owned by foreign process") {
-		t.Fatalf("error = %q, want foreign-process owner message", result.Err)
-	}
-}
-
-func TestStopForcePortKillAllowsMcphubProcessOwner(t *testing.T) {
-	const port = 33004
-	pinOwnerSIDMatch(t) // SEC-F3: same-user owner; this test asserts the mcphub-owner port-kill path.
-
-	origLookup := lookupProcess
-	origIdent := processIdentityByPID
-	origTaskkill := taskkillProcessTreeByPIDFn
-	t.Cleanup(func() {
-		lookupProcess = origLookup
-		processIdentityByPID = origIdent
-		taskkillProcessTreeByPIDFn = origTaskkill
-	})
-
-	killed := false
-	lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
-		if gotPort != port {
-			t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
-		}
-		if killed {
-			return 0, 0, 0, false
-		}
-		return 64001, 0, 0, true
-	}
-	processIdentityByPID = func(pid int) (string, string, bool) {
-		if pid != 64001 {
-			t.Fatalf("processIdentityByPID pid = %d, want 64001", pid)
-		}
-		return "mcphub.exe", "svchost.exe", true
-	}
-	var killedPIDs []int
-	taskkillProcessTreeByPIDFn = func(pid int) error {
-		killedPIDs = append(killedPIDs, pid)
-		killed = true
-		return nil
-	}
-
-	result := forceKillOneSupervisorTarget(SupervisorDaemon{TaskName: `\mcp-local-hub-laneatest-default`, Port: port}, nil)
-	if result.Err != "" {
-		t.Fatalf("forceKillOneSupervisorTarget error = %q, want success", result.Err)
-	}
-	if len(killedPIDs) != 1 || killedPIDs[0] != 64001 {
-		t.Fatalf("taskkill PIDs = %v, want [64001]", killedPIDs)
 	}
 }
 

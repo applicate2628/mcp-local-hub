@@ -5,6 +5,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -28,7 +29,17 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
-const selectedTests = "^TestSecretsInit_RecoveryNamespace(Boundary|RetainedDirectory|FailurePaths)$"
+const (
+	namespaceTestPrefix = "TestSecretsInit_RecoveryNamespace"
+	selectedTests       = "^" + namespaceTestPrefix + "(Boundary|RetainedDirectory|FailurePaths)$"
+	fullScope           = "full"
+	partialScope        = "without-wrong-owner"
+	wrongOwnerProof     = "wrong-owner-attempt.json"
+)
+
+var partialBoundaryCases = [...]string{
+	"protected_empty", "missing", "not_directory", "broadened_empty", "broadened_ignored", "reparse",
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -42,11 +53,21 @@ func run() (returned error) {
 	goFlag := flag.String("go", "", "absolute existing go.exe (no downloads)")
 	pwshFlag := flag.String("pwsh", "", "absolute existing PowerShell 7 executable")
 	parentFlag := flag.String("parent", os.TempDir(), "existing absolute parent for a fresh private fixture root")
+	scope := flag.String("scope", fullScope, "full or without-wrong-owner (partial diagnostics)")
 	buildTimeout := flag.Duration("build-timeout", 5*time.Minute, "finite API test compilation deadline")
 	testTimeout := flag.Duration("test-timeout", 3*time.Minute, "finite Go test deadline")
 	flag.Parse()
 	if flag.NArg() != 0 || *buildTimeout <= 0 || *testTimeout <= 0 || *buildTimeout > 10*time.Minute || *testTimeout > 10*time.Minute {
 		return errors.New("invalid arguments or deadline")
+	}
+	selection, evidenceScope := selectedTests, ""
+	switch *scope {
+	case fullScope:
+	case partialScope:
+		selection += "/^(" + strings.Join(partialBoundaryCases[:], "|") + ")$"
+		evidenceScope = partialScope
+	default:
+		return fmt.Errorf("invalid scope %q: use full or without-wrong-owner", *scope)
 	}
 	repo, err := localPath(*repoFlag)
 	if err != nil {
@@ -110,6 +131,9 @@ func run() (returned error) {
 		pins = append(pins, held...)
 	}
 	runtime.KeepAlive(sd)
+	if evidenceScope == partialScope {
+		fmt.Println("PARTIAL diagnostics (without-wrong-owner). Actual wrong-owner receiving: UNVERIFIED.")
+	}
 	fmt.Println("Private evidence root:", root)
 
 	sourceLeaves := []string{"go.mod", "go.sum", "internal/api/secrets_init_recovery_test.go", "internal/api/secrets_init_recovery_directory_windows.go", "tools/test-recovery-namespace/main_windows.go", "scripts/test-recovery-namespace/helper.ps1"}
@@ -147,7 +171,8 @@ func run() (returned error) {
 		Go                   string            `json:"go"`
 		PowerShell           string            `json:"powershell"`
 		Tests                string            `json:"tests"`
-	}{repo, sourceHashes, goPath, pwsh, selectedTests}); err != nil {
+		Scope                string            `json:"scope,omitempty"`
+	}{repo, sourceHashes, goPath, pwsh, selection, evidenceScope}); err != nil {
 		return err
 	}
 
@@ -186,15 +211,23 @@ func run() (returned error) {
 		return err
 	}
 
-	cmd := exec.Command(binary, "-test.run="+selectedTests, "-test.count=1", "-test.timeout="+testTimeout.String(), "-test.v")
+	cmd := exec.Command(binary, "-test.run="+selection, "-test.count=1", "-test.timeout="+testTimeout.String(), "-test.v")
 	cmd.Dir, cmd.Env = repo, env
-	fmt.Println("Running the three recovery namespace tests in a contained process.")
+	if evidenceScope == partialScope {
+		fmt.Println("Running two handle tests and six boundary cases in a contained process.")
+	} else {
+		fmt.Println("Running the three recovery namespace tests in a contained process.")
+	}
 	receipt, runErr := runStage(root, "tests", cmd, *testTimeout+10*time.Second)
 	if runErr != nil {
 		return runErr
 	}
-	if err := verifyObservations(root, binary, receipt.RootIdentity); err != nil {
+	if err := verifyObservations(root, binary, receipt.RootIdentity, *scope); err != nil {
 		return err
+	}
+	if evidenceScope == partialScope {
+		fmt.Println("PARTIAL diagnostics passed for two handle tests and six boundary cases. Actual wrong-owner receiving: UNVERIFIED. Evidence retained:", root)
+		return nil
 	}
 	fmt.Println("Namespace tests and original-process measurement bindings passed. Evidence retained:", root)
 	return nil
@@ -242,7 +275,7 @@ func runStage(root, stage string, cmd *exec.Cmd, timeout time.Duration) (receipt
 	return receipt, errors.Join(stdout.Sync(), stderr.Sync())
 }
 
-func verifyObservations(root, binary string, identity process.ContainedRootIdentity) error {
+func verifyObservations(root, binary string, identity process.ContainedRootIdentity, scope string) error {
 	if !identity.Known || identity.PID <= 0 || identity.NativeBirthFILETIME == 0 {
 		return errors.New("original actor identity was not observed")
 	}
@@ -271,7 +304,10 @@ func verifyObservations(root, binary string, identity process.ContainedRootIdent
 			return errors.New("handle measurement does not match the original contained actor")
 		}
 	}
-	raw, err := os.ReadFile(filepath.Join(root, "proof", "wrong-owner-attempt.json"))
+	if scope == partialScope {
+		return verifyPartialCoverage(root)
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "proof", wrongOwnerProof))
 	if err != nil {
 		return err
 	}
@@ -297,6 +333,72 @@ func verifyObservations(root, binary string, identity process.ContainedRootIdent
 			return errors.New("wrong-owner refusal evidence is inconsistent")
 		}
 		fmt.Println("UNVERIFIED actual wrong-owner receiving: ordinary-token assignment was refused; see private proof.")
+	}
+	return nil
+}
+
+func verifyPartialCoverage(root string) error {
+	for _, relative := range []string{filepath.Join("temp", "wrong-owner-fixture"), filepath.Join("proof", wrongOwnerProof)} {
+		if _, err := os.Lstat(filepath.Join(root, relative)); !errors.Is(err, os.ErrNotExist) {
+			if err != nil {
+				return fmt.Errorf("verify partial coverage absence of %s: %w", relative, err)
+			}
+			return fmt.Errorf("partial diagnostics unexpectedly contain %s", relative)
+		}
+	}
+	output, err := os.Open(filepath.Join(root, "proof", "tests.stdout.log"))
+	if err != nil {
+		return err
+	}
+	return errors.Join(verifyPartialTestEvents(output), output.Close())
+}
+
+func verifyPartialTestEvents(output io.Reader) error {
+	const boundary = namespaceTestPrefix + "Boundary"
+	expected := []string{boundary, namespaceTestPrefix + "RetainedDirectory", namespaceTestPrefix + "FailurePaths"}
+	for _, name := range partialBoundaryCases {
+		expected = append(expected, boundary+"/"+name)
+	}
+
+	const (
+		pending = iota + 1
+		started
+		passed
+	)
+	tests := make(map[string]int, len(expected))
+	for _, name := range expected {
+		tests[name] = pending
+	}
+	suitePasses := 0
+	scanner := bufio.NewScanner(output)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if name, ok := strings.CutPrefix(line, "=== RUN   "); ok {
+			if tests[name] != pending {
+				return fmt.Errorf("unexpected partial test start: %s", name)
+			}
+			tests[name] = started
+		} else if event, ok := strings.CutPrefix(line, "--- "); ok {
+			result, rest, _ := strings.Cut(event, ": ")
+			name, duration, timed := strings.Cut(rest, " (")
+			if result != "PASS" || !timed || !strings.HasSuffix(duration, "s)") || tests[name] != started {
+				return fmt.Errorf("unexpected partial test result: %s", line)
+			}
+			tests[name] = passed
+		} else if line == "PASS" {
+			suitePasses++
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read partial test events: %w", err)
+	}
+	for _, name := range expected {
+		if tests[name] != passed {
+			return fmt.Errorf("partial diagnostics did not pass %s", name)
+		}
+	}
+	if suitePasses != 1 {
+		return fmt.Errorf("expected one partial suite PASS, observed %d", suitePasses)
 	}
 	return nil
 }

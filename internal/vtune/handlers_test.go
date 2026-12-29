@@ -505,7 +505,7 @@ func TestProfileTool_KeepResultForwardedAndSurfaced(t *testing.T) {
 // sep_driver_note} shape.
 func TestStatusTool_Available(t *testing.T) {
 	vs := &VTuneServer{
-		probeVersion: func() (string, string, string, bool) {
+		probeVersion: func(context.Context) (string, string, string, bool) {
 			return `C:\fake\vtune.exe`, "Intel(R) VTune(TM) Profiler 2026.2.0", "hotspots need no SEP driver", true
 		},
 	}
@@ -543,7 +543,7 @@ func TestStatusTool_Available(t *testing.T) {
 // available=false (so a caller can tell vtune is missing) without crashing.
 func TestStatusTool_Unavailable(t *testing.T) {
 	vs := &VTuneServer{
-		probeVersion: func() (string, string, string, bool) {
+		probeVersion: func(context.Context) (string, string, string, bool) {
 			return "", "vtune not found: ...", "n/a", false
 		},
 	}
@@ -566,7 +566,7 @@ func TestStatusTool_Unavailable(t *testing.T) {
 // into a structured, non-empty result rather than crashing the daemon.
 func TestStatusTool_PanicRecovered(t *testing.T) {
 	vs := &VTuneServer{
-		probeVersion: func() (string, string, string, bool) { panic("boom") },
+		probeVersion: func(context.Context) (string, string, string, bool) { panic("boom") },
 	}
 	res, err := vs.statusTool(t.Context(), newRequest(t, map[string]any{}))
 	if err != nil {
@@ -585,7 +585,7 @@ func TestStatusTool_PanicRecovered(t *testing.T) {
 // vtune_profile will accept.
 func TestListAnalysesTool(t *testing.T) {
 	vs := &VTuneServer{
-		listAnalyses: func() (string, []string, string, bool) {
+		listAnalyses: func(context.Context) (string, []string, string, bool) {
 			return `C:\fake\vtune.exe`,
 				[]string{"hotspots", "memory-access", "gpu-offload"},
 				"raw -collect-list body",
@@ -638,7 +638,7 @@ func TestListAnalysesTool(t *testing.T) {
 // shape), not null.
 func TestListAnalysesTool_UnavailableNormalizesNilList(t *testing.T) {
 	vs := &VTuneServer{
-		listAnalyses: func() (string, []string, string, bool) {
+		listAnalyses: func(context.Context) (string, []string, string, bool) {
 			return "", nil, "vtune not found: ...", false
 		},
 	}

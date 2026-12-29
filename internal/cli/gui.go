@@ -260,6 +260,26 @@ func buildRestartV3ParentDependencies(
 // only consumes the one-shot nonce file and binds the challenged standby
 // listener. The injected runtime owns every mutable GUI side effect and is not
 // invoked until SpawnedGUIChild has acquired and revalidated the reservation.
+func awaitRestartGUIActivation(ctx context.Context, activated <-chan struct{}, completion *guiRunCompletion) error {
+	select {
+	case <-activated:
+		return nil
+	case <-completion.done:
+	case <-ctx.Done():
+	}
+
+	// The coordinator can release the lease on failed activation. Leave
+	// it with the runtime until the original launch actually returns.
+	runtimeErr := completion.wait()
+	if err := ctx.Err(); err != nil && !errors.Is(runtimeErr, err) {
+		return errors.Join(err, runtimeErr)
+	}
+	if runtimeErr != nil {
+		return runtimeErr
+	}
+	return errors.New("restart child runtime stopped before listener activation")
+}
+
 func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConfig) error {
 	if ctx == nil {
 		return errors.New("restart child context is nil")
@@ -314,42 +334,49 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 		return &releaseOnceLease{lease: lease}, nil
 	}
 
-	deps.Activate = func(activateCtx context.Context, lease gui.SingleInstanceLease) error {
-		go func() {
-			runtime.Stop(cfg.StartRuntime(activateCtx, server, owner, bound, lease))
-		}()
+	var launched *guiRunCompletion
+	var cancelRuntime context.CancelFunc
+	deps.Activate = func(activateCtx context.Context, lease gui.SingleInstanceLease) (bool, error) {
+		runtimeCtx, cancel := context.WithCancel(activateCtx)
+		cancelRuntime = cancel
+		launched = launchGUIRun(func() error {
+			err := cfg.StartRuntime(runtimeCtx, server, owner, bound, lease)
+			runtime.Stop(err)
+			return err
+		})
 		go func() {
 			select {
-			case <-activateCtx.Done():
-				runtime.Stop(activateCtx.Err())
+			case <-runtimeCtx.Done():
+				runtime.Stop(runtimeCtx.Err())
 			case <-runtime.Done():
 			}
 		}()
-		select {
-		case <-owner.Activated():
-			return nil
-		case <-runtime.Done():
-			runtimeErr := runtime.Err()
-			if runtimeErr == nil {
-				runtimeErr = errors.New("restart child runtime stopped before listener activation")
-			}
-			return runtimeErr
-		case <-activateCtx.Done():
-			return activateCtx.Err()
-		}
+		// The runtime acquired release responsibility at launch. Its terminal
+		// record settlement still governs release if activation fails.
+		return true, awaitRestartGUIActivation(activateCtx, owner.Activated(), launched)
 	}
 
 	result, err := child.Run(ctx, deps)
+	if cancelRuntime != nil {
+		defer cancelRuntime()
+	}
 	if err != nil {
+		if result.Activated {
+			// The lease already transferred to the local runtime. Cancel it
+			// and receive the outcome before the command closes its resources.
+			cancelRuntime()
+			if runtimeErr := launched.wait(); runtimeErr != nil && !errors.Is(err, runtimeErr) {
+				err = errors.Join(err, runtimeErr)
+			}
+		}
 		return err
 	}
 	if !result.Activated {
 		return errors.New("restart child completed without an activated runtime")
 	}
 
-	<-runtime.Done()
-	runtimeErr := runtime.Err()
-	if errors.Is(runtimeErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled) {
+	runtimeErr := launched.wait()
+	if runtimeErr == context.Canceled && ctx.Err() == context.Canceled {
 		return nil
 	}
 	return runtimeErr
@@ -1109,15 +1136,36 @@ func trayLifecycleGUIEvent(report tray.LifecycleReport) gui.Event {
 	return gui.Event{Type: report.Type, Body: body}
 }
 
+// guiRunCompletion publishes one terminal error to every waiter. The close
+// makes the cached result visible without consuming it during startup.
+type guiRunCompletion struct {
+	done chan struct{}
+	err  error
+}
+
+func launchGUIRun(run func() error) *guiRunCompletion {
+	completion := &guiRunCompletion{done: make(chan struct{})}
+	go func() {
+		completion.err = run()
+		close(completion.done)
+	}()
+	return completion
+}
+
+func (completion *guiRunCompletion) wait() error {
+	<-completion.done
+	return completion.err
+}
+
 // presentActivatedGUI consumes the listener owner's existing activation gate.
 // A bound socket (and its published owner record) is not yet a listening GUI.
-func presentActivatedGUI(ctx context.Context, activated <-chan struct{}, serveDone <-chan error, out io.Writer, port int) (bool, error) {
+func presentActivatedGUI(ctx context.Context, activated, serveDone <-chan struct{}, out io.Writer, port int) (bool, error) {
 	select {
 	case <-activated:
 		fmt.Fprintf(out, "GUI listening on http://127.0.0.1:%d\n", port)
 		return true, nil
-	case err := <-serveDone:
-		return false, err
+	case <-serveDone:
+		return false, nil // The launch owner joins the terminal error once.
 	case <-ctx.Done():
 		return false, ctx.Err()
 	}
@@ -1242,10 +1290,6 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			resultErr = errors.Join(resultErr, fmt.Errorf("supervisor shutdown: %w", err))
 		}
 	}()
-	// Registered after manager cleanup, so every early return starts shutdown
-	// before that same manager/tray/terminal/lease settlement chain.
-	defer stop()
-
 	quitOperation := &guiQuitOperation{
 		lifecycle: ownerLifecycle, stop: stop,
 		persist: guiAPI.RecordGUIStop, emit: gui.EmitExitReasonEventObserved,
@@ -1253,6 +1297,16 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	}
 	s.SetGUIQuitHandler(quitOperation.request)
 	defer func() { resultErr = errors.Join(resultErr, quitOperation.outcomeError()) }()
+	// Cancel and join the same Server.Start or ContinueWithGUIListener on
+	// every exit after launch. Only then may the command settle its owner
+	// record and release the lease. The Server retains API and HTTP draining.
+	var serverRun *guiRunCompletion
+	defer func() {
+		stop()
+		if serverRun != nil {
+			resultErr = errors.Join(resultErr, serverRun.wait())
+		}
+	}()
 
 	// Phase C.2 wiring (v0.5.x plan §C.2): construct the serena routing
 	// dependencies and hand them to the GUI server. The /serena/mcp
@@ -1354,14 +1408,12 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	)
 
 	listenerBound := make(chan struct{})
-	errCh := make(chan error, 1)
-	if startup == nil {
-		go func() { errCh <- s.Start(ctx, listenerBound) }()
-	} else {
-		go func() {
-			errCh <- s.ContinueWithGUIListener(ctx, listenerBound, startup.listenerOwner, startup.bound)
-		}()
-	}
+	serverRun = launchGUIRun(func() error {
+		if startup == nil {
+			return s.Start(ctx, listenerBound)
+		}
+		return s.ContinueWithGUIListener(ctx, listenerBound, startup.listenerOwner, startup.bound)
+	})
 
 	// Poll daemon status every 5s and push daemon-state events onto /api/events.
 	//
@@ -1425,15 +1477,14 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			closeErr := s.GUIListenerOwner().CloseListener(closeCtx)
 			cancel()
-			stop()
 			return errors.Join(fmt.Errorf("publish bound GUI owner record: %w", err), closeErr)
 		}
-	case err := <-errCh:
-		return err
+	case <-serverRun.done:
+		return nil
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	if active, err := presentActivatedGUI(ctx, s.Activated(), errCh, cmd.OutOrStdout(), actualPort); !active {
+	if active, err := presentActivatedGUI(ctx, s.Activated(), serverRun.done, cmd.OutOrStdout(), actualPort); !active {
 		return err
 	}
 	go aggregateTrayState(ctx, snapshotCh, pollerErrCh, trayStateCh)
@@ -1469,7 +1520,8 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		if err := manager.initialize(nil, ""); err != nil {
 			return err
 		}
-		return <-errCh
+		<-serverRun.done
+		return nil
 	}
 	var supervisor *supervisorOwner
 	if supervisorBin != "" {
@@ -1669,7 +1721,8 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	// MCPHUB_DISABLE_AUTO_CLEANUP=1 disables it.
 	go runAutoCleanupTicker(ctx, int(s.Port()))
 
-	return <-errCh
+	<-serverRun.done
+	return nil
 }
 
 // sessionCleanupInterval is the cadence of every MCP session-expiry sweep in

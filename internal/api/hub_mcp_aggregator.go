@@ -72,6 +72,7 @@ import (
 
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // daemonHTTPError is the error doDaemonPost returns when the daemon RECEIVED the
@@ -1749,126 +1750,29 @@ func postInitialize(ctx context.Context, ref canonicalDaemonRef, protoVer string
 // so we can re-emit it verbatim in the merged list (preserves any
 // extension fields).
 //
-// The outbound JSON-RPC id is hard-coded to 2: a fresh HTTP connection
-// is opened per call and the daemon response id is not validated —
-// the hub-generated id used downstream by the aggregator is the
-// session-level client_session_id, not this internal id.
-// The paginated tools/list drain is bounded THREE ways so a compliant
-// small-page daemon is never falsely cut off yet a buggy or hostile one cannot
-// exhaust the hub (bot PR #517 review + fable F3):
-//   - a CUMULATIVE byte budget (maxToolsListTotalBytes) — restores the
-//     per-daemon 4 MiB bound doDaemonPost enforced per-response before
-//     pagination existed, bounding heap across pages × FanOutConcurrency;
-//   - repeated-cursor detection — a daemon returning a cursor already seen is
-//     looping;
-//   - a generous page backstop (maxToolsListPages) — last resort for an
-//     always-new-cursor empty-page loop; PerDaemonListTimeout (10s) is the
-//     primary bound there.
-//
-// Page COUNT is deliberately NOT the primary limit: an MCP server may choose
-// page_size=1, so a legitimate 101-tool daemon pages 101 times (the old cap of
-// 100 wrongly failed it).
-const maxToolsListPages = 10000
-
-// maxToolsListTotalBytes caps the cumulative tool JSON one daemon may return
-// across ALL pages. var (not const) so tests can lower it.
+// The transport reports framed bytes, including SSE comments, against
+// the existing per-daemon response budget across the entire traversal.
 var maxToolsListTotalBytes = maxAggregatorResponseBytes
 
 func postToolsList(ctx context.Context, ref canonicalDaemonRef, daemonSID, protoVer string) ([]json.RawMessage, error) {
-	// MCP `tools/list` is paginated: a daemon MAY return a `nextCursor` and
-	// expects the client to re-request with `params.cursor` until the cursor
-	// is absent. The hub must drain every page server-side before publishing
-	// the merged route map — a single un-cursored request drops page-2+ tools,
-	// which then 404 with -32601 on tools/call (bug 2026-07-03). A
-	// non-paginating daemon (no nextCursor) makes exactly one request, so this
-	// is behaviour-preserving for the common case.
-	// Non-nil so an all-empty (tools:[]) daemon returns [] — not null —
-	// preserving the pre-change `return *env.Result.Tools` slice semantics for
-	// any downstream serialization (bot review compat point).
-	tools := []json.RawMessage{}
-	seenCursors := map[string]struct{}{}
-	totalBytes := 0
-	hasCursor := false
-	cursor := ""
-	for page := 0; ; page++ {
-		if page >= maxToolsListPages {
-			return nil, fmt.Errorf("daemon tools/list exceeded %d pages (runaway pagination)", maxToolsListPages)
+	list, err := mcpcompat.DrainToolsList([]byte(`{"jsonrpc":"2.0","method":"tools/list","id":2}`), maxToolsListTotalBytes, func(body []byte, remaining int64) ([]byte, int, error) {
+		raw, n, _, err := doDaemonPostSized(ctx, ref.Port, body, daemonSID, protoVer, PerDaemonListTimeout, true)
+		return raw, n, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if list.Error != nil {
+		var rejection struct {
+			Code    int
+			Message string
 		}
-		req := map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
-		// Send params.cursor whenever a cursor is PRESENT — including the empty
-		// string, which is a valid opaque MCP token (bot PR #517 r2). The first
-		// page has no cursor at all, so params is omitted only there.
-		if hasCursor {
-			req["params"] = map[string]any{"cursor": cursor}
-		}
-		body, err := json.Marshal(req)
-		if err != nil {
-			return nil, fmt.Errorf("marshal tools/list request: %w", err)
-		}
-		raw, bytesRead, _, err := doDaemonPostSized(ctx, ref.Port, body, daemonSID, protoVer, PerDaemonListTimeout, true)
-		if err != nil {
-			return nil, err
-		}
-		// Charge the ACTUAL wire bytes read this page against the cumulative
-		// budget. bytesRead is the full framed stream length even for an SSE
-		// response (where raw is only the extracted event), so a daemon padding
-		// each page with ignored SSE framing cannot evade the per-daemon read
-		// bound (bot PR #517 r3/r4; restores the pre-pagination 4 MiB per-daemon
-		// cap, now summed across pages).
-		totalBytes += bytesRead
-		if totalBytes > maxToolsListTotalBytes {
-			return nil, fmt.Errorf("daemon tools/list exceeded %d cumulative response bytes across pages (runaway payload)", maxToolsListTotalBytes)
-		}
-		// `raw` is the JSON-RPC envelope; doDaemonPost peeled off any SSE
-		// framing (codex bot r12 P1 closures on PR #157).
-		//
-		// codex bot r17 P1 closure on PR #157: pointer types let us
-		// distinguish "result absent / result.tools absent" from "valid
-		// empty tools list". A daemon returning {"jsonrpc":"2.0","id":2}
-		// (no result, no error) must be surfaced as a list-stage failure
-		// — counting it as success would publish an empty route map and
-		// silently wipe routes from a previous good list, then later
-		// tools/call would 404 with -32601 instead of the operator
-		// seeing the real malformed-response error.
-		var env struct {
-			Error *struct {
-				Code    int    `json:"code"`
-				Message string `json:"message"`
-			} `json:"error"`
-			Result *struct {
-				Tools *[]json.RawMessage `json:"tools"`
-				// *string so an ABSENT nextCursor (nil → done) is distinguished
-				// from a PRESENT empty-string cursor (a valid MCP token → keep
-				// paging). bot PR #517 r2.
-				NextCursor *string `json:"nextCursor"`
-			} `json:"result"`
-		}
-		if err := json.Unmarshal(raw, &env); err != nil {
+		if err := json.Unmarshal(list.Error, &rejection); err != nil {
 			return nil, fmt.Errorf("parse: %w", err)
 		}
-		if env.Error != nil {
-			return nil, fmt.Errorf("daemon error code=%d: %s", env.Error.Code, env.Error.Message)
-		}
-		if env.Result == nil {
-			return nil, fmt.Errorf("daemon tools/list response missing `result` field")
-		}
-		if env.Result.Tools == nil {
-			return nil, fmt.Errorf("daemon tools/list response missing `result.tools` field")
-		}
-		tools = append(tools, *env.Result.Tools...)
-		nc := env.Result.NextCursor
-		if nc == nil {
-			// Absent nextCursor → the MCP spec says results are complete.
-			break
-		}
-		if _, seen := seenCursors[*nc]; seen {
-			return nil, fmt.Errorf("daemon tools/list returned a repeated cursor (pagination loop)")
-		}
-		seenCursors[*nc] = struct{}{}
-		cursor = *nc
-		hasCursor = true
+		return nil, fmt.Errorf("daemon error code=%d: %s", rejection.Code, rejection.Message)
 	}
-	return tools, nil
+	return list.Tools, nil
 }
 
 // postToolsCall forwards a tools/call to a single daemon with the

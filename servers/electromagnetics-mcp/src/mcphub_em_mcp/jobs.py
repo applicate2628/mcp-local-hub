@@ -40,16 +40,17 @@ class JobRecord:
     timeout_event: threading.Event = field(default_factory=threading.Event, repr=False)
     cancel_callback: Callable[[], None] | None = field(default=None, repr=False)
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
-    # HFSS S exports replace fixed job-relative paths. Keep their publication
-    # separate from the solver status lock so status remains observable.
+    # Keep HFSS export publication separate from the solver status lock.
+    # The current port-info authorization binds one job-relative manifest path and hash.
     hfss_sparams_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
-    hfss_sparams_manifest_sha256: str | None = field(default=None, init=False, repr=False)
+    hfss_sparams_manifest: tuple[str, str] | None = field(default=None, init=False, repr=False)
 
 
 class JobContext:
     def __init__(self, record: JobRecord) -> None:
         self.record = record
         self.deadline = time.monotonic() + record.timeout_s
+        self.cleanup_errors: list[dict[str, str]] = []
 
     @property
     def output_dir(self) -> Path:
@@ -61,11 +62,31 @@ class JobContext:
     def cancelled(self) -> bool:
         return self.record.cancel_event.is_set()
 
-    def check(self) -> None:
+    def interruption(self) -> JobCancelled | JobTimedOut | None:
         if self.record.timeout_event.is_set() or self.remaining() <= 0:
-            raise JobTimedOut(f"job exceeded timeout of {self.record.timeout_s:.17g} seconds")
+            return JobTimedOut(f"job exceeded timeout of {self.record.timeout_s:.17g} seconds")
         if self.cancelled():
-            raise JobCancelled("job cancellation requested")
+            return JobCancelled("job cancellation requested")
+        return None
+
+    def check(self) -> None:
+        if cause := self.interruption():
+            raise cause
+
+    def cleanup(self, operation: str, action: Callable[[], object]) -> bool:
+        try:
+            action()
+        except Exception as exc:
+            with self.record.lock:
+                self.cleanup_errors.append({
+                    "operation": operation, "message": str(exc), "exception": type(exc).__name__,
+                })
+            return False
+        return True
+
+    def require_clean_cleanup(self) -> None:
+        if self.cleanup_errors:
+            raise RuntimeError("solver cleanup did not complete successfully")
 
     def update(self, stage: str, progress: float | None = None) -> None:
         if progress is not None and not 0.0 <= progress <= 1.0:
@@ -74,6 +95,7 @@ class JobContext:
             self.record.stage = stage
             self.record.progress = progress
         self.check()
+        self.require_clean_cleanup()
 
     def install_cancel(self, callback: Callable[[], None]) -> None:
         call_now = False
@@ -82,6 +104,11 @@ class JobContext:
             call_now = self.record.cancel_event.is_set()
         if call_now:
             callback()
+
+    def remove_cancel(self, callback: Callable[[], None]) -> None:
+        with self.record.lock:
+            if self.record.cancel_callback is callback:
+                self.record.cancel_callback = None
 
 
 class JobCancelled(RuntimeError):
@@ -133,21 +160,22 @@ class JobManager:
         watchdog = threading.Timer(record.timeout_s, self._expire, args=(record,))
         watchdog.daemon = True
         watchdog.start()
+        context = JobContext(record)
         try:
-            context = JobContext(record)
             result = runner(context)
             with record.lock:
                 context.check()
+                context.require_clean_cleanup()
                 record.result = result
                 record.progress = 1.0
                 record.stage = "completed"
                 record.state = "succeeded"
         except JobCancelled as exc:
-            self._terminal_error(record, "cancelled", "cancelled", exc)
+            self._terminal_error(context, "cancelled", "cancelled", exc)
         except JobTimedOut as exc:
-            self._terminal_error(record, "timed_out", "timeout", exc)
+            self._terminal_error(context, "timed_out", "timeout", exc)
         except Exception as exc:
-            self._terminal_error(record, "failed", "solver_error", exc)
+            self._terminal_error(context, "failed", "solver_error", exc)
         finally:
             watchdog.cancel()
             with record.lock:
@@ -169,7 +197,8 @@ class JobManager:
                 callback()
 
     @staticmethod
-    def _terminal_error(record: JobRecord, state: str, code: str, exc: BaseException) -> None:
+    def _terminal_error(context: JobContext, state: str, code: str, exc: BaseException) -> None:
+        record = context.record
         with record.lock:
             record.state = state
             record.stage = state
@@ -179,6 +208,8 @@ class JobManager:
                 "exception": type(exc).__name__,
                 "stage": record.stage,
             }
+            if context.cleanup_errors:
+                record.error["cleanup_errors"] = list(context.cleanup_errors)
 
     def _record(self, job_id: str) -> JobRecord:
         with self._lock:

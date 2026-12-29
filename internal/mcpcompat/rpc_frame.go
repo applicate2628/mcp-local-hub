@@ -1,10 +1,13 @@
 package mcpcompat
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 type RPCFrameKind uint8
@@ -19,42 +22,127 @@ const (
 var ErrRPCResponseUnpaired = errors.New("JSON-RPC response does not match the request")
 var errRPCMissingPayload = errors.New("JSON-RPC response missing `result` or `error`")
 
-// InspectRPCFrame reads the shape and raw ID, leaving numeric compatibility
-// to the request's owner. It never identifies a method-bearing frame as a reply.
+type rpcFrameFields struct {
+	Version string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Method  json.RawMessage `json:"method"`
+	Result  json.RawMessage `json:"result"`
+	Error   json.RawMessage `json:"error"`
+}
+
+// RPCAdmissionFrame describes the exact members that can own a stdin POST.
+// Method and ID can be present on an unknown frame that carries a response
+// member alongside a request. That frame cannot receive an overload refusal.
+type RPCAdmissionFrame struct {
+	Kind   RPCFrameKind
+	ID     json.RawMessage
+	Method string
+}
+
+// InspectRPCFrame preserves the historical reply and SSE compatibility rules.
+// Stdin request ownership uses InspectRPCAdmissionFrame instead.
 func InspectRPCFrame(raw []byte) (RPCFrameKind, json.RawMessage, error) {
-	var frame struct {
-		Version string          `json:"jsonrpc"`
-		ID      json.RawMessage `json:"id"`
-		Method  json.RawMessage `json:"method"`
-		Result  json.RawMessage `json:"result"`
-		Error   json.RawMessage `json:"error"`
-	}
-	if json.Unmarshal(raw, &frame) != nil || frame.Version != "2.0" {
+	var fields rpcFrameFields
+	if err := json.Unmarshal(raw, &fields); err != nil {
 		return RPCUnknown, nil, ErrRPCResponseUnpaired
 	}
-	if len(frame.Method) != 0 {
-		var method string
-		if json.Unmarshal(frame.Method, &method) != nil || method == "" || len(frame.Result) != 0 || len(frame.Error) != 0 {
-			return RPCUnknown, nil, ErrRPCResponseUnpaired
+	frame, err := fields.classify()
+	if err != nil && err != errRPCMissingPayload {
+		return RPCUnknown, nil, err
+	}
+	return frame.Kind, frame.ID, err
+}
+
+// InspectRPCAdmissionFrame uses decoded, case-sensitive protocol member names.
+// Duplicate selected members have no unique owner. Other members have no
+// bearing on admission, and the transport owns bounds and numeric ID policy.
+func InspectRPCAdmissionFrame(raw []byte) (RPCAdmissionFrame, error) {
+	if !utf8.Valid(raw) {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	if open, err := decoder.Token(); err != nil || open != json.Delim('{') {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+	}
+	var fields rpcFrameFields
+	var version json.RawMessage
+	selected := map[string]*json.RawMessage{
+		"jsonrpc": &version,
+		"id":      &fields.ID,
+		"method":  &fields.Method,
+		"result":  &fields.Result,
+		"error":   &fields.Error,
+	}
+	for decoder.More() {
+		token, err := decoder.Token()
+		name, ok := token.(string)
+		if err != nil || !ok {
+			return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
 		}
-		if len(frame.ID) == 0 {
-			return RPCNotification, nil, nil
+		field := selected[name]
+		if field == nil {
+			if err := decoder.Decode(&discardedRPCMember{}); err != nil {
+				return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+			}
+			continue
 		}
-		if !HasRPCIDType(frame.ID) {
-			return RPCUnknown, nil, ErrRPCResponseUnpaired
+		if len(*field) != 0 || decoder.Decode(field) != nil {
+			return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
 		}
-		return RPCRequest, frame.ID, nil
 	}
-	if !HasRPCIDType(frame.ID) {
-		return RPCUnknown, nil, ErrRPCResponseUnpaired
+	if close, err := decoder.Token(); err != nil || close != json.Delim('}') {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
 	}
-	if len(frame.Result) == 0 && len(frame.Error) == 0 {
-		return RPCUnknown, frame.ID, errRPCMissingPayload
+	if _, err := decoder.Token(); err != io.EOF {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
 	}
-	if len(frame.Result) != 0 && len(frame.Error) != 0 {
-		return RPCUnknown, nil, ErrRPCResponseUnpaired
+	if json.Unmarshal(version, &fields.Version) != nil {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
 	}
-	return RPCReply, frame.ID, nil
+	return fields.classify()
+}
+
+// The decoder validates ignored values without keeping a second copy of them.
+type discardedRPCMember struct{}
+
+func (*discardedRPCMember) UnmarshalJSON([]byte) error { return nil }
+
+func (fields rpcFrameFields) classify() (RPCAdmissionFrame, error) {
+	if fields.Version != "2.0" {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+	}
+	var frame RPCAdmissionFrame
+	if HasRPCIDType(fields.ID) {
+		frame.ID = fields.ID
+	}
+	if len(fields.Method) != 0 {
+		if json.Unmarshal(fields.Method, &frame.Method) != nil || frame.Method == "" {
+			return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+		}
+		if len(fields.Result) != 0 || len(fields.Error) != 0 {
+			return frame, ErrRPCResponseUnpaired
+		}
+		if len(fields.ID) == 0 {
+			frame.Kind = RPCNotification
+			return frame, nil
+		}
+		if frame.ID == nil {
+			return frame, ErrRPCResponseUnpaired
+		}
+		frame.Kind = RPCRequest
+		return frame, nil
+	}
+	if frame.ID == nil {
+		return frame, ErrRPCResponseUnpaired
+	}
+	if len(fields.Result) == 0 && len(fields.Error) == 0 {
+		return frame, errRPCMissingPayload
+	}
+	if len(fields.Result) != 0 && len(fields.Error) != 0 {
+		return RPCAdmissionFrame{}, ErrRPCResponseUnpaired
+	}
+	frame.Kind = RPCReply
+	return frame, nil
 }
 
 // HasRPCIDType reports whether an ID from a decoded JSON envelope is a

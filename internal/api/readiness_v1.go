@@ -152,14 +152,15 @@ type BindingObservationV1 struct {
 // ReadinessRequest is intentionally all-data. Production composition supplies
 // observations from existing owners; tests inject the same shape directly.
 type ReadinessRequest struct {
-	Selectors        []string
-	Mode             ReadinessModeV1
-	Bindings         []BindingObservationV1
-	RequireBinding   bool
-	ManifestPresence bool
-	CanMigrate       bool
-	Now              time.Time
-	Observations     []DaemonReadinessObservationV1
+	Selectors            []string
+	Mode                 ReadinessModeV1
+	Bindings             []BindingObservationV1
+	RequireBinding       bool
+	requireDirectBinding bool
+	ManifestPresence     bool
+	CanMigrate           bool
+	Now                  time.Time
+	Observations         []DaemonReadinessObservationV1
 }
 
 // ReadinessRequestV1 keeps the design's versioned public spelling while the
@@ -263,7 +264,7 @@ func ReduceReadinessV1(request ReadinessRequest) ReadinessSnapshotV1 {
 	snapshot.MaterializationState = deriveMaterializationState(snapshot.Daemons)
 	snapshot.BindingState = deriveBindingState(snapshot.Bindings)
 	snapshot.Classification = deriveReadinessClassification(snapshot.MaterializationState, snapshot.BindingState, request.CanMigrate)
-	snapshot.Settled = readinessSnapshotSettled(snapshot, request.RequireBinding)
+	snapshot.Settled = readinessSnapshotSettled(snapshot, request.RequireBinding, request.requireDirectBinding)
 	return snapshot
 }
 
@@ -279,6 +280,15 @@ func selectedReadinessObservations(request ReadinessRequest) []DaemonReadinessOb
 	for _, observation := range request.Observations {
 		if _, ok := wanted[observation.TaskName]; ok {
 			out = append(out, observation)
+		}
+	}
+	if request.Mode == ReadinessModeAwaitSettled {
+		for _, observation := range out {
+			delete(wanted, observation.TaskName)
+		}
+		for task := range wanted {
+			// A requested task without a supervisor row remains absent.
+			out = append(out, DaemonReadinessObservationV1{TaskName: task})
 		}
 	}
 	return out
@@ -527,7 +537,7 @@ func deriveReadinessClassification(materialization MaterializationStateV1, bindi
 	return ReadinessClassificationGenuinelyNotInstalled
 }
 
-func readinessSnapshotSettled(snapshot ReadinessSnapshotV1, requireBinding bool) bool {
+func readinessSnapshotSettled(snapshot ReadinessSnapshotV1, requireBinding, requireDirectBinding bool) bool {
 	if snapshot.PrimaryFailure != nil {
 		return false
 	}
@@ -540,9 +550,19 @@ func readinessSnapshotSettled(snapshot ReadinessSnapshotV1, requireBinding bool)
 		return true
 	}
 	for _, binding := range snapshot.Bindings {
-		if binding.Requested && (!binding.Present || !binding.Readable || !binding.Enabled || binding.Disabled || binding.Route != BindingRouteHub || !binding.ExactHubRoute) {
+		if binding.Requested && !expectedBindingReadiness(binding, requireDirectBinding) {
 			return false
 		}
 	}
 	return true
+}
+
+func expectedBindingReadiness(binding BindingObservationV1, direct bool) bool {
+	if !binding.Present || !binding.Readable || !binding.Enabled || binding.Disabled {
+		return false
+	}
+	if direct {
+		return binding.Route == BindingRouteDirect
+	}
+	return binding.Route == BindingRouteHub && binding.ExactHubRoute
 }

@@ -52,6 +52,20 @@ import (
 // fresh dependency probe could not prove that clearing the port is safe.
 var ErrHubPortResetBlocked = errors.New("hub port reset blocked by dependencies")
 
+// ErrHubEndpointRouteWitnessPresent means the endpoint is reserved for a Route
+// qualification transaction and a legacy operation cannot mutate it.
+var ErrHubEndpointRouteWitnessPresent = errors.New("hub endpoint carries a route qualification witness; legacy mutation refused")
+
+// HubEndpointFieldDecodeError identifies the typed decode failure of an
+// unwitnessed JSON object. Gate-OFF restore can proceed without using the
+// ordinary endpoint fields and reports this error after restoring clients.
+type HubEndpointFieldDecodeError struct {
+	cause error
+}
+
+func (e *HubEndpointFieldDecodeError) Error() string { return e.cause.Error() }
+func (e *HubEndpointFieldDecodeError) Unwrap() error { return e.cause }
+
 // HubEndpoint is the on-disk shape of hub-mcp.endpoint.json. Persistent
 // across restarts; rotated only by explicit RotateHubInstanceID. Port
 // rotates only via ResetHubPort (or via callers passing a new
@@ -90,21 +104,16 @@ func EnsureHubEndpoint(ephemeralPort, pid int) (HubEndpoint, error) {
 		return HubEndpoint{}, err
 	}
 	defer func() { _ = lk.Unlock() }()
-	return ensureHubEndpointLocked(ephemeralPort, pid)
-}
-
-// ensureHubEndpointLocked is the in-flock half. Extracted so tests
-// + the rotate path can compose without re-locking. The caller MUST
-// already hold hub-mcp.lock.
-func ensureHubEndpointLocked(ephemeralPort, pid int) (HubEndpoint, error) {
-	ep, err := loadHubEndpointLocked()
-	missing := isMissingEndpointErr(err)
+	ep, missing, err := LoadHubEndpointForLegacyMutationLocked()
 	if err != nil && !missing {
-		// A parse / DACL failure on an EXISTING file is not silently
-		// regenerated — the spec calls for refusing to proceed so an
-		// operator can investigate (§"Bind ordering" step 4).
 		return HubEndpoint{}, err
 	}
+	return persistEnsuredHubEndpointLocked(ep, missing, ephemeralPort, pid)
+}
+
+// persistEnsuredHubEndpointLocked uses the endpoint admitted under the same
+// hub-mcp.lock acquisition. The caller must hold the lock until persistence.
+func persistEnsuredHubEndpointLocked(ep HubEndpoint, missing bool, ephemeralPort, pid int) (HubEndpoint, error) {
 	if missing {
 		// First-start path: file didn't exist; generate a fresh
 		// instance_id and write a new endpoint record.
@@ -151,25 +160,60 @@ func ensureHubEndpointLocked(ephemeralPort, pid int) (HubEndpoint, error) {
 // an atomic rename, and the unmarshal would surface that as a parse
 // error which the CLI can report.
 func LoadHubEndpoint() (HubEndpoint, error) {
-	return loadHubEndpointLocked()
+	ep, _, err := readHubEndpointRecordLocked()
+	return ep, err
 }
 
-// loadHubEndpointLocked is the shared read helper. Reads + parses but
-// does NOT acquire hub-mcp.lock — callers must lock when composing
-// with a subsequent write. Returns a zero struct + error when the
-// file is missing OR fails the verify; a successful read with an
-// empty InstanceID is impossible because we only persist after
-// generating one.
-func loadHubEndpointLocked() (HubEndpoint, error) {
+// readHubEndpointRecordLocked reads the endpoint once through the secure
+// state-file owner. Mutation callers must hold hub-mcp.lock across the read
+// and subsequent effects. Raw bytes are available even on a decoding error.
+func readHubEndpointRecordLocked() (HubEndpoint, []byte, error) {
 	raw, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
 	if err != nil {
-		return HubEndpoint{}, err
+		return HubEndpoint{}, nil, err
 	}
 	var ep HubEndpoint
-	if uerr := json.Unmarshal(raw, &ep); uerr != nil {
-		return HubEndpoint{}, fmt.Errorf("hub-mcp.endpoint.json corrupt: %w", uerr)
+	if err := json.Unmarshal(raw, &ep); err != nil {
+		return HubEndpoint{}, raw, fmt.Errorf("hub-mcp.endpoint.json corrupt: %w", err)
 	}
-	return ep, nil
+	return ep, raw, nil
+}
+
+// LoadHubEndpointForLegacyMutationLocked admits a legacy operation against the
+// current endpoint. Hold hub-mcp.lock from this read through all effects.
+// Missing is true only for a genuine missing-file error.
+func LoadHubEndpointForLegacyMutationLocked() (ep HubEndpoint, missing bool, err error) {
+	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked()
+	if witnessed {
+		return HubEndpoint{}, false, ErrHubEndpointRouteWitnessPresent
+	}
+	return ep, missing, err
+}
+
+// inspectLegacyHubEndpointLocked separates object shape, witness presence and
+// ordinary fields using one securely read record. The caller holds hub-mcp.lock.
+func inspectLegacyHubEndpointLocked() (ep HubEndpoint, witnessed, missing bool, err error) {
+	ep, raw, err := readHubEndpointRecordLocked()
+	if raw == nil {
+		return ep, false, isMissingEndpointErr(err), err
+	}
+
+	var fields map[string]json.RawMessage
+	if shapeErr := json.Unmarshal(raw, &fields); shapeErr != nil {
+		return HubEndpoint{}, false, false, fmt.Errorf("hub-mcp.endpoint.json must be a JSON object: %w", shapeErr)
+	}
+	if fields == nil {
+		return HubEndpoint{}, false, false, errors.New("hub-mcp.endpoint.json must be a JSON object")
+	}
+
+	// Presence blocks legacy mutation regardless of the witness value.
+	if _, witnessed := fields["route_qualification_transaction_id"]; witnessed {
+		return ep, true, false, err
+	}
+	if err != nil {
+		return ep, false, false, &HubEndpointFieldDecodeError{cause: err}
+	}
+	return ep, false, false, nil
 }
 
 // RotateHubInstanceID generates a fresh instance_id and rewrites the
@@ -210,8 +254,8 @@ func rotateHubInstanceIDLocked(ctx context.Context) (HubEndpoint, error) {
 	if err := ctx.Err(); err != nil {
 		return HubEndpoint{}, fmt.Errorf("rotate hub InstanceID: %w", err)
 	}
-	ep, err := loadHubEndpointLocked()
-	if err != nil && !isMissingEndpointErr(err) {
+	ep, missing, err := LoadHubEndpointForLegacyMutationLocked()
+	if err != nil && !missing {
 		return HubEndpoint{}, err
 	}
 	fresh, gerr := generateHexToken()
@@ -255,15 +299,15 @@ func rotateHubInstanceIDLocked(ctx context.Context) (HubEndpoint, error) {
 // A missing endpoint is a no-op: gate-OFF reconcile is valid on a first-run
 // system where no hub endpoint has ever been created.
 func ClearHubReconcilePendingLocked() error {
-	ep, err := loadHubEndpointLocked()
-	if err != nil {
-		if isMissingEndpointErr(err) {
-			return nil
-		}
-		return fmt.Errorf("clear hub reconcile pending: %w", err)
-	}
-	if !ep.ReconcilePending {
+	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked()
+	if missing || (err == nil && !ep.ReconcilePending) {
 		return nil
+	}
+	if witnessed {
+		err = ErrHubEndpointRouteWitnessPresent
+	}
+	if err != nil {
+		return fmt.Errorf("clear hub reconcile pending: %w", err)
 	}
 	ep.ReconcilePending = false
 	payload, err := json.Marshal(ep)
@@ -307,7 +351,7 @@ func ResetHubPortContext(ctx context.Context) error {
 	}
 	defer func() { _ = lk.Unlock() }()
 
-	ep, err := loadHubEndpointLocked()
+	ep, _, err := LoadHubEndpointForLegacyMutationLocked()
 	if err != nil {
 		// If the file doesn't exist, there's nothing to reset. Return
 		// the underlying error so the CLI can surface "hub has not

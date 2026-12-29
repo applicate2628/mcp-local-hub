@@ -3,6 +3,7 @@
 package binary_discovery
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -19,7 +20,7 @@ func TestWindowsDefaultHintsBindBeforePythonDirectoryRead(t *testing.T) {
 
 	for _, root := range []string{"", literalRoot} {
 		var reads []string
-		got := windowsDefaultHints(func(template string) string {
+		got, err := windowsDefaultHints(func(template string) string {
 			switch template {
 			case "${SystemRoot}\\System32":
 				return "T:\\Windows\\System32"
@@ -36,6 +37,9 @@ func TestWindowsDefaultHintsBindBeforePythonDirectoryRead(t *testing.T) {
 				"Python3Fixture/Scripts/marker": {},
 			}, ".")
 		})
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		wantHints := []string{firstDefault}
 		var wantReads []string
@@ -133,5 +137,31 @@ func TestWindowsMSYS2OverrideAndDiscovery(t *testing.T) {
 	found, err := Discover(t.Context(), []string{"fixture"}, DefaultHints())
 	if err != nil || found["fixture"] != filepath.Join(want[0], "fixture.exe") {
 		t.Fatalf("MSYS2 discovery returned %q, %v", found, err)
+	}
+}
+
+func TestWindowsDefaultHintsDistinguishesMissingAndUnreadableRoots(t *testing.T) {
+	python := filepath.Join(t.TempDir(), "Python")
+	resolve := func(template string) string {
+		if template == `${LOCALAPPDATA}\Programs\Python` {
+			return python
+		}
+		return ""
+	}
+	for _, cause := range []error{os.ErrNotExist, os.ErrPermission} {
+		readDir := func(path string) ([]os.DirEntry, error) {
+			if path != python {
+				t.Fatalf("unexpected directory read: %s", path)
+			}
+			return nil, &os.PathError{Op: "readdir", Path: path, Err: cause}
+		}
+		_, err := windowsDefaultHints(resolve, readDir)
+		if cause == os.ErrNotExist {
+			if err != nil {
+				t.Fatalf("ordinary absence: %v", err)
+			}
+		} else if !errors.Is(err, cause) {
+			t.Fatalf("unreadable inventory: %v, want %v", err, cause)
+		}
 	}
 }

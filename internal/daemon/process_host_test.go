@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -144,5 +145,18 @@ func TestRunProcess_ClosesCurrentLogAfterRotation(t *testing.T) {
 	// Stat on a closed Windows file can report an invalid native handle.
 	if current.Fd() != ^uintptr(0) {
 		t.Fatal("replacement log handle is still open after runner return")
+	}
+}
+
+func TestRunProcessPreservesFailureWhenCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	failure := errors.New("owned Job settlement failed")
+	err := runCompanionProcess(ctx, ProcessConfig{Command: "fixture"}, func(*exec.Cmd) error {
+		cancel()
+		return failure
+	})
+	if !errors.Is(err, failure) {
+		t.Fatalf("companion discarded settlement failure after cancellation: %v", err)
 	}
 }

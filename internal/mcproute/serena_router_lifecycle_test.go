@@ -9,6 +9,7 @@
 package mcproute
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -1305,7 +1306,12 @@ func TestSerenaRouter_ToolsList_CursorBypassesCache(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		if strings.Contains(string(b), `"cursor"`) {
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"page2_tool"}]}}`))
+			var req struct{ ID json.RawMessage }
+			if err := json.Unmarshal(b, &req); err != nil {
+				t.Error(err)
+				return
+			}
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"page2_tool"}]}}`, req.ID)
 			return
 		}
 		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"page1_tool"}],"nextCursor":"c1"}}`))
@@ -1326,36 +1332,36 @@ func TestSerenaRouter_ToolsList_CursorBypassesCache(t *testing.T) {
 	sid := mintRouterSession(t, s, "2025-11-25")
 	hdr := map[string]string{"Mcp-Session-Id": sid}
 
-	// Page 1 (cursorless) -> fetches + caches.
+	// Cursorless discovery fetches and caches the complete catalog.
 	rr1 := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{}), hdr)
 	if rr1.Code != http.StatusOK {
 		t.Fatalf("page1 status = %d; body=%s", rr1.Code, rr1.Body.String())
 	}
-	assertToolsListNames(t, rr1.Body.Bytes(), []string{"page1_tool"})
-	if got := toolHits(); got != 1 {
-		t.Fatalf("daemon tool hits after page1 = %d, want 1", got)
+	assertToolsListNames(t, rr1.Body.Bytes(), []string{"page1_tool", "page2_tool"})
+	if got := toolHits(); got != 2 {
+		t.Fatalf("daemon tool hits after page1 = %d, want 2", got)
 	}
 
 	// Cursor request -> MUST bypass the cache and reach the daemon again,
-	// returning page 2 (not the cached page 1).
+	// returning only the requested suffix.
 	rrCursor := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{"cursor": "c1"}), hdr)
 	if rrCursor.Code != http.StatusOK {
 		t.Fatalf("cursor status = %d; body=%s", rrCursor.Code, rrCursor.Body.String())
 	}
 	assertToolsListNames(t, rrCursor.Body.Bytes(), []string{"page2_tool"})
-	if got := toolHits(); got != 2 {
-		t.Fatalf("daemon tool hits after cursor request = %d, want 2 (cursor must bypass cache)", got)
+	if got := toolHits(); got != 3 {
+		t.Fatalf("daemon tool hits after cursor request = %d, want 3 (cursor must bypass cache)", got)
 	}
 
-	// A subsequent cursorless page-1 request still hits the ORIGINAL
+	// A subsequent cursorless request still hits the ORIGINAL
 	// cache (the cursor request must NOT have overwritten it with page 2).
 	rr3 := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{}), hdr)
 	if rr3.Code != http.StatusOK {
 		t.Fatalf("page1-again status = %d; body=%s", rr3.Code, rr3.Body.String())
 	}
-	assertToolsListNames(t, rr3.Body.Bytes(), []string{"page1_tool"})
-	if got := toolHits(); got != 2 {
-		t.Fatalf("daemon tool hits after cached page1 = %d, want 2 (cache hit; cursor page must not poison the cache)", got)
+	assertToolsListNames(t, rr3.Body.Bytes(), []string{"page1_tool", "page2_tool"})
+	if got := toolHits(); got != 3 {
+		t.Fatalf("daemon tool hits after cached page1 = %d, want 3 (cache hit; cursor page must not poison the cache)", got)
 	}
 }
 
@@ -3779,5 +3785,191 @@ func TestSerenaRouter_BackendLoss_StatefulToSessionlessSwitch(t *testing.T) {
 	}
 	if s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) != nil {
 		t.Error("current sessionless failure left client binding live")
+	}
+}
+
+func TestSerenaRouterCancellationUsesInFlightWorkspace(t *testing.T) {
+	alpha := newFakeSerenaDaemon("alpha")
+	alpha.negotiatedVersionOverride = "2025-06-18"
+	beta := newFakeSerenaDaemon("beta")
+	alphaEntered, betaEntered := make(chan struct{}), make(chan struct{})
+	alphaCancelled := make(chan struct{})
+	release := make(chan struct{})
+	var calls sync.WaitGroup
+	var cancelled sync.Once
+	defer func() {
+		close(release)
+		calls.Wait()
+	}()
+	const alphaURL = "http://127.0.0.1:19001"
+	const betaURL = "http://127.0.0.1:19002"
+	type cancelForward struct{ url, session, version, body string }
+	forwards := make(chan cancelForward, 4)
+	client := &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		if req.Method == http.MethodDelete {
+			t.Errorf("workspace switch issued an early DELETE to %s", req.URL)
+			r := httptest.NewRecorder()
+			r.WriteHeader(http.StatusNoContent)
+			return r.Result(), nil
+		}
+		body, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		req.Body = io.NopCloser(bytes.NewReader(body))
+		url := req.URL.String()
+		rec := httptest.NewRecorder()
+		if bytes.Contains(body, []byte(`"notifications/cancelled"`)) {
+			forwards <- cancelForward{url, req.Header.Get("Mcp-Session-Id"), req.Header.Get("MCP-Protocol-Version"), string(body)}
+			if url == alphaURL {
+				cancelled.Do(func() { close(alphaCancelled) })
+			}
+			rec.WriteHeader(http.StatusAccepted)
+			return rec.Result(), nil
+		}
+		daemon, entered, settle := beta, betaEntered, release
+		if url == alphaURL {
+			daemon, entered, settle = alpha, alphaEntered, alphaCancelled
+		}
+		if bytes.Contains(body, []byte(`"tools/call"`)) {
+			close(entered)
+			select {
+			case <-settle:
+			case <-release:
+			case <-req.Context().Done():
+				return nil, req.Context().Err()
+			}
+		}
+		daemon.handler().ServeHTTP(rec, req)
+		return rec.Result(), nil
+	})}
+	entries := []*api.WorkspaceEntry{
+		{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 19001},
+		{WorkspaceKey: "beta", WorkspacePath: "/proj/beta", Port: 19002},
+	}
+	deps := &serenaRouterDeps{
+		Resolver: &stubResolver{entries: entries}, Sessions: NewInMemorySessionRouter(), HTTPClient: client,
+		UpstreamURLFn: func(ws *api.WorkspaceEntry) string {
+			if ws.WorkspaceKey == "alpha" {
+				return alphaURL
+			}
+			return betaURL
+		},
+	}
+	s := newSerenaTestServer(t, deps)
+	const sid = "switch-cancel"
+	headers := map[string]string{"Mcp-Session-Id": sid, "MCP-Protocol-Version": "2025-03-26"}
+	alphaDone := make(chan *httptest.ResponseRecorder, 1)
+	calls.Add(1)
+	go func() {
+		defer calls.Done()
+		alphaDone <- postSerena(t, s, []byte(`{"jsonrpc":"2.0","id":"31","method":"tools/call","params":{"name":"find_symbol","arguments":{"relative_path":"/proj/alpha/x"}}}`), headers)
+	}()
+	select {
+	case <-alphaEntered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("alpha call never reached its backend")
+	}
+	alphaSID, ok, _ := bindingDaemonSession(s, sid)
+	if !ok {
+		t.Fatal("alpha did not establish a daemon session")
+	}
+	betaDone := make(chan *httptest.ResponseRecorder, 1)
+	calls.Add(1)
+	go func() {
+		defer calls.Done()
+		betaDone <- postSerena(t, s, buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/beta/x"}), headers)
+	}()
+	select {
+	case <-betaEntered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("beta call never reached its backend")
+	}
+	body := []byte(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"31"}}`)
+	const wantBody = `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"31"}}`
+	if res := postSerena(t, s, body, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("cancel status = %d", res.Code)
+	}
+	select {
+	case got := <-forwards:
+		if got.url != alphaURL || got.session != alphaSID || got.version != "2025-06-18" || got.body != wantBody {
+			t.Fatalf("cancel reached %+v, want alpha %s with original ID and protocol", got, alphaSID)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("active alpha request did not receive cancellation")
+	}
+	select {
+	case res := <-alphaDone:
+		if res.Code != http.StatusOK {
+			t.Fatalf("alpha call did not settle: %d %s", res.Code, res.Body.String())
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("alpha call did not finish after cancellation")
+	}
+	if res := postSerena(t, s, body, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("late cancel status = %d", res.Code)
+	}
+	select {
+	case got := <-forwards:
+		t.Fatalf("late cancel leaked to %+v", got)
+	case res := <-betaDone:
+		t.Fatalf("alpha cancellation settled beta early: %d %s", res.Code, res.Body.String())
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+func TestSerenaRouterDoesNotForwardAmbiguousSessionlessCancellation(t *testing.T) {
+	const endpoint = "http://127.0.0.1:19001"
+	entered := make(chan struct{})
+	done := make(chan *httptest.ResponseRecorder, 1)
+	cancelForwarded := make(chan struct{}, 1)
+	ctx, stop := context.WithCancel(t.Context())
+	workspace := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 19001}
+	client := &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		var message toolBody
+		if err := json.NewDecoder(req.Body).Decode(&message); err != nil {
+			return nil, err
+		}
+		_ = req.Body.Close()
+		switch message.Method {
+		case "initialize":
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+				Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26"}}`))}, nil
+		case "tools/call":
+			close(entered)
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		case "notifications/cancelled":
+			cancelForwarded <- struct{}{}
+			return &http.Response{StatusCode: http.StatusAccepted, Body: http.NoBody}, nil
+		default:
+			return nil, fmt.Errorf("unexpected method %q", message.Method)
+		}
+	})}
+	deps := &serenaRouterDeps{
+		Resolver: &stubResolver{entries: []*api.WorkspaceEntry{workspace}}, Sessions: NewInMemorySessionRouter(),
+		HTTPClient: client, UpstreamURLFn: func(*api.WorkspaceEntry) string { return endpoint },
+	}
+	s := newSerenaTestServer(t, deps)
+	headers := map[string]string{"Mcp-Session-Id": mintRouterSession(t, s, "2025-03-26")}
+	body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/alpha/x"})
+	go func() { done <- postSerenaCtx(t, s, ctx, body, headers) }()
+	defer func() {
+		stop()
+		<-done
+	}()
+	select {
+	case <-entered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("tool call never reached sessionless backend")
+	}
+	cancelBody := []byte(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}`)
+	if res := postSerena(t, s, cancelBody, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("cancellation status = %d", res.Code)
+	}
+	select {
+	case <-cancelForwarded:
+		t.Fatal("sessionless backend received ambiguous client request ID")
+	case <-time.After(100 * time.Millisecond):
 	}
 }

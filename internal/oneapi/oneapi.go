@@ -44,12 +44,14 @@
 package oneapi
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // DisableEnvVar, when set to "1" in the supervisor's process
@@ -260,30 +262,69 @@ func SetvarsEnv() ([]string, bool) {
 // capture. The environment and its root are cached together for the process
 // lifetime; a later discovery change must not relabel an earlier capture.
 func SetvarsEnvWithRoot() (root string, env []string, ok bool) {
-	setvarsOnce.Do(func() {
-		setvars, found := findSetvars()
-		if !found {
-			return
-		}
-		// Use the exact selected script even for an explicit relative root.
-		setvars, err := filepath.Abs(setvars)
-		if err != nil {
-			return
-		}
-		captured, capturedOK := captureSetvarsEnv(setvars)
-		if capturedOK {
-			setvarsRoot, setvarsCached, setvarsOK = filepath.Dir(setvars), captured, true
-		}
-	})
-	return setvarsRoot, setvarsCached, setvarsOK
+	return SetvarsEnvWithRootContext(context.Background())
 }
 
-var (
-	setvarsOnce   sync.Once
-	setvarsRoot   string
-	setvarsCached []string
-	setvarsOK     bool
-)
+// SetvarsEnvWithRootContext waits for the process-owned capture. A request
+// may stop waiting without invalidating the capture for the next request.
+func SetvarsEnvWithRootContext(ctx context.Context) (root string, env []string, ok bool) {
+	return setvarsInventory.await(ctx, loadSetvars)
+}
+
+type setvarsSnapshot struct {
+	root string
+	env  []string
+	ok   bool
+}
+
+type setvarsCache struct {
+	once     sync.Once
+	ready    chan struct{}
+	snapshot setvarsSnapshot
+}
+
+func (c *setvarsCache) await(ctx context.Context, load func() setvarsSnapshot) (string, []string, bool) {
+	if ctx.Err() != nil {
+		return "", nil, false
+	}
+	c.once.Do(func() {
+		go func() {
+			defer close(c.ready)
+			c.snapshot = load()
+		}()
+	})
+	select {
+	case <-ctx.Done():
+		return "", nil, false
+	case <-c.ready:
+		if ctx.Err() != nil {
+			return "", nil, false
+		}
+		return c.snapshot.root, c.snapshot.env, c.snapshot.ok
+	}
+}
+
+var setvarsInventory = setvarsCache{ready: make(chan struct{})}
+
+// setvars is vendor initialization, slower than a version query. Bound it
+// independently of each request so one canceled waiter cannot cache failure.
+const setvarsCaptureTimeout = 30 * time.Second
+
+func loadSetvars() setvarsSnapshot {
+	setvars, found := findSetvars()
+	if !found {
+		return setvarsSnapshot{}
+	}
+	setvars, err := filepath.Abs(setvars)
+	if err != nil {
+		return setvarsSnapshot{}
+	}
+	env, ok := captureSetvarsEnv(setvars)
+	if !ok {
+		return setvarsSnapshot{}
+	}
+	return setvarsSnapshot{root: filepath.Dir(setvars), env: env, ok: true}
+}
 
 // EnvOverlay returns the LIVE process environment (os.Environ()) with the
 // captured oneAPI setvars environment merged ON TOP — the oneAPI build/run
@@ -336,7 +377,11 @@ var buildOnlyEnvKeys = map[string]bool{
 // EnvOverlay, which keeps the FULL build env for clang-tidy / iwyu (those DO
 // compile). This is the single owner of the runtime-env trim.
 func RuntimeEnv() []string {
-	full, ok := SetvarsEnv()
+	return runtimeEnv(context.Background())
+}
+
+func runtimeEnv(ctx context.Context) []string {
+	_, full, ok := SetvarsEnvWithRootContext(ctx)
 	if !ok || len(full) == 0 {
 		return nil
 	}
@@ -354,8 +399,16 @@ func RuntimeEnv() []string {
 // profiling and instrumentation targets. Prefer the complete runtime
 // capture, then prepend discovered DLL dirs to the inherited environment.
 func RuntimeEnvOrFallback() []string {
-	if env := RuntimeEnv(); env != nil {
+	return RuntimeEnvOrFallbackContext(context.Background())
+}
+
+// RuntimeEnvOrFallbackContext lets a caller stop waiting on shared setvars.
+func RuntimeEnvOrFallbackContext(ctx context.Context) []string {
+	if env := runtimeEnv(ctx); env != nil {
 		return env
+	}
+	if ctx.Err() != nil {
+		return nil
 	}
 	_, dirs := DetectDLLDirs()
 	return PrependEnvList(os.Environ(), PathKey, dirs)

@@ -813,3 +813,16 @@ func (c *singleReadEOFConn) Read(p []byte) (int, error) {
 	}
 	return n, nil
 }
+
+func TestPlainSupervisorStatusObservation(t *testing.T) {
+	for _, raw := range []string{"", "null", "{}", `{"state":"running"}`, `{"daemons":{}}`} {
+		if rows, err := decodeSupervisorIPCStatusResult(json.RawMessage(raw)); err == nil || rows != nil {
+			t.Errorf("incomplete result %q returned rows=%v err=%v", raw, rows, err)
+		}
+	}
+	for _, raw := range []string{`{"daemons":[]}`, `{"state":"running","daemons":null}`} {
+		if rows, err := decodeSupervisorIPCStatusResult(json.RawMessage(raw)); err != nil || rows == nil || len(rows) != 0 {
+			t.Errorf("empty status %q returned rows=%v err=%v", raw, rows, err)
+		}
+	}
+}

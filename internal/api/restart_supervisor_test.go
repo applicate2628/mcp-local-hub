@@ -1013,6 +1013,7 @@ type restartAllFakeScheduler struct {
 	runNames  []string
 	stopNames []string
 	listErr   error
+	stopErr   error
 }
 
 func (f *restartAllFakeScheduler) Create(scheduler.TaskSpec) error { return nil }
@@ -1023,7 +1024,7 @@ func (f *restartAllFakeScheduler) Run(name string) error {
 }
 func (f *restartAllFakeScheduler) Stop(name string) error {
 	f.stopNames = append(f.stopNames, name)
-	return nil
+	return f.stopErr
 }
 func (f *restartAllFakeScheduler) Status(string) (scheduler.TaskStatus, error) {
 	return scheduler.TaskStatus{}, nil

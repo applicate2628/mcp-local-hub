@@ -630,7 +630,8 @@ func recoveryCommandAdmitsJournal(policy windowsRecoveryCommandPolicy, j windows
 		return false
 	}
 	if policy == windowsRecoveryCommandCommitted {
-		return j.Phase == WindowsProductRecoveryCommitDecided && j.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent
+		return (j.Phase == WindowsProductRecoveryCommitDecided || j.Phase == WindowsProductRecoverySettledCommit) &&
+			j.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent
 	}
 	if policy != windowsRecoveryCommandPending {
 		return false

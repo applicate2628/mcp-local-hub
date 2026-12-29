@@ -2,7 +2,12 @@
 
 package autostart
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+
+	"mcp-local-hub/internal/scheduler"
+)
 
 // StartOwner starts the installed systemd-user autostart owner immediately.
 func StartOwner() error {
@@ -10,4 +15,9 @@ func StartOwner() error {
 		return fmt.Errorf("autostart owner start: systemctl --user start %s: %w", linuxUnitName, err)
 	}
 	return nil
+}
+
+// RequestOwnerForExpectedOptions is the Windows scheduled-task recovery path.
+func RequestOwnerForExpectedOptions(context.Context, string, Options) error {
+	return scheduler.ErrNotImplemented
 }

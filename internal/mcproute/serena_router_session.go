@@ -36,11 +36,14 @@ package mcproute
 import (
 	"container/list"
 	"context"
+	"encoding/json"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // maxRouterSessions caps the number of live router-minted session entries
@@ -78,9 +81,19 @@ import (
 // eviction begins.
 const maxRouterSessions = 4096
 
-// routerSessionBinding records a client session minted at the router: the
-// protocol version it negotiated at initialize, plus lastSeen for idle
-// expiry.
+// serenaInFlightRoute is an immutable witness to the request's actual
+// dispatch. The session pointer identifies its lifetime across workspace changes.
+type serenaInFlightRoute struct {
+	session         *routerSessionBinding
+	workspace       *api.WorkspaceEntry
+	upstreamURL     string
+	daemonSessionID string
+	protocolVersion string
+	requestID       json.RawMessage
+}
+
+// routerSessionBinding records a router-minted client session. Its negotiated
+// version is immutable. The store updates its last-seen time for idle expiry.
 type routerSessionBinding struct {
 	routeGeneration   uint64
 	negotiatedVersion string
@@ -117,6 +130,7 @@ type routerSessionStore struct {
 	routeGeneration uint64
 	mu              sync.Mutex
 	bindings        map[string]*routerSessionBinding
+	inFlight        map[string]map[mcpcompat.RequestIDKey]*serenaInFlightRoute
 	lru             *list.List               // values are session-id strings; front == most-recently-seen
 	lruIndex        map[string]*list.Element // session id -> its lru element
 	clock           func() time.Time         // injectable; nil -> time.Now
@@ -167,6 +181,7 @@ func (st *routerSessionStore) ensureInitLocked() {
 // Caller MUST hold mu. Every delete site (expire-on-read, unbind, sweep,
 // eviction) routes through here so the LRU never drifts from the map.
 func (st *routerSessionStore) removeLocked(clientSessionID string) (emptiedWSKey string) {
+	delete(st.inFlight, clientSessionID)
 	if _, ok := st.bindings[clientSessionID]; ok {
 		delete(st.bindings, clientSessionID)
 	}
@@ -386,6 +401,7 @@ func (st *routerSessionStore) store(clientSessionID, negotiatedVersion string) (
 	}
 	st.mu.Lock()
 	st.ensureInitLocked()
+	delete(st.inFlight, clientSessionID)
 	if el, ok := st.lruIndex[clientSessionID]; ok {
 		// Existing id: update in place + promote. No cap pressure (the entry
 		// already occupies its slot).
@@ -475,14 +491,22 @@ const (
 // already-expired entry is deleted here exactly as peekNegotiatedVersion did,
 // so the on-read expiry semantics are unchanged for every existing caller.
 func (st *routerSessionStore) peekVersionState(clientSessionID string) (string, routerSessionState) {
+	binding, state := st.peekSessionState(clientSessionID)
+	if binding != nil {
+		return binding.negotiatedVersion, state
+	}
+	return "", state
+}
+
+func (st *routerSessionStore) peekSessionState(clientSessionID string) (*routerSessionBinding, routerSessionState) {
 	if clientSessionID == "" {
-		return "", routerSessionAbsent
+		return nil, routerSessionAbsent
 	}
 	st.mu.Lock()
 	b, ok := st.bindings[clientSessionID]
 	if !ok || b == nil {
 		st.mu.Unlock()
-		return "", routerSessionAbsent
+		return nil, routerSessionAbsent
 	}
 	if st.now().Sub(b.lastSeen) > daemonSessionTTL {
 		// Expire-on-read: drop from BOTH the map and the LRU index so the cap
@@ -490,11 +514,53 @@ func (st *routerSessionStore) peekVersionState(clientSessionID string) (string, 
 		emptiedWSKey := st.removeLocked(clientSessionID)
 		st.mu.Unlock()
 		st.notifyWorkspaceEmpty(emptiedWSKey)
-		return "", routerSessionExpired
+		return nil, routerSessionExpired
 	}
-	version := b.negotiatedVersion
 	st.mu.Unlock()
-	return version, routerSessionLive
+	return b, routerSessionLive
+}
+
+func (st *routerSessionStore) beginInFlight(sid string, id mcpcompat.RequestIDKey, route *serenaInFlightRoute) int {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if st.bindings[sid] != route.session {
+		return http.StatusBadRequest
+	}
+	routes := st.inFlight[sid]
+	if routes[id] != nil {
+		return http.StatusConflict
+	}
+	if st.inFlight == nil {
+		st.inFlight = make(map[string]map[mcpcompat.RequestIDKey]*serenaInFlightRoute)
+	}
+	if routes == nil {
+		routes = make(map[mcpcompat.RequestIDKey]*serenaInFlightRoute)
+		st.inFlight[sid] = routes
+	}
+	routes[id] = route
+	return http.StatusOK
+}
+
+func (st *routerSessionStore) lookupInFlight(sid string, id mcpcompat.RequestIDKey) *serenaInFlightRoute {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	route := st.inFlight[sid][id]
+	if route == nil || st.bindings[sid] != route.session {
+		return nil
+	}
+	return route
+}
+
+func (st *routerSessionStore) finishInFlight(sid string, id mcpcompat.RequestIDKey, route *serenaInFlightRoute) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	routes := st.inFlight[sid]
+	if routes[id] == route {
+		delete(routes, id)
+		if len(routes) == 0 {
+			delete(st.inFlight, sid)
+		}
+	}
 }
 
 // touch refreshes lastSeen for a live (non-idle-expired) binding so an

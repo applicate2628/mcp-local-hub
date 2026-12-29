@@ -49,7 +49,7 @@ type OneAPIRunServer struct {
 	asyncOwner *asyncRunOwner
 
 	// A successful capture includes the root used to produce that environment.
-	captureVSEnv func() (root string, env []string, ok bool)
+	captureVSEnv func(context.Context) (root string, env []string, ok bool)
 	// Supplemental DLLs must come from the capture root. Detect a fallback
 	// installation only when no setvars environment was captured.
 	dllDirsFromRoot func(string) []string
@@ -82,7 +82,7 @@ func Run(ctx context.Context) error {
 
 func newOneAPIRunServer(ctx context.Context, enabled bool, stateDir func() (string, error)) (*OneAPIRunServer, error) {
 	rs := &OneAPIRunServer{
-		captureVSEnv:    oneapi.SetvarsEnvWithRoot,
+		captureVSEnv:    oneapi.SetvarsEnvWithRootContext,
 		dllDirsFromRoot: oneapi.DLLDirs,
 		runtimeDLLs:     oneapi.DetectDLLDirs,
 	}

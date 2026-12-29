@@ -6,14 +6,12 @@ import math
 import os
 import re
 import secrets
-import shutil
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import suppress
 from pathlib import Path
-from tempfile import mkdtemp
 from typing import Any
 
 from mcp.types import CallToolResult, TextContent
@@ -57,7 +55,7 @@ from .cst_saved_field_policy import (
     load_authority_snapshot,
 )
 from .jobs import JobContext, JobManager, solve_action, utc_now
-from .provenance import artifact_record, sha256_file, write_json
+from .provenance import artifact_record, export_generation, publish_latest_manifest, sha256_file, write_json
 from .safety import existing_output_root, existing_project_file, require_confirmation, require_windows
 from .slim import read_slim, write_surface_gmsh, write_volume_gmsh
 from .strict_fastmcp import fix_tool_validation_error, publish_action_requirements, strict_fastmcp
@@ -287,9 +285,19 @@ def _runner(
     def run(ctx: JobContext) -> dict[str, Any]:
         ctx.update("copying_project", 0.05)
         project_copy = _copy_cst_bundle(project, ctx.output_dir)
-        input_sha = sha256_file(project)
+        input_sha = sha256_file(project_copy)
         environment: Any = None
         cst_project: Any = None
+        close_lock = threading.Lock()
+        environment_closed = False
+        finalizing = False
+
+        def stop_environment() -> None:
+            nonlocal environment_closed
+            with close_lock:
+                if not finalizing and not environment_closed:
+                    environment_closed = ctx.cleanup("close CST design environment", environment.close)
+
         try:
             interface = _cst_module("cst.interface")
             cst_project, environment = _with_license_wait(
@@ -298,7 +306,7 @@ def _runner(
                 license_poll_s,
                 lambda: _open_owned_project(interface, project_copy),
             )
-            ctx.install_cancel(environment.close)
+            ctx.install_cancel(stop_environment)
             ctx.update("opening_project", 0.1)
             if cst_project.model3d is None:
                 raise RuntimeError("CST project has no 3D model")
@@ -309,6 +317,8 @@ def _runner(
             )
             cst_project.save(include_results=True)
             ctx.update("solving", None)
+            # CST 2026 documents a generic RuntimeError from run_solver. Closing the design
+            # environment does not identify the cause of that error as cancellation.
             cst_project.model3d.run_solver()
             ctx.check()
             ctx.update("saving_results", 0.9)
@@ -341,12 +351,14 @@ def _runner(
                 },
             }
         finally:
-            if cst_project is not None:
-                with suppress(Exception):
-                    cst_project.close()
-            if environment is not None:
-                with suppress(Exception):
-                    environment.close()
+            ctx.remove_cancel(stop_environment)
+            with close_lock:
+                finalizing = True
+                if not environment_closed:
+                    if cst_project is not None:
+                        ctx.cleanup("close CST project", cst_project.close)
+                    if environment is not None:
+                        ctx.cleanup("close CST design environment", environment.close)
 
     return run
 
@@ -481,45 +493,46 @@ def cst_export_mesh(job_id: str, coordinate_unit: str = "mm", adaptive_pass: int
     if not source.is_file():
         raise RuntimeError("cst_mesh_source_unavailable: solved project has no Result/3d.slim")
     mesh = read_slim(source)
-    volume = record.output_dir / "cst_volume_mesh.msh"
-    write_volume_gmsh(volume, mesh, coordinate_unit)
-    artifacts = [artifact_record(volume, record.output_dir, media_type="application/x-gmsh")]
-    for index in range(1, 257):
-        port_source = result_dir / f"Port{index}.slim"
-        if not port_source.is_file():
-            continue
-        port_mesh = read_slim(port_source)
-        port_output = record.output_dir / f"cst_port_{index}_mesh.msh"
-        write_surface_gmsh(port_output, port_mesh, coordinate_unit, f"port_{index}")
-        artifacts.append(artifact_record(port_output, record.output_dir, media_type="application/x-gmsh"))
-    manifest_path = record.output_dir / "cst_mesh_manifest.json"
-    base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
-    write_json(
-        manifest_path,
-        {
-            "schema": "mcphub.cst.mesh.v1",
+    with export_generation(record.output_dir, prefix="cst_mesh_") as generation_dir:
+        volume = generation_dir / "cst_volume_mesh.msh"
+        write_volume_gmsh(volume, mesh, coordinate_unit)
+        artifacts = [artifact_record(volume, record.output_dir, media_type="application/x-gmsh")]
+        for index in range(1, 257):
+            port_source = result_dir / f"Port{index}.slim"
+            if not port_source.is_file():
+                continue
+            port_mesh = read_slim(port_source)
+            port_output = generation_dir / f"cst_port_{index}_mesh.msh"
+            write_surface_gmsh(port_output, port_mesh, coordinate_unit, f"port_{index}")
+            artifacts.append(artifact_record(port_output, record.output_dir, media_type="application/x-gmsh"))
+        manifest_path = generation_dir / "cst_mesh_manifest.json"
+        base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
+        write_json(
+            manifest_path,
+            {
+                "schema": "mcphub.cst.mesh.v1",
+                "job_id": job_id,
+                "created_utc": utc_now(),
+                "solver": base["solver"],
+                "project": base["project"],
+                "settings": base["settings"],
+                "mesh_hash": mesh.mesh_hash,
+                "coordinate_unit": coordinate_unit,
+                "numeric_precision": "%.17g",
+                "source_format": (
+                    "CST SLIM 1.4 binary_little_endian, verified fixed node/edge/triangle/tetrahedron schema"
+                ),
+                "source_sha256": sha256_file(source),
+                "determinism": base["determinism"],
+                "artifacts": artifacts,
+            },
+        )
+        return {
             "job_id": job_id,
-            "created_utc": utc_now(),
-            "solver": base["solver"],
-            "project": base["project"],
-            "settings": base["settings"],
             "mesh_hash": mesh.mesh_hash,
-            "coordinate_unit": coordinate_unit,
-            "numeric_precision": "%.17g",
-            "source_format": (
-                "CST SLIM 1.4 binary_little_endian, verified fixed node/edge/triangle/tetrahedron schema"
-            ),
-            "source_sha256": sha256_file(source),
-            "determinism": base["determinism"],
             "artifacts": artifacts,
-        },
-    )
-    return {
-        "job_id": job_id,
-        "mesh_hash": mesh.mesh_hash,
-        "artifacts": artifacts,
-        "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
-    }
+            "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
+        }
 
 
 @mcp.tool()
@@ -530,8 +543,7 @@ def cst_export_results(job_id: str) -> dict[str, Any]:
     project = record.output_dir / record.project_path.name
     module = results.ProjectFile(project).get_3d()
     manifest_path = record.output_dir / "cst_results_manifest.json"
-    generation_dir = Path(mkdtemp(prefix="cst_results_", dir=record.output_dir))
-    try:
+    with export_generation(record.output_dir, prefix="cst_results_") as generation_dir:
         generation_manifest = generation_dir / manifest_path.name
         paths = export_result_tree(
             module,
@@ -562,16 +574,7 @@ def cst_export_results(job_id: str) -> dict[str, Any]:
             generation_manifest, record.output_dir, media_type="application/json"
         )
         response = {"job_id": job_id, "artifacts": artifacts, "manifest": manifest_record}
-        # Each receipt owns an immutable manifest. Publish a separate copy for latest-path readers.
-        latest = generation_dir / "latest.json"
-        shutil.copyfile(generation_manifest, latest)
-        os.replace(latest, manifest_path)
-    except Exception as error:
-        try:
-            shutil.rmtree(generation_dir)
-        except OSError:
-            error.add_note("Could not remove the unpublished CST results generation.")
-        raise
+        publish_latest_manifest(generation_manifest, manifest_path)
     return response
 
 

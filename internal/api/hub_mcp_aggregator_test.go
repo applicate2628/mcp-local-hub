@@ -28,10 +28,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io"
+	"mcp-local-hub/internal/mcpcompat"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -4518,12 +4521,12 @@ func TestPostToolsListDrainsPaginatedDaemon(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		switch env.Params.Cursor {
 		case "":
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"p1a"},{"name":"p1b"}],"nextCursor":"c1"}}`))
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"p1a"},{"name":"p1b"}],"nextCursor":"c1"}}`, latestListRequestID(t, sd))
 		case "c1":
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"p2a"},{"name":"p2b"}]}}`))
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"p2a"},{"name":"p2b"}]}}`, latestListRequestID(t, sd))
 		default:
 			t.Errorf("unexpected cursor %q", env.Params.Cursor)
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}`))
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[]}}`, latestListRequestID(t, sd))
 		}
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
@@ -4553,6 +4556,41 @@ func TestPostToolsListDrainsPaginatedDaemon(t *testing.T) {
 	}
 }
 
+func TestPostToolsListRejectsStaleContinuation(t *testing.T) {
+	for name, reply := range map[string]string{
+		"success": `{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"foreign"}]}}`,
+		"error":   `{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"foreign"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sd := newStubDaemon(t, "stale-sid")
+			sd.onList = func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if sd.listCount.Load() == 1 {
+					fmt.Fprint(w, `{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"partial"}],"nextCursor":"again"}}`)
+					return
+				}
+				fmt.Fprint(w, reply)
+			}
+			ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
+			tools, err := postToolsList(context.Background(), ref, "stale-sid", "2025-11-25")
+			if !errors.Is(err, mcpcompat.ErrRPCResponseUnpaired) || tools != nil || sd.listCount.Load() != 2 {
+				t.Fatalf("unexpected tools=%s err=%v requests=%d", tools, err, sd.listCount.Load())
+			}
+		})
+	}
+}
+
+func latestListRequestID(t *testing.T, sd *stubDaemon) json.RawMessage {
+	t.Helper()
+	sd.bodyMu.Lock()
+	defer sd.bodyMu.Unlock()
+	var req struct{ ID json.RawMessage }
+	if err := json.Unmarshal(sd.lastListBody, &req); err != nil {
+		t.Error(err)
+	}
+	return req.ID
+}
+
 // TestPostToolsListRepeatedCursorRejected ensures a daemon that returns a
 // cursor it already handed out (a pagination loop) is rejected immediately on
 // the second page — NOT after a large fixed page count (bot PR #517 review:
@@ -4563,7 +4601,7 @@ func TestPostToolsListRepeatedCursorRejected(t *testing.T) {
 	sd.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"x"}],"nextCursor":"always"}}`))
+		fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"x"}],"nextCursor":"always"}}`, latestListRequestID(t, sd))
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ref, "loop-sid", "2025-11-25")
@@ -4599,7 +4637,7 @@ func TestPostToolsListCumulativeByteCapRejected(t *testing.T) {
 		// distinct cursors each page so the repeated-cursor guard does NOT fire —
 		// the byte budget is what must stop this.
 		page++
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"` + big + `"}],"nextCursor":"c` + string(rune('0'+page)) + `"}}`))
+		fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"`+big+`"}],"nextCursor":"c`+string(rune('0'+page))+`"}}`, latestListRequestID(t, sd))
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ref, "bytes-sid", "2025-11-25")
@@ -4640,10 +4678,10 @@ func TestPostToolsListEmptyStringCursorContinues(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		if env.Params == nil {
 			// page 1: present-but-empty nextCursor — must continue, not stop.
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"a"}],"nextCursor":""}}`))
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"a"}],"nextCursor":""}}`, latestListRequestID(t, sd))
 		} else {
 			// page 2 (cursor ""): final page, nextCursor ABSENT.
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"b"}]}}`))
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"b"}]}}`, latestListRequestID(t, sd))
 		}
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
@@ -4678,7 +4716,7 @@ func TestPostToolsListLargeCursorCapped(t *testing.T) {
 		page++
 		// empty tools, but a large UNIQUE cursor (~400+ bytes) each page.
 		bigCursor := strings.Repeat("z", 400) + string(rune('0'+page))
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[],"nextCursor":"` + bigCursor + `"}}`))
+		fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[],"nextCursor":"`+bigCursor+`"}}`, latestListRequestID(t, sd))
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ref, "bigcursor-sid", "2025-11-25")
@@ -4709,7 +4747,7 @@ func TestPostToolsListSSEFramingCharged(t *testing.T) {
 		// framing were NOT charged, the drain would continue and hit the
 		// repeated-cursor guard instead — so asserting the byte-cap error proves
 		// the framing is counted.
-		_, _ = w.Write([]byte(": " + padding + "\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"a\"}],\"nextCursor\":\"c1\"}}\n\n"))
+		fmt.Fprintf(w, ": "+padding+"\ndata: {\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"tools\":[{\"name\":\"a\"}],\"nextCursor\":\"c1\"}}\n\n", latestListRequestID(t, sd))
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ref, "sse-sid", "2025-11-25")

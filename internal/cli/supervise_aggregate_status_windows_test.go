@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Microsoft/go-winio"
+	"golang.org/x/sys/windows"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
@@ -77,7 +78,82 @@ func (r *routeAggregateReadTrace) Read(p []byte) (int, error) {
 	return n, err
 }
 
+type routeAggregateNativeCase int
+
+const (
+	routeAggregateNativePeers routeAggregateNativeCase = iota
+	routeAggregateNativeStop
+	routeAggregateNativeWriteFailures
+)
+
 func TestRouteAggregateStatusNativePeers(t *testing.T) {
+	testRouteAggregateStatusNative(t, routeAggregateNativePeers)
+}
+
+func TestRouteAggregateStatusNativeStopJoinsQuery(t *testing.T) {
+	testRouteAggregateStatusNative(t, routeAggregateNativeStop)
+}
+
+func TestRouteAggregateStatusTerminalPipeErrors(t *testing.T) {
+	for _, err := range []error{
+		io.EOF, net.ErrClosed, os.ErrClosed, winio.ErrFileClosed,
+		windows.ERROR_BROKEN_PIPE, windows.ERROR_NO_DATA, windows.ERROR_PIPE_NOT_CONNECTED,
+	} {
+		if !api.IsRouteAggregatePeerClosed(fmt.Errorf("wrapped pipe failure: %w", err)) {
+			t.Errorf("terminal pipe failure classified as uncertain: %v", err)
+		}
+	}
+	for _, err := range []error{nil, winio.ErrTimeout, context.Canceled, io.ErrShortWrite} {
+		if api.IsRouteAggregatePeerClosed(err) {
+			t.Errorf("nonterminal failure classified as closed pipe: %v", err)
+		}
+	}
+}
+
+func TestRouteAggregateStatusNativeWriteFailures(t *testing.T) {
+	testRouteAggregateStatusNative(t, routeAggregateNativeWriteFailures)
+}
+
+type routeAggregateFaultAcceptor struct {
+	*SupervisorIPCListener
+}
+
+func (l routeAggregateFaultAcceptor) Accept() (net.Conn, error) {
+	conn, err := l.SupervisorIPCListener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	return &routeAggregateFaultConn{Conn: conn}, nil
+}
+
+type routeAggregateFaultConn struct {
+	net.Conn
+	fault atomic.Pointer[routeAggregateWriteFault]
+}
+
+type routeAggregateWriteFault struct {
+	deliver bool
+	err     error
+}
+
+func (c *routeAggregateFaultConn) Fd() uintptr {
+	return c.Conn.(interface{ Fd() uintptr }).Fd()
+}
+
+func (c *routeAggregateFaultConn) Write(p []byte) (int, error) {
+	fault := c.fault.Swap(nil)
+	if fault == nil {
+		return c.Conn.Write(p)
+	}
+	if !fault.deliver {
+		return 0, fault.err
+	}
+	n, err := c.Conn.Write(p)
+	return n, errors.Join(err, fault.err)
+}
+
+func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeCase) {
+	t.Helper()
 	deadline, finite := t.Deadline()
 	if !finite {
 		t.Fatal("aggregate status transport test requires its runner deadline")
@@ -108,7 +184,11 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 			<-releaseCleanup
 		}
 	}
-	listener, err := NewSupervisorIPCListener(api.SupervisorIPCAddress(stateDir), lock.Owner())
+	address := api.SupervisorIPCAddress(stateDir)
+	if !strings.HasPrefix(address, `\\.\pipe\mcphub-supervisor-test-`) {
+		t.Fatalf("refusing to bind a non-test pipe: %q", address)
+	}
+	listener, err := NewSupervisorIPCListener(address, lock.Owner())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,13 +247,33 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 	t.Cleanup(func() { _ = eventLog.Close() })
 	session := newIPCSession(listener, nil)
 	session.acceptDone = make(chan struct{})
+	var acceptor ipcAcceptor = listener
+	if scenario == routeAggregateNativeWriteFailures {
+		acceptor = routeAggregateFaultAcceptor{listener}
+	}
 	go func() {
 		defer close(session.acceptDone)
-		acceptIPCConnectionsWithSession(listener, ipcDispatchDeps{
+		acceptIPCConnectionsWithSession(acceptor, ipcDispatchDeps{
 			daemonCreators: creators, runtimeTracker: tracker, events: eventLog,
 		}, session)
 	}()
-	t.Cleanup(session.stop)
+	stopIPC := sync.OnceFunc(session.stop)
+	t.Cleanup(stopIPC)
+	finishRoute := func() {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(fixtureDir, "release"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		root, err := creator.WaitCreatorRoot()
+		if err != nil || !root.Known || root.ExitCode != 0 {
+			t.Fatalf("original route fixture exit: %+v, %v", root, err)
+		}
+		result, err := creator.CompleteCreatorAfterExit(ctx, true)
+		if err != nil || result.Closure() == nil {
+			t.Fatalf("original route fixture closure: %v", err)
+		}
+		settled = true
+	}
 
 	creators.mu.Lock()
 	operation.generation = tracker.MarkSpawned(api.BuiltinRouteTaskName, original.PID, birth)
@@ -240,18 +340,21 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 		}
 		return conn, decoder
 	}
+	if scenario == routeAggregateNativePeers {
+		t.Run("WrongRoutePeer", func(t *testing.T) {
+			conn, decoder := dialFixture()
+			defer conn.Close()
+			if _, err := conn.Write([]byte{api.RouteAggregateStatusMarker}); err != nil {
+				t.Fatal(err)
+			}
+			var denied api.IPCResponse
+			if err := decoder.Decode(&denied); err != nil || denied.ID != 0 || !denied.Final || denied.OK ||
+				denied.Error == nil || denied.Error.Code != "ROUTE_AGGREGATE_PEER_DENIED" {
+				t.Fatalf("noncreator route mode was not refused before body: %+v, %v", denied, err)
+			}
+		})
+	}
 	conn, decoder := dialFixture()
-	if _, err := conn.Write([]byte{api.RouteAggregateStatusMarker}); err != nil {
-		t.Fatal(err)
-	}
-	var denied api.IPCResponse
-	if err := decoder.Decode(&denied); err != nil || denied.ID != 0 || !denied.Final || denied.OK ||
-		denied.Error == nil || denied.Error.Code != "ROUTE_AGGREGATE_PEER_DENIED" {
-		t.Fatalf("noncreator route mode was not refused before body: %+v, %v", denied, err)
-	}
-	_ = conn.Close()
-
-	conn, decoder = dialFixture()
 	if _, err := conn.Write(append([]byte{api.OperatorAggregateStatusMarker}, []byte("{\n")...)); err != nil {
 		t.Fatal(err)
 	}
@@ -268,19 +371,105 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 		t.Fatalf("expired operator returned status %+v, error %v", status, err)
 	}
 
-	operator, cancelOperator := context.WithCancel(ctx)
-	defer cancelOperator()
-	finished := make(chan error, 1)
-	go func() {
-		_, err := query(operator)
-		finished <- err
-	}()
-	if _, err := waitRouteAggregateFixtureFile(ctx, filepath.Join(fixtureDir, "observation-3")); err != nil {
-		t.Fatal(err)
+	waitObservation := func(number int) {
+		t.Helper()
+		path := filepath.Join(fixtureDir, fmt.Sprintf("observation-%d", number))
+		if _, err := waitRouteAggregateFixtureFile(ctx, path); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := query(ctx); err == nil || err.Error() != "OPERATOR_AGGREGATE_BUSY" {
-		t.Fatalf("parallel operator query did not receive busy: %v", err)
+	allowProof := func(number int) {
+		t.Helper()
+		path := filepath.Join(fixtureDir, fmt.Sprintf("allow-%d", number))
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
+	beginOperator := func(number int) (net.Conn, *json.Decoder) {
+		t.Helper()
+		pipe, replies := dialFixture()
+		req := api.IPCRequest{Version: 1, ID: int64(number), Cmd: api.SupervisorAggregateStatusCommand}
+		if _, err := pipe.Write([]byte{api.OperatorAggregateStatusMarker}); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.NewEncoder(pipe).Encode(req); err != nil {
+			t.Fatal(err)
+		}
+		waitObservation(number)
+		return pipe, replies
+	}
+	if scenario == routeAggregateNativeWriteFailures {
+		pipe := first.conn.(*aggregateIPCConn).Conn.(*routeAggregateFaultConn)
+		type outcome struct {
+			status api.RouteAggregateStatus
+			err    error
+		}
+		startFault := func(fault *routeAggregateWriteFault) <-chan outcome {
+			pipe.fault.Store(fault)
+			result := make(chan outcome, 1)
+			go func() {
+				status, err := creators.queryRouteAggregateStatus(ctx, 301, tracker)
+				result <- outcome{status, err}
+			}()
+			return result
+		}
+
+		uncertain := errors.New("fixture native write reported failure after delivery")
+		result := startFault(&routeAggregateWriteFault{deliver: true, err: uncertain})
+		waitObservation(3)
+		allowProof(3)
+		select {
+		case got := <-result:
+			if got.status != (api.RouteAggregateStatus{}) || !errors.Is(got.err, uncertain) {
+				t.Errorf("late exact proof hid the write failure: status=%+v, error=%v", got.status, got.err)
+			}
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		expectLive()
+		creators.mu.Lock()
+		sameBinding := owner.binding == first
+		creators.mu.Unlock()
+		if !sameBinding {
+			t.Fatal("draining the uncertain write did not preserve the original attachment")
+		}
+
+		heldCleanup.Store(nil)
+		result = startFault(&routeAggregateWriteFault{err: winio.ErrFileClosed})
+		retirementBudget := time.NewTimer(api.SupervisorAggregateStatusTimeout / 2)
+		defer retirementBudget.Stop()
+		select {
+		case got := <-result:
+			if got.status != (api.RouteAggregateStatus{}) || !errors.Is(got.err, winio.ErrFileClosed) ||
+				errors.Is(got.err, context.DeadlineExceeded) {
+				t.Fatalf("closed native pipe = status=%+v, error=%v", got.status, got.err)
+			}
+		case <-retirementBudget.C:
+			t.Fatal("closed native pipe waited for the missing-reply budget")
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		next := waitBinding(first)
+		allowProof(5)
+		expectLive()
+		creators.mu.Lock()
+		sameReplacement := owner.binding == next
+		creators.mu.Unlock()
+		if !sameReplacement {
+			t.Fatal("closed native pipe retirement invalidated the replacement")
+		}
+		finishRoute()
+		return
+	}
+
+	operatorConn, operatorDecoder := beginOperator(3)
+	expectBusy := func() {
+		t.Helper()
+		if _, err := query(ctx); err == nil || err.Error() != "OPERATOR_AGGREGATE_BUSY" {
+			t.Fatalf("parallel operator query did not receive busy: %v", err)
+		}
+	}
+	expectBusy()
 
 	// The actual IPC dispatcher still accepts ordinary multi-frame requests
 	// while the route is blocked on the original live query.
@@ -304,15 +493,108 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 	}
 	_ = conn.Close()
 
-	cancelOperator()
-	select {
-	case err := <-finished:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("operator cancel = %v", err)
+	cancelOperator := func(pipe net.Conn, replies *json.Decoder) *routeAggregateQuery {
+		t.Helper()
+		// An extra byte cancels the marked query. Keep the operator end
+		// open to observe server-side closure while its Route proof is held.
+		if _, err := pipe.Write([]byte{'\n'}); err != nil {
+			t.Fatal(err)
 		}
-	case <-ctx.Done():
-		t.Fatal(ctx.Err())
+		operatorClosed := make(chan error, 1)
+		go func() {
+			var reply api.IPCResponse
+			operatorClosed <- replies.Decode(&reply)
+		}()
+		select {
+		case err := <-operatorClosed:
+			if !errors.Is(err, io.EOF) {
+				t.Fatalf("marked operator did not close without a result: %v", err)
+			}
+		case <-cleanupEntered:
+			t.Fatal("operator cancellation detached the original Route before its reply")
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		expectBusy()
+		creators.mu.Lock()
+		original, pending := owner.binding == first, first.pending
+		creators.mu.Unlock()
+		if !original || pending == nil {
+			t.Fatal("operator cancellation lost the original attached query")
+		}
+		return pending
 	}
+	expectLateProof := func(number int, pending *routeAggregateQuery) {
+		t.Helper()
+		allowProof(number)
+		select {
+		case <-pending.finished:
+			want := api.RouteAggregateStatus{Ownership: api.RouteAggregateNotOwner, Generation: operation.generation}
+			if pending.err != nil || pending.status != want {
+				t.Fatalf("exact late proof = %+v, want %+v, error=%v", pending.status, want, pending.err)
+			}
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		expectLive()
+		creators.mu.Lock()
+		stillOriginal := owner.binding == first
+		creators.mu.Unlock()
+		if !stillOriginal {
+			t.Fatal("next query changed the original Route attachment")
+		}
+	}
+
+	pending := cancelOperator(operatorConn, operatorDecoder)
+	if scenario == routeAggregateNativeStop {
+		heldCleanup.Store(nil)
+		ipcStopped := make(chan struct{})
+		go func() {
+			defer close(ipcStopped)
+			stopIPC()
+		}()
+		// Keep the supervisor context live and proof held. The pending
+		// worker can settle promptly only when the pipe reader publishes done.
+		stopBudget := time.NewTimer(api.SupervisorAggregateStatusTimeout / 2)
+		defer stopBudget.Stop()
+		select {
+		case <-ipcStopped:
+		case <-stopBudget.C:
+			t.Fatal("stopping IPC did not join the original query before its deadline")
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		select {
+		case <-pending.finished:
+			if !errors.Is(pending.err, errAggregateUnavailable) || pending.status != (api.RouteAggregateStatus{}) {
+				t.Fatalf("stopped Route query returned status=%+v, error=%v", pending.status, pending.err)
+			}
+		default:
+			t.Fatal("stopping IPC left the Route query running")
+		}
+		creators.mu.Lock()
+		retired := owner.binding == nil && first.pending == nil
+		creators.mu.Unlock()
+		if !retired {
+			t.Fatal("stopping IPC retained the original Route binding or query")
+		}
+		finishRoute()
+		t.Log("stopping IPC closed the original reader and joined its pending worker before the Route proof was released")
+		return
+	}
+
+	expectLateProof(3, pending)
+	operatorConn, operatorDecoder = beginOperator(5)
+	expectLateProof(5, cancelOperator(operatorConn, operatorDecoder))
+	t.Log("two marked operator cancellations returned while Route was blocked, BUSY held, and both next queries used the original attachment")
+
+	// A different request is held through the binding's own deadline.
+	finished := make(chan error, 1)
+	go func() {
+		_, err := query(ctx)
+		finished <- err
+	}()
+	waitObservation(7)
 	select {
 	case <-cleanupEntered:
 	case <-ctx.Done():
@@ -323,11 +605,17 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 		t.Fatal("old handler settled before the cleanup barrier")
 	default:
 	}
-	if err := os.WriteFile(filepath.Join(fixtureDir, "allow-third"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	allowProof(7)
 	next := waitBinding(first)
 	expectLive()
+	select {
+	case err := <-finished:
+		if err == nil {
+			t.Fatal("stalled original attachment returned live status")
+		}
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
 	releaseOldCleanup()
 	select {
 	case <-first.done:
@@ -340,12 +628,7 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 	if replacement != next {
 		t.Fatal("old cleanup removed the replacement")
 	}
-	if _, err := waitRouteAggregateFixtureFile(ctx, filepath.Join(fixtureDir, "observation-4")); err != nil {
-		t.Fatal(err)
-	}
-	if first == next {
-		t.Fatal("a canceled binding was reused")
-	}
+	t.Log("missing reply retired the old attachment; delayed cleanup preserved its replacement")
 
 	// Hold the exact old-generation reply, advance the runtime generation,
 	// then verify there is no successful final from the replaced binding.
@@ -353,18 +636,14 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 		_, err := query(ctx)
 		finished <- err
 	}()
-	if _, err := waitRouteAggregateFixtureFile(ctx, filepath.Join(fixtureDir, "observation-5")); err != nil {
-		t.Fatal(err)
-	}
+	waitObservation(9)
 	creators.mu.Lock()
 	newGeneration := tracker.MarkSpawned(api.BuiltinRouteTaskName, original.PID, birth)
 	creators.mu.Unlock()
 	if newGeneration == operation.generation {
 		t.Fatal("fixture retained the old generation")
 	}
-	if err := os.WriteFile(filepath.Join(fixtureDir, "allow-fifth"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	allowProof(9)
 	select {
 	case err := <-finished:
 		if err == nil || err.Error() != "OPERATOR_AGGREGATE_PEER_CHANGED" {
@@ -379,26 +658,17 @@ func TestRouteAggregateStatusNativePeers(t *testing.T) {
 		t.Fatal("replaced generation resource was not settled", ctx.Err())
 	}
 
-	wrong := api.SupervisorLockOwner{PID: original.PID, StartedAt: original.CreationTime}
-	_, err = api.QuerySupervisorAggregateStatus(ctx, stateDir, wrong, original, func(context.Context) error {
-		t.Error("wrong supervisor peer reached current-owner check")
-		return nil
+	t.Run("WrongSupervisorPeer", func(t *testing.T) {
+		wrong := api.SupervisorLockOwner{PID: original.PID, StartedAt: original.CreationTime}
+		_, err := api.QuerySupervisorAggregateStatus(ctx, stateDir, wrong, original, func(context.Context) error {
+			t.Error("wrong supervisor peer reached current-owner check")
+			return nil
+		})
+		if !errors.Is(err, api.ErrSupervisorControlPeerIdentity) {
+			t.Fatalf("wrong server was not refused on the connected pipe: %v", err)
+		}
 	})
-	if !errors.Is(err, api.ErrSupervisorControlPeerIdentity) {
-		t.Fatalf("wrong server was not refused on the connected pipe: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(fixtureDir, "release"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	root, err := creator.WaitCreatorRoot()
-	if err != nil || !root.Known || root.ExitCode != 0 {
-		t.Fatalf("original route fixture exit: %+v, %v", root, err)
-	}
-	result, err := creator.CompleteCreatorAfterExit(ctx, true)
-	if err != nil || result.Closure() == nil {
-		t.Fatalf("original route fixture closure: %v", err)
-	}
-	settled = true
+	finishRoute()
 }
 
 func TestRouteAggregateStatusNativeChild(t *testing.T) {
@@ -426,9 +696,9 @@ func TestRouteAggregateStatusNativeChild(t *testing.T) {
 				t.Error(err)
 			}
 			switch observed {
-			case 3, 5:
-				gate := map[int]string{3: "allow-third", 5: "allow-fifth"}
-				if _, err := waitRouteAggregateFixtureFile(ctx, filepath.Join(fixtureDir, gate[observed])); err != nil {
+			case 3, 5, 7, 9:
+				gate := filepath.Join(fixtureDir, fmt.Sprintf("allow-%d", observed))
+				if _, err := waitRouteAggregateFixtureFile(ctx, gate); err != nil && !errors.Is(err, context.Canceled) {
 					t.Error(err)
 				}
 			}

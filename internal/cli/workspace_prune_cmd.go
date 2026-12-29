@@ -29,10 +29,10 @@ package cli
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -42,12 +42,12 @@ import (
 )
 
 // pruneWorkspaceFn is the teardown seam the apply loop calls for each candidate.
-// It defaults to the production shared owner (api.PruneWorkspace) and is a
+// It defaults to the production shared owner (api.PruneSelectedWorkspace) and is a
 // package var ONLY so a test can inject a partial-failure (LSP rows removed,
 // serena teardown errors) to exercise the partial-report-on-error path. Never
 // reassigned in production.
-var pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, error) {
-	return api.NewAPI().PruneWorkspace(workspacePath, backend, api.PrunePurposeExplicit)
+var pruneWorkspaceFn = func(candidate api.WorkspacePruneCandidate, backend string) (*api.PruneReport, error) {
+	return api.NewAPI().PruneSelectedWorkspace(candidate, backend)
 }
 
 // pruneInputIsTerminal is the interactive-shell seam the confirmation gate uses.
@@ -57,14 +57,6 @@ var pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, er
 // prompt-pollutes-stdout path is unreachable from a test). Never reassigned in
 // production.
 var pruneInputIsTerminal = inputIsTerminal
-
-// pruneCandidate is one workspace the prune command classified as an orphan.
-type pruneCandidate struct {
-	path      string                    // canonical workspace path (registry form)
-	reason    api.WorkspaceOrphanReason // why it is an orphan
-	lspRows   int                       // count of per-language LSP rows for the path
-	hasSerena bool                      // whether a serena (sentinel) row is present
-}
 
 // prunePlanReport is the --json element shape: the PruneWorkspace report plus
 // the classification reason. On --dry-run the embedded report carries only the
@@ -166,7 +158,7 @@ func runWorkspacePrune(cmd *cobra.Command, opts workspacePruneOpts) error {
 	// 1. Read the FULL registry (serena + every LSP row) and classify each
 	//    workspace PATH through the single owner. The brief read lock is
 	//    released before any teardown (PruneWorkspace takes its own locks).
-	candidates, err := classifyWorkspacePruneCandidates(opts.idle)
+	candidates, err := api.NewAPI().PlanWorkspacePrune(pruneDeadWorktreesEnabled(), opts.idle)
 	if err != nil {
 		return err
 	}
@@ -275,69 +267,6 @@ func pruneDeadWorktreesEnabled() bool {
 	return v == "true"
 }
 
-// classifyWorkspacePruneCandidates reads the full registry under a brief lock,
-// groups rows by workspace path (tracking LSP-row count, serena presence, and
-// most-recent activity), and returns the orphans in deterministic path order.
-// It uses api.ClassifyWorkspaceOrphan — the SAME owner the GUI sweeper uses.
-// idle is the per-run idle threshold (0 = structural orphans only).
-func classifyWorkspacePruneCandidates(idle time.Duration) ([]pruneCandidate, error) {
-	rows, err := api.NewAPI().ListAllWorkspaceRows()
-	if err != nil {
-		return nil, err
-	}
-
-	// Resolve the dead-worktree gate ONCE for this run (mirrors the sweeper's
-	// once-per-tick read) and thread it into every ClassifyOpts below.
-	pruneDeadWorktrees := pruneDeadWorktreesEnabled()
-
-	type agg struct {
-		lspRows      int
-		hasSerena    bool
-		lastActivity time.Time
-	}
-	byPath := map[string]*agg{}
-	for _, ws := range rows {
-		if ws == nil || ws.WorkspacePath == "" {
-			continue
-		}
-		a := byPath[ws.WorkspacePath]
-		if a == nil {
-			a = &agg{}
-			byPath[ws.WorkspacePath] = a
-		}
-		if ws.Language == api.SerenaLanguageSentinel {
-			a.hasSerena = true
-		} else {
-			a.lspRows++
-		}
-		if ws.LastToolsCallAt.After(a.lastActivity) {
-			a.lastActivity = ws.LastToolsCallAt
-		}
-	}
-
-	now := time.Now()
-	var out []pruneCandidate
-	for path, a := range byPath {
-		reason, isOrphan := api.ClassifyWorkspaceOrphan(path, api.ClassifyOpts{
-			PruneDeadWorktrees: pruneDeadWorktrees,
-			IdleThreshold:      idle,
-			LastToolsCallAt:    a.lastActivity,
-			Now:                now,
-		})
-		if !isOrphan {
-			continue
-		}
-		out = append(out, pruneCandidate{
-			path:      path,
-			reason:    reason,
-			lspRows:   a.lspRows,
-			hasSerena: a.hasSerena,
-		})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
-	return out, nil
-}
-
 // pruneReportRemovedRows reports whether a PruneReport actually tore down any
 // rows. A report with neither LSP rows nor serena rows removed is an
 // existence-tolerant no-op (e.g. a serena-only workspace pruned with
@@ -348,7 +277,7 @@ func pruneReportRemovedRows(r *api.PruneReport) bool {
 }
 
 // applyWorkspacePrune tears down each candidate through the shared owner
-// (pruneWorkspaceFn → api.PruneWorkspace), clears the default marker when a
+// (pruneWorkspaceFn → api.PruneSelectedWorkspace), clears the default marker when a
 // removed serena row was the persisted default, and returns the per-candidate
 // {report, reason} list (only candidates that ACTUALLY removed rows) plus the
 // LSP / serena row totals and the count of existence-tolerant no-op skips.
@@ -364,11 +293,11 @@ func pruneReportRemovedRows(r *api.PruneReport) bool {
 //
 // A teardown error on one candidate is reported as a warning and does NOT abort
 // the remaining candidates (bulk best-effort).
-func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []pruneCandidate, backend string) (reports []prunePlanReport, totalLSP, totalSerena, skipped int) {
+func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []api.WorkspacePruneCandidate, backend string) (reports []prunePlanReport, totalLSP, totalSerena, skipped int) {
 	// record appends a row-removing report to the result, accumulates the
 	// totals, surfaces its warnings, and clears a stale default marker when the
 	// removed serena row was the persisted default.
-	record := func(cand pruneCandidate, report *api.PruneReport) {
+	record := func(cand api.WorkspacePruneCandidate, report *api.PruneReport) {
 		for _, warn := range report.Warnings {
 			fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", warn)
 		}
@@ -377,7 +306,7 @@ func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []prune
 		if report.SerenaRemoved > 0 {
 			markerPath := report.Workspace
 			if markerPath == "" {
-				markerPath = cand.path
+				markerPath = cand.Workspace()
 			}
 			if cerr := api.ClearDefaultWorkspaceIfMatches(stateDir, markerPath); cerr != nil {
 				fmt.Fprintf(cmd.ErrOrStderr(),
@@ -386,11 +315,18 @@ func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []prune
 		}
 		totalLSP += len(report.LSPRemoved)
 		totalSerena += report.SerenaRemoved
-		reports = append(reports, prunePlanReport{PruneReport: *report, Reason: cand.reason})
+		reports = append(reports, prunePlanReport{PruneReport: *report, Reason: cand.Reason()})
 	}
 
 	for _, cand := range candidates {
-		report, perr := pruneWorkspaceFn(cand.path, backend)
+		report, perr := pruneWorkspaceFn(cand, backend)
+		if errors.Is(perr, api.ErrWorkspacePruneSelectionChanged) {
+			if pruneReportRemovedRows(report) {
+				record(cand, report)
+			}
+			fmt.Fprintf(cmd.ErrOrStderr(), "skipped %s (%s): %v; preview again\n", cand.Workspace(), cand.Reason(), perr)
+			continue
+		}
 		if perr != nil {
 			// Finding 2: a phase-failure after an earlier phase mutated state
 			// returns a non-nil report carrying the rows that WERE torn down.
@@ -400,14 +336,14 @@ func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []prune
 				record(cand, report)
 			}
 			fmt.Fprintf(cmd.ErrOrStderr(),
-				"warning: prune %s (%s) failed: %v\n", cand.path, cand.reason, perr)
+				"warning: prune %s (%s) failed: %v\n", cand.Workspace(), cand.Reason(), perr)
 			continue
 		}
 		// Finding 1: an existence-tolerant no-op (zero rows removed) must NOT be
 		// counted as pruned. Surface it as a skip and continue.
 		if !pruneReportRemovedRows(report) {
 			fmt.Fprintf(cmd.ErrOrStderr(),
-				"skipped %s (%s): no %s rows to remove\n", cand.path, cand.reason, backend)
+				"skipped %s (%s): no %s rows to remove\n", cand.Workspace(), cand.Reason(), backend)
 			skipped++
 			continue
 		}
@@ -420,13 +356,13 @@ func applyWorkspacePrune(cmd *cobra.Command, stateDir string, candidates []prune
 // prunePlanReport with empty teardown counts (nothing was removed). The
 // embedded report carries the candidate identity so a scripted consumer sees
 // which workspaces WOULD be pruned and why.
-func emitPruneDryRunJSON(w io.Writer, candidates []pruneCandidate, requestedBackend string) error {
+func emitPruneDryRunJSON(w io.Writer, candidates []api.WorkspacePruneCandidate, requestedBackend string) error {
 	out := make([]prunePlanReport, 0, len(candidates))
 	for _, cand := range candidates {
 		out = append(out, prunePlanReport{
 			PruneReport: api.PruneReport{
-				Workspace:    cand.path,
-				WorkspaceKey: api.WorkspaceKey(cand.path),
+				Workspace:    cand.Workspace(),
+				WorkspaceKey: api.WorkspaceKey(cand.Workspace()),
 				// Mirror the requested --backend filter verbatim, exactly as the
 				// real --yes run's PruneReport.Backend reports it (the requested
 				// filter, not the effective rows removed). Keeps the dry-run JSON
@@ -434,7 +370,7 @@ func emitPruneDryRunJSON(w io.Writer, candidates []pruneCandidate, requestedBack
 				// of a hasSerena-derived guess that could disagree with it.
 				Backend: requestedBackend,
 			},
-			Reason: cand.reason,
+			Reason: cand.Reason(),
 		})
 	}
 	return json.NewEncoder(w).Encode(out)
@@ -442,19 +378,19 @@ func emitPruneDryRunJSON(w io.Writer, candidates []pruneCandidate, requestedBack
 
 // printPruneCandidateTable renders the WORKSPACE | REASON | LSP_ROWS | SERENA
 // table the bare + --dry-run paths show.
-func printPruneCandidateTable(w io.Writer, candidates []pruneCandidate) {
+func printPruneCandidateTable(w io.Writer, candidates []api.WorkspacePruneCandidate) {
 	fmt.Fprintf(w, "%-*s %-15s %-9s %-7s\n",
 		workspaceTablePathWidth, "WORKSPACE", "REASON", "LSP_ROWS", "SERENA")
 	for _, cand := range candidates {
 		serena := "no"
-		if cand.hasSerena {
+		if cand.HasSerena() {
 			serena = "yes"
 		}
 		fmt.Fprintf(w, "%-*s %-15s %-9d %-7s\n",
 			workspaceTablePathWidth,
-			truncateWorkspacePath(cand.path, workspaceTablePathWidth),
-			string(cand.reason),
-			cand.lspRows,
+			truncateWorkspacePath(cand.Workspace(), workspaceTablePathWidth),
+			string(cand.Reason()),
+			cand.LSPRows(),
 			serena)
 	}
 }

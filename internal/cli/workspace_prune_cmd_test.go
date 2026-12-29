@@ -115,6 +115,84 @@ func countSerenaRows(t *testing.T) int {
 	return len(reg.SerenaEntries())
 }
 
+func TestWorkspacePruneRevalidatesAfterConfirmation(t *testing.T) {
+	for _, change := range []string{"directory returned", "activity refreshed", "language added"} {
+		t.Run(change, func(t *testing.T) {
+			withStateDir(t)
+			root := t.TempDir()
+			changed := canonicalForCleanup(t, filepath.Join(root, "changed"))
+			unchanged := canonicalForCleanup(t, filepath.Join(root, "unchanged"))
+			seedSerenaRow(t, changed)
+			seedSerenaRow(t, unchanged)
+			regPath, err := api.DefaultRegistryPath()
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := api.WorkspaceKey(changed)
+			if change == "activity refreshed" {
+				if err := os.Mkdir(changed, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := api.NewRegistry(regPath).PutLastToolsCallAt(key, api.SerenaLanguageSentinel, time.Now().Add(-72*time.Hour)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stdout, stderr, err := runWorkspacePruneCmdSplit(t, "y\n", func() bool {
+				switch change {
+				case "directory returned":
+					if err := os.Mkdir(changed, 0o700); err != nil {
+						t.Fatal(err)
+					}
+				case "activity refreshed":
+					if err := api.NewRegistry(regPath).PutLastToolsCallAt(key, api.SerenaLanguageSentinel, time.Now()); err != nil {
+						t.Fatal(err)
+					}
+				case "language added":
+					reg := api.NewRegistry(regPath)
+					unlock, err := reg.Lock()
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer assertRegistryReleased(t, unlock)
+					if err := reg.Load(); err != nil {
+						t.Fatal(err)
+					}
+					if err := reg.PutLSP(api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: changed, Language: "go"}); err != nil {
+						t.Fatal(err)
+					}
+					if err := reg.Save(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return true
+			}, "--json", "--backend=serena", "--idle=48h")
+			if err != nil {
+				t.Fatalf("prune: %v\n%s", err, stderr)
+			}
+			var removed []prunePlanReport
+			if err := json.Unmarshal([]byte(stdout), &removed); err != nil {
+				t.Fatal(err)
+			}
+			if len(removed) != 1 || removed[0].Workspace != unchanged || removed[0].SerenaRemoved != 1 {
+				t.Errorf("reports = %s, want only unchanged workspace removed", stdout)
+			}
+			if !strings.Contains(stderr, "skipped") || !strings.Contains(stderr, "changed since preview") {
+				t.Errorf("expected stale selection diagnostic, got %s", stderr)
+			}
+			live := api.NewRegistry(regPath)
+			if err := live.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if row, ok := live.GetSerena(key); !ok || row.PendingSerenaRemoval {
+				t.Errorf("changed row was not preserved: %+v, present=%t", row, ok)
+			}
+			if _, ok := live.GetSerena(api.WorkspaceKey(unchanged)); ok {
+				t.Error("unchanged row remains registered")
+			}
+		})
+	}
+}
+
 // TestWorkspacePrune_DryRunListsWithoutMutation seeds a deleted-dir orphan and
 // asserts --dry-run lists it, exits 0, and removes NOTHING.
 func TestWorkspacePrune_DryRunListsWithoutMutation(t *testing.T) {
@@ -501,7 +579,8 @@ func TestWorkspacePrune_PartialReportRecordedOnError(t *testing.T) {
 	// supervisor-intent teardown errored): a non-nil report with LSPRemoved
 	// populated returned ALONGSIDE the error.
 	prev := pruneWorkspaceFn
-	pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, error) {
+	pruneWorkspaceFn = func(candidate api.WorkspacePruneCandidate, backend string) (*api.PruneReport, error) {
+		workspacePath := candidate.Workspace()
 		return &api.PruneReport{
 			Workspace:    workspacePath,
 			WorkspaceKey: api.WorkspaceKey(workspacePath),
@@ -537,7 +616,8 @@ func TestWorkspacePrune_PartialReportRecordedOnError_JSON(t *testing.T) {
 	seedSerenaRow(t, gone)
 
 	prev := pruneWorkspaceFn
-	pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, error) {
+	pruneWorkspaceFn = func(candidate api.WorkspacePruneCandidate, backend string) (*api.PruneReport, error) {
+		workspacePath := candidate.Workspace()
 		return &api.PruneReport{
 			Workspace:    workspacePath,
 			WorkspaceKey: api.WorkspaceKey(workspacePath),

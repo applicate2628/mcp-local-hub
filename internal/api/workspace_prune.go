@@ -84,39 +84,54 @@ func IsAgentWorktreePath(canonicalPath string) bool {
 	return strings.Contains(filepath.ToSlash(canonicalPath), agentWorktreeMarker)
 }
 
-// WorkspaceDirDeleted reports a missing path below a readable native volume
-// root. Unavailable roots, non-directories and other stat errors are not proof.
-func WorkspaceDirDeleted(canonicalPath string) bool {
-	return observeWorkspaceDir(canonicalPath, os.Stat) == workspaceDirMissing
-}
-
-type workspaceDirObservation uint8
+// workspacePathState distinguishes a reachable missing workspace from one whose
+// storage could not be observed. An unavailable path must not fall through to
+// unrelated path-shape or activity signals.
+type workspacePathState uint8
 
 const (
-	workspaceDirUnknown workspaceDirObservation = iota
-	workspaceDirPresent
-	workspaceDirMissing
+	workspacePathUnavailable workspacePathState = iota
+	workspacePathMissing
+	workspacePathPresent
 )
 
-func observeWorkspaceDir(path string, stat func(string) (os.FileInfo, error)) workspaceDirObservation {
-	if path == "" {
-		return workspaceDirUnknown
+func observeWorkspacePath(canonicalPath string) (workspacePathState, string) {
+	return observeWorkspacePathWithStat(canonicalPath, os.Stat)
+}
+
+func observeWorkspacePathWithStat(canonicalPath string, stat func(string) (os.FileInfo, error)) (workspacePathState, string) {
+	// A registry path must name a workspace independently of the current directory.
+	if !filepath.IsAbs(canonicalPath) {
+		return workspacePathUnavailable, ""
 	}
-	path = resolveSymlinksBestEffort(path)
-	if info, err := stat(path); err == nil && info.IsDir() {
-		return workspaceDirPresent
-	} else if !os.IsNotExist(err) || !filepath.IsAbs(path) {
-		return workspaceDirUnknown
+	resolved := resolveSymlinksBestEffort(canonicalPath)
+	if !filepath.IsAbs(resolved) {
+		return workspacePathUnavailable, resolved
 	}
-	// Leaf ENOENT does not prove its native volume is reachable. This is
-	// an observation of the root, not proof of nested mount identity.
-	root := filepath.VolumeName(path) + string(filepath.Separator)
-	if filepath.Clean(path) != filepath.Clean(root) {
-		if info, err := stat(root); err == nil && info.IsDir() {
-			return workspaceDirMissing
-		}
+	if info, err := stat(resolved); err == nil && info.IsDir() {
+		return workspacePathPresent, resolved
+	} else if !os.IsNotExist(err) {
+		return workspacePathUnavailable, resolved
 	}
-	return workspaceDirUnknown
+
+	// Leaf ENOENT only establishes a missing workspace below a reachable root.
+	// Reachability of the native root does not establish nested mount identity.
+	clean := filepath.Clean(resolved)
+	if filepath.Dir(clean) == clean {
+		return workspacePathUnavailable, resolved
+	}
+	root := filepath.VolumeName(clean) + string(filepath.Separator)
+	if info, err := stat(root); err == nil && info.IsDir() {
+		return workspacePathMissing, resolved
+	}
+	return workspacePathUnavailable, resolved
+}
+
+// WorkspaceDirDeleted reports a missing workspace below a readable native root.
+// Unavailable storage, invalid paths and non-directories remain preserved.
+func WorkspaceDirDeleted(canonicalPath string) bool {
+	state, _ := observeWorkspacePath(canonicalPath)
+	return state == workspacePathMissing
 }
 
 // IsDeadGitWorktreePath reports whether canonicalPath is (or is a SUBDIR inside)
@@ -227,18 +242,16 @@ func observeWorkspaceDir(path string, stat func(string) (os.FileInfo, error)) wo
 //
 // Exported so the GUI prune sweeper (internal/gui) can classify rows.
 func IsDeadGitWorktreePath(canonicalPath string) bool {
-	if canonicalPath == "" {
+	state, dir := observeWorkspacePath(canonicalPath)
+	if state != workspacePathPresent {
 		return false
 	}
-	dir := resolveSymlinksBestEffort(canonicalPath)
+	return isDeadGitWorktreePathPresent(dir)
+}
 
-	// Condition 1: the workspace directory must STILL EXIST. A definitive ENOENT
-	// on the directory is the deleted-dir case (WorkspaceDirDeleted owns it); any
-	// other stat error is ambiguous → not a dead worktree. Either way, bail.
-	if _, err := os.Stat(dir); err != nil {
-		return false
-	}
-
+// isDeadGitWorktreePathPresent evaluates only the git-admin signal after the
+// shared path observation has proved the workspace itself is present.
+func isDeadGitWorktreePathPresent(dir string) bool {
 	// Condition 2+3: walk UP from the workspace dir to the NEAREST regular-file
 	// `.git` pointer. A subdir workspace inside a linked worktree keeps its `.git`
 	// pointer at the worktree ROOT (an ancestor), so probing only `<dir>/.git` would
@@ -896,8 +909,8 @@ const (
 	// `.claude/worktrees/agent-*` worktree (IsAgentWorktreePath). Highest
 	// priority: ephemeral by design, pruned with no grace window.
 	OrphanReasonAgentWorktree WorkspaceOrphanReason = "agent-worktree"
-	// OrphanReasonDeletedDir — the path is missing below a readable volume
-	// root. The GUI still requires consecutive observations before acting.
+	// OrphanReasonDeletedDir — the workspace is missing below a readable
+	// filesystem root. The GUI still requires consecutive observations.
 	OrphanReasonDeletedDir WorkspaceOrphanReason = "deleted-dir"
 	// OrphanReasonDeadWorktree — the workspace directory STILL EXISTS but it is a
 	// leftover git LINKED WORKTREE whose admin directory has been deleted
@@ -941,27 +954,25 @@ type ClassifyOpts struct {
 }
 
 // ClassifyWorkspaceOrphan decides eligibility for GUI and CLI bulk cleanup.
-// The independent agent-worktree signal takes priority. For ordinary
-// canonical paths, unknown availability is not an orphan; a missing directory
-// below a readable root comes before a dead linked worktree and then idle.
-// A present directory can be idle only with an old enough observed activity
-// timestamp. The GUI still owns consecutive-observation grace.
+// An unavailable canonical path is preserved before any orphan signal is used.
+// For observable paths, agent worktrees take priority, followed by deleted
+// directories, dead linked worktrees and idle directories. The GUI owns the
+// consecutive-observation grace for structural deletions.
 func ClassifyWorkspaceOrphan(path string, opts ClassifyOpts) (WorkspaceOrphanReason, bool) {
 	return classifyWorkspaceOrphan(path, opts, os.Stat)
 }
 
 func classifyWorkspaceOrphan(path string, opts ClassifyOpts, stat func(string) (os.FileInfo, error)) (WorkspaceOrphanReason, bool) {
-	if IsAgentWorktreePath(path) {
-		return OrphanReasonAgentWorktree, true
-	}
-	switch observeWorkspaceDir(path, stat) {
-	case workspaceDirUnknown:
+	state, resolved := observeWorkspacePathWithStat(path, stat)
+	if state == workspacePathUnavailable {
 		return "", false
-	case workspaceDirMissing:
-		return OrphanReasonDeletedDir, true
 	}
 	switch {
-	case opts.PruneDeadWorktrees && IsDeadGitWorktreePath(path):
+	case IsAgentWorktreePath(path):
+		return OrphanReasonAgentWorktree, true
+	case state == workspacePathMissing:
+		return OrphanReasonDeletedDir, true
+	case opts.PruneDeadWorktrees && isDeadGitWorktreePathPresent(resolved):
 		return OrphanReasonDeadWorktree, true
 	case opts.IdleThreshold > 0 &&
 		!opts.LastToolsCallAt.IsZero() &&

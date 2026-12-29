@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"mcp-local-hub/internal/process"
 )
 
 // maxRawTail bounds the raw output echoed back in every tool result so nothing
@@ -41,8 +43,7 @@ type execResult struct {
 	TimedOut        bool
 	Canceled        bool
 	OutputTruncated bool // leading command output was discarded
-	// startErr is set when the process could not be started or waited on for a
-	// reason other than a non-zero exit (e.g. binary vanished, ctx canceled).
+	// startErr carries an unexpected launch, execution, or cleanup failure.
 	startErr error
 	WallMs   int64
 }
@@ -157,49 +158,23 @@ func runCommand(ctx context.Context, timeout time.Duration, dir, bin string, arg
 	// past the deadline.
 	cmd.WaitDelay = waitDelay
 
-	pg := newProcGroup()
-	pg.configure(cmd)
-	defer pg.close()
-	// Replace os/exec's default single-process cancel with a whole-tree kill so
-	// ninja/msbuild/cl.exe/link.exe grandchildren are reaped, not orphaned.
-	cmd.Cancel = func() error {
-		pg.kill(cmd)
-		return nil
-	}
-
 	start := time.Now()
-	if err := cmd.Start(); err != nil {
-		return execResult{
-			Combined: out.String(),
-			WallMs:   time.Since(start).Milliseconds(),
-			startErr: err,
-			ExitCode: -1,
-		}
-	}
-	// Assign the freshly-started child to the process group / Job Object so every
-	// descendant it spawns is reaped with it.
-	pg.start(cmd)
-
-	err := cmd.Wait()
-	wall := time.Since(start).Milliseconds()
-
-	res := execResult{Combined: out.String(), WallMs: wall, OutputTruncated: out.Truncated()}
-
+	err := runBuildCommand(runCtx, cmd)
+	res := execResult{Combined: out.String(), WallMs: time.Since(start).Milliseconds(), OutputTruncated: out.Truncated()}
 	if err == nil {
-		res.ExitCode = 0
 		return res
 	}
 
-	// Distinguish a clean non-zero exit from a start/wait failure.
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		res.ExitCode = exitErr.ExitCode()
+	if code, exited := process.CommandExitCode(err); exited {
+		res.ExitCode = code
 	} else {
-		res.startErr = err
 		res.ExitCode = -1
+		if !process.CommandCanceled(err) {
+			res.startErr = err
+		}
 	}
 
-	// Attribute deadline/cancel. Parent cancellation beats the local timeout.
+	// Parent cancellation beats the local timeout.
 	if ctx.Err() != nil {
 		res.Canceled = true
 	} else if runCtx.Err() == context.DeadlineExceeded {

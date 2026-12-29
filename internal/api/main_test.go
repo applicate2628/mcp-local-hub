@@ -201,12 +201,14 @@ func TestMain(m *testing.M) {
 	prevSerenaWakeReconcile := serenaWakeReconcileFn
 	prevAutoRegisterReconcile := autoRegisterReconcileFn
 	prevLoopbackPortOwner := loopbackPortOwnerFn
+	prevStopPortPIDProbe := stopPortPIDProbe
 	prevAutostartOwnerStart := installAutostartOwnerStartFn
 	prevAutostartBackendFactory := installAutostartBackendFactoryFn
 	prevProxyReadiness := proxyReadinessFn
 	prevAutoRegisterReadiness := autoRegisterReadinessFn
 	prevTaskkillTree := taskkillProcessTreeByPIDFn
 	prevStopForceKillPID := stopForceKillPIDFn
+	prevSupervisorForceStopOwner := supervisorForceStopOwnerFn
 	prevSnapshotProcesses := snapshotProcessesFn
 	prevFrozenStdioBridgeAdmission := frozenStdioBridgeAdmissionFn
 	serenaWakeReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
@@ -216,6 +218,10 @@ func TestMain(m *testing.M) {
 		return ReconcileResponse{}, ErrSupervisorIPCUnavailable
 	}
 	loopbackPortOwnerFn = func(int) (int, bool, error) { return 0, false, nil }
+	stopPortPIDProbe = func(int) (int, bool, error) { return 0, false, nil }
+	supervisorForceStopOwnerFn = func(context.Context, SupervisorDaemon) (ForceStopResultV1, error) {
+		return ForceStopResultV1{}, ErrSupervisorIPCUnavailable
+	}
 	installAutostartOwnerStartFn = func() error {
 		return errors.New("autostart owner start sealed by TestMain default-stub")
 	}
@@ -297,12 +303,14 @@ func TestMain(m *testing.M) {
 	serenaWakeReconcileFn = prevSerenaWakeReconcile
 	autoRegisterReconcileFn = prevAutoRegisterReconcile
 	loopbackPortOwnerFn = prevLoopbackPortOwner
+	stopPortPIDProbe = prevStopPortPIDProbe
 	installAutostartOwnerStartFn = prevAutostartOwnerStart
 	installAutostartBackendFactoryFn = prevAutostartBackendFactory
 	proxyReadinessFn = prevProxyReadiness
 	autoRegisterReadinessFn = prevAutoRegisterReadiness
 	taskkillProcessTreeByPIDFn = prevTaskkillTree
 	stopForceKillPIDFn = prevStopForceKillPID
+	supervisorForceStopOwnerFn = prevSupervisorForceStopOwner
 	snapshotProcessesFn = prevSnapshotProcesses
 	frozenStdioBridgeAdmissionFn = prevFrozenStdioBridgeAdmission
 	if cleanupErr := apitest.RemoveTestMainRoot(tmp); cleanupErr != nil {

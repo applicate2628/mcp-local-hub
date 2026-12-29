@@ -70,20 +70,21 @@ func TestSerenaDescriptorAcceptsChangedValidPinWithoutGoConstant(t *testing.T) {
 // required even when the file is absent.
 func TestCheckRequiresEveryDeclaredManifest(t *testing.T) {
 	for _, registration := range declaredReleaseProjections {
-		registration := registration
-		t.Run(registration.serverID, func(t *testing.T) {
-			root := t.TempDir()
-			writeCurrentSerenaFixture(t, root)
-			manifestPath := filepath.Join(root, filepath.FromSlash(registration.manifestPath))
-			if err := os.Remove(manifestPath); err != nil {
-				t.Fatalf("remove declared %s manifest: %v", registration.serverID, err)
-			}
+		for _, relativePath := range registration.manifestPaths {
+			t.Run(relativePath, func(t *testing.T) {
+				root := t.TempDir()
+				writeCurrentSerenaFixture(t, root)
+				manifestPath := filepath.Join(root, filepath.FromSlash(relativePath))
+				if err := os.Remove(manifestPath); err != nil {
+					t.Fatalf("remove declared %s manifest: %v", registration.serverID, err)
+				}
 
-			err := Check(root)
-			if err == nil || !strings.Contains(err.Error(), registration.manifestPath) {
-				t.Fatalf("Check must fail closed on missing %s manifest: %v", registration.serverID, err)
-			}
-		})
+				err := Check(root)
+				if err == nil || !strings.Contains(err.Error(), relativePath) {
+					t.Fatalf("Check must fail closed on missing %s manifest: %v", registration.serverID, err)
+				}
+			})
+		}
 	}
 }
 
@@ -92,48 +93,49 @@ func TestCheckRequiresEveryDeclaredManifest(t *testing.T) {
 // later declared server has no manifest.
 func TestGenerateRequiresEveryDeclaredManifestWithoutMutation(t *testing.T) {
 	for _, registration := range declaredReleaseProjections {
-		registration := registration
-		t.Run(registration.serverID, func(t *testing.T) {
-			root := t.TempDir()
-			writeCurrentSerenaFixture(t, root)
-			manifestPath := filepath.Join(root, filepath.FromSlash(registration.manifestPath))
-			if err := os.Remove(manifestPath); err != nil {
-				t.Fatalf("remove declared %s manifest: %v", registration.serverID, err)
-			}
-			if registration.serverID != "serena" {
-				serenaPath := filepath.Join(root, "servers", "serena", "manifest.yaml")
-				serena, err := os.ReadFile(serenaPath)
-				if err != nil {
-					t.Fatalf("read Serena manifest: %v", err)
+		for _, relativePath := range registration.manifestPaths {
+			t.Run(relativePath, func(t *testing.T) {
+				root := t.TempDir()
+				writeCurrentSerenaFixture(t, root)
+				manifestPath := filepath.Join(root, filepath.FromSlash(relativePath))
+				if err := os.Remove(manifestPath); err != nil {
+					t.Fatalf("remove declared %s manifest: %v", registration.serverID, err)
 				}
-				stale := bytes.ReplaceAll(serena,
-					[]byte("949a27ef1e5fda1a6e7b561e777bcece345c6ffd"),
-					[]byte("f0a3a279b7c48d28b9e7e4aea1ed9caed846906b"))
-				writeTestFile(t, serenaPath, string(stale))
-			}
-			before := snapshotExistingProjectionTargets(t, root)
+				if registration.serverID != "serena" {
+					serenaPath := filepath.Join(root, "servers", "serena", "manifest.yaml")
+					serena, err := os.ReadFile(serenaPath)
+					if err != nil {
+						t.Fatalf("read Serena manifest: %v", err)
+					}
+					stale := bytes.ReplaceAll(serena,
+						[]byte("949a27ef1e5fda1a6e7b561e777bcece345c6ffd"),
+						[]byte("f0a3a279b7c48d28b9e7e4aea1ed9caed846906b"))
+					writeTestFile(t, serenaPath, string(stale))
+				}
+				before := snapshotExistingProjectionTargets(t, root)
 
-			err := Generate(root)
-			if err == nil || !strings.Contains(err.Error(), registration.manifestPath) {
-				t.Fatalf("Generate must fail closed on missing %s manifest: %v", registration.serverID, err)
-			}
-			after := snapshotExistingProjectionTargets(t, root)
-			if len(after) != len(before) {
-				t.Fatalf("failed generation changed target count: before=%d after=%d", len(before), len(after))
-			}
-			for relative, want := range before {
-				if got := after[relative]; !bytes.Equal(got, want) {
-					t.Fatalf("failed generation mutated %s\nbefore:\n%s\nafter:\n%s", relative, want, got)
+				err := Generate(root)
+				if err == nil || !strings.Contains(err.Error(), relativePath) {
+					t.Fatalf("Generate must fail closed on missing %s manifest: %v", registration.serverID, err)
 				}
-			}
-		})
+				after := snapshotExistingProjectionTargets(t, root)
+				if len(after) != len(before) {
+					t.Fatalf("failed generation changed target count: before=%d after=%d", len(before), len(after))
+				}
+				for relative, want := range before {
+					if got := after[relative]; !bytes.Equal(got, want) {
+						t.Fatalf("failed generation mutated %s\nbefore:\n%s\nafter:\n%s", relative, want, got)
+					}
+				}
+			})
+		}
 	}
 }
 
 // TestDeclaredReleaseProjectionRegistryIsUniqueAndComplete catches a registry
-// that drops, reorders, or duplicates one of the three release owners.
+// that drops, reorders, or duplicates one of the release owners.
 func TestDeclaredReleaseProjectionRegistryIsUniqueAndComplete(t *testing.T) {
-	want := []string{"serena", "fetch", "sequential-thinking"}
+	want := []string{"serena", "fetch", "sequential-thinking", "electromagnetics"}
 	if len(declaredReleaseProjections) != len(want) {
 		t.Fatalf("declared release registry has %d entries, want %d", len(declaredReleaseProjections), len(want))
 	}
@@ -146,7 +148,7 @@ func TestDeclaredReleaseProjectionRegistryIsUniqueAndComplete(t *testing.T) {
 			t.Fatalf("registry duplicates %q", registration.serverID)
 		}
 		seen[registration.serverID] = struct{}{}
-		if registration.descriptorPath == "" || registration.manifestPath == "" || registration.load == nil {
+		if registration.descriptorPath == "" || len(registration.manifestPaths) == 0 || registration.load == nil {
 			t.Fatalf("registry entry %q is incomplete: %#v", registration.serverID, registration)
 		}
 	}
@@ -1188,6 +1190,7 @@ readme_path: README.md
 
 func writeCurrentNonSerenaFixtures(t *testing.T, root string) {
 	t.Helper()
+	writeElectromagneticsFixture(t, root)
 	fetchDescriptor := FetchDescriptor{
 		SchemaVersion:      1,
 		ServerID:           "fetch",
@@ -1405,7 +1408,7 @@ func snapshotExistingProjectionTargets(t *testing.T, root string) map[string][]b
 	t.Helper()
 	paths := append([]string{frozenCatalogPath}, releaseCatalogPaths[:]...)
 	for _, registration := range declaredReleaseProjections {
-		paths = append(paths, registration.manifestPath)
+		paths = append(paths, registration.manifestPaths...)
 		if registration.readmePath != "" {
 			paths = append(paths, registration.readmePath)
 		}

@@ -8,8 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"mcp-local-hub/internal/process"
 )
 
 // findSetvars locates the Intel oneAPI setvars.bat at the install root
@@ -86,8 +84,7 @@ func captureSetvarsEnv(setvars string) ([]string, bool) {
 		return nil, false
 	}
 	cmd := exec.Command("cmd", "/c", batPath)
-	process.NoConsole(cmd) // suppress console flash on windowsgui parent
-	out, err := cmd.Output()
+	out, err := captureSetvarsOutput(cmd)
 	if err != nil {
 		return nil, false
 	}

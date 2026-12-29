@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -393,7 +395,8 @@ func TestRestartV3_ParentCompositionPrivilegedActualPortRefused(t *testing.T) {
 	}
 }
 
-func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
+func setupCLIChildRestart(t *testing.T) (string, int, gui.RestartDeadlines, *gui.HandoffMarkerStore, string) {
+	t.Helper()
 	stateDir := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR", stateDir)
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
@@ -434,6 +437,11 @@ func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 		t.Fatalf("EncodeSelfRestartHandoff: %v", err)
 	}
 
+	return stateDir, targetPort, deadlines, store, raw
+}
+
+func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
+	stateDir, targetPort, deadlines, store, raw := setupCLIChildRestart(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
@@ -472,6 +480,60 @@ func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("restart child startup did not stop after cancellation")
+	}
+}
+
+func TestRestartV3_ActivationFailureDoesNotReleaseUnsettledRuntimeLease(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		breakRecord bool
+		wantUnheld  bool
+	}{
+		{name: "terminal record settled", wantUnheld: true},
+		{name: "terminal record refused", breakRecord: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir, targetPort, deadlines, _, raw := setupCLIChildRestart(t)
+			disableRestartV3ForGUICompletionTest(t)
+			pidportPath := filepath.Join(stateDir, "gui.pidport")
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			cmd := newGuiCmdReal()
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+
+			var runtimeLease gui.SingleInstanceLease
+			defer func() {
+				if runtimeLease != nil {
+					runtimeLease.Release() // Settle test-owned resources after the lock probe.
+				}
+			}()
+			err := runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
+				Handoff: raw, PID: os.Getpid(), PidportPath: pidportPath,
+				Port: targetPort, Version: "phase-f-test", Deadlines: deadlines,
+				StartRuntime: func(runtimeCtx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, _ net.Listener, lease gui.SingleInstanceLease) error {
+					runtimeLease = lease
+					if tc.breakRecord {
+						if err := os.WriteFile(pidportPath, []byte("{"), 0600); err != nil {
+							return fmt.Errorf("inject malformed owner record: %w", err)
+						}
+					}
+					// A missing bound listener stops the runtime before activation.
+					return startGuiServerWithStartup(cmd, runtimeCtx, cancel, lease, targetPort, true, true, false, false, pidportPath,
+						&guiServerStartup{server: server, listenerOwner: owner})
+				},
+			})
+			if err == nil || !strings.Contains(err.Error(), "continue GUI server: nil bound listener") {
+				t.Fatalf("activation error = %v; want rejected listener", err)
+			}
+			if got := strings.Contains(err.Error(), "settle GUI owner record before flock release"); got != tc.breakRecord {
+				t.Errorf("activation error = %v; terminal record failure = %t, want %t", err, got, tc.breakRecord)
+			}
+			unheld, err := gui.ProbeSingleInstanceLockUnheld(pidportPath)
+			if err != nil || unheld != tc.wantUnheld {
+				t.Errorf("GUI flock probe = %t, %v; want unheld=%t", unheld, err, tc.wantUnheld)
+			}
+		})
 	}
 }
 

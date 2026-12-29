@@ -291,6 +291,9 @@ type TransientPID struct {
 	PID       int    `json:"pid"`
 	Kind      string `json:"kind"`
 	StartedAt string `json:"started_at"`
+	// OriginalStartKnown marks the exact kernel creation time; legacy
+	// rows can contain the earlier reservation timestamp.
+	OriginalStartKnown bool `json:"original_start_known,omitempty"`
 }
 
 // ReadSupervisorState reads + parses the supervisor's runtime state. Unknown

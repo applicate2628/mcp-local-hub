@@ -1527,7 +1527,7 @@ func (t *WindowsProductTxn) rollbackCurrentEntryBundle(trigger error) error {
 	if err := p.deps.RemoveRecoveryJournal(filepath.Join(o.StateDir, WindowsProductRecoveryFileLeafV3)); err != nil {
 		return errors.Join(trigger, err)
 	}
-	return fmt.Errorf("%w; exact current Windows cohort rollback completed", trigger)
+	return t.finishRestoredAutorun(fmt.Errorf("%w; exact current Windows cohort rollback completed", trigger))
 }
 
 func currentEntrySetReceipt(j windowsProductRecoveryJournalV3) *windowsCanonicalEntrySetReceiptV2 {

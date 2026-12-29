@@ -1,8 +1,7 @@
-// Command serena synchronizes checked-in release projections for Serena,
-// Fetch, and Sequential Thinking from their canonical release.yaml records. It
-// owns only each declared manifest, generated README, and marketplace row; the
-// target row uses LF so plain git diff --check remains clean on Windows without
-// reformatting unrelated catalog rows.
+// Command serena synchronizes checked-in release projections from their
+// canonical release.yaml records. It owns only each declared manifest,
+// generated README, and marketplace row. Generated catalog rows use LF so
+// plain git diff --check remains clean on Windows without reformatting others.
 package main
 
 import (
@@ -465,17 +464,18 @@ type stagedTarget struct {
 type projectionRegistration struct {
 	serverID       string
 	descriptorPath string
-	manifestPath   string
+	manifestPaths  []string
+	manifestOnly   bool
 	readmePath     string
 	load           func(string) (loadedProjection, error)
 }
 
 type loadedProjection struct {
 	registration     projectionRegistration
-	manifest         []byte
+	manifests        []target
 	readme           []byte
-	checkManifest    func([]byte) error
-	generateManifest func([]byte) ([]byte, error)
+	checkManifest    func(target) error
+	generateManifest func(target) ([]byte, error)
 	checkCatalog     func([]byte) error
 	generateCatalog  func([]byte) ([]byte, error)
 }
@@ -484,22 +484,29 @@ var declaredReleaseProjections = [...]projectionRegistration{
 	{
 		serverID:       "serena",
 		descriptorPath: "servers/serena/release.yaml",
-		manifestPath:   "servers/serena/manifest.yaml",
+		manifestPaths:  []string{"servers/serena/manifest.yaml"},
 		load:           loadSerenaProjection,
 	},
 	{
 		serverID:       "fetch",
 		descriptorPath: "servers/fetch/release.yaml",
-		manifestPath:   "servers/fetch/manifest.yaml",
+		manifestPaths:  []string{"servers/fetch/manifest.yaml"},
 		readmePath:     "servers/fetch/README.md",
 		load:           loadFetchProjection,
 	},
 	{
 		serverID:       "sequential-thinking",
 		descriptorPath: "servers/sequential-thinking/release.yaml",
-		manifestPath:   "servers/sequential-thinking/manifest.yaml",
+		manifestPaths:  []string{"servers/sequential-thinking/manifest.yaml"},
 		readmePath:     "servers/sequential-thinking/README.md",
 		load:           loadSequentialProjection,
+	},
+	{
+		serverID:       "electromagnetics",
+		descriptorPath: electromagneticsDescriptorPath,
+		manifestPaths:  []string{"servers/cst/manifest.yaml", "servers/hfss/manifest.yaml"},
+		manifestOnly:   true,
+		load:           loadElectromagneticsProjection,
 	},
 }
 
@@ -546,16 +553,20 @@ func validateDeclaredReleaseProjections() error {
 	seenIDs := make(map[string]struct{}, len(declaredReleaseProjections))
 	seenPaths := make(map[string]string, len(declaredReleaseProjections)*3)
 	for _, registration := range declaredReleaseProjections {
-		if registration.serverID == "" || registration.descriptorPath == "" || registration.manifestPath == "" || registration.load == nil {
+		if registration.serverID == "" || registration.descriptorPath == "" || len(registration.manifestPaths) == 0 || registration.load == nil {
 			return errors.New("release projection registration is incomplete")
 		}
 		if _, exists := seenIDs[registration.serverID]; exists {
 			return fmt.Errorf("duplicate release projection server %q", registration.serverID)
 		}
 		seenIDs[registration.serverID] = struct{}{}
-		for _, path := range []string{registration.descriptorPath, registration.manifestPath, registration.readmePath} {
+		paths := append([]string{registration.descriptorPath}, registration.manifestPaths...)
+		if registration.readmePath != "" {
+			paths = append(paths, registration.readmePath)
+		}
+		for _, path := range paths {
 			if path == "" {
-				continue
+				return errors.New("release projection path is empty")
 			}
 			if owner, exists := seenPaths[path]; exists {
 				return fmt.Errorf("release projection path %q is shared by %s and %s", path, owner, registration.serverID)
@@ -571,10 +582,16 @@ func loadDeclaredProjection(root string, registration projectionRegistration) (l
 	if err != nil {
 		return loadedProjection{}, atProjectionPath(registration.descriptorPath, err)
 	}
+	if !registration.manifestOnly && (projection.checkCatalog == nil || projection.generateCatalog == nil) {
+		return loadedProjection{}, fmt.Errorf("release projection %q requires catalog coverage", registration.serverID)
+	}
 	projection.registration = registration
-	projection.manifest, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(registration.manifestPath)))
-	if err != nil {
-		return loadedProjection{}, atProjectionPath(registration.manifestPath, err)
+	for _, path := range registration.manifestPaths {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if err != nil {
+			return loadedProjection{}, atProjectionPath(path, err)
+		}
+		projection.manifests = append(projection.manifests, target{path: path, data: data})
 	}
 	return projection, nil
 }
@@ -684,8 +701,10 @@ func readReleaseCatalogs(root string) ([len(releaseCatalogPaths)][]byte, error) 
 }
 
 func checkDeclaredProjection(root string, projection loadedProjection, catalogs [len(releaseCatalogPaths)][]byte) error {
-	if err := projection.checkManifest(projection.manifest); err != nil {
-		return atProjectionPath(projection.registration.manifestPath, err)
+	for _, manifest := range projection.manifests {
+		if err := projection.checkManifest(manifest); err != nil {
+			return atProjectionPath(manifest.path, err)
+		}
 	}
 	if projection.registration.readmePath != "" {
 		readme, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(projection.registration.readmePath)))
@@ -696,6 +715,9 @@ func checkDeclaredProjection(root string, projection loadedProjection, catalogs 
 			return atProjectionPath(projection.registration.readmePath, errors.New("README does not equal descriptor-derived release metadata"))
 		}
 	}
+	if projection.registration.manifestOnly {
+		return nil
+	}
 	for index, data := range catalogs {
 		if err := projection.checkCatalog(data); err != nil {
 			return atProjectionPath(releaseCatalogPaths[index], err)
@@ -705,24 +727,28 @@ func checkDeclaredProjection(root string, projection loadedProjection, catalogs 
 }
 
 func generateDeclaredProjection(projection loadedProjection, catalogs [len(releaseCatalogPaths)][]byte) ([]target, [len(releaseCatalogPaths)][]byte, error) {
-	generatedManifest, err := projection.generateManifest(projection.manifest)
-	if err != nil {
-		return nil, catalogs, atProjectionPath(projection.registration.manifestPath, err)
+	targets := make([]target, 0, len(projection.manifests)+1)
+	for _, manifest := range projection.manifests {
+		data, err := projection.generateManifest(manifest)
+		if err != nil {
+			return nil, catalogs, atProjectionPath(manifest.path, err)
+		}
+		generated := target{path: manifest.path, data: data}
+		if err := projection.checkManifest(generated); err != nil {
+			return nil, catalogs, atProjectionPath(manifest.path, fmt.Errorf("generated output invalid: %w", err))
+		}
+		targets = append(targets, generated)
 	}
 	generatedCatalogs := catalogs
-	for index, data := range catalogs {
-		generatedCatalogs[index], err = projection.generateCatalog(data)
-		if err != nil {
-			return nil, catalogs, atProjectionPath(releaseCatalogPaths[index], err)
+	if !projection.registration.manifestOnly {
+		for index, data := range catalogs {
+			generated, err := projection.generateCatalog(data)
+			if err != nil {
+				return nil, catalogs, atProjectionPath(releaseCatalogPaths[index], err)
+			}
+			generatedCatalogs[index] = generated
 		}
 	}
-	if err := projection.checkManifest(generatedManifest); err != nil {
-		return nil, catalogs, atProjectionPath(projection.registration.manifestPath, fmt.Errorf("generated output invalid: %w", err))
-	}
-	targets := []target{{
-		path: filepath.Join(projection.registration.manifestPath),
-		data: generatedManifest,
-	}}
 	if projection.registration.readmePath != "" {
 		targets = append(targets, target{
 			path: projection.registration.readmePath,
@@ -738,8 +764,8 @@ func loadSerenaProjection(root string) (loadedProjection, error) {
 		return loadedProjection{}, err
 	}
 	return loadedProjection{
-		checkManifest:    func(data []byte) error { return checkManifest(data, descriptor) },
-		generateManifest: func(data []byte) ([]byte, error) { return generateManifest(data, descriptor) },
+		checkManifest:    func(manifest target) error { return checkManifest(manifest.data, descriptor) },
+		generateManifest: func(manifest target) ([]byte, error) { return generateManifest(manifest.data, descriptor) },
 		checkCatalog:     func(data []byte) error { return checkCatalog(data, descriptor) },
 		generateCatalog:  func(data []byte) ([]byte, error) { return generateCatalog(data, descriptor) },
 	}, nil
@@ -752,11 +778,11 @@ func loadFetchProjection(root string) (loadedProjection, error) {
 	}
 	return loadedProjection{
 		readme: renderFetchReadme(descriptor),
-		checkManifest: func(data []byte) error {
-			return checkRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		checkManifest: func(manifest target) error {
+			return checkRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
-		generateManifest: func(data []byte) ([]byte, error) {
-			return generateRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		generateManifest: func(manifest target) ([]byte, error) {
+			return generateRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
 		checkCatalog: func(data []byte) error {
 			return checkPackageCatalog(data, descriptor.ServerID, descriptor.Runtime.Command, descriptor.Runtime.Args, descriptor.readmeURL())
@@ -774,11 +800,11 @@ func loadSequentialProjection(root string) (loadedProjection, error) {
 	}
 	return loadedProjection{
 		readme: renderSequentialReadme(descriptor),
-		checkManifest: func(data []byte) error {
-			return checkRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		checkManifest: func(manifest target) error {
+			return checkRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
-		generateManifest: func(data []byte) ([]byte, error) {
-			return generateRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		generateManifest: func(manifest target) ([]byte, error) {
+			return generateRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
 		checkCatalog: func(data []byte) error {
 			return checkPackageCatalog(data, descriptor.ServerID, descriptor.Runtime.Command, descriptor.Runtime.Args, descriptor.readmeURL())
@@ -836,6 +862,9 @@ func Generate(root string) error {
 		catalogs = generatedCatalogs
 	}
 	for _, projection := range projections {
+		if projection.registration.manifestOnly {
+			continue
+		}
 		for index, data := range catalogs {
 			if err := projection.checkCatalog(data); err != nil {
 				return generationError(releaseCatalogPaths[index], fmt.Errorf("generated output invalid: %w", err))

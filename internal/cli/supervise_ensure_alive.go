@@ -107,7 +107,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,69 +119,27 @@ import (
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/gui"
 	processowner "mcp-local-hub/internal/process"
-	"mcp-local-hub/internal/scheduler"
 )
 
-// livenessRelaunchFn is the injectable relaunch SEAM. Production relaunches
-// the supervisor/GUI owner by re-firing the autostart scheduled task; the
-// unit test swaps in a recording fake so nothing real spawns. Production
-// callers MUST NOT reassign this var directly — setLivenessRelaunchFnForTest
-// below is the only allowed write path.
-//
-// The default relaunches via `schtasks /Run /TN \mcp-local-hub-supervisor`
-// (autostart.WindowsTaskName) — the autostart task runs `mcphub gui`, whose
-// ensureSupervisorRunning (gui_supervisor_owner.go:88) does the idempotent
-// adopt-or-spawn. Re-firing the autostart task is the architect-specified
-// relaunch (§15 P1-b), NOT a bare `mcphub supervise` spawn (which would not
-// re-establish the GUI owner the autostart task is responsible for).
+// livenessRelaunchFn submits the task after final policy admission.
 var livenessRelaunchFn = relaunchSupervisorOwner
 
-// ensureAliveOwnerTaskStateFn is the narrow read-only proof that a persisted
-// supervise owner still matches the one canonical autostart task before a
-// liveness tick re-fires it. GUI ownership preserves the historical path and
-// therefore does not pay this extra scheduler observation.
-var ensureAliveOwnerTaskStateFn = func(opts autostart.Options) (autostart.State, error) {
-	backend, err := autostart.New()
-	if err != nil {
-		return autostart.StateAbsent, err
-	}
-	return backend.Status(opts)
-}
-
-func setEnsureAliveOwnerTaskStateForTest(fn func(autostart.Options) (autostart.State, error)) func() {
-	previous := ensureAliveOwnerTaskStateFn
-	ensureAliveOwnerTaskStateFn = fn
-	return func() { ensureAliveOwnerTaskStateFn = previous }
-}
-
-// resolveEnsureAliveOwnerMode reads the additive intent-owned mode. Missing
-// files predate the field and retain GUI behavior. A persisted supervise mode
-// must additionally prove that the canonical task has matching argv; otherwise
-// firing it could unexpectedly start a GUI owner, so liveness fails closed.
-func resolveEnsureAliveOwnerMode(stateDir string) (api.OwnerMode, error) {
+// resolveEnsureAliveOwnerMode reads the intent-owned task options. Legacy
+// state without an intent retains GUI ownership.
+func resolveEnsureAliveOwnerMode(stateDir string) (autostart.Options, error) {
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	intent, err := api.ReadSupervisorIntent(intentPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return api.OwnerModeGUI, nil
+			return autostart.Options{OwnerMode: autostart.OwnerModeGUI}, nil
 		}
-		return "", fmt.Errorf("read supervisor intent: %w", err)
+		return autostart.Options{}, fmt.Errorf("read supervisor intent: %w", err)
 	}
 	mode := intent.EffectiveOwnerMode()
 	if !mode.Valid() {
-		return "", fmt.Errorf("invalid persisted owner mode %q", mode)
+		return autostart.Options{}, fmt.Errorf("invalid persisted owner mode %q", mode)
 	}
-	if mode == api.OwnerModeGUI {
-		return mode, nil
-	}
-	state, err := ensureAliveOwnerTaskStateFn(autostart.Options{OwnerMode: autostart.OwnerModeSupervise, StrictMode: intent.StrictMode})
-	if err != nil {
-		return "", fmt.Errorf("observe supervise autostart task: %w", err)
-	}
-	if state != autostart.StateEnabledRunning && state != autostart.StateEnabledStopped {
-		return "", fmt.Errorf("supervise autostart task is %s", state)
-	}
-	return mode, nil
+	return autostart.Options{OwnerMode: mode, StrictMode: intent.StrictMode}, nil
 }
 
 // ensureAliveHeadlessFleetNowFn supplies the wall-clock observation paired
@@ -399,7 +356,7 @@ var ensureAliveGUIRecoveryDeps = ensureAliveGUIRecoveryDependencies{
 // next test runs. Only supervise_ensure_alive_test.go invokes this.
 func setLivenessRelaunchFnForTest(fn func() error) func() {
 	prev := livenessRelaunchFn
-	livenessRelaunchFn = fn
+	livenessRelaunchFn = func(context.Context, autostart.Options) error { return fn() }
 	return func() { livenessRelaunchFn = prev }
 }
 
@@ -564,28 +521,29 @@ func classifyGUIOwnerVerdict(v gui.Verdict, identity gui.ProcessIdentityResult) 
 	}
 }
 
-// relaunchSupervisorOwner re-fires the autostart scheduled task
-// (`schtasks /Run /TN \mcp-local-hub-supervisor`), which launches the GUI
-// owner whose ensureSupervisorRunning adopt-or-spawns the supervisor. The
-// GUI/supervisor singleton locks make this idempotent.
-//
-// This is the OWNER-death recovery vector — it only fires when no live GUI
-// owner holds the single-instance lock (runEnsureAlive gates it on
-// guiOwnerAliveFn), so the relaunched `mcphub gui` reaches startGuiServer
-// rather than short-circuiting to activate-window.
-//
-// On Linux/macOS scheduler.New() returns "not implemented"; the relaunch then
-// fails loud (caught by the caller and recorded, exit 0). The liveness task is
-// a Windows-GA capability in v0.6 (same posture as the watchdog it precedes).
-func relaunchSupervisorOwner() error {
-	sch, err := scheduler.New()
+// relaunchSupervisorOwner expects the product image already entered by the
+// installed liveness task. The native bridge verifies and runs one registration.
+func relaunchSupervisorOwner(ctx context.Context, opts autostart.Options) error {
+	product, err := api.SelfMcphubExecutable()
 	if err != nil {
-		return fmt.Errorf("liveness relaunch: scheduler: %w", err)
+		return fmt.Errorf("liveness owner executable: %w", err)
 	}
-	if err := sch.Run(autostart.WindowsTaskName); err != nil {
-		return fmt.Errorf("liveness relaunch: schtasks /Run %s: %w", autostart.WindowsTaskName, err)
-	}
-	return nil
+	return autostart.RequestOwnerForExpectedOptions(ctx, product, opts)
+}
+
+func requestEnsureAliveOwnerStart(ctx context.Context, stateDir string, expected autostart.OwnerMode) error {
+	return api.NewAPI().AdmitGUIAutomaticTaskStart(func() error {
+		// Read the current intent while settings serializes the task
+		// projection with this submission. This read takes no intent lock.
+		opts, err := resolveEnsureAliveOwnerMode(stateDir)
+		if err != nil {
+			return err
+		}
+		if opts.OwnerMode != expected {
+			return fmt.Errorf("liveness owner mode changed from %s to %s", expected, opts.OwnerMode)
+		}
+		return livenessRelaunchFn(ctx, opts)
+	})
 }
 
 // emitLivenessEvent records a best-effort structured event to
@@ -1033,11 +991,9 @@ const (
 	// genuinely dead GUI is still recovered within ~2 ticks of a cold boot.
 	ensureAliveHeadlessFleetBootGrace = 45 * time.Second
 
-	// ensureAliveHeadlessFleetServingProbeTimeout bounds the non-gating
-	// serving attestation recorded on a successful relaunch event. It is
-	// diagnostic only (see probeGUIServingWithinTimeout) and must never let
-	// a hung dial/response stall the ensure-alive tick.
-	ensureAliveHeadlessFleetServingProbeTimeout = 5 * time.Second
+	// Allow the accepted task to publish its GUI generation and become ready
+	// within the existing recovery probe budget.
+	ensureAliveHeadlessFleetReadinessTimeout = 5 * time.Second
 
 	// guiOwnerUnknownConfirmationWindow bounds residual 1(b): the
 	// running-supervisor branch used to suppress guiOwnerStateUnknown
@@ -1202,23 +1158,22 @@ func runEnsureAliveHeadlessFleetAt(stateDir string, out io.Writer, supervisorPID
 
 	// (c) Neither suppressor fired: relaunch via the SAME seam the
 	// genuine-owner-death branch below uses.
-	if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(livenessRelaunchFn); relaunchErr != nil {
-		// A user stop suppresses automatic recovery, but a joined lock-release
-		// error still needs to be reported as a failure.
-		if relaunchErr == api.ErrGUIStoppedByUser {
-			ensureAliveHeadlessFleetSuppress(stateDir, out, "user-stopped", relaunchErr.Error())
+	pidportPath, pathErr := gui.PidportPathNoCreate()
+	var previousGeneration string
+	if pathErr == nil {
+		if prior, err := gui.ReadGUIOwnerRecord(pidportPath); err == nil {
+			previousGeneration = prior.Generation
+		}
+	}
+	if relaunchErr := requestEnsureAliveOwnerStart(context.Background(), stateDir, autostart.OwnerModeGUI); relaunchErr != nil {
+		if reason := ensureAliveStartSuppressionReason(relaunchErr); reason != "" {
+			ensureAliveHeadlessFleetSuppress(stateDir, out, reason, relaunchErr.Error())
 			return ensureAliveRecoveryOutcome{kind: ensureAliveRecoveryDeferred}
 		}
-		status := "FAILED (will retry next tick)"
-		message := "supervisor running with no live GUI owner; the GUI-owner relaunch failed; will retry next tick"
-		var admission *api.GUIAutomaticStartError
-		if errors.As(relaunchErr, &admission) && admission.Admitted {
-			status = "ADMITTED; settings release unconfirmed"
-			message = "GUI-owner scheduler admission succeeded; settings release unconfirmed; child startup/readiness unverified"
-		}
+		event, status, message := classifyEnsureAliveStartFailure(relaunchErr, "liveness-gui-headless-relaunch-failed",
+			"supervisor running with no live GUI owner; the GUI-owner relaunch failed; will retry next tick")
 		fmt.Fprintf(out, "ensure-alive: headless fleet (supervisor pid=%d); GUI-owner relaunch %s: %v\n", supervisorPID, status, relaunchErr)
-		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-gui-headless-relaunch-failed",
-			message,
+		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, event, message,
 			map[string]any{
 				"relaunch_target": autostart.WindowsTaskName,
 				"supervisor_pid":  supervisorPID,
@@ -1226,38 +1181,76 @@ func runEnsureAliveHeadlessFleetAt(stateDir string, out io.Writer, supervisorPID
 			})
 		return ensureAliveRecoveryOutcome{kind: ensureAliveRecoveryFailed, err: fmt.Errorf("ensure-alive recovery scheduler stage: %w", relaunchErr)}
 	}
-
-	readinessCtx, cancelReadiness := context.WithTimeout(context.Background(), ensureAliveHeadlessFleetServingProbeTimeout)
-	readinessErr := ensureAliveGUIRecoveryReadinessFn(readinessCtx, guiPort)
+	readinessCtx, cancelReadiness := context.WithTimeout(context.Background(), ensureAliveHeadlessFleetReadinessTimeout)
+	readyPort, readinessErr := 0, pathErr
+	if readinessErr == nil {
+		readyPort, readinessErr = ensureAliveGUIRecoveryReadinessFn(readinessCtx, pidportPath, previousGeneration)
+	}
 	cancelReadiness()
-	servingProbeOK := guiServingProbeFn(guiPort)
+	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "liveness-owner-start-requested",
+		"autostart run request submitted; owner startup/readiness unverified at submission",
+		map[string]any{"relaunch_target": autostart.WindowsTaskName, "supervisor_pid": supervisorPID})
 	if readinessErr != nil {
 		fmt.Fprintf(out, "ensure-alive: headless fleet (supervisor pid=%d); GUI-owner relaunch did not settle: %v\n", supervisorPID, readinessErr)
 		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-gui-headless-recovery-readiness-failed",
 			"supervisor remained verified but the relaunched GUI endpoint did not settle",
-			map[string]any{"supervisor_pid": supervisorPID, "gui_port": guiPort, "owner_class": ownerVerification.class, "error": readinessErr.Error()})
+			map[string]any{"supervisor_pid": supervisorPID, "gui_port": readyPort, "previous_gui_port": guiPort, "owner_class": ownerVerification.class, "error": readinessErr.Error()})
 		return ensureAliveRecoveryOutcome{kind: ensureAliveRecoveryFailed, err: fmt.Errorf("ensure-alive recovery readiness stage: %w", readinessErr)}
 	}
 	fmt.Fprintf(out, "ensure-alive: headless fleet (supervisor pid=%d); relaunched GUI owner via %s\n", supervisorPID, autostart.WindowsTaskName)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "liveness-relaunched-gui-headless-fleet",
-		"supervisor running with no live GUI owner; re-fired the autostart task to relaunch the GUI (adopts the live supervisor, zero daemon churn)",
+		"the relaunched GUI endpoint passed readiness verification",
 		map[string]any{
 			"relaunch_target":  autostart.WindowsTaskName,
 			"supervisor_pid":   supervisorPID,
 			"owner_class":      ownerVerification.class,
-			"serving_probe_ok": servingProbeOK,
+			"serving_probe_ok": true,
+			"gui_port":         readyPort,
 		})
 	return ensureAliveRecoveryOutcome{kind: ensureAliveRecoveryRecovered}
 }
 
 // ensureAliveHeadlessFleetSuppress writes the shared suppressed-tick
 // diagnostic + durable event. reason is machine-filterable: exactly
-// "live-handoff", "boot-grace", "phase-i-lease-unconfirmed", or "user-stopped".
+// "live-handoff", "boot-grace", "phase-i-lease-unconfirmed", "user-stopped",
+// or "autorun-disabled".
 func ensureAliveHeadlessFleetSuppress(stateDir string, out io.Writer, reason, detail string) {
 	fmt.Fprintf(out, "ensure-alive: headless-fleet relaunch suppressed (%s): %s\n", reason, detail)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "gui-headless-fleet-relaunch-suppressed",
 		"headless-fleet relaunch suppressed",
 		map[string]any{"reason": reason, "detail": detail})
+}
+
+// A policy decision is a normal suppression only if it is the entire result.
+// In particular, a joined settings-release failure must stay visible.
+func ensureAliveStartSuppressionReason(err error) string {
+	switch err {
+	case api.ErrGUIStoppedByUser:
+		return "user-stopped"
+	case api.ErrGUIAutorunDisabled:
+		return "autorun-disabled"
+	default:
+		return ""
+	}
+}
+
+func emitEnsureAliveStartSuppressed(stateDir string, out io.Writer, reason string, cause error) {
+	fmt.Fprintf(out, "ensure-alive: automatic start suppressed (%s): %v\n", reason, cause)
+	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "liveness-start-suppressed",
+		"automatic start suppressed by persisted policy", map[string]any{"reason": reason, "detail": cause.Error()})
+}
+
+func classifyEnsureAliveStartFailure(err error, failureEvent, failureMessage string) (event, status, message string) {
+	var admission *api.GUIAutomaticStartError
+	if errors.As(err, &admission) && admission.Admitted {
+		return "liveness-start-release-unconfirmed", "ADMITTED; settings release unconfirmed",
+			"owner start admitted; settings release unconfirmed; child startup/readiness unverified"
+	}
+	if errors.Is(err, api.ErrLockReleaseUnconfirmed) {
+		return "liveness-start-release-unconfirmed", "settings release unconfirmed",
+			"settings release unconfirmed; automatic start not admitted"
+	}
+	return failureEvent, "FAILED (will retry next tick)", failureMessage
 }
 
 // ensureAliveHeadlessFleetSupervisorUptime reads the supervisor lock-owner
@@ -1618,81 +1611,54 @@ func writeGUIOwnerUnknownConfirmationMarker(path string, at time.Time) error {
 	return writeGUIOwnerUnknownConfirmationMarkerContained(path, at)
 }
 
-// guiServingProbeFn is the injectable non-gating serving-attestation SEAM
-// (P1-3 review fix). Production dials the real port via
-// probeGUIServingWithinTimeout; the unit test swaps in a recording fake so
-// runEnsureAliveHeadlessFleet's test never issues a real HTTP GET against
-// ANY host port — including, in the pre-fix test, the well-known default GUI
-// port (9125), which a live operator fleet is very likely to have bound.
-// Before this seam, the test's fake guiOwnerAliveFn returned a plausible
-// port value, but the post-relaunch serving attestation below called the
-// REAL probeGUIServingWithinTimeout unconditionally, so the fake relaunch
-// (livenessRelaunchFn was stubbed to a no-op) was followed by a genuine
-// network dial to 127.0.0.1:<that port> — reaching the operator's actual
-// running GUI if one happened to be listening there. Production callers
-// MUST NOT reassign this var directly — setGUIServingProbeFnForTest is the
-// only allowed write path.
-var guiServingProbeFn = probeGUIServingWithinTimeout
-
-// ensureAliveGUIRecoveryReadinessFn is the only post-relaunch GUI verifier.
-// Its GUI-owned core retains the pidport/socket/process generation across
-// strict ping, /api/version, and final revalidation; this layer supplies only
-// the current binary's build expectation.
+// The readback selects the current port after task admission. The strict
+// verifier retains the socket, process generation, and executable across
+// readiness checks. Neither observer uses the pre-launch port.
 var ensureAliveGUIRecoveryReadinessFn = verifyEnsureAliveGUIRecoveryReadiness
 
-func verifyEnsureAliveGUIRecoveryReadiness(ctx context.Context, port int) error {
-	pidportPath, err := gui.PidportPath()
-	if err != nil {
-		return fmt.Errorf("resolve GUI pidport: %w", err)
+func verifyEnsureAliveGUIRecoveryReadiness(ctx context.Context, pidportPath, previousGeneration string) (int, error) {
+	if pidportPath == "" {
+		return 0, errors.New("GUI owner record path unavailable")
 	}
-	executable, err := os.Executable()
+	executable, err := api.SelfMcphubExecutable()
 	if err != nil {
-		return fmt.Errorf("resolve current executable: %w", err)
+		return 0, fmt.Errorf("resolve current executable: %w", err)
 	}
 	version, commit, _ := buildinfo.Get()
-	return gui.VerifyManagedRouterGeneration(ctx, pidportPath, executable, version, commit, port)
+	return waitEnsureAliveGUIReadiness(ctx, previousGeneration, func() (gui.GUIOwnerRecord, error) {
+		return gui.ReadGUIOwnerRecord(pidportPath)
+	}, func(ctx context.Context, port int) error {
+		return gui.VerifyManagedRouterGeneration(ctx, pidportPath, executable, version, commit, port)
+	})
 }
 
-// setGUIServingProbeFnForTest installs a test serving-probe function.
-// Returns an "uninstall" function tests defer to restore production wiring.
-// Only supervise_ensure_alive_test.go invokes this; the default dials a real
-// HTTP GET, so every test that exercises runEnsureAliveHeadlessFleet's
-// success path MUST install a fake here (a recording fake, never a real
-// ambient port) per the P1-3 review fix.
-func setGUIServingProbeFnForTest(fn func(port int) bool) func() {
-	prev := guiServingProbeFn
-	guiServingProbeFn = fn
-	return func() { guiServingProbeFn = prev }
-}
-
-func setEnsureAliveGUIRecoveryReadinessFnForTest(fn func(context.Context, int) error) func() {
-	previous := ensureAliveGUIRecoveryReadinessFn
-	ensureAliveGUIRecoveryReadinessFn = fn
-	return func() { ensureAliveGUIRecoveryReadinessFn = previous }
-}
-
-// probeGUIServingWithinTimeout is a bounded, non-gating attestation stamped
-// on the liveness-relaunched-gui-headless-fleet event as serving_probe_ok.
-// It dials the port the PRE-relaunch guiOwnerAliveFn probe observed
-// (gui.Verdict.Port) — NEVER a hardcoded port, since the GUI's HTTP port is
-// operator-configurable (--port, gui_server settings). A false result is the
-// common case: schtasks /Run does not wait for the child to start, so the
-// newly-relaunched GUI has typically not bound its port yet by the time this
-// runs. The field is diagnostic only and never influences the relaunch
-// decision already made by the caller above. Called ONLY through the
-// guiServingProbeFn seam above — never directly from
-// runEnsureAliveHeadlessFleet — so tests can intercept it.
-func probeGUIServingWithinTimeout(port int) bool {
-	if port <= 0 {
-		return false
+func waitEnsureAliveGUIReadiness(ctx context.Context, previousGeneration string, observe func() (gui.GUIOwnerRecord, error), verify func(context.Context, int) error) (int, error) {
+	var lastErr error
+	var port int
+	for ctx.Err() == nil {
+		record, readErr := observe()
+		currentPort, terminal, endpointErr := record.ReservationEndpoint()
+		switch {
+		case readErr != nil:
+			lastErr = errors.New("current GUI owner record unavailable")
+		case endpointErr != nil || terminal || record.Generation == "" || record.Generation == previousGeneration:
+			lastErr = errors.New("current GUI owner record does not identify a new active generation")
+		default:
+			port = currentPort
+			lastErr = verify(ctx, port)
+			if lastErr == nil {
+				final, err := observe()
+				if err == nil && final == record && ctx.Err() == nil {
+					return port, nil
+				}
+				lastErr = errors.New("GUI owner record changed during readiness verification")
+			}
+		}
+		if !waitSupervisorReadiness(ctx, supervisorReadyPollInterval) {
+			break
+		}
 	}
-	client := &http.Client{Timeout: ensureAliveHeadlessFleetServingProbeTimeout}
-	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/version", port))
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	return port, fmt.Errorf("GUI readiness: %w", errors.Join(ctx.Err(), lastErr))
 }
 
 // runEnsureAlive is the body of `mcphub supervise --ensure-alive`. It is the
@@ -1740,16 +1706,16 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		}
 	}()
 
-	ownerMode, ownerModeErr := resolveEnsureAliveOwnerMode(stateDir)
+	ownerTask, ownerModeErr := resolveEnsureAliveOwnerMode(stateDir)
 	if ownerModeErr != nil {
 		fmt.Fprintf(out, "ensure-alive: persisted owner mode is unverifiable; no action: %v\n", ownerModeErr)
 		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
 			"liveness-owner-mode-unverifiable",
-			"persisted owner mode or canonical autostart task could not be verified; suppressing recovery",
+			"persisted owner mode could not be verified; suppressing recovery",
 			map[string]any{"error": ownerModeErr.Error()})
 		return nil
 	}
-	if ownerMode == api.OwnerModeSupervise {
+	if ownerTask.OwnerMode == api.OwnerModeSupervise {
 		running, pid, err := api.SupervisorRunningUnderStateDir(stateDir)
 		if err != nil {
 			fmt.Fprintf(out, "ensure-alive: supervise owner liveness undeterminable (probe error); no action: %v\n", err)
@@ -1759,25 +1725,21 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 			fmt.Fprintf(out, "ensure-alive: supervise owner supervisor running (pid=%d); no action\n", pid)
 			return nil
 		}
-		if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(livenessRelaunchFn); relaunchErr != nil {
-			status := "FAILED (will retry next tick)"
-			message := "supervise owner supervisor is down and the verified canonical task relaunch failed; will retry next tick"
-			var admission *api.GUIAutomaticStartError
-			if errors.As(relaunchErr, &admission) && admission.Admitted {
-				status = "ADMITTED; settings release unconfirmed"
-				message = "verified canonical task admission succeeded; settings release unconfirmed; child startup/readiness unverified"
+		if relaunchErr := requestEnsureAliveOwnerStart(ctx, stateDir, autostart.OwnerModeSupervise); relaunchErr != nil {
+			if reason := ensureAliveStartSuppressionReason(relaunchErr); reason != "" {
+				emitEnsureAliveStartSuppressed(stateDir, out, reason, relaunchErr)
+				return nil
 			}
+			event, status, message := classifyEnsureAliveStartFailure(relaunchErr, "liveness-supervise-owner-relaunch-failed",
+				"supervise owner supervisor is down and the verified canonical task relaunch failed; will retry next tick")
 			fmt.Fprintf(out, "ensure-alive: supervise owner supervisor not running; verified task relaunch %s: %v\n", status, relaunchErr)
-			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
-				"liveness-supervise-owner-relaunch-failed",
-				message,
+			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, event, message,
 				map[string]any{"relaunch_target": autostart.WindowsTaskName, "error": relaunchErr.Error()})
 			return nil
 		}
-		fmt.Fprintf(out, "ensure-alive: supervise owner supervisor not running; relaunched verified owner task via %s\n", autostart.WindowsTaskName)
-		emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
-			"liveness-relaunched-supervise-owner",
-			"supervise owner supervisor is down; re-fired the verified canonical autostart task",
+		fmt.Fprintf(out, "ensure-alive: supervise owner supervisor not running; owner start request submitted via verified task %s; startup/readiness unverified\n", autostart.WindowsTaskName)
+		emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "liveness-supervise-owner-start-requested",
+			"verified canonical autostart run request submitted; owner startup/readiness unverified",
 			map[string]any{"relaunch_target": autostart.WindowsTaskName})
 		return nil
 	}
@@ -1892,32 +1854,29 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		// supervise` spawn takes the singleton flock (idempotent against a
 		// racing duplicate) and the GUI's poller reconnects to it via IPC.
 		if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(standaloneRelaunchFn); relaunchErr != nil {
-			status := "FAILED (will retry next tick)"
-			message := "supervisor down under a live-or-undeterminable GUI owner; the GUI-independent standalone supervisor relaunch failed; will retry next tick"
-			var admission *api.GUIAutomaticStartError
-			if errors.As(relaunchErr, &admission) && admission.Admitted {
-				status = "ADMITTED; settings release unconfirmed"
-				message = "standalone supervisor spawn succeeded; settings release unconfirmed; child readiness unverified"
+			if reason := ensureAliveStartSuppressionReason(relaunchErr); reason != "" {
+				emitEnsureAliveStartSuppressed(stateDir, out, reason, relaunchErr)
+				return nil
 			}
+			event, status, message := classifyEnsureAliveStartFailure(relaunchErr, "liveness-standalone-relaunch-failed",
+				"supervisor down under a live-or-undeterminable GUI owner; the GUI-independent standalone supervisor relaunch failed; will retry next tick")
 			if unknown {
 				fmt.Fprintf(out, "ensure-alive: supervisor down and GUI owner state undeterminable (pidport malformed/unresolvable); standalone supervisor relaunch %s: %v\n", status, relaunchErr)
 			} else {
 				fmt.Fprintf(out, "ensure-alive: supervisor down under a live GUI owner (pid=%d); standalone supervisor relaunch %s: %v\n", guiPID, status, relaunchErr)
 			}
-			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
-				"liveness-standalone-relaunch-failed",
-				message,
+			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, event, message,
 				map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown, "error": relaunchErr.Error()})
 			return nil
 		}
 		if unknown {
-			fmt.Fprintf(out, "ensure-alive: supervisor down and GUI owner state undeterminable (pidport malformed/unresolvable); relaunched a detached standalone supervisor (GUI-independent recovery, will not risk killing a possibly-live GUI)\n")
+			fmt.Fprintf(out, "ensure-alive: supervisor down and GUI owner state undeterminable (pidport malformed/unresolvable); started a detached standalone supervisor (GUI-independent recovery); readiness unverified\n")
 		} else {
-			fmt.Fprintf(out, "ensure-alive: supervisor down under a live GUI owner (pid=%d); relaunched a detached standalone supervisor (GUI-independent recovery)\n", guiPID)
+			fmt.Fprintf(out, "ensure-alive: supervisor down under a live GUI owner (pid=%d); started a detached standalone supervisor (GUI-independent recovery); readiness unverified\n", guiPID)
 		}
 		emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
-			"liveness-relaunched-supervisor-under-gui",
-			"supervisor down while a live-or-undeterminable GUI owner held the single-instance lock; spawned a detached standalone supervisor to recover it without disturbing the GUI",
+			"liveness-standalone-supervisor-started",
+			"started a detached standalone supervisor; readiness unverified",
 			map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown})
 		return nil
 	}
@@ -1927,32 +1886,25 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		ensureAliveHeadlessFleetSuppress(stateDir, out, "phase-i-lease-unconfirmed", ensureAliveGUILeaseUnconfirmedDetail)
 		return nil
 	}
-	if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(livenessRelaunchFn); relaunchErr != nil {
-		// Best-effort: record + exit 0. The next ~1-min tick retries. Mirror
-		// to the durable log so a chronically-failing relaunch (e.g. the
-		// autostart task was never installed) is operator-visible despite
-		// Task Scheduler discarding stdout.
-		status := "FAILED (will retry next tick)"
-		message := "supervisor down (no live GUI owner) and the owner relaunch failed; will retry next tick"
-		var admission *api.GUIAutomaticStartError
-		if errors.As(relaunchErr, &admission) && admission.Admitted {
-			status = "ADMITTED; settings release unconfirmed"
-			message = "owner scheduler admission succeeded; settings release unconfirmed; child startup/readiness unverified"
+	if relaunchErr := requestEnsureAliveOwnerStart(ctx, stateDir, autostart.OwnerModeGUI); relaunchErr != nil {
+		if reason := ensureAliveStartSuppressionReason(relaunchErr); reason != "" {
+			emitEnsureAliveStartSuppressed(stateDir, out, reason, relaunchErr)
+			return nil
 		}
+		event, status, message := classifyEnsureAliveStartFailure(relaunchErr, "liveness-relaunch-failed",
+			"supervisor down (no live GUI owner) and the owner relaunch failed; will retry next tick")
 		fmt.Fprintf(out, "ensure-alive: supervisor not running; relaunch %s: %v\n", status, relaunchErr)
-		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
-			"liveness-relaunch-failed",
-			message,
+		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, event, message,
 			map[string]any{
 				"relaunch_target": autostart.WindowsTaskName,
 				"error":           relaunchErr.Error(),
 			})
 		return nil
 	}
-	fmt.Fprintf(out, "ensure-alive: supervisor not running; relaunched owner via %s\n", autostart.WindowsTaskName)
+	fmt.Fprintf(out, "ensure-alive: supervisor not running; owner start request submitted via %s; startup/readiness unverified\n", autostart.WindowsTaskName)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
-		"liveness-relaunched-owner",
-		"supervisor down (no live GUI owner); re-fired the autostart task to relaunch the owner",
+		"liveness-owner-start-requested",
+		"supervisor down (no live GUI owner); autostart run request submitted; owner startup/readiness unverified",
 		map[string]any{"relaunch_target": autostart.WindowsTaskName})
 	return nil
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -99,6 +100,13 @@ func ReadRouteAggregateStatusProof(source io.Reader) (RouteAggregateStatusProof,
 	return proof, err
 }
 
+// IsRouteAggregatePeerClosed reports errors that make the current Route
+// status connection unusable for any further exchange.
+func IsRouteAggregatePeerClosed(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, os.ErrClosed) || aggregateRouteNativePeerClosed(err)
+}
+
 // ServeRouteAggregateStatus attaches the original route to the issuing
 // supervisor and answers read-only queries from the route's local composition.
 // The route lifetime owns this connection and any one eligible re-attach.
@@ -110,7 +118,7 @@ func ServeRouteAggregateStatus(ctx context.Context, launch RouteAggregateLaunch,
 		return err
 	}
 	attached, err := serveRouteAggregateAttachment(ctx, launch, observe)
-	if attached && ctx.Err() == nil && aggregateRoutePeerClosed(err) {
+	if attached && ctx.Err() == nil && IsRouteAggregatePeerClosed(err) {
 		_, err = serveRouteAggregateAttachment(ctx, launch, observe)
 	}
 	return err

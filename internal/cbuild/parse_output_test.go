@@ -20,7 +20,10 @@ func TestParseCTest(t *testing.T) {
 		"\n" +
 		"50% tests passed, 2 tests failed out of 4\n"
 
-	tests := parseCTest(out)
+	tests, complete := parseCTest(out)
+	if !complete {
+		t.Fatal("complete CTest output was flagged as partial")
+	}
 	if len(tests) != 4 {
 		t.Fatalf("got %d tests, want 4: %+v", len(tests), tests)
 	}
@@ -37,8 +40,18 @@ func TestParseCTest(t *testing.T) {
 	}
 }
 
+func TestParseCTestIgnoresNestedProgress(t *testing.T) {
+	out := "1/2 Test #1: outer_first .......... Passed 0.01 sec\n" +
+		"2:    2/2 Test #2: nested_last .......... Passed 0.01 sec\n" +
+		"100% tests passed, 0 tests failed out of 2\n"
+	tests, complete := parseCTest(out)
+	if complete || len(tests) != 1 || tests[0].Name != "outer_first" {
+		t.Fatalf("nested progress filled a missing outer result: complete=%t, tests=%+v", complete, tests)
+	}
+}
+
 func TestParseCTestEmpty(t *testing.T) {
-	if got := parseCTest("no tests were found!!!\n"); got == nil || len(got) != 0 {
+	if got, complete := parseCTest("no tests were found!!!\n"); got == nil || len(got) != 0 || !complete {
 		t.Errorf("want non-nil empty slice, got %+v", got)
 	}
 }

@@ -1,0 +1,2 @@
+# Regenerate both runtime manifests with go run ./internal/releasegen/serena.
+source_commit: b4680b22f9f54f133f5a10608cf88b03bf8893a6

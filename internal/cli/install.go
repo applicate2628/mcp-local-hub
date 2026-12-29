@@ -589,26 +589,35 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 	// generates endpoint.json + tokens.json) before re-running
 	// the gate-ON reconcile.
 	//
-	// Gate-OFF mode does NOT use endpoint or tokens (URLs come
-	// from manifest bindings; no auth headers), so the same
-	// errors are tolerable there.
-	// codex deep-sec phase5 r11 P3 closure on PR #160 (regression
-	// lane): only the gate-ON branch consumes endpoint + tokens
-	// (URL/headers in the AddReplace plan). Reading them
-	// unconditionally would call DaemonStateDir() which creates the
-	// state directory, even for a gate-OFF dry-run on a first-run
-	// system. Move the load INSIDE the gate-ON branch so gate-OFF
-	// reconcile (and its dry-run preview) leaves the state dir
-	// untouched.
+	// Both apply modes require admission before reading tokens or building
+	// the plan. Only gate-ON uses the endpoint in its plan, and gate-OFF
+	// dry-run neither loads it nor acquires the Hub lock.
 	var endpoint api.HubEndpoint
+	var epErr, ackErr error
+	if !dryRun {
+		var missing bool
+		endpoint, missing, epErr = api.LoadHubEndpointForLegacyMutationLocked()
+		if epErr != nil && !missing {
+			var fieldsErr *api.HubEndpointFieldDecodeError
+			if gateOn || !errors.As(epErr, &fieldsErr) {
+				return fmt.Errorf("reconcile: load endpoint before apply: %w", epErr)
+			}
+			// Per-daemon restoration has no dependency on these fields.
+			// Retain the decode error for the final reconcile report.
+			ackErr = fmt.Errorf("clear hub reconcile pending: %w", epErr)
+		}
+	}
+
 	var tokens api.HubTokenTable
 	if gateOn {
-		var epErr, tokErr error
-		endpoint, epErr = api.LoadHubEndpoint()
-		tokens, tokErr = api.ReloadHubTokens()
+		if dryRun {
+			endpoint, epErr = api.LoadHubEndpoint()
+		}
 		if epErr != nil {
 			return fmt.Errorf("gate-ON reconcile requires hub-mcp.endpoint.json (start the hub at least once to generate it): %w", epErr)
 		}
+		var tokErr error
+		tokens, tokErr = api.ReloadHubTokens()
 		if endpoint.Port == 0 {
 			return fmt.Errorf("gate-ON reconcile requires the hub to have bound at least once (endpoint.Port=0); start the hub then rerun")
 		}
@@ -764,11 +773,13 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 		return fmt.Errorf("%d client reconcile failure(s) — see stderr; rerun to converge",
 			len(report.Failed))
 	}
-	// The whole apply runs under hub-mcp.lock. Clear the endpoint-owned durable
-	// marker only after every non-skipped client operation succeeded, while the
-	// same lock still prevents a newer InstanceID rotation from racing this ack.
-	if err := api.ClearHubReconcilePendingLocked(); err != nil {
-		return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", err)
+	// A pending endpoint may need a write. Recheck its current record under
+	// hub-mcp.lock after client application so a new witness is preserved.
+	if endpoint.ReconcilePending {
+		ackErr = api.ClearHubReconcilePendingLocked()
+	}
+	if ackErr != nil {
+		return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", ackErr)
 	}
 	return nil
 }

@@ -32,8 +32,12 @@ func SeedInstalledOverlay(ctx context.Context, manifest *config.ServerManifest, 
 
 // SeedFromDiscovery refreshes server-level daemon paths. Language binaries
 // participate in discovery diagnostics but belong to registered workspaces.
-// A cancelled scan must never replace complete rows with partial results.
+// An incomplete scan must never replace complete rows with partial results.
 func SeedFromDiscovery(ctx context.Context, manifests []*config.ServerManifest, overlayPath string, hints []string, daemonFilter string) error {
+	return seedFromDiscovery(ctx, manifests, overlayPath, hints, daemonFilter, binary_discovery.CompleteDefaultHints)
+}
+
+func seedFromDiscovery(ctx context.Context, manifests []*config.ServerManifest, overlayPath string, hints []string, daemonFilter string, defaultHints func() ([]string, error)) error {
 	// Collect the union of required binaries across manifests. The
 	// per-binary discovery walk is shared (same hints, same result map)
 	// so each binary is walked once regardless of how many manifests
@@ -63,11 +67,15 @@ func SeedFromDiscovery(ctx context.Context, manifests []*config.ServerManifest, 
 	}
 	sort.Strings(allBinaries) // deterministic discovery order
 
-	if hints == nil {
-		hints = binary_discovery.DefaultHints()
-	}
 	start := time.Now()
-	found, err := binary_discovery.Discover(ctx, allBinaries, hints)
+	err := ctx.Err()
+	if err == nil && hints == nil {
+		hints, err = defaultHints()
+	}
+	var found map[string]string
+	if err == nil {
+		found, err = binary_discovery.Discover(ctx, allBinaries, hints)
+	}
 	summary := map[string]any{
 		"scan_duration_ms": time.Since(start).Milliseconds(),
 		"manifest_count":   len(manifests),

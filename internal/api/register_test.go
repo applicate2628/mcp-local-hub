@@ -961,21 +961,16 @@ func TestRegister_AbortsWhenCanonicalMcphubMissing(t *testing.T) {
 	}
 }
 
-// TestRegister_ReRegisterKillsOldProxyBeforeReplace guards the Windows
-// scheduler-vs-process gap: Task Scheduler's Delete removes the task
-// definition but does NOT terminate the running child. On re-register
-// (priorXML present), the old proxy keeps the allocated port bound;
-// sch.Run for the replacement task would then fail to bind. Register
-// must kill-by-port BEFORE the Delete+Create+Run sequence.
-func TestRegister_ReRegisterKillsOldProxyBeforeReplace(t *testing.T) {
+// Replacing a legacy task requires verified port vacancy.
+func TestRegister_ReRegisterObservesPortBeforeReplace(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
-	origKill := killByPortFn
-	defer func() { killByPortFn = origKill }()
-	var killedPorts []int
-	killByPortFn = func(port int, _ time.Duration) error {
-		killedPorts = append(killedPorts, port)
-		return nil
+	origProbe := stopPortPIDProbe
+	defer func() { stopPortPIDProbe = origProbe }()
+	var observedPorts []int
+	stopPortPIDProbe = func(port int) (int, bool, error) {
+		observedPorts = append(observedPorts, port)
+		return 0, false, nil
 	}
 	ws := t.TempDir()
 	m := nineLanguageManifest()
@@ -984,13 +979,13 @@ func TestRegister_ReRegisterKillsOldProxyBeforeReplace(t *testing.T) {
 	if _, err := a.registerWithManifest(m, ws, []string{"python"}, RegisterOpts{Writer: &bytes.Buffer{}}); err != nil {
 		t.Fatalf("first register: %v", err)
 	}
-	killsBefore := len(killedPorts)
-	// Second register must kill-by-port BEFORE replacing the task.
+	probesBefore := len(observedPorts)
+	// Replacement requires a successful vacant-port observation.
 	if _, err := a.registerWithManifest(m, ws, []string{"python"}, RegisterOpts{Writer: &bytes.Buffer{}}); err != nil {
 		t.Fatalf("second register: %v", err)
 	}
-	if got := len(killedPorts) - killsBefore; got < 1 {
-		t.Errorf("re-register did not call killByPortFn (delta=%d); old proxy would have kept port bound", got)
+	if got := len(observedPorts) - probesBefore; got < 1 {
+		t.Errorf("re-register did not observe the old port (delta=%d)", got)
 	}
 }
 
@@ -1185,22 +1180,17 @@ func TestRegister_RollbackRestartsPriorProxyOnReRegister(t *testing.T) {
 	}
 }
 
-// TestRegister_RollbackKillsProxyForStartedLanguage guards the Windows
-// orphan-proxy leak: Register's rollback used to only call sch.Delete,
-// which on Windows removes the task definition but leaves the already-
-// started child process (launched by sch.Run) running and bound to the
-// allocated port. A later re-register would find the port occupied.
-// Rollback now kills the running proxy by port before deleting the task.
-func TestRegister_RollbackKillsProxyForStartedLanguage(t *testing.T) {
+// Rollback checks for any listener before removing the scheduler task.
+func TestRegister_RollbackObservesStartedLanguagePort(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
-	// Capture every port killByPortFn is asked to terminate.
-	origKill := killByPortFn
-	defer func() { killByPortFn = origKill }()
-	var killed []int
-	killByPortFn = func(port int, _ time.Duration) error {
-		killed = append(killed, port)
-		return nil
+	// Observe the port reached by the compensation.
+	origProbe := stopPortPIDProbe
+	defer func() { stopPortPIDProbe = origProbe }()
+	var observed []int
+	stopPortPIDProbe = func(port int) (int, bool, error) {
+		observed = append(observed, port)
+		return 0, false, nil
 	}
 	// Force a client-write failure AFTER scheduler Create + Run succeed on
 	// language 1, so rollback path runs with a live (from the test's
@@ -1212,12 +1202,12 @@ func TestRegister_RollbackKillsProxyForStartedLanguage(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected forced client-failure to error")
 	}
-	if len(killed) == 0 {
-		t.Fatal("rollback did not invoke killByPortFn — Windows would leak the started proxy process")
+	if len(observed) == 0 {
+		t.Fatal("rollback did not observe the reserved proxy port")
 	}
-	for _, p := range killed {
+	for _, p := range observed {
 		if p < 9400 || p > 9599 {
-			t.Errorf("killed port %d outside workspace pool 9400-9599", p)
+			t.Errorf("observed port %d outside workspace pool 9400-9599", p)
 		}
 	}
 }
@@ -1261,34 +1251,66 @@ func TestRegister_StartsProxyImmediately(t *testing.T) {
 func TestRegister_RollsBackIfRunFails(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
-	origKill := killByPortFn
-	defer func() { killByPortFn = origKill }()
-	var killed []int
-	killByPortFn = func(port int, _ time.Duration) error {
-		killed = append(killed, port)
-		return nil
-	}
 	ws := t.TempDir()
 	m := nineLanguageManifest()
-	// Compute the expected task name for the second language (typescript)
-	// and induce Run failure on that task. Language 1 (python) should
-	// succeed; language 2 fails on Run, triggering rollback of both.
-	wsKey := WorkspaceKey(mustCanonical(t, ws))
-	h.fakeSch.failRunForTask = fmt.Sprintf("mcp-local-hub-lsp-%s-%s", wsKey, "typescript")
+	workspace := mustCanonical(t, ws)
+	wsKey := WorkspaceKey(workspace)
+	python := LSPTaskNameForWorkspaceLanguage(wsKey, "python")
+	typescript := LSPTaskNameForWorkspaceLanguage(wsKey, "typescript")
+	port := m.PortPool.Start
+
+	// The fake scheduler starts the earlier task and rejects the later Run.
+	// Only the original scheduler instance can settle the earlier listener.
+	running, ownerStops := false, 0
+	h.fakeSch.failRunForTask = typescript
+	h.fakeSch.runHook = func(name string) {
+		if name == python {
+			running = true
+		}
+	}
+	oldScheduler, oldProbe, oldKill := testSchedulerFactory, stopPortPIDProbe, killByPortFn
+	defer func() { testSchedulerFactory, stopPortPIDProbe, killByPortFn = oldScheduler, oldProbe, oldKill }()
+	testSchedulerFactory = func() (testScheduler, error) {
+		return ownedLegacyStopFixture{h.fakeSch, func(spec scheduler.TaskSpec) error {
+			wantArgs := []string{"daemon", "workspace-proxy", "--port", strconv.Itoa(port), "--workspace", workspace, "--language", "python"}
+			if !running || spec.Name != python || spec.Command != testCanonicalMcphubPathOverride || spec.WorkingDir != workspace || !slices.Equal(spec.Args, wantArgs) {
+				t.Fatalf("scheduler stop did not identify the original task: %+v", spec)
+			}
+			ownerStops++
+			running = false
+			return nil
+		}}, nil
+	}
+	stopPortPIDProbe = func(observedPort int) (int, bool, error) {
+		if observedPort == port && running {
+			return 8191, true, nil
+		}
+		return 0, false, nil
+	}
+	killByPortFn = func(int, time.Duration) error {
+		t.Fatal("rollback fell back to port-based termination")
+		return nil
+	}
+
 	_, err := mustNewAPI(t).registerWithManifest(m, ws, []string{"python", "typescript"}, RegisterOpts{Writer: &bytes.Buffer{}})
-	if err == nil {
-		t.Fatal("expected Register to fail on induced Run error")
+	if err == nil || !strings.Contains(err.Error(), "induced Run failure") {
+		t.Fatalf("Register error=%v, want the failed second Run", err)
+	}
+	if ownerStops != 1 || running {
+		t.Fatalf("owner stops=%d running=%t, want confirmed exit of the earlier task", ownerStops, running)
+	}
+	if h.fakeSch.tasks[python] || h.fakeSch.tasks[typescript] {
+		t.Fatal("scheduler definitions remain after rollback")
 	}
 	reg := NewRegistry(h.regPath)
-	_ = reg.Load()
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
 	if len(reg.Workspaces) != 0 {
 		t.Errorf("registry not rolled back after Run failure: %+v", reg.Workspaces)
 	}
 	if n := countEntries(h.fakeClients); n != 0 {
 		t.Errorf("client entries not rolled back after Run failure: %d remain", n)
-	}
-	if len(killed) != 1 {
-		t.Fatalf("killByPortFn calls = %d, want 1 (only started language should be killed); killed=%v", len(killed), killed)
 	}
 }
 
@@ -1876,156 +1898,6 @@ func TestRegister_SupervisedDeleteLegacyTaskFailureAbortsBeforeIntent(t *testing
 	}
 }
 
-func TestRegister_SupervisedLiveLegacyKillFailureRunsPrearmedRestore(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
-
-	reconcileCalled := false
-	origReconcile := registerSupervisorReconcileFn
-	registerSupervisorReconcileFn = func(ctx context.Context, apply bool) (ReconcileResponse, error) {
-		reconcileCalled = true
-		return ReconcileResponse{DryRun: false}, nil
-	}
-	defer func() { registerSupervisorReconcileFn = origReconcile }()
-
-	origKill := killByPortFn
-	killCalls := 0
-	killByPortFn = func(port int, timeout time.Duration) error {
-		killCalls++
-		return fmt.Errorf("access denied killing port %d", port)
-	}
-	defer func() { killByPortFn = origKill }()
-
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	wsKey := WorkspaceKey(canonical)
-	taskName := LSPTaskNameForWorkspaceLanguage(wsKey, "go")
-	h.fakeSch.tasks[taskName] = true
-	h.fakeSch.xml[taskName] = []byte(`<Task name="` + taskName + `"/>`)
-
-	_, err = mustNewAPI(t).registerWithManifest(nineLanguageManifest(), ws, []string{"go"}, RegisterOpts{
-		Writer:          &bytes.Buffer{},
-		SupervisedProxy: true,
-	})
-	if err == nil {
-		t.Fatal("expected supervised register to fail when live legacy port kill fails")
-	}
-	if !strings.Contains(err.Error(), "kill legacy LSP proxy") {
-		t.Fatalf("error = %v, want kill legacy LSP proxy context", err)
-	}
-	if killCalls != 2 {
-		t.Fatalf("kill calls = %d, want destructive attempt plus prearmed restore cleanup", killCalls)
-	}
-	if len(h.fakeSch.deleteNames) != 0 {
-		t.Fatalf("legacy task was deleted after kill failure: %v", h.fakeSch.deleteNames)
-	}
-	if !slices.Contains(h.fakeSch.importNames, taskName) || !slices.Contains(h.fakeSch.runNames, taskName) {
-		t.Fatalf("legacy task prearmed restore did not run after possibly-partial kill failure: import=%v run=%v",
-			h.fakeSch.importNames, h.fakeSch.runNames)
-	}
-	if reconcileCalled {
-		t.Fatal("supervised register reconciled after live legacy kill failed")
-	}
-	intentPath, err := DefaultSupervisorIntentPath()
-	if err != nil {
-		t.Fatalf("DefaultSupervisorIntentPath: %v", err)
-	}
-	intent, err := ReadSupervisorIntent(intentPath)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("ReadSupervisorIntent: %v", err)
-	}
-	if intent != nil {
-		intentTask := LSPIntentTaskNameForWorkspaceLanguage(wsKey, "go")
-		if row := intent.FindSupervisorDaemonByTaskName(intentTask); row != nil {
-			t.Fatalf("supervisor-intent row %s was written despite kill failure: %+v", intentTask, row)
-		}
-	}
-}
-
-func TestRegister_SupervisedLiveNoXMLKillFailureRunsPrearmedStateRollback(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
-
-	reconcileCalled := false
-	origReconcile := registerSupervisorReconcileFn
-	registerSupervisorReconcileFn = func(ctx context.Context, apply bool) (ReconcileResponse, error) {
-		reconcileCalled = true
-		return ReconcileResponse{DryRun: false}, nil
-	}
-	defer func() { registerSupervisorReconcileFn = origReconcile }()
-
-	origKill := killByPortFn
-	killCalls := 0
-	killByPortFn = func(port int, timeout time.Duration) error {
-		killCalls++
-		return fmt.Errorf("access denied killing port %d", port)
-	}
-	defer func() { killByPortFn = origKill }()
-
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	wsKey := WorkspaceKey(canonical)
-	taskName := LSPTaskNameForWorkspaceLanguage(wsKey, "go")
-	reg := NewRegistry(h.regPath)
-	prior := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      "go",
-		Backend:       "gopls-mcp",
-		Port:          9200,
-		TaskName:      taskName,
-		ClientEntries: map[string]string{"codex-cli": "custom-go"},
-		Lifecycle:     LifecycleActive,
-	}
-	if err := reg.PutLSP(prior); err != nil {
-		t.Fatalf("PutLSP: %v", err)
-	}
-	if err := reg.Save(); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-
-	_, err = mustNewAPI(t).registerWithManifest(nineLanguageManifest(), ws, []string{"go"}, RegisterOpts{
-		Writer:          &bytes.Buffer{},
-		SupervisedProxy: true,
-	})
-	if err == nil {
-		t.Fatal("expected supervised register to fail when live no-XML port kill fails")
-	}
-	if !strings.Contains(err.Error(), "kill legacy LSP proxy") {
-		t.Fatalf("error = %v, want kill legacy LSP proxy context", err)
-	}
-	if killCalls != 2 {
-		t.Fatalf("kill calls = %d, want destructive attempt plus prearmed possible-proxy cleanup", killCalls)
-	}
-	if len(h.fakeSch.deleteNames) != 0 || len(h.fakeSch.importNames) != 0 || len(h.fakeSch.runNames) != 0 {
-		t.Fatalf("scheduler mutated after no-XML kill failure: delete=%v import=%v run=%v",
-			h.fakeSch.deleteNames, h.fakeSch.importNames, h.fakeSch.runNames)
-	}
-	if reconcileCalled {
-		t.Fatal("supervised register reconciled after no-XML kill failure")
-	}
-	if err := reg.Load(); err != nil {
-		t.Fatalf("reload registry: %v", err)
-	}
-	got, ok := reg.Get(wsKey, "go")
-	if !ok {
-		t.Fatal("prior registry row was removed after no-XML kill failure")
-	}
-	if got.Port != prior.Port || got.ClientEntries["codex-cli"] != "custom-go" {
-		t.Fatalf("prior registry row changed after no-XML kill failure: %+v", got)
-	}
-}
-
 func TestRegister_SupervisedNoLegacyRollbackDoesNotKillUnspawnedPort(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -2493,202 +2365,6 @@ func TestUnregister_UnknownWorkspaceErrors(t *testing.T) {
 	}
 }
 
-// TestUnregister_KillsStaleProxyByPort verifies that Unregister terminates
-// the running proxy for every language it removes BEFORE calling sch.Delete.
-// Without this kill, the proxy keeps its port bound until the next reboot
-// (sch.Delete drops the task record but does not stop the running child).
-func TestUnregister_KillsStaleProxyByPort(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	// Fake forceKillByPortFn — records the ports it was asked to kill.
-	origForceKill := forceKillByPortFn
-	defer func() { forceKillByPortFn = origForceKill }()
-	var killed []int
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		killed = append(killed, port)
-		return portKillKilled, nil
-	}
-	ws := t.TempDir()
-	m := nineLanguageManifest()
-	a := mustNewAPI(t)
-	if _, err := a.registerWithManifest(m, ws, []string{"python", "typescript"}, RegisterOpts{Writer: &bytes.Buffer{}}); err != nil {
-		t.Fatal(err)
-	}
-	// Read allocated ports from the registry so we can assert kill order.
-	reg := NewRegistry(h.regPath)
-	_ = reg.Load()
-	wantPorts := map[int]bool{}
-	for _, e := range reg.Workspaces {
-		wantPorts[e.Port] = true
-	}
-	if _, err := a.unregisterWithManifest(m, ws, nil, &bytes.Buffer{}); err != nil {
-		t.Fatalf("Unregister: %v", err)
-	}
-	if len(killed) != len(wantPorts) {
-		t.Fatalf("killed %d ports, want %d: got=%v want=%v",
-			len(killed), len(wantPorts), killed, wantPorts)
-	}
-	for _, p := range killed {
-		if !wantPorts[p] {
-			t.Errorf("killed unexpected port %d; wanted one of %v", p, wantPorts)
-		}
-	}
-}
-
-// TestUnregister_KillProxyFailureIsWarning verifies that a kill-by-port
-// failure does NOT abort the teardown; the error is recorded in Warnings
-// and Unregister proceeds to remove the task + registry row.
-func TestUnregister_KillProxyFailureIsWarning(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	origForceKill := forceKillByPortFn
-	defer func() { forceKillByPortFn = origForceKill }()
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		return portKillNoListener, fmt.Errorf("induced kill failure for port %d", port)
-	}
-	ws := t.TempDir()
-	m := nineLanguageManifest()
-	a := mustNewAPI(t)
-	if _, err := a.registerWithManifest(m, ws, []string{"python"}, RegisterOpts{Writer: &bytes.Buffer{}}); err != nil {
-		t.Fatal(err)
-	}
-	rpt, err := a.unregisterWithManifest(m, ws, nil, &bytes.Buffer{})
-	if err != nil {
-		t.Fatalf("Unregister must not fail on kill-by-port error: %v", err)
-	}
-	if len(rpt.Warnings) == 0 {
-		t.Error("expected at least one warning for kill-by-port failure")
-	}
-	// Registry row still removed despite the kill failure.
-	reg := NewRegistry(h.regPath)
-	_ = reg.Load()
-	if len(reg.Workspaces) != 0 {
-		t.Errorf("registry rows remain after Unregister: %+v", reg.Workspaces)
-	}
-}
-
-func TestUnregister_ForeignPortOwnerNotKilled(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
-
-	origKill := killByPortFn
-	origForceKill := forceKillByPortFn
-	defer func() {
-		killByPortFn = origKill
-		forceKillByPortFn = origForceKill
-	}()
-	legacyKillCalled := false
-	killByPortFn = func(port int, timeout time.Duration) error {
-		legacyKillCalled = true
-		return nil
-	}
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		if port != 33041 {
-			t.Fatalf("forceKillByPortFn port = %d, want 33041", port)
-		}
-		return portKillIdentityMismatch, errors.New("port owned by foreign process")
-	}
-
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	wsKey := WorkspaceKey(canonical)
-	entryName := "mcp-language-server-go-foreign"
-	entry := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      "go",
-		Backend:       "gopls-mcp",
-		Port:          33041,
-		TaskName:      LSPTaskNameForWorkspaceLanguage(wsKey, "go"),
-		ClientEntries: map[string]string{"codex-cli": entryName},
-		Lifecycle:     LifecycleConfigured,
-	}
-	reg := NewRegistry(h.regPath)
-	if err := reg.PutLSP(entry); err != nil {
-		t.Fatalf("PutLSP: %v", err)
-	}
-	if err := reg.Save(); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-	h.fakeClients.entries["codex-cli"][entryName] = "http://localhost:33041/mcp"
-
-	rpt, err := mustNewAPI(t).unregisterWithManifest(nineLanguageManifest(), ws, []string{"go"}, &bytes.Buffer{})
-	if err != nil {
-		t.Fatalf("Unregister: %v", err)
-	}
-	if legacyKillCalled {
-		t.Fatal("unregister used killByPortFn on a foreign owner; want identity-mismatch warning without kill")
-	}
-	warnings := strings.Join(rpt.Warnings, "\n")
-	if !strings.Contains(warnings, "port owned by foreign process") || !strings.Contains(warnings, "not killing") {
-		t.Fatalf("warnings = %v, want foreign-owner not-killing warning", rpt.Warnings)
-	}
-}
-
-func TestUnregister_McphubPortOwnerKilledWithIdentityGate(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
-
-	origKill := killByPortFn
-	origForceKill := forceKillByPortFn
-	defer func() {
-		killByPortFn = origKill
-		forceKillByPortFn = origForceKill
-	}()
-	killByPortFn = func(port int, timeout time.Duration) error {
-		t.Fatalf("unregister must use outcome-aware kill path, got killByPortFn(%d)", port)
-		return nil
-	}
-	var killed []int
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		if timeout != 5*time.Second {
-			t.Errorf("kill timeout = %s, want 5s", timeout)
-		}
-		killed = append(killed, port)
-		return portKillKilled, nil
-	}
-
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	wsKey := WorkspaceKey(canonical)
-	entryName := "mcp-language-server-go-mcphub"
-	entry := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      "go",
-		Backend:       "gopls-mcp",
-		Port:          33042,
-		TaskName:      LSPTaskNameForWorkspaceLanguage(wsKey, "go"),
-		ClientEntries: map[string]string{"codex-cli": entryName},
-		Lifecycle:     LifecycleConfigured,
-	}
-	reg := NewRegistry(h.regPath)
-	if err := reg.PutLSP(entry); err != nil {
-		t.Fatalf("PutLSP: %v", err)
-	}
-	if err := reg.Save(); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-	h.fakeClients.entries["codex-cli"][entryName] = "http://localhost:33042/mcp"
-
-	if _, err := mustNewAPI(t).unregisterWithManifest(nineLanguageManifest(), ws, []string{"go"}, &bytes.Buffer{}); err != nil {
-		t.Fatalf("Unregister: %v", err)
-	}
-	if !slices.Equal(killed, []int{33042}) {
-		t.Fatalf("forceKillByPortFn ports = %v, want [33042]", killed)
-	}
-}
-
 func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -3030,6 +2706,82 @@ func TestUnregister_SupervisedReconcileFailureRestoresIntentAndAborts(t *testing
 	}
 	if len(h.fakeSch.deleteNames) != 0 {
 		t.Fatalf("scheduler deletes = %v, want none after aborted unregister", h.fakeSch.deleteNames)
+	}
+}
+
+func TestUnregisterRemovalReportMatchesRegistryAfterFailure(t *testing.T) {
+	for _, failure := range []string{"second reconcile", "published but reopen failed", "publication rejected"} {
+		t.Run(failure, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			workspace, err := CanonicalWorkspacePath(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := WorkspaceKey(workspace)
+			reg := NewRegistry(h.regPath)
+			var intent SupervisorIntentFile
+			intent.Version = 1
+			for _, lang := range []string{"go", "python"} {
+				entry := WorkspaceEntry{WorkspaceKey: key, WorkspacePath: workspace, Language: lang,
+					TaskName: LSPTaskNameForWorkspaceLanguage(key, lang)}
+				if err := reg.PutLSP(entry); err != nil {
+					t.Fatal(err)
+				}
+				if failure == "second reconcile" {
+					intent.Daemons = append(intent.Daemons, BuildSupervisorDaemonForLSP(entry, testCanonicalMcphubPathOverride))
+				}
+			}
+			if err := reg.Save(); err != nil {
+				t.Fatal(err)
+			}
+			if failure == "second reconcile" {
+				path, err := DefaultSupervisorIntentPath()
+				if err != nil {
+					t.Fatal(err)
+				}
+				writeSupervisorIntentForRegisterTest(t, path, &intent)
+			}
+
+			fault := errors.New(failure)
+			oldReconcile, oldOpen, oldVerify := registerSupervisorReconcileFn, postRenameOpenFailHook, postRenameVerifyFailHook
+			t.Cleanup(func() {
+				registerSupervisorReconcileFn, postRenameOpenFailHook, postRenameVerifyFailHook = oldReconcile, oldOpen, oldVerify
+			})
+			calls := 0
+			registerSupervisorReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
+				calls++
+				if calls == 2 {
+					return ReconcileResponse{}, fault
+				}
+				return ReconcileResponse{}, nil
+			}
+			switch failure {
+			case "published but reopen failed":
+				postRenameOpenFailHook = func() error { return fault }
+			case "publication rejected":
+				postRenameVerifyFailHook = func() error { return fault }
+			}
+
+			report, err := mustNewAPI(t).Unregister(workspace, []string{"go", "python"})
+			if !errors.Is(err, fault) || report == nil {
+				t.Fatalf("unregister = %+v, %v, want report and %v", report, err, fault)
+			}
+			live := NewRegistry(h.regPath)
+			if err := live.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if failure == "published but reopen failed" {
+				if !slices.Equal(report.Removed, []string{"go", "python"}) || len(live.ListByWorkspaceLSP(key)) != 0 {
+					t.Errorf("confirmed published removal: report=%v live=%+v", report.Removed, live.ListByWorkspaceLSP(key))
+				}
+			} else if len(report.Removed) != 0 {
+				t.Errorf("unconfirmed removal must not be counted: report=%v live=%+v", report.Removed, live.ListByWorkspaceLSP(key))
+			}
+			if failure == "second reconcile" && len(live.ListByWorkspaceLSP(key)) != 2 {
+				t.Errorf("registry transaction published before second reconcile: %+v", live.ListByWorkspaceLSP(key))
+			}
+		})
 	}
 }
 
@@ -4310,6 +4062,15 @@ func assertCleanupWarningCount(t *testing.T, warnings []string, writer, want str
 	}
 }
 
+func assertCleanupOutputOmits(t *testing.T, output string, forbidden ...string) {
+	t.Helper()
+	for i, marker := range forbidden {
+		if strings.Contains(output, marker) {
+			t.Fatalf("cleanup output contains forbidden fixture marker %d", i+1)
+		}
+	}
+}
+
 func TestCleanupDirectLSP_AuthorizerRefusalWarnsOnceAndDoesNotMutate(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -4434,7 +4195,9 @@ func TestCleanupDirectLSP_ProcessOwnerFailureDoesNotMutate(t *testing.T) {
 }
 
 func TestCleanupDirectLSP_InvalidReceiptIsWireSafeAndDoesNotMutate(t *testing.T) {
-	const rawReceiptSentinel = `C:\secret\receipt password=hunter2`
+	fixturePassword := "register-fixture-" + t.Name()
+	rawReceiptPath := t.TempDir()
+	rawReceiptSentinel := fmt.Sprintf("%s password=%s", rawReceiptPath, fixturePassword)
 	key := clientLanguageKey{Client: "cursor", Language: "go"}
 	for _, tc := range []struct {
 		name       string
@@ -4484,9 +4247,9 @@ func TestCleanupDirectLSP_InvalidReceiptIsWireSafeAndDoesNotMutate(t *testing.T)
 				t.Fatal("invalid receipt removed direct entry")
 			}
 			public := strings.Join(warnings, "\n") + "\n" + writer.String()
-			if len(warnings) != 1 || !strings.HasPrefix(warnings[0], tc.wantPrefix) ||
-				strings.Contains(public, rawReceiptSentinel) || strings.Contains(public, "hunter2") {
-				t.Fatalf("unsafe invalid-receipt warning: warnings=%v writer=%q", warnings, writer.String())
+			assertCleanupOutputOmits(t, public, rawReceiptSentinel, rawReceiptPath, fixturePassword)
+			if len(warnings) != 1 || !strings.HasPrefix(warnings[0], tc.wantPrefix) {
+				t.Fatalf("unexpected invalid-receipt warning: warnings=%v writer=%q", warnings, writer.String())
 			}
 		})
 	}
@@ -7186,7 +6949,10 @@ func TestSupervisorPostWriteDeps_PerCallNoCrossTalk(t *testing.T) {
 }
 
 func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
-	const rawCleanupSentinel = `C:\secret\cleanup-token --password=hunter2 {raw-error}`
+	fixturePassword := "register-fixture-" + t.Name()
+	const rawErrorMarker = "{raw-error}"
+	rawCleanupPath := t.TempDir()
+	rawCleanupSentinel := fmt.Sprintf("%s --password=%s %s", rawCleanupPath, fixturePassword, rawErrorMarker)
 	h := newRegisterHarness(t)
 	defer h.restore()
 	canonical := mustCanonical(t, t.TempDir())
@@ -7222,9 +6988,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 		t.Fatalf("backup calls cursor/codex=%d/%d, want 0/1; warnings=%v", h.fakeClients.backupKeepCalls["cursor"], h.fakeClients.backupKeepCalls["codex-cli"], warnings)
 	}
 	scanPublic := strings.Join(warnings, "\n") + "\n" + scanWriter.String()
-	if strings.Contains(scanPublic, rawCleanupSentinel) || strings.Contains(scanPublic, "hunter2") {
-		t.Fatalf("scan warning leaked raw cause: warnings=%v writer=%q", warnings, scanWriter.String())
-	}
+	assertCleanupOutputOmits(t, scanPublic, rawCleanupSentinel, rawCleanupPath, fixturePassword, rawErrorMarker)
 
 	t.Run("route failure is plan local", func(t *testing.T) {
 		h := newRegisterHarness(t)
@@ -7303,9 +7067,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 			t.Fatalf("independent codex client was suppressed; warnings=%v", warnings)
 		}
 		backupPublic := strings.Join(warnings, "\n") + "\n" + backupWriter.String()
-		if strings.Contains(backupPublic, rawCleanupSentinel) || strings.Contains(backupPublic, "hunter2") {
-			t.Fatalf("backup warning leaked raw cause: warnings=%v writer=%q", warnings, backupWriter.String())
-		}
+		assertCleanupOutputOmits(t, backupPublic, rawCleanupSentinel, rawCleanupPath, fixturePassword, rawErrorMarker)
 	})
 
 	t.Run("removal failure is entry local", func(t *testing.T) {
@@ -7347,9 +7109,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 			t.Fatalf("independent removal was suppressed; warnings=%v", warnings)
 		}
 		removePublic := strings.Join(warnings, "\n") + "\n" + removeWriter.String()
-		if strings.Contains(removePublic, rawCleanupSentinel) || strings.Contains(removePublic, "hunter2") {
-			t.Fatalf("remove warning leaked raw cause: warnings=%v writer=%q", warnings, removeWriter.String())
-		}
+		assertCleanupOutputOmits(t, removePublic, rawCleanupSentinel, rawCleanupPath, fixturePassword, rawErrorMarker)
 	})
 }
 
@@ -7935,9 +7695,15 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 	want := "route-jsonrpc-error: affected_plans=2 [client=codex-cli,language=go,port=19132; client=cursor,language=go,port=19132]; keeping matching direct LSP entries"
 	assertCleanupWarningCount(t, warnings, writer.String(), want, 1, 1)
 
-	rawSentinel := `C:\\secret\\token --password=hunter2 {raw-body}`
+	fixturePassword := "register-fixture-" + t.Name()
+	const rawBodyMarker = "{raw-body}"
+	// Exercise a literally escaped Windows path on every test host.
+	const escapedWindowsPath = `\\fixture-private\\proof-token`
+	rawProofPath := t.TempDir()
+	rawSentinel := fmt.Sprintf("%s %s --password=%s %s", rawProofPath, escapedWindowsPath, fixturePassword, rawBodyMarker)
+	writer.Reset()
 	warnings = mustNewAPI(t).cleanupDirectLanguageServerEntriesAfterRegisterWithPlanDeps(
-		goCleanupSpecForTest(t), []string{"go"}, canonical, map[string]registerClient{"cursor": testClientFactory()["cursor"]}, nil, nil, &bytes.Buffer{},
+		goCleanupSpecForTest(t), []string{"go"}, canonical, map[string]registerClient{"cursor": testClientFactory()["cursor"]}, nil, nil, &writer,
 		directCleanupPlanDeps{
 			authorizeRouter: func(context.Context, int) ManagedRouterAuthorization {
 				return ManagedRouterAuthorization{FailureClass: rawSentinel}
@@ -7946,12 +7712,14 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 			matchDirect: directLanguageServerCleanupMatches,
 		},
 	)
-	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], "hunter2") || !strings.HasPrefix(warnings[0], "identity-unavailable:") {
+	assertCleanupOutputOmits(t, strings.Join(warnings, "\n")+"\n"+writer.String(), rawSentinel, rawProofPath, escapedWindowsPath, fixturePassword, rawBodyMarker)
+	if len(warnings) != 1 || !strings.HasPrefix(warnings[0], "identity-unavailable:") {
 		t.Fatalf("unsanitized or incomplete proof aggregate: %v", warnings)
 	}
 
+	writer.Reset()
 	warnings = mustNewAPI(t).cleanupDirectLanguageServerEntriesAfterRegisterWithPlanDeps(
-		goCleanupSpecForTest(t), []string{"go"}, canonical, map[string]registerClient{"cursor": testClientFactory()["cursor"]}, nil, nil, &bytes.Buffer{},
+		goCleanupSpecForTest(t), []string{"go"}, canonical, map[string]registerClient{"cursor": testClientFactory()["cursor"]}, nil, nil, &writer,
 		directCleanupPlanDeps{
 			authorizeRouter: func(context.Context, int) ManagedRouterAuthorization {
 				return ManagedRouterAuthorization{Lease: stableManagedRouterLeaseForTest()}
@@ -7962,7 +7730,8 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 			matchDirect: directLanguageServerCleanupMatches,
 		},
 	)
-	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], "hunter2") || !strings.HasPrefix(warnings[0], "route-transport:") {
+	assertCleanupOutputOmits(t, strings.Join(warnings, "\n")+"\n"+writer.String(), rawSentinel, rawProofPath, escapedWindowsPath, fixturePassword, rawBodyMarker)
+	if len(warnings) != 1 || !strings.HasPrefix(warnings[0], "route-transport:") {
 		t.Fatalf("unsafe route fallback aggregate: %v", warnings)
 	}
 }

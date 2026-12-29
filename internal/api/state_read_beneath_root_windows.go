@@ -4,6 +4,8 @@ package api
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"unsafe"
@@ -51,6 +53,22 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	relativeComponents []string,
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
+) ([]byte, error) {
+	return readStateFileBeneathRootWindowsWithClose(ctx, root, relativeComponents, policy, step, closeStateReadWindowsNative)
+}
+
+func closeStateReadWindowsNative(owner *serenaTreeHandle) error {
+	_, err := owner.closeOnce()
+	return err
+}
+
+func readStateFileBeneathRootWindowsWithClose(
+	ctx context.Context,
+	root string,
+	relativeComponents []string,
+	policy stateReadBeneathRootPolicy,
+	step stateReadBeneathRootStepFunc,
+	closeHandle func(*serenaTreeHandle) error,
 ) (result []byte, retErr error) {
 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
 		return nil, err
@@ -62,18 +80,13 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
+	current := &serenaTreeHandle{handle: rootHandle}
+	defer func() {
+		result, retErr = completeStateReadWindowsClose(result, retErr, "close-parent", "", closeHandle(current))
+	}()
 	if err := refuseReparsePointHandle(rootHandle); err != nil {
-		_ = windows.CloseHandle(rootHandle)
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
-	currentHandle := rootHandle
-	defer func() {
-		if closeErr := windows.CloseHandle(currentHandle); closeErr != nil && retErr == nil {
-			zeroStateSecretBytes(result)
-			result = nil
-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", "", closeErr)
-		}
-	}()
 
 	for i, component := range relativeComponents[:len(relativeComponents)-1] {
 		if err := ctx.Err(); err != nil {
@@ -84,19 +97,21 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 		}); err != nil {
 			return nil, err
 		}
-		nextHandle, openErr := ntOpenStateReadRelative(currentHandle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
+		nextHandle, openErr := ntOpenStateReadRelative(current.handle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
 		if openErr != nil {
 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, openErr)
 		}
+		next := &serenaTreeHandle{handle: nextHandle}
 		if infoErr := refuseReparsePointHandle(nextHandle); infoErr != nil {
-			_ = windows.CloseHandle(nextHandle)
-			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, infoErr)
+			primary := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, infoErr)
+			return completeStateReadWindowsClose(nil, primary, "close-component", component, closeHandle(next))
 		}
-		if closeErr := windows.CloseHandle(currentHandle); closeErr != nil {
-			_ = windows.CloseHandle(nextHandle)
-			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", component, closeErr)
+		// Transfer once: a failed close is not release, and it never authorizes another attempt.
+		previous := current
+		current = next
+		if closeErr := closeHandle(previous); closeErr != nil {
+			return completeStateReadWindowsClose(nil, nil, "close-parent", component, closeErr)
 		}
-		currentHandle = nextHandle
 	}
 	finalComponent := relativeComponents[len(relativeComponents)-1]
 	if err := ctx.Err(); err != nil {
@@ -107,16 +122,13 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	}); err != nil {
 		return nil, err
 	}
-	finalHandle, err := ntOpenStateReadRelative(currentHandle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
+	finalHandle, err := ntOpenStateReadRelative(current.handle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
 	}
+	final := &serenaTreeHandle{handle: finalHandle}
 	defer func() {
-		if closeErr := windows.CloseHandle(finalHandle); closeErr != nil && retErr == nil {
-			zeroStateSecretBytes(result)
-			result = nil
-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-final", finalComponent, closeErr)
-		}
+		result, retErr = completeStateReadWindowsClose(result, retErr, "close-final", finalComponent, closeHandle(final))
 	}()
 	var info windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(finalHandle, &info); err != nil {
@@ -178,6 +190,38 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 		return nil, newStateFileReadError(StateFileReadErrorChecksumMismatch, "verify-checksum", finalComponent, nil)
 	}
 	return buf, nil
+}
+
+// Keep native diagnostics, but do not export an Unwrap path that could classify
+// uncertain cleanup as ordinary absence. Only a clean open can prove absence.
+type stateReadWindowsCloseCause struct {
+	err error
+}
+
+func (c stateReadWindowsCloseCause) Error() string { return c.err.Error() }
+
+func (c stateReadWindowsCloseCause) Is(target error) bool {
+	return target != os.ErrNotExist && errors.Is(c.err, target)
+}
+
+func (c stateReadWindowsCloseCause) As(target any) bool {
+	return errors.As(c.err, target)
+}
+
+func completeStateReadWindowsClose(result []byte, primary error, operation, component string, closeErr error) ([]byte, error) {
+	if closeErr == nil {
+		return result, primary
+	}
+	zeroStateSecretBytes(result)
+
+	failure := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, operation, component, closeErr)
+	if readErr, ok := primary.(*StateFileReadError); ok && readErr != nil {
+		combined := *readErr
+		combined.Cause = stateReadWindowsCloseCause{err: errors.Join(readErr, failure)}
+		return nil, &combined
+	}
+	failure.Cause = stateReadWindowsCloseCause{err: errors.Join(primary, closeErr)}
+	return nil, failure
 }
 
 func ntOpenStateReadRelative(parent windows.Handle, name string, desiredAccess uint32, directory bool) (windows.Handle, error) {

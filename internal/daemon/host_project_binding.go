@@ -10,17 +10,21 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 const projectMCPPath = "/mcp/project/"
 
-type stdioProjectRequest struct {
+var errProjectNotificationSessionUnavailable = errors.New("project session unavailable")
+
+type stdioRequestOwner struct {
 	session  string
 	sequence uint64
-	id       string
+	id       mcpcompat.RequestIDKey
 }
 
 func decodeProjectRequest(body []byte) (map[string]json.RawMessage, error) {
@@ -41,7 +45,7 @@ func decodeProjectRequest(body []byte) (map[string]json.RawMessage, error) {
 		json.Unmarshal(msg["method"], &method) != nil || method == "" {
 		return nil, errors.New("invalid JSON-RPC message")
 	}
-	if raw, ok := msg["id"]; ok && projectRequestID(raw) == "" {
+	if raw, ok := msg["id"]; ok && sharedRequestID(raw) == "" {
 		return nil, errors.New("invalid JSON-RPC id")
 	}
 	if (method == "initialize" || method == "tools/call") && len(msg["id"]) == 0 {
@@ -211,25 +215,12 @@ func (h *StdioHost) markProjectSessionStale(sid string, sequence uint64) {
 	}
 }
 
-// Preserve the difference between a string and a number. The parsed request
-// guarantees valid JSON; normalizing string escapes is enough for use as a key.
-func projectRequestID(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	switch raw[0] {
-	case '"':
-		var id string
-		if json.Unmarshal(raw, &id) == nil {
-			return "s" + id
-		}
-	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-		return "n" + string(raw)
-	}
-	return ""
+func sharedRequestID(raw json.RawMessage) mcpcompat.RequestIDKey {
+	id, _ := mcpcompat.NewRequestIDKey(raw)
+	return id
 }
 
-func (h *StdioHost) writeProjectRequest(w http.ResponseWriter, r *http.Request, body []byte, request stdioProjectRequest, childID int64) bool {
+func (h *StdioHost) writeOwnedRequest(w http.ResponseWriter, r *http.Request, body []byte, request stdioRequestOwner, childID int64) bool {
 	h.stdinMu.Lock()
 	defer h.stdinMu.Unlock()
 
@@ -237,44 +228,93 @@ func (h *StdioHost) writeProjectRequest(w http.ResponseWriter, r *http.Request, 
 		http.Error(w, "client canceled", http.StatusRequestTimeout)
 		return false
 	}
-	switch h.admitProjectRequest(request, childID) {
+	switch h.admitOwnedRequest(request, childID) {
 	case http.StatusNotFound:
-		http.Error(w, "project session unavailable", http.StatusNotFound)
+		message := "unknown session id"
+		if r.PathValue("selector") != "" {
+			message = "project session unavailable"
+		}
+		http.Error(w, message, http.StatusNotFound)
 		return false
 	case http.StatusConflict:
 		http.Error(w, "request id already in use", http.StatusConflict)
 		return false
 	}
-	if h.writeProjectLine(w, body) {
+	if h.writeSharedLine(w, body) {
 		return true
 	}
 	h.pendingMu.Lock()
-	delete(h.projectRequests, childID)
+	delete(h.requestOwners, childID)
 	h.pendingMu.Unlock()
 	return false
 }
 
-func (h *StdioHost) admitProjectRequest(request stdioProjectRequest, childID int64) int {
+func (h *StdioHost) admitOwnedRequest(request stdioRequestOwner, childID int64) int {
 	h.sessionMu.Lock()
 	defer h.sessionMu.Unlock()
-	session, ok := h.sessions[request.session]
-	if !ok || session.sequence != request.sequence || session.projectStale {
+	now := h.sessionClock()
+	session, ok := h.liveHTTPSessionLocked(request.session, request.sequence, now)
+	if !ok || session.projectStale {
 		return http.StatusNotFound
 	}
 	h.pendingMu.Lock()
 	defer h.pendingMu.Unlock()
-	if h.findProjectRequestLocked(request) != 0 {
+	if h.findOwnedRequestLocked(request) != 0 {
 		return http.StatusConflict
 	}
-	if h.projectRequests == nil {
-		h.projectRequests = make(map[int64]stdioProjectRequest)
+	if h.requestOwners == nil {
+		h.requestOwners = make(map[int64]stdioRequestOwner)
 	}
-	h.projectRequests[childID] = request
+	h.requestOwners[childID] = request
+	h.recordProjectActivityLocked(request.session, session, now)
 	return http.StatusOK
 }
 
-func (h *StdioHost) findProjectRequestLocked(request stdioProjectRequest) int64 {
-	for id, owner := range h.projectRequests {
+// Check the exact session again after request validation and writer waits.
+func (h *StdioHost) liveHTTPSessionLocked(sid string, sequence uint64, now time.Time) (stdioHTTPSession, bool) {
+	session, ok := h.sessions[sid]
+	if !ok || session.sequence != sequence {
+		return stdioHTTPSession{}, false
+	}
+	if session.projectIdleAt(now) {
+		h.reclaimHTTPSessionsLocked(now, false)
+		session, ok = h.sessions[sid]
+	}
+	return session, ok
+}
+
+func (h *StdioHost) recordProjectActivityLocked(sid string, session stdioHTTPSession, now time.Time) {
+	if session.projectSelector != "" {
+		session.lastActivity = now
+		h.sessions[sid] = session
+	}
+}
+
+func (h *StdioHost) writeProjectNotification(sid string, sequence uint64, body []byte) error {
+	h.stdinMu.Lock()
+	defer h.stdinMu.Unlock()
+
+	h.sessionMu.Lock()
+	now := h.sessionClock()
+	session, ok := h.liveHTTPSessionLocked(sid, sequence, now)
+	if !ok || session.projectStale {
+		h.sessionMu.Unlock()
+		return errProjectNotificationSessionUnavailable
+	}
+	h.recordProjectActivityLocked(sid, session, now)
+	h.projectNotificationSequence = session.sequence
+	h.sessionMu.Unlock()
+	defer func() {
+		h.sessionMu.Lock()
+		h.projectNotificationSequence = 0
+		h.sessionMu.Unlock()
+	}()
+
+	return h.writeStdinLocked(body)
+}
+
+func (h *StdioHost) findOwnedRequestLocked(request stdioRequestOwner) int64 {
+	for id, owner := range h.requestOwners {
 		if owner == request {
 			return id
 		}
@@ -282,30 +322,58 @@ func (h *StdioHost) findProjectRequestLocked(request stdioProjectRequest) int64 
 	return 0
 }
 
-func (h *StdioHost) cancelProjectRequest(w http.ResponseWriter, r *http.Request, post stdioPOST, sid string, session stdioHTTPSession) {
+func (h *StdioHost) cancelOwnedRequest(w http.ResponseWriter, r *http.Request, post stdioPOST, sid string, session stdioHTTPSession) {
+	project := r.PathValue("selector") != ""
 	var params map[string]json.RawMessage
 	if _, hasID := post.msg["id"]; hasID ||
 		json.Unmarshal(post.msg["params"], &params) != nil ||
 		!hasCanonicalProjectKeys(params, "requestId") {
-		http.Error(w, "invalid cancellation notification", http.StatusBadRequest)
+		if hasID || project {
+			http.Error(w, "invalid cancellation notification", http.StatusBadRequest)
+		} else {
+			w.WriteHeader(http.StatusAccepted)
+		}
 		return
 	}
-	id := projectRequestID(params["requestId"])
+	id := sharedRequestID(params["requestId"])
 	if id == "" {
-		http.Error(w, "invalid cancellation request id", http.StatusBadRequest)
+		if project {
+			http.Error(w, "invalid cancellation request id", http.StatusBadRequest)
+		} else {
+			w.WriteHeader(http.StatusAccepted)
+		}
 		return
 	}
 
 	// Use the actual child writer lock so a cancellation cannot overtake
-	// the request whose ID was published by writeProjectRequest.
+	// the request whose ID was published by writeOwnedRequest.
 	h.stdinMu.Lock()
 	defer h.stdinMu.Unlock()
 
+	h.sessionMu.Lock()
+	now := h.sessionClock()
+	live, ok := h.liveHTTPSessionLocked(sid, session.sequence, now)
+	if !ok {
+		h.sessionMu.Unlock()
+		http.Error(w, "unknown session id", http.StatusNotFound)
+		return
+	}
 	h.pendingMu.Lock()
-	childID := h.findProjectRequestLocked(stdioProjectRequest{session: sid, sequence: session.sequence, id: id})
+	childID := h.findOwnedRequestLocked(stdioRequestOwner{session: sid, sequence: session.sequence, id: id})
 	h.pendingMu.Unlock()
+	if childID != 0 && r.Context().Err() == nil {
+		h.recordProjectActivityLocked(sid, live, now)
+	}
+	h.sessionMu.Unlock()
 	if childID == 0 {
-		http.Error(w, "unknown pending request", http.StatusNotFound)
+		if project {
+			// A confirmed session can outlive the requested operation.
+			w.Header().Set(mcpSessionIDHeader, sid)
+			w.Header().Set(mcpCancelOutcomeHeader, mcpCancelUnknownRequest)
+			http.Error(w, "unknown pending request", http.StatusNotFound)
+		} else {
+			w.WriteHeader(http.StatusAccepted)
+		}
 		return
 	}
 	if r.Context().Err() != nil {
@@ -316,41 +384,16 @@ func (h *StdioHost) cancelProjectRequest(w http.ResponseWriter, r *http.Request,
 	params["requestId"] = json.RawMessage(strconv.FormatInt(childID, 10))
 	post.msg["params"], _ = json.Marshal(params)
 	body, _ := json.Marshal(post.msg)
-	if h.writeProjectLine(w, body) {
+	if h.writeSharedLine(w, body) {
 		w.WriteHeader(http.StatusAccepted)
 	}
 }
 
 // Must be called with stdinMu held.
-func (h *StdioHost) writeProjectLine(w http.ResponseWriter, body []byte) bool {
+func (h *StdioHost) writeSharedLine(w http.ResponseWriter, body []byte) bool {
 	if err := h.writeStdinLocked(body); err != nil {
 		http.Error(w, "write stdin: "+err.Error(), http.StatusInternalServerError)
 		return false
 	}
 	return true
-}
-
-func guardLegacyCBuildNotification(w http.ResponseWriter, body []byte) []byte {
-	var envelope struct {
-		Method string          `json:"method"`
-		Params json.RawMessage `json:"params"`
-	}
-	if json.Unmarshal(body, &envelope) == nil && envelope.Method == "notifications/cancelled" {
-		var params struct {
-			RequestID json.RawMessage `json:"requestId"`
-		}
-		if json.Unmarshal(envelope.Params, &params) == nil {
-			if id, err := strconv.ParseInt(string(params.RequestID), 10, 64); err == nil && id < 0 {
-				// Preserve the legacy acknowledgement for an unknown ID.
-				w.WriteHeader(http.StatusAccepted)
-				return nil
-			}
-		}
-	}
-
-	// The child reads one JSON value per line. Compact the legacy envelope so
-	// nested values in pretty-printed input cannot appear as separate messages.
-	var line bytes.Buffer
-	_ = json.Compact(&line, body) // parseStdioPOST has already validated syntax.
-	return line.Bytes()
 }

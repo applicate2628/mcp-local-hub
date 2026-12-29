@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/daemon_env_overlay"
+	"mcp-local-hub/internal/cbuild"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/secrets"
@@ -298,20 +300,25 @@ See also: install, logs, restart, status.`,
 					childArgs = append([]string{}, launchCapability.DirectImage.FrontendArgs...)
 				}
 				var projectBindingObserver *api.RegistrySnapshotObserver
+				var toolCallCompletionBudget func(json.RawMessage) time.Duration
 				if server == "mcp-cbuild" {
+					if m.Command == "mcphub" && cmdPath != m.Command && len(childArgs) > 0 && childArgs[0] == "cbuild" {
+						toolCallCompletionBudget = cbuild.ToolCallCompletionBudget
+					}
 					projectBindingObserver, err = api.NewProjectBindingObserver()
 					if err != nil {
 						fmt.Fprintln(cmd.ErrOrStderr(), "mcp-cbuild project endpoint unavailable:", err)
 					}
 				}
 				h, err := launchContext.NewStdioHost(daemon.HostConfig{
-					Command:                cmdPath,
-					Args:                   childArgs,
-					Env:                    env,
-					UnsetEnv:               unsetEnv,
-					LogPath:                logPath,
-					LaunchCapability:       launchCapability,
-					ProjectBindingObserver: projectBindingObserver,
+					Command:                  cmdPath,
+					Args:                     childArgs,
+					Env:                      env,
+					UnsetEnv:                 unsetEnv,
+					LogPath:                  logPath,
+					LaunchCapability:         launchCapability,
+					ProjectBindingObserver:   projectBindingObserver,
+					ToolCallCompletionBudget: toolCallCompletionBudget,
 					// spec.Cwd is the manifest-declared per-daemon working
 					// directory (validated absolute at parse time; empty means
 					// inherit mcphub's own cwd). cmd.Dir is set from this in

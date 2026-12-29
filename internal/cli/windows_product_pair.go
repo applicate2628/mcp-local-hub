@@ -521,6 +521,44 @@ type WindowsProductTaskTxn interface {
 	Close() error
 }
 
+type windowsProductUpgradeTaskOwner interface {
+	verifyUpgradeRuntimeSHA256(expected string, allowMissing bool) (string, error)
+	settleUpgradeAutorun(expected string) error
+}
+
+type windowsProductRestoredAutorunOwner interface {
+	settleRestoredUpgradeAutorun() error
+}
+
+func (t *WindowsProductTxn) finishRestoredAutorun(rollbackErr error) error {
+	if t.Opts.Mode == WindowsProductPairModeUpgrade {
+		if owner, ok := t.Opts.Tasks.(windowsProductRestoredAutorunOwner); ok {
+			if err := owner.settleRestoredUpgradeAutorun(); err != nil {
+				return errors.Join(rollbackErr, fmt.Errorf("reconcile GUI autorun OFF after Product rollback: %w", err))
+			}
+		}
+	}
+	return rollbackErr
+}
+
+func verifyWindowsProductTaskSet(tasks WindowsProductTaskTxn, mode WindowsProductPairMode, expected string, replay bool) (string, error) {
+	if mode == WindowsProductPairModeUpgrade {
+		if owner, ok := tasks.(windowsProductUpgradeTaskOwner); ok {
+			return owner.verifyUpgradeRuntimeSHA256(expected, replay)
+		}
+	}
+	return tasks.VerifyRuntimeSHA256()
+}
+
+func settleWindowsProductAutorun(tasks WindowsProductTaskTxn, mode WindowsProductPairMode, expected string) error {
+	if mode == WindowsProductPairModeUpgrade {
+		if owner, ok := tasks.(windowsProductUpgradeTaskOwner); ok {
+			return owner.settleUpgradeAutorun(expected)
+		}
+	}
+	return nil
+}
+
 type WindowsProductCommitted struct {
 	journalReadEvidence *windowsProductJournalReadEvidence
 	EntryBundle         *windowsCanonicalEntrySetReceiptV2
@@ -1093,7 +1131,7 @@ func (t *WindowsProductTxn) Run(ctx context.Context) (result WindowsProductCommi
 	if err := fault(WindowsProductStageTasksRewritten); err != nil {
 		return WindowsProductCommitted{}, t.rollback(err)
 	}
-	taskDigest, err := o.Tasks.VerifyRuntimeSHA256()
+	taskDigest, err := verifyWindowsProductTaskSet(o.Tasks, o.Mode, "", false)
 	if err != nil {
 		return WindowsProductCommitted{}, t.rollback(fmt.Errorf("read back exact-owned task commands: %w", err))
 	}
@@ -1541,7 +1579,7 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 	if err := p.deps.RemoveRecoveryJournal(filepath.Join(o.StateDir, WindowsProductRecoveryFileLeafV3)); err != nil {
 		return errors.Join(trigger, fmt.Errorf("%w: remove settled V3 journal: %v", ErrWindowsProductPairRecoveryCleanup, err))
 	}
-	return fmt.Errorf("%w; exact Windows product rollback completed", trigger)
+	return t.finishRestoredAutorun(fmt.Errorf("%w; exact Windows product rollback completed", trigger))
 }
 
 func restoreLegacyWindowlessPreimage(p *windowsProductPreparedTxn, target string) error {
@@ -1637,7 +1675,6 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 				fmt.Errorf("%w: fault after cleanup-verified: %v", ErrWindowsProductCleanupPending, err)
 		}
 	}
-	now := p.deps.Now().UTC().Format(time.RFC3339Nano)
 	retired := UpgradeReceiptRetiredV3{
 		WindowlessAbsent: true, AdmissionHelperAbsentFromPayload: true, RollbackImagesAbsent: true,
 	}
@@ -1645,7 +1682,7 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 		Schema: UpgradeReceiptSchemaV3, TransactionID: p.journal.TransactionID,
 		Mode: o.Mode, Admission: UpgradeAdmissionLocalProductV3,
 		Artifact:      windowsProductReceiptArtifact(artifact),
-		TaskSetSHA256: p.journal.TaskSetSHA256, Retired: retired, InstalledAt: now,
+		TaskSetSHA256: p.journal.TaskSetSHA256, Retired: retired,
 	}
 	if p.journal.EntryBundle != nil {
 		receipt.Admission = UpgradeAdmissionCanonicalEntryProductV2
@@ -1655,27 +1692,9 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 		receipt.Admission = UpgradeAdmissionCanonicalEntryProductV1
 		receipt.EntrySet = canonicalEntrySetReceipt(p.journal)
 	}
-	raw, err := json.MarshalIndent(receipt, "", "  ")
+	receipt, readBack, err := receiveWindowsProductCommitReceipt(p.deps, p.journal.Receipts.V3, receipt, forwardReplay)
 	if err != nil {
-		return WindowsProductCommitted{}, fmt.Errorf("%w: encode V3 receipt: %v", ErrWindowsProductCleanupPending, err)
-	}
-	raw = append(raw, '\n')
-	if err := p.deps.WriteReceipt(o.ReceiptV3Path, raw); err != nil {
-		return WindowsProductCommitted{}, fmt.Errorf("%w: persist V3 receipt: %v", ErrWindowsProductCleanupPending, err)
-	}
-	if p.deps.Fault != nil {
-		if err := p.deps.Fault(WindowsProductStageReceiptWritten); err != nil {
-			return WindowsProductCommitted{}, fmt.Errorf("%w: %v", ErrWindowsProductCleanupPending, err)
-		}
-	}
-	readBack, err := p.deps.ReadReceipt(o.ReceiptV3Path)
-	if err != nil || !bytes.Equal(readBack, raw) {
-		return WindowsProductCommitted{}, fmt.Errorf("%w: V3 receipt exact-byte readback differs: %v", ErrWindowsProductCleanupPending, err)
-	}
-	decoded, err := DecodeUpgradeReceipt(readBack)
-	if err != nil || decoded.V3 == nil || decoded.V3.TransactionID != p.journal.TransactionID ||
-		decoded.V3.Artifact.SHA256 != artifact.SHA256 || decoded.V3.TaskSetSHA256 != p.journal.TaskSetSHA256 {
-		return WindowsProductCommitted{}, fmt.Errorf("%w: V3 receipt identity readback differs: %v", ErrWindowsProductCleanupPending, err)
+		return WindowsProductCommitted{}, err
 	}
 	if err := p.deps.RemoveReceipt(o.ReceiptV2Path); err != nil {
 		return WindowsProductCommitted{}, fmt.Errorf("%w: remove exact V2 receipt: %v", ErrWindowsProductCleanupPending, err)
@@ -1685,7 +1704,7 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 		EntrySet: receipt.EntrySet, EntryBundle: receipt.EntryBundle,
 		Schema: UpgradeReceiptSchemaV3, TransactionID: p.journal.TransactionID,
 		Mode: o.Mode, Artifact: receipt.Artifact, TaskSetSHA256: p.journal.TaskSetSHA256,
-		Retired: retired, ReceiptSHA256: receiptDigest, InstalledAt: now,
+		Retired: receipt.Retired, ReceiptSHA256: receiptDigest, InstalledAt: receipt.InstalledAt,
 	}
 	eventDigest, err := p.deps.PublishCommitted(event)
 	committed := WindowsProductCommitted{
@@ -1714,6 +1733,12 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 		committed.Outcome = WindowsProductPairCommittedCleanupFailed
 		return committed, fmt.Errorf("%w: persist settled commit: %v", ErrWindowsProductCleanupPending, journalErr)
 	}
+	// Publication returned only after the required GUI proof. Record that
+	// outcome before removing the task needed to obtain it.
+	if err := settleWindowsProductAutorun(o.Tasks, o.Mode, p.journal.TaskSetSHA256); err != nil {
+		committed.Outcome = WindowsProductPairCommittedCleanupFailed
+		return committed, fmt.Errorf("%w: settle GUI autorun projection: %w", ErrWindowsProductCleanupPending, err)
+	}
 	if err := o.Tasks.DiscardRecoveryStore(); err != nil {
 		committed.Outcome = WindowsProductPairCommittedCleanupFailed
 		return committed, fmt.Errorf("%w: discard retained task store: %w", ErrWindowsProductCleanupPending, err)
@@ -1723,6 +1748,55 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 		return committed, fmt.Errorf("%w: remove settled V3 journal: %v", ErrWindowsProductCleanupPending, err)
 	}
 	return committed, nil
+}
+
+// A cold retry may mint a receipt only over the journal's observed preimage.
+// An already written receipt supplies the unchanged event timestamp and bytes.
+func receiveWindowsProductCommitReceipt(d WindowsProductTxnDeps, prior windowsProductPairRecoveryReceipt, expected UpgradeReceiptV3, replay bool) (UpgradeReceiptV3, []byte, error) {
+	if replay {
+		raw, err := d.ReadReceipt(prior.Path)
+		switch {
+		case err == nil && prior.PriorPresent && bytes.Equal(raw, prior.PriorBytes):
+			// The preimage is still installed.
+		case err == nil:
+			decoded, decodeErr := DecodeUpgradeReceipt(raw)
+			if decodeErr != nil || decoded.V3 == nil {
+				return UpgradeReceiptV3{}, nil, errors.Join(fmt.Errorf("%w: committed V3 receipt cannot be decoded", ErrWindowsProductCleanupPending), decodeErr)
+			}
+			expected.InstalledAt = decoded.V3.InstalledAt
+			if !reflect.DeepEqual(*decoded.V3, expected) {
+				return UpgradeReceiptV3{}, nil, fmt.Errorf("%w: existing V3 receipt differs from the committed transaction", ErrWindowsProductCleanupPending)
+			}
+			return *decoded.V3, raw, nil
+		case !prior.PriorPresent && windowsProductJournalCleanAbsence(err):
+			// The journal proved the receipt was originally absent.
+		default:
+			return UpgradeReceiptV3{}, nil, fmt.Errorf("%w: read V3 receipt preimage: %w", ErrWindowsProductCleanupPending, err)
+		}
+	}
+	expected.InstalledAt = d.Now().UTC().Format(time.RFC3339Nano)
+	raw, err := json.MarshalIndent(expected, "", "  ")
+	if err != nil {
+		return UpgradeReceiptV3{}, nil, fmt.Errorf("%w: encode V3 receipt: %w", ErrWindowsProductCleanupPending, err)
+	}
+	raw = append(raw, '\n')
+	if err := d.WriteReceipt(prior.Path, raw); err != nil {
+		return UpgradeReceiptV3{}, nil, fmt.Errorf("%w: persist V3 receipt: %w", ErrWindowsProductCleanupPending, err)
+	}
+	if d.Fault != nil {
+		if err := d.Fault(WindowsProductStageReceiptWritten); err != nil {
+			return UpgradeReceiptV3{}, nil, errors.Join(ErrWindowsProductCleanupPending, err)
+		}
+	}
+	readBack, err := d.ReadReceipt(prior.Path)
+	if err != nil || !bytes.Equal(readBack, raw) {
+		return UpgradeReceiptV3{}, nil, errors.Join(fmt.Errorf("%w: V3 receipt exact-byte readback differs", ErrWindowsProductCleanupPending), err)
+	}
+	decoded, err := DecodeUpgradeReceipt(readBack)
+	if err != nil || decoded.V3 == nil || !reflect.DeepEqual(*decoded.V3, expected) {
+		return UpgradeReceiptV3{}, nil, errors.Join(fmt.Errorf("%w: V3 receipt identity readback differs", ErrWindowsProductCleanupPending), err)
+	}
+	return *decoded.V3, readBack, nil
 }
 
 func cleanupWindowsProductTransactionFiles(o WindowsProductTxnOpts, p *windowsProductPreparedTxn, forwardReplay bool) error {

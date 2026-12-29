@@ -1606,15 +1606,9 @@ func runV5UpgradeWindowsWithPathsAndDeps(cmd *cobra.Command, exe, target string,
 	return runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, exe, target, guiDeps, windowsCanonicalEntryCommandInput{})
 }
 
-// All transaction/rollback/task-close defers must finish before this command
-// boundary projects current policy, releases the GUI lease and outer fence,
-// then reports completion. Earlier failures remain part of the result.
-func finishV5UpgradeWindowsCommand(cmd *cobra.Command, optIn bool, completionText string, retErr error, projectCurrentAutorunOff func() error, guiLease gui.OwnedSingleInstanceLease, fence *api.UpgradeFenceLease) error {
-	if projectCurrentAutorunOff != nil {
-		if projectionErr := projectCurrentAutorunOff(); projectionErr != nil {
-			retErr = errors.Join(retErr, fmt.Errorf("v0.5 upgrade: current autorun OFF projection: %w", projectionErr))
-		}
-	}
+// Report completion only after the Product transaction has settled and the
+// command has released both the GUI reservation and the outer upgrade fence.
+func finishV5UpgradeWindowsCommand(cmd *cobra.Command, optIn bool, completionText string, retErr error, guiLease gui.OwnedSingleInstanceLease, fence *api.UpgradeFenceLease) error {
 	if guiLease != nil {
 		if releaseErr := guiLease.ReleaseErr(); releaseErr != nil {
 			retErr = errors.Join(retErr, fmt.Errorf("UPGRADE_GUI_LEASE_RELEASE_UNCONFIRMED: %w", releaseErr))
@@ -1694,25 +1688,12 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		return fmt.Errorf("v0.5 upgrade: acquire upgrade transaction fence: %w", err)
 	}
 	if err := requireWindowsProductWithoutBackendHold(ctx, stateDir); err != nil {
-		return finishV5UpgradeWindowsCommand(cmd, optIn, "", err, nil, nil, fence)
+		return finishV5UpgradeWindowsCommand(cmd, optIn, "", err, nil, fence)
 	}
 	var guiLease gui.OwnedSingleInstanceLease
 	completionText := ""
-	var projectOnFinish func() error
-	projectCurrentAutorunOff := func() error {
-		return (&api.API{}).WithGUIOwnerControl(func(control api.GUIOwnerControl) error {
-			if control.AutorunEnabled == nil || *control.AutorunEnabled {
-				return nil
-			}
-			backend, err := autostartBackendFactoryFn()
-			if err != nil {
-				return err
-			}
-			return autostart.ProjectAutorunDisabled(control.AutorunEnabled, backend, autostart.Options{MCPHubPath: target})
-		})
-	}
 	defer func() {
-		retErr = finishV5UpgradeWindowsCommand(cmd, optIn, completionText, retErr, projectOnFinish, guiLease, fence)
+		retErr = finishV5UpgradeWindowsCommand(cmd, optIn, completionText, retErr, guiLease, fence)
 	}()
 	if optIn {
 		if _, err := fmt.Fprintln(cmd.ErrOrStderr(), "UPGRADE_GUI_FENCE_HELD: one upgrade fence acquired"); err != nil {
@@ -1878,9 +1859,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		return err
 	}
 	if same {
-		if !current {
-			projectOnFinish = projectCurrentAutorunOff
-		}
 		completionText = string(upgradeGUIAlreadyCurrent)
 		return nil
 	}
@@ -1986,13 +1964,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 				}
 				return releaseErr
 			})
-			// The temporary lease handoff above is needed to start/prove RUNNING.
-			// Reconcile OFF only after that proof returns, while the outer fence
-			// remains held; preserve both the original proof and policy outcomes.
-			// Keep the final command projection armed through transaction/task close.
-			if project := projectOnFinish; project != nil {
-				err = errors.Join(err, project())
-			}
 			if err != nil {
 				return digest, fmt.Errorf("%w: GUI/tray forward proof: %w", ErrWindowsProductRecoveryPending, err)
 			}
@@ -2007,7 +1978,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		if err := prepareUpgradeGUIOwnedPairTransaction(productTxn, pairHeld); err != nil {
 			return err
 		}
-		projectOnFinish = projectCurrentAutorunOff
 		pairPrepared := true
 		defer func() {
 			if pairPrepared && retErr != nil {
@@ -2052,7 +2022,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		}
 	}
 	onProductPrepared := func() error {
-		projectOnFinish = projectCurrentAutorunOff
 		if emitProductPrepared != nil {
 			return emitProductPrepared()
 		}
@@ -3375,11 +3344,14 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 			} else if journal.EntrySet != nil {
 				matched, err = reconcileCanonicalEntryCommitReceipt(ctx, stateDir, journal, withWindowsProductDefaults(WindowsProductTxnDeps{PublishCommitted: windowsProductEventPublisher(stateDir)}))
 			} else {
-				matched, err = reconcileWindowsProductReceipt(stateDir, productPath, productPath, journal.Mode)
+				matched, err = reconcileSettledWindowsProductReceipt(stateDir, productPath, journal)
 			}
 			if err != nil || !matched {
 				return fmt.Errorf("committed Product receipt no longer matches: matched=%v error=%v", matched, err)
 			}
+			return nil
+		},
+		RestoreSettledGUI: func(journal windowsProductRecoveryJournalV3) error {
 			if journal.PreSettlement != nil && journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
 				return restoreGUIOwnedForward(ctx, journal, nil)
 			}

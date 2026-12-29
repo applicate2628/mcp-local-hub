@@ -2,15 +2,19 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 
 	"mcp-local-hub/internal/api"
 )
 
 type fakeLSPRouterCLIAPI struct {
-	disabled map[string]bool
-	statuses []api.LSPRouterClientStatus
+	disabled  map[string]bool
+	statuses  []api.LSPRouterClientStatus
+	statusErr error
 
 	setCalls        [][]string
 	rollbackClients []string
@@ -84,22 +88,50 @@ func (f *fakeLSPRouterCLIAPI) EnsureLSPRouterClientEntries(opts api.LSPClientRou
 }
 
 func (f *fakeLSPRouterCLIAPI) LSPRouterClientStatuses(api.LSPClientRouterOpts) ([]api.LSPRouterClientStatus, error) {
-	return f.statuses, nil
+	return f.statuses, f.statusErr
 }
 
 func runLSPRouterCommandWithFake(t *testing.T, fake *fakeLSPRouterCLIAPI, args ...string) (string, error) {
 	t.Helper()
-	prior := newLSPRouterCLIAPI
-	newLSPRouterCLIAPI = func() lspRouterCLIAPI { return fake }
-	t.Cleanup(func() { newLSPRouterCLIAPI = prior })
+	return executeFactoryTestCommand(newLSPRouterTreeWithFake(fake), append([]string{"lsp-router"}, args...)...)
+}
 
-	root := NewRootCmd()
-	buf := &bytes.Buffer{}
-	root.SetOut(buf)
-	root.SetErr(buf)
-	root.SetArgs(append([]string{"lsp-router"}, args...))
+func newLSPRouterTreeWithFake(fake *fakeLSPRouterCLIAPI) *cobra.Command {
+	return newFactoryTestCommandTree(newLSPRouterCmdWithAPI(func() lspRouterCLIAPI { return fake }))
+}
+
+func newFactoryTestCommandTree(command *cobra.Command) *cobra.Command {
+	root := &cobra.Command{Use: "mcphub", SilenceUsage: true, SilenceErrors: true}
+	root.AddCommand(command)
+	return root
+}
+
+func executeFactoryTestCommand(root *cobra.Command, args ...string) (string, error) {
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs(args)
 	err := root.Execute()
-	return buf.String(), err
+	return out.String(), err
+}
+
+func TestLSPRouterCommandTreesKeepIndependentAPIs(t *testing.T) {
+	failure := errors.New("second router status failed")
+	good := newLSPRouterTreeWithFake(&fakeLSPRouterCLIAPI{disabled: map[string]bool{"codex-cli": true}})
+	bad := newLSPRouterTreeWithFake(&fakeLSPRouterCLIAPI{statusErr: failure})
+
+	checkGood := func() {
+		t.Helper()
+		out, err := executeFactoryTestCommand(good, "lsp-router", "status")
+		if err != nil || !strings.Contains(out, "Disabled clients: codex-cli") {
+			t.Errorf("first router tree: error=%v, output=%q", err, out)
+		}
+	}
+	checkGood()
+	if _, err := executeFactoryTestCommand(bad, "lsp-router", "status"); !errors.Is(err, failure) {
+		t.Errorf("second router tree error=%v, want %v", err, failure)
+	}
+	checkGood()
 }
 
 func TestLSPRouterDisablePersistsAndRollsBackClientImmediately(t *testing.T) {

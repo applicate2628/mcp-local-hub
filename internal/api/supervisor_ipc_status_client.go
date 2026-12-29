@@ -238,8 +238,7 @@ func readValidatedSupervisorControlStatus(ctx context.Context, stateDir string, 
 
 // Keep the existing row-returning port used by ordinary status/attach callers.
 func dialSupervisorIPCStatusForOwner(ctx context.Context, stateDir string, owner SupervisorLockOwner) ([]DaemonStatus, error) {
-	decoded, err := dialSupervisorIPCStatusResultForOwner(ctx, stateDir, owner)
-	return decoded.Rows, err
+	return observedSupervisorStatusRows(dialSupervisorIPCStatusResultForOwner(ctx, stateDir, owner))
 }
 
 func dialSupervisorIPCStatusResultForOwner(ctx context.Context, stateDir string, owner SupervisorLockOwner) (decodedSupervisorIPCStatus, error) {
@@ -349,6 +348,7 @@ type supervisorIPCStatusDaemon struct {
 	State         string   `json:"state"`
 	CurrentPID    int      `json:"current_pid"`
 	StartedAt     string   `json:"started_at"`
+	PIDGeneration int      `json:"pid_generation"`
 	IsMaintenance bool     `json:"is_maintenance"`
 	// CrashesInWindow is the supervisor's current in-memory crash count for the
 	// canonical respawn failure window. Zero is a valid observation and remains
@@ -482,8 +482,19 @@ type decodedSupervisorIPCStatus struct {
 }
 
 func decodeSupervisorIPCStatusResult(raw json.RawMessage) ([]DaemonStatus, error) {
-	decoded, err := decodeSupervisorIPCStatusResultShape(raw)
-	return decoded.Rows, err
+	return observedSupervisorStatusRows(decodeSupervisorIPCStatusResultShape(raw))
+}
+
+// A missing inventory cannot establish that there are no daemons.
+// Preserve explicit null slices and leave control readiness to its own caller.
+func observedSupervisorStatusRows(decoded decodedSupervisorIPCStatus, err error) ([]DaemonStatus, error) {
+	if err != nil {
+		return nil, err
+	}
+	if !decoded.ObjectPresent || !decoded.DaemonsPresent {
+		return nil, fmt.Errorf("supervisor IPC status: missing result object or daemons field")
+	}
+	return decoded.Rows, nil
 }
 
 func decodeSupervisorIPCStatusResultShape(raw json.RawMessage) (decodedSupervisorIPCStatus, error) {

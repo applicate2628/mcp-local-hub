@@ -17,6 +17,15 @@ func mkPruneEntry(path, key, lang string) *api.WorkspaceEntry {
 	return &api.WorkspaceEntry{WorkspacePath: path, WorkspaceKey: key, Language: lang}
 }
 
+func makePruneAgentWorkspace(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), ".claude", "worktrees", "agent-test", "sub")
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 func TestSweepPruneWorkspaces(t *testing.T) {
 	// Defensive: the sweep path is fully stubbed via the seams below (no real
 	// registry/settings/PruneWorkspace), but redirect any incidental state read
@@ -40,9 +49,10 @@ func TestSweepPruneWorkspaces(t *testing.T) {
 
 	s := NewServer(Config{Port: 9125, Version: "test", PID: 1})
 
+	agentPath := makePruneAgentWorkspace(t)
+
 	t.Run("agent-worktree pruned immediately", func(t *testing.T) {
 		pruned = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-abc/sub"
 		pruneWorkspaceRowsFn = func(*Server) []*api.WorkspaceEntry {
 			return []*api.WorkspaceEntry{mkPruneEntry(agentPath, "k1", api.SerenaLanguageSentinel)}
 		}
@@ -84,7 +94,6 @@ func TestSweepPruneWorkspaces(t *testing.T) {
 
 	t.Run("in-flight serena skips prune", func(t *testing.T) {
 		pruned = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-busy/sub"
 		pruneWorkspaceRowsFn = func(*Server) []*api.WorkspaceEntry {
 			return []*api.WorkspaceEntry{mkPruneEntry(agentPath, "kbusy", api.SerenaLanguageSentinel)}
 		}
@@ -100,7 +109,7 @@ func TestSweepPruneWorkspaces(t *testing.T) {
 		pruneEnabledFn = func() bool { return false }
 		t.Cleanup(func() { pruneEnabledFn = func() bool { return true } })
 		pruneWorkspaceRowsFn = func(*Server) []*api.WorkspaceEntry {
-			return []*api.WorkspaceEntry{mkPruneEntry("d:/dev/x/.claude/worktrees/agent-z/s", "kz", api.SerenaLanguageSentinel)}
+			return []*api.WorkspaceEntry{mkPruneEntry(agentPath, "kz", api.SerenaLanguageSentinel)}
 		}
 		if n := s.SweepPruneWorkspaces(context.Background(), time.Now()); n != 0 {
 			t.Fatalf("gate off must be a no-op, got %d", n)
@@ -407,7 +416,7 @@ func TestSweepPruneWorkspaces_ClearsDefaultMarker(t *testing.T) {
 
 	t.Run("serena removal clears default marker", func(t *testing.T) {
 		cleared = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-def/sub"
+		agentPath := makePruneAgentWorkspace(t)
 		pruneActionFn = func(_ *Server, path string) (*api.PruneReport, error) {
 			return &api.PruneReport{Workspace: path, SerenaRemoved: 1}, nil
 		}
@@ -424,7 +433,7 @@ func TestSweepPruneWorkspaces_ClearsDefaultMarker(t *testing.T) {
 
 	t.Run("committed Serena removal with late error clears marker and counts work", func(t *testing.T) {
 		cleared = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-partial/sub"
+		agentPath := makePruneAgentWorkspace(t)
 		lateErr := errors.New("serena removal fence release failed")
 		pruneActionFn = func(_ *Server, path string) (*api.PruneReport, error) {
 			return &api.PruneReport{Workspace: path, SerenaRemoved: 1}, lateErr
@@ -442,7 +451,7 @@ func TestSweepPruneWorkspaces_ClearsDefaultMarker(t *testing.T) {
 
 	t.Run("zero-commit error is not counted or cleared", func(t *testing.T) {
 		cleared = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-zero/sub"
+		agentPath := makePruneAgentWorkspace(t)
 		pruneActionFn = func(_ *Server, path string) (*api.PruneReport, error) {
 			return &api.PruneReport{Workspace: path}, errors.New("teardown failed before mutations")
 		}
@@ -459,7 +468,7 @@ func TestSweepPruneWorkspaces_ClearsDefaultMarker(t *testing.T) {
 
 	t.Run("lsp-only removal does not clear default marker", func(t *testing.T) {
 		cleared = nil
-		agentPath := "d:/dev/x/.claude/worktrees/agent-lsp/sub"
+		agentPath := makePruneAgentWorkspace(t)
 		pruneActionFn = func(_ *Server, path string) (*api.PruneReport, error) {
 			return &api.PruneReport{Workspace: path, LSPRemoved: []string{"go"}, SerenaRemoved: 0}, nil
 		}
@@ -484,7 +493,7 @@ func TestSweepPruneWorkspaces_InFlightForwardSkipsPruneAction(t *testing.T) {
 	})
 
 	s := NewServer(Config{Port: 9125, Version: "test", PID: 1})
-	path := "d:/dev/x/.claude/worktrees/agent-prune-busy/sub"
+	path := makePruneAgentWorkspace(t)
 	pruneEnabledFn = func() bool { return true }
 	pruneBeginFn = func(s *Server, key string) bool { return s.BeginSerenaPrune(key) }
 	pruneEndFn = func(s *Server, key string) { s.EndSerenaPrune(key) }
@@ -521,7 +530,7 @@ func TestSweepPruneWorkspaces_ForwardEnteringDuringPruneWaitsForGate(t *testing.
 	pruneClearDefaultFn = func(string) error { return nil }
 
 	s := NewServer(Config{Port: 9125, Version: "test", PID: 1})
-	path := "d:/dev/x/.claude/worktrees/agent-prune-claim/sub"
+	path := makePruneAgentWorkspace(t)
 	pruneEnabledFn = func() bool { return true }
 	pruneBeginFn = func(s *Server, key string) bool { return s.BeginSerenaPrune(key) }
 	pruneEndFn = func(s *Server, key string) { s.EndSerenaPrune(key) }

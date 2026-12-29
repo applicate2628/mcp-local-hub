@@ -2,6 +2,11 @@
 
 package binary_discovery
 
+// CompleteDefaultHints returns the static POSIX inventory.
+func CompleteDefaultHints() ([]string, error) {
+	return DefaultHints(), nil
+}
+
 // ResolvedDefaultHints resolves the ordered default catalogue into literal
 // directories. The resolver returns an empty result for unsupported hints.
 func ResolvedDefaultHints(resolve func(string) string) []string {

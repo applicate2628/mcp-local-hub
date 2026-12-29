@@ -52,6 +52,8 @@ The install leaves existing client settings untouched. For a client intended to 
 
 Call `list_children` or `describe` with a project-relative `filename` and an object `path`. Each request names its file. There is no shared current-file selection. A read closes the file before returning.
 
+For a large group, start with `list_children` using `offset: 0` and a positive `limit`. Continue with `next_offset` on the same unchanged file and group until it is null. The limit counts children per page. If a page exceeds the Hub's 1 MiB serialized response limit, lower the page size. Omitting the limit requests the whole group and returns an error if the response cannot fit.
+
 For a four-row, five-column dataset containing 0 through 19 in row order, this call to `read_partial_dataset` returns `[[7,8,9],[12,13,14]]` in `values`.
 
 ```json

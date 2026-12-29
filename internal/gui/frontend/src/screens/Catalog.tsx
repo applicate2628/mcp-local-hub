@@ -12,6 +12,8 @@ import { InfoTip } from "../components/InfoTip";
 import { ReadinessPanel, readinessBlockerCount } from "../components/ReadinessPanel";
 import { AddSecretModal } from "../components/AddSecretModal";
 import { LoadingState } from "../components/LoadingState";
+import { ManifestCreationRecovery } from "../components/ManifestCreationRecovery";
+import { pendingManifestCreation, trackManifestCreation } from "../lib/manifest-creation";
 import type { ClientCapability, DaemonStatus } from "../types";
 
 // Mirrors catalogEntry in internal/gui/manifest.go — one row of the GET
@@ -921,12 +923,11 @@ function MarketplaceSection({
     if (states[id]?.phase === "installing") return;
     setState(id, { phase: "installing" });
     try {
-      const result: MarketplaceInstallResult = await installMarketplaceEntry({
-        id,
-        mode,
-        name: opts.name,
-        clients: opts.clients,
-      });
+      const request = { id, mode, name: opts.name, clients: opts.clients };
+      const install = () => installMarketplaceEntry(request);
+      const result: MarketplaceInstallResult = mode === "hub"
+        ? await trackManifestCreation(`marketplace:${id}`, opts.name?.trim() || id, install, (r) => r.kind === "install-pending")
+        : await install();
       if (!mountedRef.current) return;
       if (result.kind === "hub-installed") {
         setState(id, {
@@ -936,7 +937,13 @@ function MarketplaceSection({
           warnings: result.warnings,
         });
       } else if (result.kind === "install-pending") {
-        setState(id, { phase: "install-pending", name: result.name, stage: result.stage, reason: result.reason });
+        setState(id, {
+          phase: "install-pending",
+          name: result.name,
+          stage: result.stage,
+          reason: result.reason,
+          commitState: result.commitState,
+        });
       } else if (result.kind === "name-conflict") {
         setState(id, { phase: "name-conflict", suggestedName: result.suggestedName });
       } else if (result.kind === "probe-pending") {
@@ -1026,6 +1033,7 @@ function MarketplaceSection({
                       state={states[row.entry.id] ?? MARKETPLACE_IDLE}
                       directClients={directClients}
                       onInstall={runInstall}
+                      onRecoveryCleared={() => setState(row.entry.id, MARKETPLACE_IDLE)}
                     />
                   ) : (
                     <MarketplaceDocsOnlyCard key={row.docs.id} entry={row.docs} />
@@ -1050,6 +1058,7 @@ function MarketplaceCard({
   state,
   directClients,
   onInstall,
+  onRecoveryCleared,
 }: {
   entry: MarketplaceEntry;
   // True when /api/status already reports this entry's server as running.
@@ -1066,6 +1075,7 @@ function MarketplaceCard({
     mode: "hub" | "direct",
     opts?: { name?: string; clients?: string[] },
   ) => void;
+  onRecoveryCleared: () => void;
 }) {
   const isHttp = entry.transport === "http";
   // D-3 (Tier-0, mirror-gate): the TRI-STATE browse verdict drives the affordance.
@@ -1081,6 +1091,7 @@ function MarketplaceCard({
   const showProbeBadge = probeState === "inert-blocked";
   const isInertUnknown = probeState === "inert-unknown";
   const installing = state.phase === "installing";
+  const pending = !installing ? pendingManifestCreation(`marketplace:${entry.id}`, entry.id) : undefined;
   // Direct-mode client multiselect open + selected set, local to this row.
   const [directOpen, setDirectOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -1125,7 +1136,19 @@ function MarketplaceCard({
           /api/status (e.g. the shipped `fetch` daemon, which is also a catalog
           entry) shows an "Installed" badge and NO install affordance — we must never
           offer to re-install it (which would hit NAME_CONFLICT → suggest fetch-2). */}
-      {installed ? (
+      {pending && state.phase !== "install-pending" ? (
+        <ManifestCreationRecovery
+          key={pending.key}
+          pending={pending}
+          message={state.phase === "error" ? state.message : undefined}
+          onCleared={onRecoveryCleared}
+        />
+      ) : state.phase === "install-pending" && state.commitState === "committed_unverified" ? (
+        <p class="catalog-marketplace-status catalog-marketplace-status-warn" role="status">
+          Configuration applied for <strong>{state.name}</strong>.{" "}
+          {state.reason} <a href="#/servers">Review server status</a>.
+        </p>
+      ) : installed ? (
         <span
           class="lsp-chip lsp-chip-via-hub"
           data-testid={`catalog-marketplace-installed-badge-${entry.id}`}

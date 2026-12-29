@@ -143,3 +143,139 @@ func TestRelayOutputFailureSettlesOwnedInputAndPendingPOST(t *testing.T) {
 		}
 	})
 }
+
+// Exercise the three POST-side output producers with another call in flight.
+func TestRelayPOSTOutputFailureSettlesOwnedInputAndPendingPOST(t *testing.T) {
+	writeFailure := errors.New("output failed")
+	for _, tc := range []struct {
+		name, contentType, payload string
+		status                     int
+		shortWrite                 bool
+	}{
+		{"POST", "application/json", relayResumeResult, http.StatusOK, true},
+		{"POST_SSE", "text/event-stream", "data: " + relayResumeResult + "\n\n", http.StatusOK, false},
+		{"synthetic", "", "", http.StatusAccepted, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				const pendingRequest = `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+				const lateRequest = `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				input, inputWriter := io.Pipe()
+				defer input.Close()
+				defer inputWriter.Close()
+				initial := pendingRequest + "\n" + relayResumeRequest + "\n"
+
+				deliver := make(chan struct{})
+				pendingSettled := make(chan struct{})
+				var interrupts, posts, gets, deletes atomic.Int32
+				resultBody := &relayResumeBody{reader: strings.NewReader(tc.payload)}
+				result := func() (*http.Response, error) {
+					<-deliver
+					return &http.Response{
+						StatusCode: tc.status,
+						Header:     http.Header{"Content-Type": []string{tc.contentType}},
+						Body:       resultBody,
+					}, nil
+				}
+				transport := relayResumeTransport(func(req *http.Request) (*http.Response, error) {
+					switch req.Method {
+					case http.MethodPost:
+						posts.Add(1)
+						payload, err := io.ReadAll(req.Body)
+						_ = req.Body.Close()
+						if err != nil {
+							return nil, err
+						}
+						switch string(payload) {
+						case pendingRequest:
+							<-req.Context().Done()
+							close(pendingSettled)
+							return nil, req.Context().Err()
+						case relayResumeRequest:
+							return result()
+						default:
+							t.Errorf("relay admitted a new POST after output failure: %s", payload)
+							return &http.Response{StatusCode: http.StatusAccepted, Body: http.NoBody}, nil
+						}
+					case http.MethodGet:
+						gets.Add(1)
+						<-req.Context().Done()
+						return nil, req.Context().Err()
+					case http.MethodDelete:
+						deletes.Add(1)
+						if id := req.Header.Get(mcpSessionIDHeader); id != "owned-session" {
+							t.Errorf("DELETE session %q, want owned-session", id)
+						}
+						select {
+						case <-pendingSettled:
+						default:
+							t.Error("DELETE preceded settlement of the pending POST")
+						}
+						if resultBody.closes != 1 {
+							t.Errorf("response body closed %d times before DELETE", resultBody.closes)
+						}
+						return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+					default:
+						return nil, fmt.Errorf("unexpected method %s", req.Method)
+					}
+				})
+
+				cause, wantWrites := writeFailure, 1
+				if tc.shortWrite {
+					cause, wantWrites = io.ErrShortWrite, 2
+				}
+				var writes int
+				r := &HTTPToStdioRelay{
+					URL:   "http://owned.fixture/mcp",
+					Stdin: io.MultiReader(strings.NewReader(initial), input),
+					Stdout: relayOutputTestWriter(func(p []byte) (int, error) {
+						writes++
+						if !tc.shortWrite {
+							return 0, writeFailure
+						}
+						if writes == 1 {
+							return len(p), nil
+						}
+						return 0, nil // Missing newline from a short write with no Writer error.
+					}),
+					HTTPClient: &http.Client{Transport: transport},
+					InterruptStdin: func() error {
+						interrupts.Add(1)
+						defer inputWriter.Close()
+						_, err := io.WriteString(inputWriter, lateRequest+"\n")
+						return err
+					},
+				}
+				if !r.setSession("owned-session", "2025-11-25") {
+					t.Fatal("could not establish fixture session")
+				}
+				done := make(chan error, 1)
+				go func() { done <- r.Run(ctx) }()
+				synctest.Wait() // Input and the pending POST are blocked before the failing reply.
+				close(deliver)
+				synctest.Wait()
+				var runErr error
+				select {
+				case runErr = <-done:
+				default:
+					t.Error("output failure left Run waiting on open input or owned HTTP work")
+					cancel()
+					runErr = <-done
+				}
+				if !errors.Is(runErr, cause) {
+					t.Errorf("Run error %v does not retain output cause %v", runErr, cause)
+				}
+				if writes != wantWrites || interrupts.Load() != 1 || posts.Load() != 2 || gets.Load() != 1 || deletes.Load() != 1 {
+					t.Errorf("writes=%d interrupts=%d POSTs=%d GETs=%d DELETEs=%d, want %d/1/2/1/1",
+						writes, interrupts.Load(), posts.Load(), gets.Load(), deletes.Load(), wantWrites)
+				}
+			})
+		})
+	}
+}
+
+type relayOutputTestWriter func([]byte) (int, error)
+
+func (f relayOutputTestWriter) Write(p []byte) (int, error) { return f(p) }

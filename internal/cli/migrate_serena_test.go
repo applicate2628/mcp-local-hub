@@ -254,23 +254,27 @@ func migrateSerenaTestEnv(t *testing.T, opts ...migrateSerenaTestEnvOptions) (st
 	// HOME must satisfy the client-parent gate before any descendants are
 	// created. Only manifestDir stays plain, outside the state-file pipeline.
 	stateDir = apitest.HardenedTempDir(t)
-	manifestDir = filepath.Join(root, "manifests")
+	bindMigrateSerenaTestState(t, stateDir)
+	return stateDir, migrateSerenaTestEnvWithRoots(t, root, stateDir, true, opts...)
+}
+
+// Bind both test state resolvers before preparing the fixture. The qualified
+// caller retains this binding until after its native namespace is closed.
+func bindMigrateSerenaTestState(t *testing.T, stateDir string) {
+	t.Helper()
+	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
+}
+
+func migrateSerenaTestEnvWithRoots(t *testing.T, root, stateDir string, createInertCanonical bool, opts ...migrateSerenaTestEnvOptions) string {
+	t.Helper()
+	manifestDir := filepath.Join(root, "manifests")
 	home := apitest.HardenedDir(t, filepath.Join(root, "home"))
 	for _, d := range []string{manifestDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			t.Fatalf("mkdir %s: %v", d, err)
 		}
 	}
-
-	// The api-layer state dir (api.DaemonStateDir, used by
-	// InstallParsedManifest) must be forced via the sanctioned cross-package
-	// test seam: under test_state_path_env on Windows, DaemonStateDir still
-	// prefers the real KnownFolder resolver over LOCALAPPDATA, so an env var
-	// alone would NOT redirect it and the install would write to the real
-	// per-user state dir. SetDaemonStateRootForTest sets the override that
-	// takes precedence over the resolver in BOTH build variants.
-	restoreStateRoot := api.SetDaemonStateRootForTest(stateDir)
-	t.Cleanup(restoreStateRoot)
 
 	// Reset the process-global strict-mode-intent cache so each test resolves
 	// fresh against its OWN (hardened) state dir rather than inheriting a value
@@ -298,9 +302,6 @@ func migrateSerenaTestEnv(t *testing.T, opts ...migrateSerenaTestEnvOptions) (st
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", manifestDir)
-	// Belt-and-suspenders: the cli stateDirFunc honors this too (used by the
-	// audit-log open path).
-	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	// HOME/USERPROFILE/LOCALAPPDATA cover only 4 of the 47 adapters in
 	// clients.AllClients(). This fixture drives a REAL InstallParsedManifest,
 	// whose executeInstallToWithSymlinkConsents enumerates the whole registry
@@ -313,22 +314,24 @@ func migrateSerenaTestEnv(t *testing.T, opts ...migrateSerenaTestEnvOptions) (st
 	// (internal/clients/config_path_sandbox_audit.go).
 	neutralizeClientConfigPathEnv(t, home)
 
-	// Create the inert canonical fixture at <home>/.local/bin/mcphub[.exe].
-	// Opted-in downstream install tests select it through the existing test seam.
-	canonicalDir := filepath.Join(home, ".local", "bin")
-	if err := api.SecureCreateParentDirForConfigLock(canonicalDir); err != nil {
-		t.Fatalf("mkdir canonical dir: %v", err)
-	}
-	canonicalName := "mcphub"
-	if runtime.GOOS == "windows" {
-		canonicalName = "mcphub.exe"
-	}
-	if err := os.WriteFile(filepath.Join(canonicalDir, canonicalName), []byte(""), 0o755); err != nil {
-		t.Fatalf("write fake canonical mcphub: %v", err)
-	}
-	if len(opts) == 1 && opts[0].canonicalRuntimeFixture {
-		restoreCanonical := api.SetTestCanonicalMcphubPath(filepath.Join(canonicalDir, canonicalName))
-		t.Cleanup(restoreCanonical)
+	if createInertCanonical {
+		// Create the inert canonical fixture at <home>/.local/bin/mcphub[.exe].
+		// Opted-in downstream install tests select it through the existing test seam.
+		canonicalDir := filepath.Join(home, ".local", "bin")
+		if err := api.SecureCreateParentDirForConfigLock(canonicalDir); err != nil {
+			t.Fatalf("mkdir canonical dir: %v", err)
+		}
+		canonicalName := "mcphub"
+		if runtime.GOOS == "windows" {
+			canonicalName = "mcphub.exe"
+		}
+		if err := os.WriteFile(filepath.Join(canonicalDir, canonicalName), []byte(""), 0o755); err != nil {
+			t.Fatalf("write fake canonical mcphub: %v", err)
+		}
+		if len(opts) == 1 && opts[0].canonicalRuntimeFixture {
+			restoreCanonical := api.SetTestCanonicalMcphubPath(filepath.Join(canonicalDir, canonicalName))
+			t.Cleanup(restoreCanonical)
+		}
 	}
 	// Create the resolved registry parent before callers seed its payload.
 	regPath, err := api.DefaultRegistryPath()
@@ -338,7 +341,7 @@ func migrateSerenaTestEnv(t *testing.T, opts ...migrateSerenaTestEnvOptions) (st
 	if err := api.SecureCreateParentDirForConfigLock(filepath.Dir(regPath)); err != nil {
 		t.Fatalf("create registry parent: %v", err)
 	}
-	return stateDir, manifestDir
+	return manifestDir
 }
 
 func TestMigrateSerenaTestEnv_CanonicalFixtureSelectionRestoresBaseline(t *testing.T) {
@@ -1115,8 +1118,12 @@ func setupMigrateSerenaSupervisorRestartTest(t *testing.T) string {
 	t.Helper()
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
-	ws := t.TempDir()
-	seedSerenaWorkspace(t, ws)
+	return setupMigrateSerenaSupervisorRestartScenario(t, stateDir, t.TempDir())
+}
+
+func setupMigrateSerenaSupervisorRestartScenario(t *testing.T, stateDir, workspace string) string {
+	t.Helper()
+	seedSerenaWorkspace(t, workspace)
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	// Model a running supervisor so the cutover must reap before writing.
 	t.Cleanup(stubSupervisorRunning(t, func() (bool, error) { return true, nil }))

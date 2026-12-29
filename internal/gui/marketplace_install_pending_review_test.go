@@ -2,6 +2,7 @@ package gui
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -25,15 +26,16 @@ type pendingMarketplaceFixture struct {
 	installedYAML []byte
 }
 
-func (f *pendingMarketplaceFixture) ManifestCreate(name, yaml string) error {
+func (f *pendingMarketplaceFixture) ManifestCreateWithHash(name, yaml string) (string, error) {
 	if err := api.NewAPI().ManifestCreateIn(f.dir, name, yaml); err != nil {
-		return err
+		return "", err
 	}
 	f.creates++
+	hash := api.ManifestHashContent([]byte(yaml))
 	if f.releaseErr != nil {
-		return &api.ManifestCreatedError{Cause: f.releaseErr}
+		return hash, &api.ManifestCreatedError{Cause: f.releaseErr}
 	}
-	return nil
+	return hash, nil
 }
 
 func (f *pendingMarketplaceFixture) ServerExists(name string) (bool, error) {
@@ -44,17 +46,20 @@ func (f *pendingMarketplaceFixture) ServerExists(name string) (bool, error) {
 	return err == nil, err
 }
 
-func (f *pendingMarketplaceFixture) Install(name string, _ int) error {
+func (f *pendingMarketplaceFixture) Install(_ context.Context, name, expectedHash string, _ int) (api.CommandSettlementV1, error) {
 	f.installs++
 	raw, err := os.ReadFile(filepath.Join(f.dir, name, "manifest.yaml"))
 	if err != nil {
-		return err
+		return api.CommandSettlementV1{}, err
+	}
+	if expectedHash != "" && expectedHash != api.ManifestHashContent(raw) {
+		return api.CommandSettlementV1{}, api.ErrManifestHashMismatch
 	}
 	if f.installErr != nil {
-		return f.installErr
+		return api.CommandSettlementV1{}, f.installErr
 	}
 	f.installedYAML = raw
-	return nil
+	return api.CommandSettlementV1{CommitState: "settled"}, nil
 }
 
 func TestMarketplaceInstallPendingUsesExistingManifestContinuation(t *testing.T) {

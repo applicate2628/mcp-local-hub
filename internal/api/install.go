@@ -387,9 +387,12 @@ type InstallOpts struct {
 	ProjectClientCreate        *InstallProjectClientCreate
 	SerenaPreparationPolicy    *SerenaPreparationPolicyV2
 	Server                     string
-	DaemonFilter               string   // empty = all daemons in the manifest
-	ClientsInclude             []string // empty = default install clients
-	IncludeAllClients          bool
+	// ExpectedManifestHash binds the install to the selected manifest bytes.
+	// An empty value keeps the ordinary install-by-name behavior.
+	ExpectedManifestHash string
+	DaemonFilter         string   // empty = all daemons in the manifest
+	ClientsInclude       []string // empty = default install clients
+	IncludeAllClients    bool
 	// SkipClientConfigWrites materializes daemon/supervisor intent while
 	// producing no client-config updates. It conflicts with client selectors.
 	SkipClientConfigWrites bool
@@ -518,6 +521,9 @@ func (a *API) Install(opts InstallOpts) error {
 // one plan instance that is subsequently applied; it must not re-plan.
 func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1)) error {
 	if opts.ProjectClientRollback != nil {
+		if opts.ExpectedManifestHash != "" {
+			return errors.New("install: manifest revision is unsupported for project client rollback")
+		}
 		err := a.rollbackProjectClientAttachment(ctx, opts, opts.Writer)
 		if receipt != nil {
 			r := InstallMutationReceiptV1{DryRun: opts.DryRun, Committed: err == nil && !opts.DryRun}
@@ -651,7 +657,7 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 	//    18 manifests the daemon sees — previously install opened disk
 	//    and failed or saw a stale subset.
 	data, err := loadManifestYAMLEmbedFirstFromDir(opts.Server, manifestDir)
-	if err != nil {
+	if err := verifyInstallManifestRevision(data, opts.ExpectedManifestHash, err); err != nil {
 		return fmt.Errorf("load manifest %s: %w", opts.Server, err)
 	}
 	m, err := parseManifestForName(opts.Server, data)
@@ -718,6 +724,7 @@ func (a *API) installFrozenPlanCoreWithManagedDeps(ctx context.Context, m *confi
 	// receiving port re-reads every client after commit; no post-write
 	// observation can become the expected identity.
 	frozen := frozenInstallMutationReceipt(plan, opts)
+	frozen.remoteHTTP = m.Transport == config.TransportRemoteHTTP
 	defer func() {
 		frozen.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), plan.clientConfigSettlements...)
 		if receipt != nil {
@@ -978,7 +985,7 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 	}
 	manifestPath := filepath.Join(manifestDir, opts.Server, "manifest.yaml")
 	data, err := os.ReadFile(manifestPath)
-	if err != nil {
+	if err := verifyInstallManifestRevision(data, opts.ExpectedManifestHash, err); err != nil {
 		return fmt.Errorf("open %s: %w", manifestPath, err)
 	}
 	m, err := parseManifestForName(opts.Server, data)
@@ -1001,6 +1008,17 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 		return err
 	}
 	return a.installFrozenPlanCore(context.Background(), m, plan, opts, authorityRequest, w, receipt)
+}
+
+// Check the selected bytes under the install lease, before parsing, preflight,
+// or running the frozen plan. The same bytes then feed planning and execution.
+func verifyInstallManifestRevision(raw []byte, expectedHash string, readErr error) error {
+	if expectedHash != "" {
+		if errors.Is(readErr, os.ErrNotExist) || (readErr == nil && ManifestHashContent(raw) != expectedHash) {
+			return ErrManifestHashMismatch
+		}
+	}
+	return readErr
 }
 
 // Called after parsing the same raw manifest and passing preflight. A semantic
@@ -4465,7 +4483,10 @@ func (a *API) stopKillCore(server, daemonFilter string, handledTasks map[string]
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		results = append(results, RestartResult{TaskName: t.Name})
 	}
 	return results, nil
@@ -4589,7 +4610,10 @@ func (a *API) restartWithFrozenDispatch(ctx context.Context, server, daemonFilte
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		if err := sch.Run(t.Name); err != nil {
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
@@ -4822,7 +4846,10 @@ func (a *API) restartAllWithFrozenDispatch(ctx context.Context) ([]RestartResult
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name) // no-op for completed actions; preserve for the edge case of a mid-launch task
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		if err := sch.Run(t.Name); err != nil {
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
@@ -4930,7 +4957,10 @@ func (a *API) StopAll() ([]RestartResult, error) {
 			results = append(results, RestartResult{TaskName: t.Name, Err: "kill daemon: " + err.Error()})
 			continue
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		results = append(results, RestartResult{TaskName: t.Name})
 	}
 	return results, nil

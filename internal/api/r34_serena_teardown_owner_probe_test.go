@@ -45,7 +45,7 @@ func seedSerenaTeardownIntent(t *testing.T, stateDir, workspacePath string) stri
 	seed := &SupervisorIntentFile{
 		Version: 1,
 		Daemons: []SupervisorDaemon{
-			{TaskName: taskName, Server: "serena", Port: 19150},
+			{TaskName: taskName, Server: "serena", Workspace: workspacePath, Port: 19150},
 		},
 	}
 	if err := WriteSupervisorIntent(intentPath, seed); err != nil {
@@ -104,7 +104,7 @@ func TestRemoveSerenaSupervisorIntent_OwnerAliveIPCUnavailable_RestoresAndFails(
 		if sd == "" {
 			t.Fatal("serena-teardown owner probe received empty stateDir")
 		}
-		return true, 4242, nil // lock owner ALIVE, IPC wedged
+		return true, 4242, nil // lock owner ALIVE, stop is unverified
 	}
 	t.Cleanup(func() { installSupervisorRunningProbeFn = origProbe })
 
@@ -115,7 +115,7 @@ func TestRemoveSerenaSupervisorIntent_OwnerAliveIPCUnavailable_RestoresAndFails(
 	if err == nil {
 		t.Fatal("RemoveSerenaSupervisorIntentForWorkspace returned nil error for owner-alive + IPC-unavailable; a live wedged supervisor still tracks the daemon, so the teardown must fail and the caller must retry")
 	}
-	if !removed {
+	if removed {
 		t.Fatalf("removed = %v, want true (the descriptor was removed before the failed reconcile)", removed)
 	}
 	if !serenaTeardownDescriptorPresent(t, stateDir, taskName) {
@@ -187,7 +187,7 @@ func TestRemoveSerenaSupervisorIntent_ProbeError_FailsClosed(t *testing.T) {
 	if err == nil {
 		t.Fatal("RemoveSerenaSupervisorIntentForWorkspace returned nil error when the owner probe failed; unknown owner liveness must fail closed (treat as alive)")
 	}
-	if !removed {
+	if removed {
 		t.Fatalf("removed = %v, want true", removed)
 	}
 	if !serenaTeardownDescriptorPresent(t, stateDir, taskName) {
@@ -214,13 +214,17 @@ func TestRemoveSerenaSupervisorIntent_LiveSupervisorError_RestoresAndFails(t *te
 	t.Cleanup(func() { registerSupervisorReconcileFn = origReconcile })
 
 	origProbe := installSupervisorRunningProbeFn
+	probes := 0
 	installSupervisorRunningProbeFn = func(string) (bool, int, error) {
-		t.Fatal("lock-owner probe must NOT run for a non-IPCUnavailable reconcile error; the live supervisor already answered")
+		probes++
 		return false, 0, nil
 	}
 	t.Cleanup(func() { installSupervisorRunningProbeFn = origProbe })
 
 	removed, err := NewAPI().RemoveSerenaSupervisorIntentForWorkspace(ws)
+	if probes != 1 {
+		t.Fatalf("owner probe ran %d times, want only the pre-removal probe", probes)
+	}
 	if err == nil {
 		t.Fatal("RemoveSerenaSupervisorIntentForWorkspace returned nil error for a live-supervisor reconcile failure; the teardown must fail and restore")
 	}

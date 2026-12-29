@@ -45,7 +45,7 @@ func ensureAliveTestStateDir(t *testing.T) string {
 	}
 	t.Cleanup(func() { ensureAliveSupervisorOwnerClassifyFn = previousSupervisorOwnerClassify })
 	previousReadiness := ensureAliveGUIRecoveryReadinessFn
-	ensureAliveGUIRecoveryReadinessFn = func(context.Context, int) error { return nil }
+	ensureAliveGUIRecoveryReadinessFn = func(context.Context, string, string) (int, error) { return 9125, nil }
 	t.Cleanup(func() { ensureAliveGUIRecoveryReadinessFn = previousReadiness })
 	stateDir := apitest.HardenedTempDir(t)
 	restore := api.SetDaemonStateRootForTest(stateDir)
@@ -78,9 +78,7 @@ func TestEnsureAliveStoppedGUIRefusesFinalOwnerRelaunch(t *testing.T) {
 					t.Fatalf("seed supervise owner mode: %v", err)
 				}
 			}
-			t.Cleanup(setEnsureAliveOwnerTaskStateForTest(func(autostart.Options) (autostart.State, error) {
-				return autostart.StateEnabledStopped, nil
-			}))
+
 			t.Cleanup(setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) {
 				return tc.guiState, tc.guiPID, tc.guiPort
 			}))
@@ -107,11 +105,89 @@ func TestEnsureAliveStoppedGUIRefusesFinalOwnerRelaunch(t *testing.T) {
 				t.Fatalf("record desired stopped: result=%#v err=%v", stopped, err)
 			}
 			var output bytes.Buffer
+			for range 2 {
+				if err := runEnsureAlive(stateDir, &output); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if taskLaunches != 0 || standaloneLaunches != 0 || strings.Count(output.String(), "GUI_STOPPED_BY_USER") != 2 {
+				t.Fatalf("want two stopped diagnostics and no relaunches: task=%d standalone=%d output=%q", taskLaunches, standaloneLaunches, output.String())
+			}
+			if got := countSupervisorEventBody(t, stateDir, "liveness-start-suppressed", `"reason":"user-stopped"`); got != 2 {
+				t.Errorf("intentional stop logged %d suppression events; want two", got)
+			}
+			if got := countSupervisorEventBody(t, stateDir, "liveness-start-suppressed", `"severity":"info"`); got != 2 {
+				t.Errorf("intentional stop logged %d informational suppression events; want two", got)
+			}
+			for _, event := range []string{"liveness-relaunch-failed", "liveness-standalone-relaunch-failed", "liveness-supervise-owner-relaunch-failed"} {
+				if got := countSupervisorEventBody(t, stateDir, event, ""); got != 0 {
+					t.Errorf("intentional stop logged %d failure events %q; want zero", got, event)
+				}
+			}
+			if resumed, err := api.NewAPI().ResumeGUIOwner(stopped.Control); err != nil || !resumed.Applied {
+				t.Fatalf("resume GUI: result=%#v err=%v", resumed, err)
+			}
 			if err := runEnsureAlive(stateDir, &output); err != nil {
 				t.Fatal(err)
 			}
-			if taskLaunches != 0 || standaloneLaunches != 0 || !strings.Contains(output.String(), "GUI_STOPPED_BY_USER") {
-				t.Fatalf("want stopped diagnostic and no relaunches: task=%d standalone=%d output=%q", taskLaunches, standaloneLaunches, output.String())
+			if taskLaunches+standaloneLaunches != 1 {
+				t.Fatalf("want one recovery request after resume: task=%d standalone=%d", taskLaunches, standaloneLaunches)
+			}
+		})
+	}
+}
+
+func TestEnsureAliveAutorunOffSuppressesAutostartTask(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		supervisorRunning bool
+		superviseMode     bool
+	}{
+		{name: "supervisor-down"},
+		{name: "supervisor-running", supervisorRunning: true},
+		{name: "supervise-task-absent", superviseMode: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir := ensureAliveTestStateDir(t)
+			noLiveGUIOwner(t)
+			if tc.superviseMode {
+				intent := &api.SupervisorIntentFile{Version: 1, OwnerMode: api.OwnerModeSupervise}
+				if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), intent); err != nil {
+					t.Fatal(err)
+				}
+
+			}
+			if tc.supervisorRunning {
+				lock, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer lock.Release()
+				rewriteEnsureAliveSupervisorLockOwnerStartedAt(t, stateDir, time.Now().Add(-2*time.Minute))
+			}
+			if result, err := api.NewAPI().SetGUIAutorunEnabled(false, func(api.GUIOwnerControl) error { return nil }); err != nil || !result.Applied {
+				t.Fatalf("disable GUI autorun: result=%#v err=%v", result, err)
+			}
+			taskLaunches := 0
+			t.Cleanup(setLivenessRelaunchFnForTest(func() error {
+				taskLaunches++
+				return errors.New("synthetic missing autostart task")
+			}))
+			var out bytes.Buffer
+			for range 2 {
+				if err := runEnsureAlive(stateDir, &out); err != nil {
+					t.Errorf("explicitly disabled autorun returned a recovery error: %v", err)
+				}
+			}
+			if taskLaunches != 0 || strings.Count(out.String(), "autorun-disabled") != 2 {
+				t.Errorf("want two policy suppressions and zero scheduler calls: calls=%d output=%q", taskLaunches, out.String())
+			}
+			wantEvent := "liveness-start-suppressed"
+			if tc.supervisorRunning {
+				wantEvent = "gui-headless-fleet-relaunch-suppressed"
+			}
+			if got := countSupervisorEventBody(t, stateDir, wantEvent, `"reason":"autorun-disabled"`); got != 2 {
+				t.Errorf("disabled autorun logged %d suppression events; want two", got)
 			}
 		})
 	}
@@ -175,10 +251,7 @@ func TestEnsureAlive_SuperviseOwnerLiveNeverProbesGUI(t *testing.T) {
 		t.Fatalf("acquire supervisor lock: %v", err)
 	}
 	defer lk.Release()
-	restoreTask := setEnsureAliveOwnerTaskStateForTest(func(autostart.Options) (autostart.State, error) {
-		return autostart.StateEnabledStopped, nil
-	})
-	defer restoreTask()
+
 	restoreGUI := setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) {
 		t.Fatal("supervise owner must not probe GUI while supervisor is alive")
 		return guiOwnerStateUnknown, 0, 0
@@ -196,30 +269,31 @@ func TestEnsureAlive_SuperviseOwnerLiveNeverProbesGUI(t *testing.T) {
 
 func TestEnsureAlive_SuperviseOwnerDownRelaunchesOnlyVerifiedTask(t *testing.T) {
 	stateDir := ensureAliveTestStateDir(t)
-	if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), &api.SupervisorIntentFile{Version: 1, OwnerMode: api.OwnerModeSupervise}); err != nil {
+	if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), &api.SupervisorIntentFile{Version: 1, OwnerMode: api.OwnerModeSupervise, StrictMode: true}); err != nil {
 		t.Fatalf("seed owner mode: %v", err)
 	}
-	restoreTask := setEnsureAliveOwnerTaskStateForTest(func(autostart.Options) (autostart.State, error) {
-		return autostart.StateEnabledStopped, nil
-	})
-	defer restoreTask()
+
 	restoreGUI := setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) {
 		t.Fatal("supervise owner must not probe GUI while supervisor is down")
 		return guiOwnerStateUnknown, 0, 0
 	})
 	defer restoreGUI()
-	var relaunches int32
-	restoreRelaunch := setLivenessRelaunchFnForTest(func() error {
-		atomic.AddInt32(&relaunches, 1)
+	launches := 0
+	previousRelaunch := livenessRelaunchFn
+	livenessRelaunchFn = func(_ context.Context, opts autostart.Options) error {
+		if opts.OwnerMode != autostart.OwnerModeSupervise || !opts.StrictMode {
+			t.Fatalf("guarded launch received options %+v; want strict supervise", opts)
+		}
+		launches++
 		return nil
-	})
-	defer restoreRelaunch()
+	}
+	t.Cleanup(func() { livenessRelaunchFn = previousRelaunch })
 
 	if err := runEnsureAlive(stateDir, &bytes.Buffer{}); err != nil {
 		t.Fatalf("runEnsureAlive: %v", err)
 	}
-	if got := atomic.LoadInt32(&relaunches); got != 1 {
-		t.Fatalf("verified supervise task relaunches=%d, want 1", got)
+	if launches != 1 {
+		t.Fatalf("verified supervise task relaunches=%d, want 1", launches)
 	}
 }
 
@@ -228,10 +302,7 @@ func TestEnsureAlive_SuperviseOwnerTaskDriftFailsClosed(t *testing.T) {
 	if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), &api.SupervisorIntentFile{Version: 1, OwnerMode: api.OwnerModeSupervise}); err != nil {
 		t.Fatalf("seed owner mode: %v", err)
 	}
-	restoreTask := setEnsureAliveOwnerTaskStateForTest(func(autostart.Options) (autostart.State, error) {
-		return autostart.StateDrifted, nil
-	})
-	defer restoreTask()
+
 	restoreGUI := setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) {
 		t.Fatal("unverified supervise owner must not probe GUI")
 		return guiOwnerStateUnknown, 0, 0
@@ -240,7 +311,7 @@ func TestEnsureAlive_SuperviseOwnerTaskDriftFailsClosed(t *testing.T) {
 	var relaunches int32
 	restoreRelaunch := setLivenessRelaunchFnForTest(func() error {
 		atomic.AddInt32(&relaunches, 1)
-		return nil
+		return errors.New("verified task definition mismatch")
 	})
 	defer restoreRelaunch()
 
@@ -248,12 +319,13 @@ func TestEnsureAlive_SuperviseOwnerTaskDriftFailsClosed(t *testing.T) {
 	if err := runEnsureAlive(stateDir, out); err != nil {
 		t.Fatalf("runEnsureAlive: %v", err)
 	}
-	if got := atomic.LoadInt32(&relaunches); got != 0 {
-		t.Fatalf("unverified supervise owner relaunches=%d, want 0", got)
+	if got := atomic.LoadInt32(&relaunches); got != 1 {
+		t.Fatalf("guarded attempts=%d, want 1", got)
 	}
-	if !strings.Contains(out.String(), "unverifiable") {
-		t.Fatalf("output=%q, want fail-closed owner verification", out.String())
+	if !strings.Contains(out.String(), "verified task definition mismatch") {
+		t.Fatalf("output=%q, want guarded-run refusal", out.String())
 	}
+	assertSupervisorEvent(t, stateDir, "liveness-supervise-owner-relaunch-failed")
 }
 
 func TestEnsureAlive_QuietMigrationLockWithStaleOwnerDefersGUIRelaunch(t *testing.T) {
@@ -409,13 +481,18 @@ func TestEnsureAlive_FreeLock_RelaunchesOnce(t *testing.T) {
 	if got := atomic.LoadInt32(&relaunches); got != 1 {
 		t.Errorf("relaunch seam called %d times on a FREE lock; want exactly 1", got)
 	}
-	if !strings.Contains(out.String(), "relaunched owner") {
-		t.Errorf("output should report the relaunch; got %q", out.String())
+	if !strings.Contains(out.String(), "owner start request submitted") || !strings.Contains(out.String(), "startup/readiness unverified") {
+		t.Errorf("output must describe a request with unverified readiness: %q", out.String())
 	}
-	// Durable observability (PR #283 review P3-d): the relaunch-success outcome
-	// is mirrored to supervisor-events.log so a tick is diagnosable even though
-	// Task Scheduler discards stdout.
-	assertSupervisorEvent(t, stateDir, "liveness-relaunched-owner")
+	if got := countSupervisorEventBody(t, stateDir, "liveness-relaunched-owner", ""); got != 0 {
+		t.Errorf("fake admission claimed a completed relaunch: %d rows", got)
+	}
+	if got := countSupervisorEventBody(t, stateDir, "liveness-owner-start-requested", "startup/readiness unverified"); got != 1 {
+		t.Errorf("wanted exactly one request-only event, got %d", got)
+	}
+	if running, _, err := api.SupervisorRunningUnderStateDir(stateDir); err != nil || running {
+		t.Errorf("fake submission must not create an owner: running=%v err=%v", running, err)
+	}
 }
 
 // TestEnsureAlive_FreeLock_LiveGUIOwner_RelaunchesStandalone covers the §5
@@ -428,6 +505,11 @@ func TestEnsureAlive_FreeLock_RelaunchesOnce(t *testing.T) {
 // the recovery event.
 func TestEnsureAlive_FreeLock_LiveGUIOwner_RelaunchesStandalone(t *testing.T) {
 	stateDir := ensureAliveTestStateDir(t)
+	// The logon preference only gates use of the task. A live GUI can
+	// still recover its own standalone supervisor child.
+	if result, err := api.NewAPI().SetGUIAutorunEnabled(false, func(api.GUIOwnerControl) error { return nil }); err != nil || !result.Applied {
+		t.Fatalf("disable GUI autorun: result=%#v err=%v", result, err)
+	}
 
 	// No supervisor lock holder → supervisor reported down.
 	if running, _, perr := api.SupervisorRunningUnderStateDir(stateDir); perr != nil || running {
@@ -465,7 +547,7 @@ func TestEnsureAlive_FreeLock_LiveGUIOwner_RelaunchesStandalone(t *testing.T) {
 	if !strings.Contains(out.String(), "standalone supervisor") || !strings.Contains(out.String(), "4242") {
 		t.Errorf("output should report the standalone supervisor recovery (with the owner pid); got %q", out.String())
 	}
-	assertSupervisorEvent(t, stateDir, "liveness-relaunched-supervisor-under-gui")
+	assertSupervisorEvent(t, stateDir, "liveness-standalone-supervisor-started")
 }
 
 // TestEnsureAlive_FreeLock_LiveGUIOwner_StandaloneRelaunchFails covers the
@@ -677,32 +759,28 @@ func TestEnsureAlive_HeadlessFleet_RelaunchesGUI(t *testing.T) {
 	})
 	defer restoreSeam()
 
-	// P1-3 review fix: the post-relaunch serving attestation MUST go
-	// through the injectable seam, never a real HTTP dial — this fake
-	// records the port it was called with (proving the widened
-	// guiOwnerAliveFn port value threads through correctly) without ever
-	// touching port 9125 on this or any other host, live fleet or not.
-	var servingProbeCalls int32
-	var servingProbePort int32
-	restoreServingProbe := setGUIServingProbeFnForTest(func(port int) bool {
-		atomic.AddInt32(&servingProbeCalls, 1)
-		atomic.StoreInt32(&servingProbePort, int32(port))
-		return true
-	})
-	defer restoreServingProbe()
-
+	notReady := errors.New("synthetic GUI readiness failure")
+	readinessErr := notReady
+	ensureAliveGUIRecoveryReadinessFn = func(context.Context, string, string) (int, error) {
+		return 9131, readinessErr
+	}
 	out := &bytes.Buffer{}
+	if err := runEnsureAlive(stateDir, out); !errors.Is(err, notReady) {
+		t.Fatalf("accepted start without readiness must return readiness failure, got %v", err)
+	}
+	assertSupervisorEvent(t, stateDir, "liveness-owner-start-requested")
+	assertSupervisorEvent(t, stateDir, "liveness-gui-headless-recovery-readiness-failed")
+	if got := countSupervisorEventBody(t, stateDir, "liveness-relaunched-gui-headless-fleet", ""); got != 0 {
+		t.Fatalf("request acceptance or generic serving probe claimed readiness: %d rows", got)
+	}
+
+	readinessErr = nil
+	out.Reset()
 	if err := runEnsureAlive(stateDir, out); err != nil {
-		t.Fatalf("runEnsureAlive: %v (must always return nil / exit 0)", err)
+		t.Fatalf("retry after GUI readiness becomes observable: %v", err)
 	}
-	if got := atomic.LoadInt32(&relaunches); got != 1 {
-		t.Errorf("relaunch seam called %d times on a headless fleet; want exactly 1", got)
-	}
-	if got := atomic.LoadInt32(&servingProbeCalls); got != 1 {
-		t.Errorf("serving-probe seam called %d times; want exactly 1 (no real network dial)", got)
-	}
-	if got := atomic.LoadInt32(&servingProbePort); got != 9125 {
-		t.Errorf("serving-probe seam called with port %d; want 9125 (the widened guiOwnerAliveFn port value must thread through unchanged)", got)
+	if got := atomic.LoadInt32(&relaunches); got != 2 {
+		t.Errorf("relaunch seam called %d times over two ticks; want one attempt per tick", got)
 	}
 	if !strings.Contains(out.String(), "headless fleet") || !strings.Contains(out.String(), "relaunched GUI owner") {
 		t.Errorf("output should report the headless-fleet relaunch; got %q", out.String())
@@ -710,6 +788,61 @@ func TestEnsureAlive_HeadlessFleet_RelaunchesGUI(t *testing.T) {
 	assertSupervisorEvent(t, stateDir, "gui-headless-fleet-detected")
 	assertSupervisorEvent(t, stateDir, "liveness-relaunched-gui-headless-fleet")
 	assertSupervisorEventBody(t, stateDir, "liveness-relaunched-gui-headless-fleet", `"serving_probe_ok":true`)
+	assertSupervisorEventBody(t, stateDir, "liveness-relaunched-gui-headless-fleet", `"gui_port":9131`)
+}
+
+func TestEnsureAliveReadinessObservesNewGenerationPort(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		previousPort int
+		readyPort    int
+	}{
+		{"missing-to-new-port", 0, 9131},
+		{"old-to-new-port", 9125, 9131},
+		{"delayed-same-port", 9125, 9125},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), ensureAliveHeadlessFleetReadinessTimeout)
+			defer cancel()
+			prior := gui.GUIOwnerRecord{Version: 2, State: "active", PID: 1, Port: tc.previousPort, Generation: "prior"}
+			next := gui.GUIOwnerRecord{Version: 2, State: "active", PID: 2, Port: tc.readyPort, Generation: "next"}
+			reads, checks := 0, 0
+			port, err := waitEnsureAliveGUIReadiness(ctx, prior.Generation, func() (gui.GUIOwnerRecord, error) {
+				reads++
+				if reads == 1 {
+					if prior.Port == 0 {
+						return gui.GUIOwnerRecord{}, os.ErrNotExist
+					}
+					return prior, nil
+				}
+				return next, nil
+			}, func(_ context.Context, candidate int) error {
+				checks++
+				if candidate != next.Port {
+					t.Errorf("strict verifier received port %d; want %d", candidate, next.Port)
+				}
+				return nil
+			})
+			if err != nil || port != next.Port || reads != 3 || checks != 1 {
+				t.Fatalf("port=%d read/verify=%d/%d error=%v", port, reads, checks, err)
+			}
+		})
+	}
+
+	t.Run("wrong-identity", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		refused := errors.New("verified process identity mismatch")
+		_, err := waitEnsureAliveGUIReadiness(ctx, "prior", func() (gui.GUIOwnerRecord, error) {
+			return gui.GUIOwnerRecord{Version: 2, State: "active", PID: 2, Port: 9131, Generation: "foreign"}, nil
+		}, func(context.Context, int) error {
+			cancel()
+			return refused
+		})
+		if !errors.Is(err, refused) || !errors.Is(err, context.Canceled) {
+			t.Fatalf("wrong generation reported readiness or lost its refusal: %v", err)
+		}
+	})
 }
 
 func TestEnsureAlive_HeadlessFleet_AlternatePathVerifiedRecovers(t *testing.T) {
@@ -737,8 +870,6 @@ func TestEnsureAlive_HeadlessFleet_AlternatePathVerifiedRecovers(t *testing.T) {
 		return nil
 	})
 	defer restoreRelaunch()
-	restoreServing := setGUIServingProbeFnForTest(func(port int) bool { return port == 9125 })
-	defer restoreServing()
 
 	out := &bytes.Buffer{}
 	if err := runEnsureAlive(stateDir, out); err != nil {
@@ -784,23 +915,37 @@ func TestEnsureAlive_HeadlessFleet_IntentionalGUIStopIsNotRelaunchFailure(t *tes
 }
 
 func TestEnsureAlive_HeadlessFleet_SchedulerFailureReturnsError(t *testing.T) {
-	stateDir := ensureAliveTestStateDir(t)
-	lk, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("acquire supervisor lock: %v", err)
-	}
-	defer lk.Release()
-	rewriteEnsureAliveSupervisorLockOwnerStartedAt(t, stateDir, time.Now().Add(-2*time.Minute))
-	noLiveGUIOwner(t)
-	restoreRelaunch := setLivenessRelaunchFnForTest(func() error { return errors.New("scheduler unavailable") })
-	defer restoreRelaunch()
+	releaseFailure := errors.Join(api.ErrGUIStoppedByUser, api.ErrLockReleaseUnconfirmed)
+	for _, tc := range []struct {
+		name  string
+		err   error
+		event string
+	}{
+		{name: "scheduler-refused", err: errors.New("scheduler unavailable"), event: "liveness-gui-headless-relaunch-failed"},
+		{name: "policy-stop-and-release-failure", err: releaseFailure, event: "liveness-start-release-unconfirmed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir := ensureAliveTestStateDir(t)
+			lk, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+			if err != nil {
+				t.Fatalf("acquire supervisor lock: %v", err)
+			}
+			defer lk.Release()
+			rewriteEnsureAliveSupervisorLockOwnerStartedAt(t, stateDir, time.Now().Add(-2*time.Minute))
+			noLiveGUIOwner(t)
+			t.Cleanup(setLivenessRelaunchFnForTest(func() error { return tc.err }))
 
-	out := &bytes.Buffer{}
-	err = runEnsureAlive(stateDir, out)
-	if err == nil || !strings.Contains(err.Error(), "scheduler stage") {
-		t.Fatalf("scheduler failure error=%v, want typed scheduler-stage failure", err)
+			var out bytes.Buffer
+			err = runEnsureAlive(stateDir, &out)
+			if !errors.Is(err, tc.err) || !strings.Contains(err.Error(), "scheduler stage") {
+				t.Fatalf("scheduler failure error=%v, want scheduler-stage failure carrying %v", err, tc.err)
+			}
+			assertSupervisorEventBody(t, stateDir, tc.event, `"severity":"warn"`)
+			if got := countSupervisorEventBody(t, stateDir, "gui-headless-fleet-relaunch-suppressed", ""); got != 0 {
+				t.Errorf("scheduler/release failure logged %d normal-suppression events; want zero", got)
+			}
+		})
 	}
-	assertSupervisorEvent(t, stateDir, "liveness-gui-headless-relaunch-failed")
 }
 
 // TestEnsureAlive_HeadlessFleet_BootGraceSuppresses covers the boot-grace
@@ -950,8 +1095,6 @@ func TestEnsureAliveHeadlessFleet_FutureStartedAtRecoversConfirmedDeadGUI(t *tes
 		return nil
 	})
 	defer restoreRelaunch()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	out := &bytes.Buffer{}
 	if err := runEnsureAlive(stateDir, out); err != nil {
@@ -1191,8 +1334,6 @@ func TestEnsureAliveHeadlessFleet_DetectionWriteCannotBlockRelaunch(t *testing.T
 		t.Run(mode, func(t *testing.T) {
 			stateDir := ensureAliveTestStateDir(t)
 			rewriteEnsureAliveSupervisorLockOwnerStartedAt(t, stateDir, time.Now().Add(-2*time.Minute))
-			restoreServing := setGUIServingProbeFnForTest(func(int) bool { return true })
-			t.Cleanup(restoreServing)
 
 			action := make(chan struct{})
 			actionOnce := sync.OnceFunc(func() { close(action) })
@@ -1769,8 +1910,6 @@ func TestEnsureAlive_HeadlessFleet_UnknownEscalatesAfterConfirmationWindow(t *te
 		return nil
 	})
 	defer restoreSeam()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	out := &bytes.Buffer{}
 	if err := runEnsureAlive(stateDir, out); err != nil {
@@ -1825,8 +1964,6 @@ func TestEnsureAliveUnknownEscalationAt_FutureMarkerThreeObservationWindow(t *te
 		return nil
 	})
 	defer restoreRelaunch()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 	markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 	if err := writeGUIOwnerUnknownConfirmationMarkerDirectForTest(markerPath, t0.Add(24*time.Hour)); err != nil {
 		t.Fatalf("seed future confirmation marker: %v", err)
@@ -1897,8 +2034,6 @@ func TestEnsureAlive_HeadlessFleet_UnknownAliveUnknownDoesNotReuseStaleTimestamp
 		return nil
 	})
 	defer restoreSeam()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 
@@ -1972,8 +2107,6 @@ func TestEnsureAlive_HeadlessFleet_UnknownConfirmedDeadUnknownDoesNotReuseStaleT
 		return nil
 	})
 	defer restoreSeam()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 
@@ -2069,8 +2202,6 @@ func TestEnsureAlive_SupervisorDownTickResetsUnknownConfirmationMarker(t *testin
 		return nil
 	})
 	defer restoreStandalone()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 
@@ -2189,8 +2320,6 @@ func TestEnsureAlive_HeadlessFleet_UnknownEscalationRefusesWhenResetFails(t *tes
 		return nil
 	})
 	defer restoreSeam()
-	restoreServingProbe := setGUIServingProbeFnForTest(func(int) bool { return true })
-	defer restoreServingProbe()
 
 	injectedErr := errors.New("injected: marker consume unavailable this tick")
 	restoreConsume := setGUIOwnerUnknownConfirmationConsumeFnForTest(func(string, time.Time) (bool, error) { return false, injectedErr })
@@ -2274,7 +2403,7 @@ func TestEnsureAlive_FreeLock_UnknownGUIOwnerState_UsesStandaloneRelaunch(t *tes
 	if !strings.Contains(out.String(), "undeterminable") {
 		t.Errorf("output should report the GUI owner state as undeterminable; got %q", out.String())
 	}
-	assertSupervisorEvent(t, stateDir, "liveness-relaunched-supervisor-under-gui")
+	assertSupervisorEvent(t, stateDir, "liveness-standalone-supervisor-started")
 }
 
 // TestEnsureAlive_HeadlessFleet_LiveHandoffSuppresses_EvenWithRestartV3GateOff
@@ -2741,8 +2870,6 @@ func TestEnsureAliveGUIRecovery_RetainedLeaseSuppressesEveryGUIOwnerRelaunch(t *
 				return nil
 			})
 			t.Cleanup(restoreRelaunch)
-			restoreServing := setGUIServingProbeFnForTest(func(int) bool { return true })
-			t.Cleanup(restoreServing)
 
 			out := &bytes.Buffer{}
 			if err := runEnsureAlive(stateDir, out); err != nil {

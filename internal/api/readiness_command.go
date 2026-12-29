@@ -17,6 +17,10 @@ const (
 	CommandOperationRestart CommandOperationV1 = "restart"
 )
 
+// CommandCommitStateCommittedUnverified means a positively committed operation
+// lacks a verified completion. Retrying the mutation could duplicate effects.
+const CommandCommitStateCommittedUnverified = "committed_unverified"
+
 // ReceivingReadinessRequestV1 is frozen by the command adapter before its
 // mutation runs; the receiver never re-plans or re-reads client intent.
 type ReceivingReadinessRequestV1 struct {
@@ -26,6 +30,7 @@ type ReceivingReadinessRequestV1 struct {
 	RequireBindings     bool
 	CanMigrate          bool
 	StartupBindDeadline time.Duration
+	directBindingsOnly  bool
 }
 
 type CommandSettlementV1 struct {
@@ -59,6 +64,7 @@ type InstallMutationReceiptV1 struct {
 	ExpectedTasks           []string
 	bindingExpectations     []bindingExpectationV1
 	RequireBindings         bool
+	remoteHTTP              bool
 	CanMigrate              bool
 	StartupBindDeadline     time.Duration
 	MutationRows            []CommandMutationRowV1
@@ -228,7 +234,7 @@ func NewCommandCoordinator(a *API) CommandCoordinator {
 
 func (c CommandCoordinator) Settle(ctx context.Context, req ReceivingReadinessRequestV1) (CommandSettlementV1, error) {
 	if c.Receiver == nil {
-		return commandSettlementV1(req.Operation, "committed_unverified", nil, ReadinessSnapshotV1{}), &ReadinessErrorV1{Stage: ReadinessStageSupervisorBootstrap, FailureID: "supervisor_bootstrap_failed"}
+		return commandSettlementV1(req.Operation, CommandCommitStateCommittedUnverified, nil, ReadinessSnapshotV1{}), &ReadinessErrorV1{Stage: ReadinessStageSupervisorBootstrap, FailureID: "supervisor_bootstrap_failed"}
 	}
 	return c.Receiver.Await(ctx, req)
 }
@@ -236,6 +242,9 @@ func (c CommandCoordinator) Settle(ctx context.Context, req ReceivingReadinessRe
 // Install applies one low-level mutation and then, only for a committed
 // non-dry-run receipt, calls the sole readiness receiver exactly once.
 func (c CommandCoordinator) Install(ctx context.Context, opts InstallOpts) (CommandSettlementV1, error) {
+	if err := ctx.Err(); err != nil {
+		return commandSettlementV1(CommandOperationInstall, "not_committed", nil, ReadinessSnapshotV1{}), err
+	}
 	if c.Mutation == nil {
 		return commandSettlementV1(CommandOperationInstall, "not_committed", nil, ReadinessSnapshotV1{}), fmt.Errorf("command install mutation port is unavailable")
 	}
@@ -243,7 +252,7 @@ func (c CommandCoordinator) Install(ctx context.Context, opts InstallOpts) (Comm
 	if err != nil {
 		commitState := "not_committed"
 		if receipt.Committed {
-			commitState = "committed_unverified"
+			commitState = CommandCommitStateCommittedUnverified
 		}
 		settlement := commandSettlementV1(CommandOperationInstall, commitState, receipt.MutationRows, ReadinessSnapshotV1{})
 		settlement.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)
@@ -254,16 +263,35 @@ func (c CommandCoordinator) Install(ctx context.Context, opts InstallOpts) (Comm
 	}
 	if opts.ProjectClientCreate != nil || opts.ProjectClientRollback != nil {
 		if receipt.projectSettlement == nil {
-			return commandSettlementV1(CommandOperationInstall, "committed_unverified", receipt.MutationRows, ReadinessSnapshotV1{}), ErrProjectClientBackendReceiptUnavailable
+			return commandSettlementV1(CommandOperationInstall, CommandCommitStateCommittedUnverified, receipt.MutationRows, ReadinessSnapshotV1{}), ErrProjectClientBackendReceiptUnavailable
 		}
 		return *receipt.projectSettlement, nil
 	}
-	if !receipt.Committed || len(receipt.ExpectedTasks) == 0 {
-		settlement := commandSettlementV1(CommandOperationInstall, "committed_unverified", receipt.MutationRows, ReadinessSnapshotV1{})
+	if !receipt.Committed {
+		settlement := commandSettlementV1(CommandOperationInstall, "not_committed", receipt.MutationRows, ReadinessSnapshotV1{})
 		settlement.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)
-		return settlement, fmt.Errorf("install committed without a frozen task receipt")
+		return settlement, fmt.Errorf("install returned without a committed mutation receipt")
 	}
-	settlement, err := c.Settle(ctx, ReceivingReadinessRequestV1{Operation: CommandOperationInstall, ExpectedTasks: receipt.ExpectedTasks, BindingExpectations: receipt.bindingExpectations, RequireBindings: receipt.RequireBindings, CanMigrate: receipt.CanMigrate, StartupBindDeadline: receipt.StartupBindDeadline})
+	request := ReceivingReadinessRequestV1{
+		Operation:           CommandOperationInstall,
+		ExpectedTasks:       receipt.ExpectedTasks,
+		BindingExpectations: receipt.bindingExpectations,
+		RequireBindings:     receipt.RequireBindings,
+		CanMigrate:          receipt.CanMigrate,
+		StartupBindDeadline: receipt.StartupBindDeadline,
+		directBindingsOnly:  receipt.remoteHTTP && len(receipt.ExpectedTasks) == 0,
+	}
+	var settlement CommandSettlementV1
+	switch {
+	case request.directBindingsOnly && len(request.BindingExpectations) == 0:
+		settlement, err = receivingReadinessFailureSettlement(request, ReadinessSnapshotV1{},
+			&ReadinessErrorV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_missing"})
+	case len(receipt.ExpectedTasks) == 0 && !request.directBindingsOnly:
+		settlement = commandSettlementV1(CommandOperationInstall, CommandCommitStateCommittedUnverified, nil, ReadinessSnapshotV1{})
+		err = fmt.Errorf("install committed without a frozen task receipt")
+	default:
+		settlement, err = c.Settle(ctx, request)
+	}
 	settlement.MutationRows = append([]CommandMutationRowV1(nil), receipt.MutationRows...)
 	settlement.Failures = append([]ReadinessFailureV1(nil), settlement.Snapshot.Failures...)
 	settlement.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)
@@ -339,7 +367,7 @@ func (c CommandCoordinator) Restart(ctx context.Context, request RestartCommandR
 	}
 	for _, row := range receipt.Results {
 		if row.Err != "" {
-			settlement.CommitState = "committed_unverified"
+			settlement.CommitState = CommandCommitStateCommittedUnverified
 			return receipt, settlement, fmt.Errorf("one or more daemons failed to restart")
 		}
 	}

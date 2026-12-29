@@ -455,8 +455,10 @@ type ipcDispatchDeps struct {
 	// historical spelling so call sites elsewhere in supervise.go
 	// stay one rename away from churn-free; the type change is
 	// load-bearing for the concurrent-drain correctness contract.
-	gracefulInProgress  *gracefulCounter
-	triggerGracefulExit func() // closes loop, signals exit
+	gracefulInProgress   *gracefulCounter
+	maintenanceSpawner   *maintenanceSpawner
+	maintenanceScheduler *MaintenanceScheduler
+	triggerGracefulExit  func() // closes loop, signals exit
 	// overlay is the parsed daemon-env-overrides.yaml file loaded once
 	// at supervisor startup. nil means no overlay file or load failed
 	// in a non-fatal way (default-relax). Per-spawn lookups go through
@@ -853,14 +855,20 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			},
 		})
 	} else {
+		severity := "info"
+		if len(reaperRes.SkippedPIDs) != 0 {
+			severity = "warn"
+		}
 		_ = events.Emit(api.SupervisorEvent{
-			Severity: "info",
+			Severity: severity,
 			Source:   "lifecycle",
 			Event:    "cold-start-reap-complete",
 			Body: map[string]any{
 				"killed_count":       len(reaperRes.KilledPIDs),
 				"skipped_count":      len(reaperRes.SkippedPIDs),
 				"dead_count":         len(reaperRes.DeadPIDs),
+				"displaced_count":    len(reaperRes.DisplacedPIDs),
+				"skipped_pids":       reaperRes.SkippedPIDs,
 				"cleared_transients": reaperRes.ClearedTransients,
 				"settle_ms":          reaperRes.SettleDuration.Milliseconds(),
 			},
@@ -1114,6 +1122,12 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	intent = ensureBuiltinRouteDaemonAtStartup(stateDir, intent, events)
 
 	statePath := filepath.Join(stateDir, "supervisor-state.json")
+	maintenanceProcSpawner := newMaintenanceSpawner(events, &gracefulInProgress)
+	maintenanceState := newMaintenanceStateAdapter(statePath, events)
+	maintenanceState.launchCtx = loopCtx
+	maintenanceScheduler := NewMaintenanceScheduler(maintenanceState)
+	maintenanceScheduler.graceful = &gracefulInProgress
+	maintenanceScheduler.SetSpawner(maintenanceProcSpawner)
 	runtimeTracker, currentRunning, runningPIDs, stateErr := loadSupervisorStartupRuntime(stateDir)
 	if stateErr != nil {
 		_ = events.Emit(api.SupervisorEvent{
@@ -1221,18 +1235,20 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		}()
 
 		deps := ipcDispatchDeps{
-			supervisorLock:     lk,
-			daemonCreators:     daemonCreators,
-			stateDir:           stateDir,
-			events:             events,
-			afterAccept:        options.afterAccept,
-			beforeHandlerDone:  options.beforeHandlerDone,
-			stallDump:          stallDump,
-			runtimeTracker:     runtimeTracker,
-			statusCoalescer:    newStatusPortOwnersCoalescer(runtimeTracker),
-			reconcileReady:     &reconcileReady,
-			intentFilesLoaded:  &intentFilesLoaded,
-			gracefulInProgress: &gracefulInProgress,
+			supervisorLock:       lk,
+			daemonCreators:       daemonCreators,
+			stateDir:             stateDir,
+			events:               events,
+			afterAccept:          options.afterAccept,
+			beforeHandlerDone:    options.beforeHandlerDone,
+			stallDump:            stallDump,
+			runtimeTracker:       runtimeTracker,
+			statusCoalescer:      newStatusPortOwnersCoalescer(runtimeTracker),
+			reconcileReady:       &reconcileReady,
+			intentFilesLoaded:    &intentFilesLoaded,
+			gracefulInProgress:   &gracefulInProgress,
+			maintenanceSpawner:   maintenanceProcSpawner,
+			maintenanceScheduler: maintenanceScheduler,
 			triggerGracefulExit: func() {
 				// Non-blocking: idempotent against repeated exit verbs.
 				select {
@@ -1308,7 +1324,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	terminateFn := reconcileTerminateFn
 	var terminateOutcomeFn terminationOutcomeFunc
 	if terminateFn == nil {
-		terminateOutcomeFn = makeProductionTerminationOutcomeFn(events, runningPIDs, runtimeTracker, statePath)
+		terminateOutcomeFn = guardForceStopTermination(daemonCreators, makeProductionTerminationOutcomeFn(events, runningPIDs, runtimeTracker, statePath))
 		terminateFn = func(d api.SupervisorDaemon) error {
 			return terminateOutcomeFn(d, terminationExpectedTupleForTask(runtimeTracker, d.TaskName)).legacyError()
 		}
@@ -1328,6 +1344,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// controller is the sole consumer of policy transitions while the
 	// reconciler stays the source of "this daemon should be running".
 	ctrl = &supervisorController{
+		daemonCreators:      daemonCreators,
 		intentCache:         newIntentCache(),
 		eventLoop:           loop,
 		tracker:             runtimeTracker,
@@ -1668,16 +1685,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// signal with any concurrent post-response reconcile signal.
 	mcpFrontRecoveryDriver.Trigger()
 
-	// Phase 9: production maintenance timer scheduler wiring.
-	// Constructed locally in runSupervise so v0.5.0 keeps the
-	// scheduler out of IPC deps until a future fire-now command needs
-	// direct handler access. The timer list is read through the
-	// controller's live intent cache on every Tick; IntentWatcher
-	// refreshes that cache whenever supervisor-intent.json changes.
-	maintenanceState := newMaintenanceStateAdapter(statePath, events)
-	maintenanceProcSpawner := newMaintenanceSpawner(events, &gracefulInProgress)
-	maintenanceScheduler := NewMaintenanceScheduler(maintenanceState)
-	maintenanceScheduler.SetSpawner(maintenanceProcSpawner)
+	// Phase 9: the timer source follows the live intent cache.
 	maintenanceScheduler.SetFireHook(func(t api.MaintenanceTimer) {
 		_ = events.Emit(api.SupervisorEvent{
 			Severity: "info",
@@ -1716,25 +1724,25 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			time.Now().UTC(), supervisorHeartbeatInterval, options.beforeHeartbeatEmit)
 	}()
 
-	shutdownMaintenance := func(reason string) {
-		result := maintenanceProcSpawner.Shutdown(supervisorMaintenanceDrainBudget)
-		// Synchronously reconcile on-disk transient_pids before this
-		// returns (PR #243 bot P2#2). The per-fire drain goroutine
-		// removes a transient PID only after Spawner.Wait returns, but
-		// the signal/IPC exit path returns right after this closure, so
-		// that goroutine may not run before the process exits — leaving
-		// a stale entry for the next cold start. Removing every entry
-		// whose PID is no longer alive (isPIDAlive reports PID<=0 claim
-		// slots as dead too) is authoritative and race-free: it covers
-		// processes Shutdown drained/killed AND any that drained in the
-		// window between Spawner.Wait's procs delete and the drain
-		// goroutine's RemoveTransientPID. Still-running children are
-		// retained for the cold-start reaper.
-		reconciled := maintenanceState.ReconcileTransientPIDs(isPIDAlive)
-		if result.Drained == 0 && len(result.Killed) == 0 && len(result.StillRunning) == 0 && len(reconciled) == 0 {
-			return
+	shutdownMaintenance := func(reason string, deadline time.Time) error {
+		result := maintenanceProcSpawner.Shutdown(deadline)
+		if result.LaunchPending {
+			return errors.Join(errors.New("maintenance shutdown: launch registration could not be confirmed"), result.AuditError)
 		}
-		_ = events.Emit(api.SupervisorEvent{
+		// A failed liveness query cannot authorize removing a persisted row.
+		ctx, cancel := context.WithDeadline(context.Background(), deadline.Add(maintenanceForcedExitAllowance))
+		defer cancel()
+		reconciled, reconcileErr := maintenanceState.ReconcileTransientPIDs(ctx, process.QueryPIDState, result.StillRunning)
+		if len(result.StillRunning) != 0 {
+			return errors.Join(fmt.Errorf("maintenance shutdown: original settlement unconfirmed for PIDs %v", result.StillRunning), reconcileErr, result.AuditError)
+		}
+		if reconcileErr != nil {
+			return errors.Join(fmt.Errorf("maintenance shutdown reconcile: %w", reconcileErr), result.AuditError)
+		}
+		if result.Drained == 0 && len(result.Killed) == 0 && len(reconciled) == 0 {
+			return result.AuditError
+		}
+		auditErr := emitSupervisorEventBefore(events, deadline.Add(maintenanceForcedExitAllowance), api.SupervisorEvent{
 			Severity: "info",
 			Source:   "maintenance",
 			Event:    "maintenance-shutdown-complete",
@@ -1746,6 +1754,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 				"state_reconciled": reconciled,
 			},
 		})
+		return errors.Join(result.AuditError, auditErr)
 	}
 
 	// The exit itself is permanent; mark it before cancelling so an in-flight
@@ -1753,7 +1762,9 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	finish := func(reason string, cause error) error {
 		gracefulInProgress.Enter()
 		deadline := time.Now().Add(supervisorMaintenanceDrainBudget)
-		return finishSupervisorShutdown(reason, cause, loopCancel, shutdownMaintenance, stderrSink, events, stallCompletions, deadline)
+		return finishSupervisorShutdown(reason, cause, loopCancel, func(reason string) error {
+			return shutdownMaintenance(reason, deadline)
+		}, stderrSink, events, stallCompletions, deadline)
 	}
 
 	// Signal handler. SIGINT and SIGTERM both trigger the graceful-exit
@@ -1867,25 +1878,23 @@ func finishSupervisorShutdown(
 	reason string,
 	cause error,
 	cancel context.CancelFunc,
-	shutdownMaintenance func(string),
+	shutdownMaintenance func(string) error,
 	stderrSink *supervisorStderrSink,
 	events *api.SupervisorEventLog,
 	stalls supervisorStallCompletions,
 	deadline time.Time,
 ) error {
 	cancel()
-	shutdownMaintenance(reason)
-	if err := stalls.wait(deadline); err != nil {
-		if cause != nil {
-			return errors.Join(cause, err)
-		}
-		return err
+	maintenanceErr := shutdownMaintenance(reason)
+	if err := errors.Join(maintenanceErr, stalls.wait(deadline)); err != nil {
+		return errors.Join(cause, err)
 	}
+
 	// The absence of a closing banner distinguishes an unconfirmed exit
 	// from a clean shutdown in the stderr sink.
 	stderrSink.noteGracefulExit(reason)
 	if cause == nil {
-		_ = events.Emit(api.SupervisorEvent{
+		return emitSupervisorEventBefore(events, deadline.Add(maintenanceForcedExitAllowance), api.SupervisorEvent{
 			Severity: "info",
 			Source:   "lifecycle",
 			Event:    "supervisor-exit",
@@ -2390,6 +2399,8 @@ func dispatchIPCRequest(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps)
 		return handleExit(conn, req, deps)
 	case "respawn":
 		return handleRespawn(conn, req, deps)
+	case "force_stop":
+		return handleForceStop(conn, req, deps)
 	case "reconcile":
 		// Phase A.3 (plan v10 §A.3, 2026-05-20): operator-triggered
 		// in-place drift cleanup. Reads supervisor-intent.json + the
@@ -2446,27 +2457,15 @@ type quiesceDrainer interface {
 	Drain(ctx context.Context, timeoutMs int) QuiesceResult
 }
 
-// quiesceHandlerFactory builds a quiesceDrainer from the on-disk
-// supervisor-state.json under the supervisor's state-dir. Package-level
-// indirection so tests can inject a fake without driving the real
-// state-file load path; production wires it to the real
-// NewQuiesceHandler against `<state-dir>/supervisor-state.json`.
-//
-// A missing state file or unreadable JSON is NOT a hard error — the
-// handler is built against an empty SupervisorStateFile so Drain
-// immediately reports (drained=0, still_running=[]). This matches
-// the spec contract that a freshly-installed supervisor with no
-// running transients should still answer quiesce-timers successfully.
-var quiesceHandlerFactory = func(stateDir string) quiesceDrainer {
-	statePath := filepath.Join(stateDir, "supervisor-state.json")
-	state, err := api.ReadSupervisorState(statePath)
-	if err != nil || state == nil {
-		// Missing / unreadable state → empty handler. NewQuiesceHandler
-		// already handles nil state via its defensive guards
-		// (Drain returns drained=0).
-		return NewQuiesceHandler(nil, statePath)
+// Build the production drainer against the live launch owner and the
+// canonical state path (read on each observation).
+var quiesceHandlerFactory = func(stateDir string, spawner *maintenanceSpawner, scheduler *MaintenanceScheduler) quiesceDrainer {
+	handler := NewQuiesceHandler(nil, filepath.Join(stateDir, "supervisor-state.json"))
+	handler.spawner = spawner
+	if scheduler != nil {
+		handler.hasPreparingLaunches = scheduler.hasPreparingLaunches
 	}
-	return NewQuiesceHandler(state, statePath)
+	return handler
 }
 
 // setQuiesceHandlerFactoryForTest installs a test factory. Returns an
@@ -2474,7 +2473,7 @@ var quiesceHandlerFactory = func(stateDir string) quiesceDrainer {
 // Production code paths never invoke this.
 func setQuiesceHandlerFactoryForTest(fn func(stateDir string) quiesceDrainer) func() {
 	prev := quiesceHandlerFactory
-	quiesceHandlerFactory = fn
+	quiesceHandlerFactory = func(dir string, _ *maintenanceSpawner, _ *MaintenanceScheduler) quiesceDrainer { return fn(dir) }
 	return func() { quiesceHandlerFactory = prev }
 }
 
@@ -2502,6 +2501,9 @@ func setQuiesceHandlerFactoryForTest(fn func(stateDir string) quiesceDrainer) fu
 func handleQuiesceTimers(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) error {
 	timeoutMs := parseTimeoutMs(req.Args, "timeout_ms", 30000)
 
+	deps.gracefulInProgress.Enter()
+	defer deps.gracefulInProgress.Exit()
+
 	// Frame 1: immediate acceptance ack.
 	if err := writeIPCFrame(conn, api.IPCResponse{
 		ID: req.ID,
@@ -2518,16 +2520,10 @@ func handleQuiesceTimers(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps
 	// drain result; that is intentional — the client expects the
 	// final frame on the SAME connection.
 	//
-	// Codex round-4 Lane B P2: Enter/Exit (refcount) pair replaces
-	// the historical Store(true)/Store(false) so two concurrent
-	// quiesce-timers requests can't have the first's Exit clear the
-	// in-progress flag while the second drain is still running.
-	deps.gracefulInProgress.Enter()
-	handler := quiesceHandlerFactory(deps.stateDir)
+	handler := quiesceHandlerFactory(deps.stateDir, deps.maintenanceSpawner, deps.maintenanceScheduler)
 	resultCh := make(chan QuiesceResult, 1)
 	go func() {
 		defer guardSupervisorGoroutine(deps.events, "quiesce-timers-drain", "")
-		defer deps.gracefulInProgress.Exit()
 		// 5s grace window beyond the requested deadline so the drain
 		// goroutine's ctx is honored even when the caller is sloppy.
 		ctx, cancel := context.WithTimeout(context.Background(),
@@ -2537,8 +2533,12 @@ func handleQuiesceTimers(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps
 	}()
 	result := <-resultCh
 
+	severity := "info"
+	if result.Unconfirmed {
+		severity = "warn"
+	}
 	_ = deps.events.Emit(api.SupervisorEvent{
-		Severity: "info",
+		Severity: severity,
 		Source:   "ipc",
 		Event:    "quiesce-timers-complete",
 		Body: map[string]any{
@@ -2546,8 +2546,18 @@ func handleQuiesceTimers(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps
 			"timeout_ms":    timeoutMs,
 			"drained":       result.Drained,
 			"still_running": len(result.StillRunning),
+			"unconfirmed":   result.Unconfirmed,
 		},
 	})
+
+	// A reservation or an unreadable snapshot cannot supply a PID. Keep
+	// that outcome distinct from a successful empty drain on the wire.
+	if result.Unconfirmed {
+		return writeIPCFrame(conn, api.IPCResponse{
+			ID: req.ID, Final: true,
+			Error: &api.IPCErr{Code: "QUIESCE_UNCONFIRMED", Message: "maintenance launch or state could not be confirmed"},
+		})
+	}
 
 	// Frame 2: final result with drained + still_running.
 	stillRunning := make([]any, 0, len(result.StillRunning))
@@ -3755,26 +3765,31 @@ type daemonCreatorRecords struct {
 }
 
 type daemonCreatorOperation struct {
-	id                 uint64
-	task               string
-	generation         int
-	role               string
-	owner              *process.ProvisionalProcess
-	starting           bool
-	stdio              string
-	unsupported        bool
-	startupErr         error
-	startupDisposition process.CreatorTerminalSnapshot
-	startupReceipt     bool
-	root               process.CreatorRootExitSnapshot
-	rootErr            error
-	terminal           *process.CreatorTerminalResult
-	terminalErr        error
-	readinessDone      bool
-	readinessErr       error
-	waiterDone         bool
-	waiterErr          error
-	complete           bool
+	id                       uint64
+	task                     string
+	generation               int
+	pid                      int
+	startedAt                time.Time
+	terminalDone             chan struct{}
+	forceStopTarget          *api.ForceStopTargetV1
+	otherTerminationSelected bool
+	role                     string
+	owner                    *process.ProvisionalProcess
+	starting                 bool
+	stdio                    string
+	unsupported              bool
+	startupErr               error
+	startupDisposition       process.CreatorTerminalSnapshot
+	startupReceipt           bool
+	root                     process.CreatorRootExitSnapshot
+	rootErr                  error
+	terminal                 *process.CreatorTerminalResult
+	terminalErr              error
+	readinessDone            bool
+	readinessErr             error
+	waiterDone               bool
+	waiterErr                error
+	complete                 bool
 
 	routeAggregateStarted chan struct{}
 }
@@ -4492,7 +4507,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		spawnGen := tracker.MarkSpawned(d.TaskName, pid, startedAt)
 		if creators != nil {
 			creators.mu.Lock()
-			operation.generation = spawnGen
+			operation.pid, operation.startedAt, operation.generation = pid, startedAt, spawnGen
 			creators.mu.Unlock()
 		}
 		if workers != nil {
@@ -4570,13 +4585,18 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				var terminalErr error
 				if root.Known {
 					terminalCtx, cancel := context.WithTimeout(context.Background(), daemonCreatorTerminalObservationBudget)
-					terminal, terminalErr = creator.CompleteCreatorAfterExit(terminalCtx, true)
+					terminal, terminalErr = creators.completeTerminal(terminalCtx, operation, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
+						return creator.CompleteCreatorAfterExit(ctx, true)
+					})
 					cancel()
 				} else {
 					terminalErr = errors.New("daemon original root exit is unavailable for terminal policy")
 				}
 				creators.mu.Lock()
-				operation.root, operation.rootErr, operation.terminal, operation.terminalErr = root, rootErr, terminal, terminalErr
+				operation.root, operation.rootErr = root, rootErr
+				if operation.terminalDone == nil {
+					operation.terminal, operation.terminalErr = terminal, terminalErr
+				}
 				creators.mu.Unlock()
 				creators.retireRouteAggregateBinding(operation)
 				workerErr = terminalErr

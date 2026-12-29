@@ -19,7 +19,7 @@ import (
 // interfaces lets us substitute fakes in manifest_test.go without pulling
 // the whole API surface.
 type manifestCreator interface {
-	ManifestCreate(name, yaml string) error
+	ManifestCreateWithHash(name, yaml string) (string, error)
 }
 
 type manifestValidator interface {
@@ -141,7 +141,7 @@ type manifestEditRequest struct {
 	ExpectedHash string `json:"expected_hash"`
 }
 
-type manifestEditResponse struct {
+type manifestWriteResponse struct {
 	Hash string `json:"hash"`
 	// RestartRequired / HubLive mirror groupMutationResponse (R4-2 — bot R4).
 	// RestartRequired is true when the durable manifest write committed but the
@@ -255,7 +255,8 @@ func registerManifestRoutes(s *Server) {
 			writeAPIError(w, fmt.Errorf("name must not be empty"), http.StatusBadRequest, "BAD_REQUEST")
 			return
 		}
-		if err := s.manifestCreator.ManifestCreate(name, req.YAML); err != nil {
+		hash, err := s.manifestCreator.ManifestCreateWithHash(name, req.YAML)
+		if err != nil {
 			// The creator is the publication owner. A confirmed create with
 			// unfinished cleanup is neither an unknown failure nor retryable.
 			var created *api.ManifestCreatedError
@@ -265,6 +266,7 @@ func registerManifestRoutes(s *Server) {
 					"code":      "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
 					"error":     fmt.Sprintf("manifest %q was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again", name),
 					"retryable": false,
+					"hash":      hash,
 				})
 				return
 			}
@@ -296,7 +298,8 @@ func registerManifestRoutes(s *Server) {
 		restartRequired, hubLive := s.republishOnManifestMutation(r.Context(), "create")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(manifestMutationResponse{
+		_ = json.NewEncoder(w).Encode(manifestWriteResponse{
+			Hash:            hash,
 			RestartRequired: restartRequired,
 			HubLive:         hubLive,
 		})
@@ -402,7 +405,7 @@ func registerManifestRoutes(s *Server) {
 		// failed so the operator knows /clients + /g are serving stale routing.
 		restartRequired, hubLive := s.republishOnManifestMutation(r.Context(), "edit")
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(manifestEditResponse{
+		_ = json.NewEncoder(w).Encode(manifestWriteResponse{
 			Hash:            newHash,
 			RestartRequired: restartRequired,
 			HubLive:         hubLive,

@@ -1514,7 +1514,7 @@ func startAutostartOwnerAfterUnavailableSupervisor(w io.Writer, ipcErr error) su
 		return supervisorReconcileNudgeResult{status: supervisorReconcileNudgeIPCUnavailable, err: ipcErr}
 	}
 	if w != nil {
-		fmt.Fprintln(w, "  supervisor autostart owner started; installed daemons will reconcile shortly.")
+		fmt.Fprintln(w, "  supervisor autostart owner start requested; startup/readiness unverified.")
 	}
 	return supervisorReconcileNudgeResult{status: supervisorReconcileNudgeIPCUnavailable, err: ipcErr}
 }

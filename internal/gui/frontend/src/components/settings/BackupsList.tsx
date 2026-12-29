@@ -63,7 +63,7 @@ export function BackupsList({
   const [rowBusy, setRowBusy] = useState(false);
   const [rowErr, setRowErr] = useState<Record<string, string>>({});
   const [rowOk, setRowOk] = useState<string | null>(null);
-  const [restoreErr, setRestoreErr] = useState<string | null>(null);
+  const [restoreNotice, setRestoreNotice] = useState<{ applied: boolean; message: string } | null>(null);
   const loadErr = inventory.tick === refreshTick ? inventory.error : null;
   const inventoryReady = inventory.tick === refreshTick && loadErr === null;
   const rowActionsDisabled = rowBusy || !inventoryReady || cleaningClient !== null;
@@ -128,7 +128,7 @@ export function BackupsList({
     if (rowActionsDisabled) return;
     setRowBusy(true);
     setRowOk(null);
-    setRestoreErr(null);
+    setRestoreNotice(null);
     setRowErr((prev) => {
       const next = { ...prev };
       delete next[b.path];
@@ -143,7 +143,12 @@ export function BackupsList({
           : `Restored ${b.client}.`,
       );
     } catch (e: unknown) {
-      setRestoreErr(`Could not restore ${b.client}: ${rowErrMsg(e)}`);
+      const applied = (e as { body?: { applied?: unknown } } | null)?.body?.applied === true;
+      const detail = rowErrMsg(e);
+      setRestoreNotice({
+        applied,
+        message: applied ? detail : `Could not restore ${b.client}: ${detail}`,
+      });
     } finally {
       setPendingRestore(null);
       // The safety snapshot can change the inventory before Restore fails.
@@ -246,7 +251,11 @@ export function BackupsList({
 
   return (
     <div class="backups-list">
-      {restoreErr ? <p class="error-banner" role="alert">{restoreErr}</p> : null}
+      {restoreNotice && (
+        <p class={restoreNotice.applied ? "banner warning" : "error-banner"} role={restoreNotice.applied ? "status" : "alert"}>
+          {restoreNotice.message}
+        </p>
+      )}
       {loadFailure ?? (!inventoryReady ? <p role="status">Refreshing backups…</p> : null)}
       <p class="backups-group-note">{BACKUPS_COPY.groupNote}</p>
       {previewFailed ? (

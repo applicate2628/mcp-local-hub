@@ -139,6 +139,12 @@ type Scheduler interface {
 	ImportXML(name string, xml []byte) error
 }
 
+// OwnedWorkspaceTaskStopper stops only a retained instance whose scheduler
+// definition matches the supplied workspace task action.
+type OwnedWorkspaceTaskStopper interface {
+	StopOwnedWorkspaceTask(context.Context, TaskSpec) error
+}
+
 // ContextLister is implemented by scheduler backends that can cancel the
 // underlying list operation when the caller's context is done.
 type ContextLister interface {

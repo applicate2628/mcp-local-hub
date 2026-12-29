@@ -566,6 +566,16 @@ func DefaultSupervisorIntentPath() (string, error) {
 	return joinStateFilePath(stateDir, supervisorIntentFileLeaf), nil
 }
 
+// DefaultSupervisorIntentPathReadOnly resolves the default intent path without
+// creating or changing the state directory.
+func DefaultSupervisorIntentPathReadOnly() (string, error) {
+	stateDir, err := DaemonStateDirReadOnly()
+	if err != nil {
+		return "", err
+	}
+	return joinStateFilePath(stateDir, supervisorIntentFileLeaf), nil
+}
+
 // SupervisorIntentPathEnvVar is the dedicated mcphub-internal env var the
 // supervisor sets when spawning a descriptor whose launcher must read
 // supervisor-intent.json from a control-plane path that is IMMUNE to the

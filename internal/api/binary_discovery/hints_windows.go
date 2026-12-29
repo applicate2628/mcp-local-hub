@@ -4,6 +4,7 @@ package binary_discovery
 
 import (
 	"cmp"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,7 +16,8 @@ import (
 // DefaultHints returns Windows hint templates for Discover. Resolve roots
 // before reading directories, but let Discover expand each template just once.
 func DefaultHints() []string {
-	return windowsDefaultHints(nil, os.ReadDir)
+	hints, _ := CompleteDefaultHints()
+	return hints
 }
 
 // ResolvedDefaultHints resolves the ordered default catalogue before any
@@ -25,10 +27,17 @@ func ResolvedDefaultHints(resolve func(string) string) []string {
 	if resolve == nil {
 		return nil
 	}
-	return windowsDefaultHints(resolve, os.ReadDir)
+	hints, _ := windowsDefaultHints(resolve, os.ReadDir)
+	return hints
 }
 
-func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os.DirEntry, error)) []string {
+// CompleteDefaultHints reports an incomplete Windows installation inventory.
+// Callers that replace previously discovered paths must check the error.
+func CompleteDefaultHints() ([]string, error) {
+	return windowsDefaultHints(nil, os.ReadDir)
+}
+
+func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os.DirEntry, error)) ([]string, error) {
 	hints := toolchain.MSYS2BinHints(resolve)
 	legacy := resolve == nil
 	if legacy {
@@ -50,7 +59,8 @@ func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os
 	add(`${ProgramFiles}\Go\bin`)
 	const studio = `${ProgramFiles}\Microsoft Visual Studio`
 	studioRoot := resolve(studio)
-	for _, release := range windowsInstallDirs(studioRoot, "", readDir) {
+	releases, studioErr := windowsInstallDirs(studioRoot, "", readDir)
+	for _, release := range releases {
 		suffix := filepath.Join(release, `BuildTools\VC\Tools\Llvm\x64\bin`)
 		emit(filepath.Join(studio, suffix), filepath.Join(studioRoot, suffix))
 	}
@@ -69,23 +79,27 @@ func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os
 
 	const python = `${LOCALAPPDATA}\Programs\Python`
 	pythonRoot := resolve(python)
-	for _, name := range windowsInstallDirs(pythonRoot, "Python3", readDir) {
+	pythons, pythonErr := windowsInstallDirs(pythonRoot, "Python3", readDir)
+	for _, name := range pythons {
 		template, dir := filepath.Join(python, name), filepath.Join(pythonRoot, name)
 		emit(template, dir)
 		emit(filepath.Join(template, "Scripts"), filepath.Join(dir, "Scripts"))
 	}
-	return hints
+	return hints, errors.Join(studioErr, pythonErr)
 }
 
 // windowsInstallDirs inspects one level only. Prefer the highest numeric
 // release, retaining Python3 suffix layouts after the plain installations.
-func windowsInstallDirs(root, prefix string, readDir func(string) ([]os.DirEntry, error)) []string {
+func windowsInstallDirs(root, prefix string, readDir func(string) ([]os.DirEntry, error)) ([]string, error) {
 	if !filepath.IsAbs(root) || filepath.Clean(root) != root {
-		return nil
+		return nil, nil
 	}
 	entries, err := readDir(root)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var names []string
 	for _, entry := range entries {
@@ -121,5 +135,5 @@ func windowsInstallDirs(root, prefix string, readDir func(string) ([]os.DirEntry
 		}
 		return strings.Compare(a, b)
 	})
-	return names
+	return names, nil
 }

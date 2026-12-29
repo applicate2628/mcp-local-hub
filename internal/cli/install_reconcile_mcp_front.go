@@ -107,6 +107,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -114,6 +115,7 @@ import (
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/gui"
+	"mcp-local-hub/internal/process"
 
 	"github.com/spf13/cobra"
 )
@@ -155,11 +157,12 @@ const mcpFrontReconcilePinDirLeaf = "mcp-front-reconcile-pins"
 // pre/intended attempt, and effective applied receipt needed to distinguish a
 // successful write from a retry that did not write. They are read-only refused
 // with `legacy-ownership-unproven`; neither is upgraded in place.
-const mcpFrontReconcileReportVersion = 5
+const mcpFrontReconcileReportVersion = 6
 
 const (
 	mcpFrontReconcileVersion4 = 4
-	mcpFrontReconcileVersion5 = mcpFrontReconcileReportVersion
+	mcpFrontReconcileVersion5 = 5
+	mcpFrontReconcileVersion6 = mcpFrontReconcileReportVersion
 )
 
 // The state-file reader caps ordinary control files at 1 MiB. Refuse a
@@ -216,20 +219,102 @@ func marshalMCPFrontReconcileReport(report *mcpFrontReconcileReport) ([]byte, er
 }
 
 type mcpFrontGenerationAdmission struct {
-	Phase     string                            `json:"phase"`
-	FromEpoch api.MCPFrontRoutingTargetSnapshot `json:"from_epoch"`
-	ToEpoch   api.MCPFrontRoutingTargetSnapshot `json:"to_epoch"`
+	Phase       string                            `json:"phase"`
+	FromEpoch   api.MCPFrontRoutingTargetSnapshot `json:"from_epoch"`
+	ToEpoch     api.MCPFrontRoutingTargetSnapshot `json:"to_epoch"`
+	Descriptors *mcpFrontRouteDescriptorBinding   `json:"route_descriptors,omitempty"`
 }
 
 const mcpFrontGenerationAdmissionPrepared = "prepared"
 
 type mcpFrontRouteActivation struct {
-	Phase     string                            `json:"phase"`
-	FromEpoch api.MCPFrontRoutingTargetSnapshot `json:"from_epoch"`
-	ToEpoch   api.MCPFrontRoutingTargetSnapshot `json:"to_epoch"`
+	Phase       string                            `json:"phase"`
+	FromEpoch   api.MCPFrontRoutingTargetSnapshot `json:"from_epoch"`
+	ToEpoch     api.MCPFrontRoutingTargetSnapshot `json:"to_epoch"`
+	Descriptors *mcpFrontRouteDescriptorBinding   `json:"route_descriptors,omitempty"`
 }
 
 const mcpFrontRouteActivationPrepared = "prepared"
+
+type mcpFrontRouteDescriptorBinding struct {
+	Mode        string `json:"mode"`
+	Source      string `json:"source_sha256,omitempty"`
+	Destination string `json:"destination_sha256"`
+}
+
+const (
+	mcpFrontRouteProjected = "owned-projection"
+	mcpFrontRouteObserved  = "observed-destination"
+)
+
+// Canonical row encoding from the bound Route activation work.
+func mcpFrontRouteDescriptorDigest(d api.SupervisorDaemon) (string, error) {
+	if !api.IsBuiltinRouteDaemon(d) || d.Command == "" || d.Port <= 0 {
+		return "", errors.New("invalid canonical Route activation descriptor")
+	}
+	raw, err := json.Marshal(d)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(raw)), nil
+}
+
+func bindMCPFrontRouteDescriptor(role string, row *api.SupervisorDaemon) (string, error) {
+	if row == nil {
+		return "", errors.New("missing route descriptor for evidence")
+	}
+	digest, err := mcpFrontRouteDescriptorDigest(*row)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte("mcp-front-v6-route-descriptor/"+role+"\x00"+digest))), nil
+}
+
+func newMCPFrontRouteDescriptorBinding(before, after *api.SupervisorDaemon, projected bool) (*mcpFrontRouteDescriptorBinding, error) {
+	destination, err := bindMCPFrontRouteDescriptor("destination", after)
+	if err != nil {
+		return nil, err
+	}
+	binding := &mcpFrontRouteDescriptorBinding{Mode: mcpFrontRouteObserved, Destination: destination}
+	if projected {
+		source, err := bindMCPFrontRouteDescriptor("source", before)
+		if err != nil {
+			return nil, err
+		}
+		binding.Mode = mcpFrontRouteProjected
+		binding.Source = source
+	}
+	return binding, nil
+}
+
+func validateMCPFrontRouteDescriptorBinding(version int, binding *mcpFrontRouteDescriptorBinding, requireProjection bool) error {
+	if version < mcpFrontReconcileVersion6 && binding == nil {
+		return nil
+	}
+	if version != mcpFrontReconcileVersion6 || binding == nil {
+		return errors.New("route descriptor evidence requires a complete version-6 marker")
+	}
+	valid := func(digest string) bool {
+		raw, err := hex.DecodeString(digest)
+		return err == nil && len(raw) == sha256.Size && hex.EncodeToString(raw) == digest
+	}
+	if !valid(binding.Destination) {
+		return errors.New("invalid destination route descriptor evidence")
+	}
+	switch binding.Mode {
+	case mcpFrontRouteProjected:
+		if !valid(binding.Source) {
+			return errors.New("invalid source route descriptor evidence")
+		}
+	case mcpFrontRouteObserved:
+		if requireProjection || binding.Source != "" {
+			return errors.New("observed destination cannot establish expected route projection")
+		}
+	default:
+		return errors.New("invalid route descriptor evidence mode")
+	}
+	return nil
+}
 
 type mcpFrontRouteActivationRecoveryError struct {
 	Reason     string
@@ -313,8 +398,13 @@ func recoverMCPFrontRouteActivationLocked(ctx context.Context, reportPath string
 		reason = mcpFrontRouteActivationRecoveryReason(ctx, err, reason)
 		return nil, newMCPFrontRouteActivationRecoveryError(reason, &activation, err)
 	}
-	if err := ops.reconcile(ctx); err != nil {
-		return nil, newMCPFrontRouteActivationRecoveryError(mcpFrontRouteActivationRecoveryReason(ctx, err, "reconcile-failed"), &activation, err)
+	if activation.Descriptors != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, newMCPFrontRouteActivationRecoveryError("cancelled", &activation, err)
+		}
+		if err := ops.reconcile(ctx); err != nil {
+			return nil, newMCPFrontRouteActivationRecoveryError(mcpFrontRouteActivationRecoveryReason(ctx, err, "reconcile-failed"), &activation, err)
+		}
 	}
 	if err := ops.preflight(ctx, activation.FromEpoch.Port); err != nil {
 		return nil, newMCPFrontRouteActivationRecoveryError(mcpFrontRouteActivationRecoveryReason(ctx, err, "settlement-failed"), &activation, err)
@@ -383,58 +473,153 @@ func acquireMCPFrontReconcileLockContext(ctx context.Context, path string) (func
 	}
 }
 
+var errMCPFrontRouteProjectionRefused = errors.New("route descriptor projection refused")
+
 func validateMCPFrontRouteDescriptorAtPorts(intent *api.SupervisorIntentFile, command string, ports ...int) error {
-	if intent == nil {
-		return errors.New("descriptor-mismatch: supervisor intent is absent")
+	row, err := api.UniqueBuiltinRouteDaemon(intent)
+	if err != nil {
+		return err
 	}
-	var found []api.SupervisorDaemon
-	for _, daemon := range intent.Daemons {
-		if daemon.TaskName == api.BuiltinRouteTaskName {
-			found = append(found, daemon)
-		}
-	}
-	if len(found) != 1 {
-		return fmt.Errorf("descriptor-mismatch: found %d exact built-in route rows", len(found))
+	if row == nil {
+		return errors.New("descriptor-mismatch: built-in route descriptor is absent")
 	}
 	for _, port := range ports {
-		if reflect.DeepEqual(found[0], api.BuildBuiltinRouteDaemon(command, port)) {
+		if row.Command == command && row.Port == port {
 			return nil
 		}
 	}
-	return fmt.Errorf("descriptor-mismatch: built-in route descriptor is not an admitted endpoint")
+	return errors.New("descriptor-mismatch: built-in route descriptor is not an admitted endpoint")
 }
 
 func projectMCPFrontRouteActivationSource(ctx context.Context, stateDir string, a *api.API, activation mcpFrontRouteActivation) error {
-	command := canonicalMcphubPath()
+	command, err := mcpFrontRouteRuntimeImageFn(stateDir)
+	if err != nil {
+		return fmt.Errorf("descriptor-mismatch: resolve supervisor runtime image: %w", err)
+	}
 	if command == "" {
-		return errors.New("descriptor-mismatch: resolve mcphub binary path")
+		return errors.New("descriptor-mismatch: supervisor runtime image is empty")
 	}
 	return projectMCPFrontRouteActivationSourceWithCommand(ctx, stateDir, a, activation, command)
 }
 
+// Forward staging writes a canonical destination. Recover the exact source
+// spelling from the two supported preimages without normalizing the evidence.
+func preparedMCPFrontRouteRows(activation mcpFrontRouteActivation, command string) (api.SupervisorDaemon, api.SupervisorDaemon, error) {
+	source := api.BuildBuiltinRouteDaemon(command, activation.FromEpoch.Port)
+	destination := api.BuildBuiltinRouteDaemon(command, activation.ToEpoch.Port)
+	for _, name := range []string{api.BuiltinRouteTaskName, strings.TrimPrefix(api.BuiltinRouteTaskName, `\`)} {
+		source.TaskName = name
+		binding, err := newMCPFrontRouteDescriptorBinding(&source, &destination, true)
+		if err != nil {
+			return source, destination, err
+		}
+		if *binding == *activation.Descriptors {
+			return source, destination, nil
+		}
+	}
+	return source, destination, errors.New("descriptor-mismatch: authenticated runtime image differs from prepared route descriptors")
+}
+
 func projectMCPFrontRouteActivationSourceWithCommand(ctx context.Context, stateDir string, a *api.API, activation mcpFrontRouteActivation, command string) error {
-	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
-	return a.WithMCPFrontRouteDaemonTargetLease(ctx, func(target api.MCPFrontRouteDaemonTarget) error {
-		if target.State != activation.FromEpoch.State || target.Generation != activation.FromEpoch.Generation || target.Port != activation.FromEpoch.Port {
-			return fmt.Errorf("routing-epoch-mismatch: target=%+v from=%+v", target, activation.FromEpoch)
+	epoch := api.MCPFrontRouteDaemonTarget(activation.FromEpoch)
+	if activation.Descriptors == nil {
+		// A legacy marker can verify an existing source but cannot prove ownership of B.
+		intent, err := api.ReadSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"))
+		if err != nil {
+			return err
+		}
+		if err := validateMCPFrontRouteDescriptorAtPorts(intent, command, epoch.Port); err != nil {
+			return err
+		}
+		row, err := api.UniqueBuiltinRouteDaemon(intent)
+		if err != nil {
+			return err
+		}
+		return projectMCPFrontRouteDescriptor(ctx, filepath.Join(stateDir, "supervisor-intent.json"), a, epoch, row, row, true, nil)
+	}
+	source, destination, err := preparedMCPFrontRouteRows(activation, command)
+	if err != nil {
+		return err
+	}
+	return projectMCPFrontRouteDescriptor(ctx, filepath.Join(stateDir, "supervisor-intent.json"), a, epoch, &destination, &source, true, nil)
+}
+
+// Both forward staging and recovery compare the route row inside the intent
+// mutation while the shared route epoch lease is held. Callers own any later IPC.
+func projectMCPFrontRouteDescriptor(ctx context.Context, intentPath string, a *api.API, epoch api.MCPFrontRouteDaemonTarget, before, after *api.SupervisorDaemon, allowAlreadyApplied bool, beforeWrite func() error) error {
+	mayPublish := false
+	err := a.WithMCPFrontRouteDaemonTargetLease(ctx, func(target api.MCPFrontRouteDaemonTarget) error {
+		if target != epoch {
+			return fmt.Errorf("routing-epoch-mismatch: target=%+v observed=%+v", target, epoch)
 		}
 		result, err := api.MutateSupervisorIntentIfChangedReturning(intentPath, func(intent *api.SupervisorIntentFile) (bool, error) {
-			if err := validateMCPFrontRouteDescriptorAtPorts(intent, command, activation.FromEpoch.Port, activation.ToEpoch.Port); err != nil {
+			if err := ctx.Err(); err != nil {
 				return false, err
 			}
-			return api.EnsureBuiltinRouteDaemon(intent, command, activation.FromEpoch.Port)
+			row, err := api.UniqueBuiltinRouteDaemon(intent)
+			if err != nil {
+				return false, err
+			}
+			matchesBefore := reflect.DeepEqual(row, before)
+			if reflect.DeepEqual(row, after) && (matchesBefore || allowAlreadyApplied) {
+				return false, nil
+			}
+			if !matchesBefore {
+				return false, errors.New("descriptor-mismatch: built-in route descriptor changed since observation")
+			}
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			mayPublish = true
+			if beforeWrite != nil {
+				if err := beforeWrite(); err != nil {
+					return false, err
+				}
+			}
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			if after == nil || !api.IsBuiltinRouteDaemon(*after) || after.Command == "" || after.Port <= 0 || after.Port > 65535 {
+				return false, errors.New("descriptor-mismatch: invalid Route projection")
+			}
+			if row != nil {
+				*row = *after
+				return true, nil
+			}
+			return api.EnsureBuiltinRouteDaemon(intent, after.Command, after.Port)
 		})
 		if err != nil {
 			return err
 		}
-		return validateMCPFrontRouteDescriptorAtPorts(result.Intent, command, activation.FromEpoch.Port)
+		persisted := result.Intent
+		if result.Changed {
+			persisted, err = api.ReadSupervisorIntentIfPresentObserved(ctx, intentPath)
+			if err != nil {
+				return fmt.Errorf("read back route descriptor: %w", err)
+			}
+		}
+		row, err := api.UniqueBuiltinRouteDaemon(persisted)
+		if err != nil {
+			return err
+		}
+		if !reflect.DeepEqual(row, after) {
+			return errors.New("descriptor-mismatch: persisted route descriptor differs from the admitted projection")
+		}
+		return nil
 	})
+	if err != nil && !mayPublish {
+		return fmt.Errorf("%w: %w", errMCPFrontRouteProjectionRefused, err)
+	}
+	return err
 }
 
 func verifyMCPFrontRouteActivationDescriptor(stateDir string, activation mcpFrontRouteActivation, port int) error {
-	command := canonicalMcphubPath()
+	command, err := mcpFrontRouteRuntimeImageFn(stateDir)
+	if err != nil {
+		return fmt.Errorf("descriptor-mismatch: resolve supervisor runtime image: %w", err)
+	}
 	if command == "" {
-		return errors.New("resolve mcphub binary path")
+		return errors.New("descriptor-mismatch: supervisor runtime image is empty")
 	}
 	return verifyMCPFrontRouteActivationDescriptorWithCommand(stateDir, activation, port, command)
 }
@@ -444,6 +629,20 @@ func verifyMCPFrontRouteActivationDescriptorWithCommand(stateDir string, activat
 	if err != nil {
 		return err
 	}
+	if activation.Descriptors != nil {
+		source, _, err := preparedMCPFrontRouteRows(activation, command)
+		if err != nil {
+			return err
+		}
+		row, err := api.UniqueBuiltinRouteDaemon(intent)
+		if err != nil {
+			return err
+		}
+		if port != source.Port || !reflect.DeepEqual(row, &source) {
+			return errors.New("descriptor-mismatch: restored Route source differs from prepared evidence")
+		}
+		return nil
+	}
 	return validateMCPFrontRouteDescriptorAtPorts(intent, command, port)
 }
 
@@ -451,17 +650,14 @@ func assertMCPFrontRouteListenerAbsent(ctx context.Context, port int) error {
 	if port <= 0 || port > 65535 {
 		return fmt.Errorf("destination listener port %d is invalid", port)
 	}
-	probeCtx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
-	defer cancel()
-	conn, err := (&net.Dialer{}).DialContext(probeCtx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	_, listening, err := api.LoopbackPortOwnerPIDContext(ctx, port)
 	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return nil
+		return fmt.Errorf("verify destination listener absence on port %d: %w", port, err)
 	}
-	_ = conn.Close()
-	return fmt.Errorf("destination listener on port %d still accepts connections", port)
+	if listening {
+		return fmt.Errorf("destination listener on port %d still has a kernel owner", port)
+	}
+	return ctx.Err()
 }
 
 func newMCPFrontRouteActivationRecoveryOps(a *api.API, stateDir string, events *api.SupervisorEventLog) mcpFrontRouteActivationRecoveryOps {
@@ -1082,62 +1278,151 @@ func preflightMCPFrontReconcile(ctx context.Context, a *api.API, port int) error
 	return nil
 }
 
-type mcpFrontRouteStageOps struct {
-	commandPath func() string
-	reconcile   func(context.Context, bool) (api.ReconcileResponse, error)
+type mcpFrontRouteStage struct {
+	epoch       api.MCPFrontRouteDaemonTarget
+	before      *api.SupervisorDaemon
+	after       *api.SupervisorDaemon
+	reconcile   bool
+	beforeWrite func() error
 }
 
 var mcpFrontSupervisorReconcileFn = api.DialSupervisorIPCReconcile
+var mcpFrontRouteRuntimeImageFn = resolveLiveMCPFrontRuntimeImage
 
-func newMCPFrontRouteStageOps() mcpFrontRouteStageOps {
-	return mcpFrontRouteStageOps{
-		commandPath: canonicalMcphubPath,
-		reconcile:   mcpFrontSupervisorReconcileFn,
+func resolveLiveMCPFrontRuntimeImage(stateDir string) (string, error) {
+	lockPath := filepath.Join(stateDir, "supervisor.lock")
+	readOwner := func() (api.SupervisorLockOwner, error) {
+		running, _, err := api.SupervisorRunningUnderStateDir(stateDir)
+		if err != nil {
+			return api.SupervisorLockOwner{}, err
+		}
+		if !running {
+			return api.SupervisorLockOwner{}, api.ErrSupervisorIPCUnavailable
+		}
+		return api.ReadSupervisorLockOwner(lockPath)
 	}
+	before, err := readOwner()
+	if err != nil {
+		return "", err
+	}
+	var image string
+	if runtime.GOOS == "linux" {
+		image, err = api.SelfMcphubExecutable()
+		if err == nil {
+			err = process.VerifyPIDIdentity(process.PIDIdentityProof{
+				PID: before.PID, ExecutablePath: image, StartedAt: before.StartedAt,
+			})
+		}
+	} else {
+		image, err = api.RuntimeMcphubExecutable()
+	}
+	if err != nil {
+		return "", err
+	}
+	after, err := readOwner()
+	if err != nil {
+		return "", err
+	}
+	if before != after {
+		return "", errors.New("supervisor owner generation changed during route image admission")
+	}
+	return image, nil
 }
 
-// stageMCPFrontRouteDaemonWithOps publishes the exact route descriptor before
-// asking the live supervisor to reconcile it. The later readiness proof may
-// therefore observe the requested listener instead of probing an endpoint the
-// supervisor has never been told to start.
-func stageMCPFrontRouteDaemonWithOps(ctx context.Context, stateDir string, port int, ops mcpFrontRouteStageOps) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
+func observeMCPFrontRouteStage(ctx context.Context, stateDir string, routing api.MCPFrontRoutingTargetSnapshot, port int, admissionRetry bool) (mcpFrontRouteStage, error) {
 	if port <= 0 || port > 65535 {
-		return fmt.Errorf("route staging port %d is invalid", port)
+		return mcpFrontRouteStage{}, fmt.Errorf("route staging port %d is invalid", port)
 	}
-	if ops.commandPath == nil || ops.reconcile == nil {
-		return errors.New("route staging dependencies are unavailable")
+	intent, err := api.ReadSupervisorIntentIfPresentObserved(ctx, filepath.Join(stateDir, "supervisor-intent.json"))
+	if err != nil {
+		return mcpFrontRouteStage{}, err
 	}
-	command := ops.commandPath()
+	before, err := api.UniqueBuiltinRouteDaemon(intent)
+	if err != nil {
+		return mcpFrontRouteStage{}, err
+	}
+	if before != nil && (before.Command == "" || before.Port <= 0 || before.Port > 65535 ||
+		!api.IsBuiltinRouteDaemon(*before)) {
+		return mcpFrontRouteStage{}, errors.New("descriptor-mismatch: existing route descriptor is not a complete built-in row")
+	}
+	epoch := api.MCPFrontRouteDaemonTarget(routing)
+	if routing.State == api.MCPFrontRoutingTargetGUI {
+		epoch.Port = port
+	}
+	crossPort := routing.Port != 0 && routing.Port != port
+	atRequestedPort := before != nil && before.Port == port
+	if atRequestedPort {
+		stage := mcpFrontRouteStage{epoch: epoch, before: before, after: before}
+		if !admissionRetry && !crossPort {
+			stage.reconcile = assertMCPFrontRouteListenerAbsent(ctx, port) == nil
+		}
+		return stage, nil
+	}
+	if admissionRetry && !crossPort {
+		return mcpFrontRouteStage{}, errors.New("descriptor-mismatch: pending generation requires its exact destination descriptor")
+	}
+	if crossPort && (before == nil || before.Port != routing.Port) {
+		return mcpFrontRouteStage{}, errors.New("descriptor-mismatch: built-in route descriptor is outside the observed and requested endpoints")
+	}
+	if !crossPort && routing.Port != 0 && before != nil {
+		return mcpFrontRouteStage{}, errors.New("descriptor-mismatch: built-in route descriptor is outside the admitted epoch")
+	}
+	// A live, unowned listener cannot gain authority from our descriptor write.
+	if err := assertMCPFrontRouteListenerAbsent(ctx, port); err != nil {
+		if ctx.Err() != nil {
+			return mcpFrontRouteStage{}, ctx.Err()
+		}
+		if err := api.AssertMCPFrontPortSupervisorOwned(port); err != nil {
+			return mcpFrontRouteStage{}, err
+		}
+	}
+	// Startup and recovery use the authenticated runtime image.
+	var command string
+	if crossPort {
+		command, err = mcpFrontRouteRuntimeImageFn(stateDir)
+	} else {
+		command = canonicalMcphubPath()
+	}
+	if err != nil {
+		return mcpFrontRouteStage{}, fmt.Errorf("resolve supervisor runtime image for route staging: %w", err)
+	}
 	if command == "" {
-		return errors.New("resolve mcphub binary path for route staging")
+		return mcpFrontRouteStage{}, errors.New("resolve mcphub binary path for route staging")
+	}
+	if crossPort && before.Command != command {
+		return mcpFrontRouteStage{}, errors.New("descriptor-mismatch: source route descriptor cannot be restored by activation recovery")
+	}
+	after := api.BuildBuiltinRouteDaemon(command, port)
+	return mcpFrontRouteStage{epoch: epoch, before: before, after: &after, reconcile: true}, nil
+}
+
+func stageMCPFrontRouteDaemonWithOps(ctx context.Context, stateDir string, a *api.API, stage mcpFrontRouteStage, reconcile func(context.Context, bool) (api.ReconcileResponse, error)) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("%w: %w", errMCPFrontRouteProjectionRefused, err)
+	}
+	if stage.after == nil || stage.reconcile && reconcile == nil {
+		return fmt.Errorf("%w: route staging dependencies are unavailable", errMCPFrontRouteProjectionRefused)
 	}
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
-	result, err := api.MutateSupervisorIntentIfChangedReturning(intentPath, func(intent *api.SupervisorIntentFile) (bool, error) {
-		return api.EnsureBuiltinRouteDaemon(intent, command, port)
-	})
-	if err != nil {
+	port := stage.after.Port
+	if err := projectMCPFrontRouteDescriptor(ctx, intentPath, a, stage.epoch, stage.before, stage.after, false, stage.beforeWrite); err != nil {
 		return fmt.Errorf("persist built-in route descriptor at port %d: %w", port, err)
 	}
-	if result.Intent == nil {
-		return errors.New("persist built-in route descriptor returned no observed intent")
-	}
-	if _, err := ops.reconcile(ctx, true); err != nil {
-		return fmt.Errorf("apply built-in route descriptor at port %d: %w", port, err)
+	if stage.reconcile {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := reconcile(ctx, true); err != nil {
+			return fmt.Errorf("apply built-in route descriptor at port %d: %w", port, err)
+		}
 	}
 	return nil
 }
 
-func stageMCPFrontRouteDaemon(ctx context.Context, stateDir string, port int) error {
-	return stageMCPFrontRouteDaemonWithOps(ctx, stateDir, port, newMCPFrontRouteStageOps())
-}
-
 func newMCPFrontRouteActivationOps(a *api.API, stateDir string) mcpFrontRouteActivationOps {
 	return mcpFrontRouteActivationOps{
-		stage: func(ctx context.Context, port int) error {
-			return stageMCPFrontRouteDaemon(ctx, stateDir, port)
+		stage: func(ctx context.Context, stage mcpFrontRouteStage) error {
+			return stageMCPFrontRouteDaemonWithOps(ctx, stateDir, a, stage, mcpFrontSupervisorReconcileFn)
 		},
 		waitListener: waitForMCPFrontRouteListener,
 		preflight: func(ctx context.Context, port int) error {
@@ -1147,18 +1432,24 @@ func newMCPFrontRouteActivationOps(a *api.API, stateDir string) mcpFrontRouteAct
 }
 
 type mcpFrontRouteActivationOps struct {
-	stage        func(context.Context, int) error
+	stage        func(context.Context, mcpFrontRouteStage) error
 	waitListener func(context.Context, int) error
 	preflight    func(context.Context, int) error
 }
 
-func activateMCPFrontRoute(ctx context.Context, port int, ops mcpFrontRouteActivationOps) error {
-	if ops.stage == nil || ops.waitListener == nil || ops.preflight == nil {
-		return errors.New("route activation dependencies are unavailable")
+var errMCPFrontRouteActivationUncertain = errors.New("route activation outcome requires recovery")
+
+func activateMCPFrontRoute(ctx context.Context, stage mcpFrontRouteStage, ops mcpFrontRouteActivationOps) error {
+	if stage.after == nil || ops.stage == nil || ops.waitListener == nil || ops.preflight == nil {
+		return fmt.Errorf("%w: route activation dependencies are unavailable", errMCPFrontRouteProjectionRefused)
 	}
-	if err := ops.stage(ctx, port); err != nil {
-		return err
+	if err := ops.stage(ctx, stage); err != nil {
+		if errors.Is(err, errMCPFrontRouteProjectionRefused) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", errMCPFrontRouteActivationUncertain, err)
 	}
+	port := stage.after.Port
 	if err := ops.waitListener(ctx, port); err != nil {
 		return err
 	}
@@ -1196,18 +1487,6 @@ func waitForMCPFrontRouteListener(ctx context.Context, port int) error {
 		case <-timer.C:
 		}
 	}
-}
-
-func restorePriorMCPFrontRoute(ctx context.Context, priorPort, attemptedPort int, ops mcpFrontRouteActivationOps) error {
-	if priorPort <= 0 || priorPort == attemptedPort {
-		return nil
-	}
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	if err := activateMCPFrontRoute(cleanupCtx, priorPort, ops); err != nil {
-		return fmt.Errorf("restore prior built-in route listener at port %d: %w", priorPort, err)
-	}
-	return nil
 }
 
 func verifyMCPFrontIntendedStates(report *mcpFrontReconcileReport) error {
@@ -1248,24 +1527,30 @@ func mcpFrontRoutingEpochEqual(a, b api.MCPFrontRoutingTargetSnapshot) bool {
 }
 
 type mcpFrontGenerationDecision struct {
-	Generation int
-	Port       int
-	FromEpoch  api.MCPFrontRoutingTargetSnapshot
-	ToEpoch    api.MCPFrontRoutingTargetSnapshot
-	Admission  bool
-	Settled    bool
+	Generation  int
+	Port        int
+	FromEpoch   api.MCPFrontRoutingTargetSnapshot
+	ToEpoch     api.MCPFrontRoutingTargetSnapshot
+	Admission   bool
+	Settled     bool
+	Descriptors *mcpFrontRouteDescriptorBinding
 }
 
 type mcpFrontGenerationAdmissionOps struct {
-	routingState func() (api.MCPFrontRoutingTargetSnapshot, error)
-	transition   func(context.Context, api.MCPFrontRoutingTargetSnapshot, api.MCPFrontRoutingTargetSnapshot) error
-	persist      func(string, *mcpFrontReconcileReport) error
+	guardRoute          func(context.Context, api.MCPFrontRoutingTargetSnapshot, mcpFrontGenerationAdmission) (*api.SupervisorDaemon, error)
+	readReport          func(string) (*mcpFrontReconcileReport, error)
+	routingState        func() (api.MCPFrontRoutingTargetSnapshot, error)
+	transition          func(context.Context, api.MCPFrontRoutingTargetSnapshot, api.MCPFrontRoutingTargetSnapshot) error
+	transitionWithRoute func(context.Context, api.MCPFrontRoutingTargetSnapshot, api.MCPFrontRoutingTargetSnapshot, api.SupervisorDaemon) error
+	persist             func(string, *mcpFrontReconcileReport) error
 }
 
 func newMCPFrontGenerationAdmissionOps(a *api.API) mcpFrontGenerationAdmissionOps {
 	return mcpFrontGenerationAdmissionOps{
-		routingState: a.MCPFrontRoutingTargetSnapshot,
-		transition:   a.TransitionMCPFrontRoutingEpochContext,
+		readReport:          readMCPFrontReconcileReport,
+		routingState:        a.MCPFrontRoutingTargetSnapshot,
+		transition:          a.TransitionMCPFrontRoutingEpochContext,
+		transitionWithRoute: a.TransitionMCPFrontRoutingEpochWithRouteDescriptor,
 		persist: func(path string, report *mcpFrontReconcileReport) error {
 			return writeMCPFrontReconcileReport(path, report)
 		},
@@ -1349,6 +1634,40 @@ func classifyMCPFrontGeneration(prior *mcpFrontReconcileReport, routing api.MCPF
 	return mcpFrontGenerationDecision{Generation: to.Generation, Port: requestedPort, FromEpoch: routing, ToEpoch: to, Admission: true}, nil
 }
 
+func guardMCPFrontGenerationRoute(ctx context.Context, stateDir string, routing api.MCPFrontRoutingTargetSnapshot, admission mcpFrontGenerationAdmission, verified *api.SupervisorDaemon, activationOps mcpFrontRouteActivationOps, activate func(context.Context, mcpFrontRouteStage, mcpFrontRouteActivationOps) error) (*api.SupervisorDaemon, error) {
+	stage, err := observeMCPFrontRouteStage(ctx, stateDir, routing, admission.ToEpoch.Port, true)
+	if err != nil {
+		return nil, err
+	}
+	binding := admission.Descriptors
+	if stage.reconcile {
+		if binding == nil || binding.Mode != mcpFrontRouteProjected || routing != admission.FromEpoch {
+			return nil, errors.New("descriptor-mismatch: pending admission cannot republish its destination from this source")
+		}
+		actual, err := newMCPFrontRouteDescriptorBinding(stage.before, stage.after, true)
+		if err != nil {
+			return nil, err
+		}
+		if *actual != *binding {
+			return nil, errors.New("descriptor-mismatch: recovery endpoints differ from prepared route descriptors")
+		}
+	} else if binding != nil {
+		destination, err := bindMCPFrontRouteDescriptor("destination", stage.after)
+		if err != nil {
+			return nil, err
+		}
+		if destination != binding.Destination {
+			return nil, errors.New("descriptor-mismatch: route destination differs from prepared evidence")
+		}
+	}
+	if verified != nil && !stage.reconcile && reflect.DeepEqual(stage.after, verified) {
+		// This exact row already passed readiness. Recheck currentness after
+		// publishing admission without repeating the same readiness probe.
+		return stage.after, activationOps.stage(ctx, stage)
+	}
+	return stage.after, activate(ctx, stage, activationOps)
+}
+
 func reconcileMCPFrontGenerationAdmission(ctx context.Context, reportPath string, report *mcpFrontReconcileReport, ops mcpFrontGenerationAdmissionOps) error {
 	admission := report.GenerationAdmission
 	if admission == nil {
@@ -1358,15 +1677,40 @@ func reconcileMCPFrontGenerationAdmission(ctx context.Context, reportPath string
 	if err != nil {
 		return fmt.Errorf("MCP_FRONT_GENERATION_ADMISSION_INCOMPLETE: read routing epoch: %w", err)
 	}
-	if mcpFrontRoutingEpochEqual(routing, admission.FromEpoch) {
-		if err := ops.transition(ctx, admission.FromEpoch, admission.ToEpoch); err != nil {
-			return fmt.Errorf("generation-admission-transition-failed: %w", err)
-		}
-	} else if !mcpFrontRoutingEpochEqual(routing, admission.ToEpoch) {
+	from := mcpFrontRoutingEpochEqual(routing, admission.FromEpoch)
+	if !from && !mcpFrontRoutingEpochEqual(routing, admission.ToEpoch) {
 		return fmt.Errorf("MCP_FRONT_GENERATION_ADMISSION_INCOMPLETE: routing %s/%d/%d matches neither from %s/%d/%d nor to %s/%d/%d",
 			routing.State, routing.Generation, routing.Port,
 			admission.FromEpoch.State, admission.FromEpoch.Generation, admission.FromEpoch.Port,
 			admission.ToEpoch.State, admission.ToEpoch.Generation, admission.ToEpoch.Port)
+	}
+	if ops.guardRoute == nil && report.Version >= mcpFrontReconcileVersion6 {
+		return errors.New("generation-admission route guard is unavailable")
+	}
+	var destination *api.SupervisorDaemon
+	if ops.guardRoute != nil {
+		destination, err = ops.guardRoute(ctx, routing, *admission)
+		if err != nil {
+			return fmt.Errorf("recover generation admission route activation: %w", err)
+		}
+	}
+	if from {
+		if ops.guardRoute != nil {
+			if destination == nil || ops.transitionWithRoute == nil {
+				return errors.New("verified route destination is unavailable for generation transition")
+			}
+			err = ops.transitionWithRoute(ctx, admission.FromEpoch, admission.ToEpoch, *destination)
+		} else {
+			err = ops.transition(ctx, admission.FromEpoch, admission.ToEpoch)
+		}
+		if err != nil {
+			return fmt.Errorf("generation-admission-transition-failed: %w", err)
+		}
+		if ops.guardRoute != nil {
+			if _, err := ops.guardRoute(ctx, admission.ToEpoch, *admission); err != nil {
+				return fmt.Errorf("verify route after generation admission transition: %w", err)
+			}
+		}
 	}
 	report.GenerationAdmission = nil
 	if err := ops.persist(reportPath, report); err != nil {
@@ -1381,10 +1725,19 @@ func admitMCPFrontGeneration(ctx context.Context, journal *mcpFrontReconcileJour
 		return nil
 	}
 	journal.record.GenerationAdmission = &mcpFrontGenerationAdmission{
-		Phase: mcpFrontGenerationAdmissionPrepared, FromEpoch: decision.FromEpoch, ToEpoch: decision.ToEpoch,
+		Phase: mcpFrontGenerationAdmissionPrepared, FromEpoch: decision.FromEpoch, ToEpoch: decision.ToEpoch, Descriptors: decision.Descriptors,
 	}
 	if err := ops.persist(journal.reportPath, &journal.record); err != nil {
 		return fmt.Errorf("generation-admission-not-durable: %w", err)
+	}
+	if ops.readReport != nil {
+		durable, err := ops.readReport(journal.reportPath)
+		if err != nil {
+			return fmt.Errorf("read back prepared generation admission: %w", err)
+		}
+		if !reflect.DeepEqual(durable, &journal.record) {
+			return errors.New("prepared generation admission did not persist exactly")
+		}
 	}
 	return reconcileMCPFrontGenerationAdmission(ctx, journal.reportPath, &journal.record, ops)
 }
@@ -1435,10 +1788,14 @@ func bindMCPFrontRoutingPortForMigrationWithOps(ctx context.Context, prior *mcpF
 }
 
 func runForwardReconcileMCPFront(cmd *cobra.Command, a *api.API, reportPath string) error {
-	stateDir := filepath.Dir(reportPath)
+	stateDir, err := api.DaemonStateDir()
+	if err != nil {
+		return fmt.Errorf("reconcile-mcp-front: resolve supervisor state directory: %w", err)
+	}
 	return runForwardReconcileMCPFrontWithOps(
 		cmd,
 		a,
+		stateDir,
 		reportPath,
 		newMCPFrontRouteActivationOps(a, stateDir),
 		newMCPFrontGenerationAdmissionOps(a),
@@ -1449,10 +1806,10 @@ func runForwardReconcileMCPFront(cmd *cobra.Command, a *api.API, reportPath stri
 func runForwardReconcileMCPFrontWithOps(
 	cmd *cobra.Command,
 	a *api.API,
-	reportPath string,
+	stateDir, reportPath string,
 	activationOps mcpFrontRouteActivationOps,
 	admissionOps mcpFrontGenerationAdmissionOps,
-	activateRoute func(context.Context, int, mcpFrontRouteActivationOps) error,
+	activateRoute func(context.Context, mcpFrontRouteStage, mcpFrontRouteActivationOps) error,
 ) error {
 	port, err := a.ResolveMCPFrontPort()
 	if err != nil {
@@ -1493,14 +1850,15 @@ func runForwardReconcileMCPFrontWithOps(
 				len(uncertain), describeMCPFrontRowKeys(uncertain))
 		}
 	}
+	var verifiedRoute *api.SupervisorDaemon
+	admissionOps.guardRoute = func(ctx context.Context, routing api.MCPFrontRoutingTargetSnapshot, admission mcpFrontGenerationAdmission) (*api.SupervisorDaemon, error) {
+		return guardMCPFrontGenerationRoute(ctx, stateDir, routing, admission, verifiedRoute, activationOps, activateRoute)
+	}
 	targetState, stateErr := a.MCPFrontRoutingTargetSnapshotForMigration()
 	if stateErr != nil {
 		return fmt.Errorf("reconcile-mcp-front: read routing target: %w", stateErr)
 	}
 	if prior != nil && prior.GenerationAdmission != nil {
-		if err := activateRoute(ctx, prior.GenerationAdmission.ToEpoch.Port, activationOps); err != nil {
-			return fmt.Errorf("reconcile-mcp-front: recover generation admission route activation: %w", err)
-		}
 		if err := reconcileMCPFrontGenerationAdmission(ctx, reportPath, prior, admissionOps); err != nil {
 			return fmt.Errorf("reconcile-mcp-front: %w", err)
 		}
@@ -1563,7 +1921,7 @@ func runForwardReconcileMCPFrontWithOps(
 	}
 	recordVersion := mcpFrontReconcileVersion4
 	if prior != nil && decision.Admission {
-		recordVersion = mcpFrontReconcileVersion5
+		recordVersion = mcpFrontReconcileVersion6
 	} else if prior != nil && !decision.Admission {
 		recordVersion = prior.Version
 	}
@@ -1574,59 +1932,64 @@ func runForwardReconcileMCPFrontWithOps(
 	if _, sizeErr := marshalMCPFrontReconcileReport(&journal.record); sizeErr != nil {
 		return fmt.Errorf("reconcile-mcp-front: recovery plan is not readable: %w (nothing was written)", sizeErr)
 	}
-	priorRoutePort := targetState.Port
-	var routeActivationReport *mcpFrontReconcileReport
+	stage, err := observeMCPFrontRouteStage(ctx, stateDir, targetState, decision.Port, false)
+	if err != nil {
+		return fmt.Errorf("reconcile-mcp-front: observe route staging preimage: %w", err)
+	}
 	if prior != nil && decision.Admission {
+		decision.Descriptors, err = newMCPFrontRouteDescriptorBinding(stage.before, stage.after, stage.reconcile)
+		if err != nil {
+			return fmt.Errorf("reconcile-mcp-front: bind route activation descriptors: %w", err)
+		}
+	}
+	preparesRouteActivation := prior != nil && decision.Admission && stage.reconcile
+	if preparesRouteActivation {
 		prepared := *prior
-		prepared.Version = mcpFrontReconcileVersion5
+		prepared.Version = mcpFrontReconcileVersion6
 		prepared.RouteActivation = &mcpFrontRouteActivation{
-			Phase: mcpFrontRouteActivationPrepared, FromEpoch: decision.FromEpoch, ToEpoch: decision.ToEpoch,
+			Phase: mcpFrontRouteActivationPrepared, FromEpoch: decision.FromEpoch, ToEpoch: decision.ToEpoch, Descriptors: decision.Descriptors,
 		}
 		if err := validateMCPFrontReconcileReport(&prepared, reportPath); err != nil {
 			return fmt.Errorf("reconcile-mcp-front: prepare route activation: %w", err)
 		}
-		if err := writeMCPFrontReconcileReport(reportPath, &prepared); err != nil {
-			return fmt.Errorf("reconcile-mcp-front: persist route activation before activation: %w", err)
-		}
-		routeActivationReport = &prepared
-	}
-	if gerr := activateRoute(ctx, decision.Port, activationOps); gerr != nil {
-		restoreErr := restorePriorMCPFrontRoute(ctx, priorRoutePort, decision.Port, activationOps)
-		var clearErr error
-		if restoreErr == nil && routeActivationReport != nil {
-			if absentErr := assertMCPFrontRouteListenerAbsent(ctx, decision.Port); absentErr != nil {
-				clearErr = absentErr
-			} else {
-				clearErr = clearMCPFrontRouteActivationAfterReturnedFailure(reportPath, routeActivationReport)
+		// Read back the recovery record after the source comparison and
+		// before changing the descriptor, with both owner locks held.
+		stage.beforeWrite = func() error {
+			if err := writeMCPFrontReconcileReport(reportPath, &prepared); err != nil {
+				return fmt.Errorf("persist route activation before activation: %w", err)
 			}
+			durable, err := readMCPFrontReconcileReport(reportPath)
+			if err != nil {
+				return fmt.Errorf("read back prepared route activation: %w", err)
+			}
+			if !reflect.DeepEqual(durable, &prepared) {
+				return errors.New("prepared route activation did not persist exactly")
+			}
+			return nil
 		}
-		return errors.Join(
-			fmt.Errorf("reconcile-mcp-front: route activation failed before generation admission: %w", gerr),
-			restoreErr,
-			clearErr,
-		)
 	}
-	// The complete plan and, for a new generation, the recoverable handoff are
-	// durable and finalized before the first prepare callback can run.
+	if err := activateRoute(ctx, stage, activationOps); err != nil {
+		activationErr := fmt.Errorf("reconcile-mcp-front: route activation failed before generation admission: %w", err)
+		if !preparesRouteActivation || errors.Is(err, errMCPFrontRouteProjectionRefused) || errors.Is(err, errMCPFrontRouteActivationUncertain) {
+			return activationErr
+		}
+		// A readiness failure after successful staging uses the same durable
+		// recovery owner used after caller loss.
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		recoveryOps := newMCPFrontRouteActivationRecoveryOps(a, stateDir, nil)
+		_, recoverErr := recoverMCPFrontRouteActivationLocked(cleanupCtx, reportPath, recoveryOps)
+		return errors.Join(activationErr, recoverErr)
+	}
+	verifiedRoute = stage.after
+	// Admission failures may have replaced the prepared activation or
+	// committed the destination epoch. Their durable owner settles that state.
 	if decision.Admission {
 		if err := admitMCPFrontGeneration(ctx, journal, decision, admissionOps); err != nil {
-			restoreErr := restorePriorMCPFrontRoute(ctx, priorRoutePort, decision.Port, activationOps)
-			var clearErr error
-			if restoreErr == nil && routeActivationReport != nil {
-				if absentErr := assertMCPFrontRouteListenerAbsent(ctx, decision.Port); absentErr != nil {
-					clearErr = absentErr
-				} else {
-					clearErr = clearMCPFrontRouteActivationAfterReturnedFailure(reportPath, routeActivationReport)
-				}
-			}
-			return errors.Join(fmt.Errorf("reconcile-mcp-front: %w", err), restoreErr, clearErr)
+			return fmt.Errorf("reconcile-mcp-front: %w", err)
 		}
 	} else if persistErr := journal.persist(); persistErr != nil {
-		restoreErr := restorePriorMCPFrontRoute(ctx, priorRoutePort, decision.Port, activationOps)
-		return errors.Join(
-			fmt.Errorf("reconcile-mcp-front: persist active recovery plan: %w (nothing was written)", persistErr),
-			restoreErr,
-		)
+		return fmt.Errorf("reconcile-mcp-front: persist active recovery plan: %w (no client config was written)", persistErr)
 	}
 
 	// Serena first. Its own port-liveness proof (Port>0 path,
@@ -1708,35 +2071,6 @@ func runForwardReconcileMCPFrontWithOps(
 		"mcp-front reconcile: port=%d serena(applied=%d failed=%d) lsp(applied=%d removed=%d failed=%d)\n",
 		port, len(serenaReport.Applied), len(serenaReport.Failed), len(lspReport.Applied), len(lspReport.Removed), len(lspReport.Failed))
 	fmt.Fprintln(cmd.OutOrStdout(), "downgrade safety: run `mcphub install --reconcile-mcp-front --rollback` and verify it completes before installing a version that does not understand the front routing target")
-	return nil
-}
-
-func clearMCPFrontRouteActivationAfterReturnedFailure(reportPath string, prepared *mcpFrontReconcileReport) error {
-	durable, err := readMCPFrontReconcileReport(reportPath)
-	if err != nil {
-		return fmt.Errorf("re-read route activation after returned failure: %w", err)
-	}
-	if durable == nil {
-		return errors.New("re-read route activation after returned failure: report is absent")
-	}
-	if !reflect.DeepEqual(durable, prepared) {
-		if durable.RouteActivation == nil {
-			return nil
-		}
-		return errors.New("route activation report changed before returned-failure clear")
-	}
-	cleared := *durable
-	cleared.RouteActivation = nil
-	if err := writeMCPFrontReconcileReport(reportPath, &cleared); err != nil {
-		return fmt.Errorf("clear route activation after returned failure: %w", err)
-	}
-	verified, err := readMCPFrontReconcileReport(reportPath)
-	if err != nil || verified == nil || !reflect.DeepEqual(verified, &cleared) {
-		if err == nil {
-			err = errors.New("cleared report did not re-read exactly")
-		}
-		return fmt.Errorf("verify route activation clear after returned failure: %w", err)
-	}
 	return nil
 }
 
@@ -1980,6 +2314,8 @@ func sortedMCPFrontRowKeys(report *mcpFrontReconcileReport, surface string) []st
 // gives command-level tests a truthful zero-mutation oracle without adding a
 // package-global hook or changing either API owner.
 type mcpFrontRollbackOps struct {
+	transitionWithRoute    func(context.Context, api.MCPFrontRoutingTargetSnapshot, api.MCPFrontRoutingTargetSnapshot, api.SupervisorDaemon) error
+	guardAdmissionRoute    func(context.Context, api.MCPFrontRoutingTargetSnapshot, mcpFrontGenerationAdmission) (*api.SupervisorDaemon, error)
 	readStateFile          func(context.Context, string, []string, string) ([]byte, error)
 	restoreSerena          func([]api.SerenaOwnedRestoreRequest) ([]api.SerenaOwnedRestoreResult, error)
 	restoreLSP             func([]api.LSPRouterRecoveryRow, api.LSPClientRouterOpts, api.LSPRouterRestoreCallbacks) (*api.LSPClientRouterReport, []api.LSPRouterRestoreRowResult, error)
@@ -1999,16 +2335,28 @@ func newMCPFrontRollbackOps(a *api.API) mcpFrontRollbackOps {
 		restoreLSP: func(rows []api.LSPRouterRecoveryRow, opts api.LSPClientRouterOpts, callbacks api.LSPRouterRestoreCallbacks) (*api.LSPClientRouterReport, []api.LSPRouterRestoreRowResult, error) {
 			return a.RestoreLSPRouterRecoveryRows(rows, opts, callbacks)
 		},
-		routingState: a.MCPFrontRoutingTargetSnapshotForMigration,
-		transition:   a.TransitionMCPFrontRoutingEpochContext,
+		routingState:        a.MCPFrontRoutingTargetSnapshotForMigration,
+		transition:          a.TransitionMCPFrontRoutingEpochContext,
+		transitionWithRoute: a.TransitionMCPFrontRoutingEpochWithRouteDescriptor,
 		persist: func(path string, report *mcpFrontReconcileReport) error {
 			return writeMCPFrontReconcileReport(path, report)
 		},
 		bindMigration: func(ctx context.Context, report *mcpFrontReconcileReport, routing api.MCPFrontRoutingTargetSnapshot) (api.MCPFrontRoutingTargetSnapshot, error) {
 			return bindMCPFrontRoutingPortForMigration(ctx, a, report, routing)
 		},
+		guardAdmissionRoute: func(ctx context.Context, routing api.MCPFrontRoutingTargetSnapshot, admission mcpFrontGenerationAdmission) (*api.SupervisorDaemon, error) {
+			stateDir, err := api.DaemonStateDir()
+			if err != nil {
+				return nil, fmt.Errorf("resolve supervisor state directory: %w", err)
+			}
+			return guardMCPFrontGenerationRoute(ctx, stateDir, routing, admission, nil, newMCPFrontRouteActivationOps(a, stateDir), activateMCPFrontRoute)
+		},
 		recoverRouteActivation: func(ctx context.Context, reportPath string) error {
-			recoveryOps := newMCPFrontRouteActivationRecoveryOps(a, filepath.Dir(reportPath), nil)
+			stateDir, err := api.DaemonStateDir()
+			if err != nil {
+				return fmt.Errorf("resolve supervisor state directory: %w", err)
+			}
+			recoveryOps := newMCPFrontRouteActivationRecoveryOps(a, stateDir, nil)
 			recoveryOps.emit = func(event api.SupervisorEvent) error {
 				return api.LogHubMcpEvent(event.Severity, event.Event, event.Body)
 			}
@@ -2081,7 +2429,7 @@ func runRollbackMCPFrontWithOps(cmd *cobra.Command, reportPath string, ops mcpFr
 			return errors.New("reconcile-mcp-front --rollback: MCP_FRONT_GENERATION_ADMISSION_INCOMPLETE: admission recovery dependencies are unavailable")
 		}
 		if err := reconcileMCPFrontGenerationAdmission(cmd.Context(), reportPath, &persisted, mcpFrontGenerationAdmissionOps{
-			routingState: ops.routingState, transition: ops.transition, persist: ops.persist,
+			routingState: ops.routingState, transition: ops.transition, persist: ops.persist, guardRoute: ops.guardAdmissionRoute, transitionWithRoute: ops.transitionWithRoute,
 		}); err != nil {
 			return fmt.Errorf("reconcile-mcp-front --rollback: %w", err)
 		}
@@ -2342,14 +2690,14 @@ func validateMCPFrontReconcileReport(persisted *mcpFrontReconcileReport, reportP
 	// already refuses a foreign version. Routing this through the same owner
 	// keeps ONE refusal wording for the operator instead of two that disagree
 	// about what to do next.
-	if persisted.Version != mcpFrontReconcileVersion3 && persisted.Version != mcpFrontReconcileVersion4 && persisted.Version != mcpFrontReconcileVersion5 {
+	if persisted.Version != mcpFrontReconcileVersion3 && persisted.Version != mcpFrontReconcileVersion4 && persisted.Version != mcpFrontReconcileVersion5 && persisted.Version != mcpFrontReconcileVersion6 {
 		return mcpFrontArtifactRefusal(reportPath, persisted.Version,
 			fmt.Sprintf("it declares version %d", persisted.Version))
 	}
 	if persisted.Version == mcpFrontReconcileVersion3 && persisted.GenerationAdmission != nil {
 		return fmt.Errorf("%s version-3 journal carries version-4 generation admission", reportPath)
 	}
-	if persisted.Version != mcpFrontReconcileVersion5 && persisted.RouteActivation != nil {
+	if persisted.Version < mcpFrontReconcileVersion5 && persisted.RouteActivation != nil {
 		return fmt.Errorf("%s route activation requires version 5", reportPath)
 	}
 	if !persisted.SnapshotComplete {
@@ -2376,8 +2724,11 @@ func validateMCPFrontReconcileReport(persisted *mcpFrontReconcileReport, reportP
 			reportPath, len(persisted.ActivePlan.Rows), len(persisted.ActivePlan.Operations))
 	}
 	if admission := persisted.GenerationAdmission; admission != nil {
-		if persisted.Version != mcpFrontReconcileVersion4 && persisted.Version != mcpFrontReconcileVersion5 {
+		if persisted.Version != mcpFrontReconcileVersion4 && persisted.Version != mcpFrontReconcileVersion5 && persisted.Version != mcpFrontReconcileVersion6 {
 			return fmt.Errorf("%s generation admission requires version 4 or 5", reportPath)
+		}
+		if err := validateMCPFrontRouteDescriptorBinding(persisted.Version, admission.Descriptors, false); err != nil {
+			return fmt.Errorf("%s generation admission: %w", reportPath, err)
 		}
 		if admission.Phase != mcpFrontGenerationAdmissionPrepared {
 			return fmt.Errorf("%s generation admission has unknown phase %q", reportPath, admission.Phase)
@@ -2433,6 +2784,9 @@ func validateMCPFrontReconcileReport(persisted *mcpFrontReconcileReport, reportP
 	if activation := persisted.RouteActivation; activation != nil {
 		if persisted.GenerationAdmission != nil {
 			return fmt.Errorf("%s route activation and generation admission cannot coexist", reportPath)
+		}
+		if err := validateMCPFrontRouteDescriptorBinding(persisted.Version, activation.Descriptors, true); err != nil {
+			return fmt.Errorf("%s route activation: %w", reportPath, err)
 		}
 		if activation.Phase != mcpFrontRouteActivationPrepared {
 			return fmt.Errorf("%s route activation has unknown phase %q", reportPath, activation.Phase)
@@ -2909,7 +3263,7 @@ func mcpFrontLegacyBodyKeysPresent(raw []byte) []string {
 // back with the older mcphub" sends them to the exact binary that cannot read
 // their file. `declared` therefore selects the arm; it is never assumed.
 func mcpFrontArtifactRefusal(path string, declared int, detail string) error {
-	return mcpFrontArtifactRefusalForVersion(path, declared, mcpFrontReconcileVersion5, detail)
+	return mcpFrontArtifactRefusalForVersion(path, declared, mcpFrontReconcileReportVersion, detail)
 }
 
 func mcpFrontArtifactRefusalForVersion(path string, declared, understood int, detail string) error {
@@ -2943,7 +3297,7 @@ func decodeMCPFrontReconcileReport(raw []byte, path string) (*mcpFrontReconcileR
 	if err := json.Unmarshal(raw, &envelope); err != nil {
 		return nil, err
 	}
-	if envelope.Version != mcpFrontReconcileVersion3 && envelope.Version != mcpFrontReconcileVersion4 && envelope.Version != mcpFrontReconcileVersion5 {
+	if envelope.Version != mcpFrontReconcileVersion3 && envelope.Version != mcpFrontReconcileVersion4 && envelope.Version != mcpFrontReconcileVersion5 && envelope.Version != mcpFrontReconcileVersion6 {
 		return nil, mcpFrontArtifactRefusal(path, envelope.Version,
 			fmt.Sprintf("it declares version %d", envelope.Version))
 	}

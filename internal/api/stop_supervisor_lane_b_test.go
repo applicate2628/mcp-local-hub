@@ -82,7 +82,7 @@ func TestStopSupervisorIPCUnavailableLiveOwnerReturnsRetryableErrorWithoutKill(t
 	assertWedgedSupervisorRetryRow(t, results)
 }
 
-func TestStopSupervisorIPCUnavailableNoOwnerKeepsDescriptorKillFallback(t *testing.T) {
+func TestStopSupervisorIPCUnavailableNoOwnerObservesVacantDescriptor(t *testing.T) {
 	stopSupervisorTestSetup(t, stopSupervisorTestIntent(), nil)
 
 	restore := setSupervisorStopBatchHookForTest(func(context.Context, StopBatchCommandV1) (StopBatchResultV1, error) {
@@ -114,13 +114,13 @@ func TestStopSupervisorIPCUnavailableNoOwnerKeepsDescriptorKillFallback(t *testi
 		t.Fatal("handled=false, want true for supervisor-owned IPC-unavailable target")
 	}
 	if !probed {
-		t.Fatal("supervisor running probe was not called before descriptor kill fallback")
+		t.Fatal("supervisor running probe was not called before vacancy observation")
 	}
-	if len(forceKillPorts) != 1 || forceKillPorts[0] != 9128 {
-		t.Fatalf("forceKillByPortFn ports = %v, want [9128]", forceKillPorts)
+	if len(forceKillPorts) != 0 {
+		t.Fatalf("forceKillByPortFn ports = %v, want no port-authorized process termination", forceKillPorts)
 	}
 	if len(results) != 1 || results[0].TaskName != stopSupervisorTestTask || results[0].Err != "" {
-		t.Fatalf("results = %+v, want one descriptor kill success row", results)
+		t.Fatalf("results = %+v, want one vacant descriptor success row", results)
 	}
 }
 
@@ -161,7 +161,7 @@ func TestStopForceSupervisorIPCUnavailableLiveOwnerReturnsRetryableErrorWithoutK
 	assertWedgedSupervisorRetryRow(t, results)
 }
 
-func TestStopForceSupervisorIPCUnavailableNoOwnerKeepsDescriptorKillFallback(t *testing.T) {
+func TestStopForceSupervisorIPCUnavailableNoOwnerObservesVacantDescriptor(t *testing.T) {
 	stopSupervisorTestSetup(t, stopSupervisorTestIntent(), nil)
 
 	origStatus := supervisorIPCStatusFn
@@ -196,11 +196,11 @@ func TestStopForceSupervisorIPCUnavailableNoOwnerKeepsDescriptorKillFallback(t *
 	if !probed {
 		t.Fatal("supervisor running probe was not called before descriptor kill fallback")
 	}
-	if len(forceKillPorts) != 1 || forceKillPorts[0] != 9128 {
-		t.Fatalf("forceKillByPortFn ports = %v, want [9128]", forceKillPorts)
+	if len(forceKillPorts) != 0 {
+		t.Fatalf("forceKillByPortFn ports = %v, want no kill", forceKillPorts)
 	}
 	if len(results) != 1 || results[0].TaskName != stopSupervisorTestTask || results[0].Err != "" {
-		t.Fatalf("results = %+v, want one descriptor kill success row", results)
+		t.Fatalf("results = %+v, want one vacant descriptor success row", results)
 	}
 }
 

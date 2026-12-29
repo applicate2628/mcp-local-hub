@@ -13,6 +13,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -421,7 +422,7 @@ func TestInternalReloadShutdownRemovesFile(t *testing.T) {
 }
 
 // TestInternalReloadShutdownClearsInMemoryToken — after Shutdown the
-// in-memory atomic.Pointer holds an empty token so any racing late
+// in-memory atomic.Pointer is nil so any racing late
 // POST gets 401.
 func TestInternalReloadShutdownClearsInMemoryToken(t *testing.T) {
 	_, h := setupReloadTestEnv(t)
@@ -432,7 +433,7 @@ func TestInternalReloadShutdownClearsInMemoryToken(t *testing.T) {
 	if err := h.Shutdown(context.Background()); err != nil {
 		t.Fatalf("Shutdown: %v", err)
 	}
-	// Late POST with the captured token: 401 (mismatch against empty).
+	// Late POST with the captured token: 401 (the original token was revoked).
 	req := httptest.NewRequest(http.MethodPost, "/internal/reload-tokens", nil)
 	req.Host = "127.0.0.1:9120"
 	req.Header.Set("X-Mcphub-Control-Token", tok)
@@ -440,5 +441,180 @@ func TestInternalReloadShutdownClearsInMemoryToken(t *testing.T) {
 	h.ServeHTTP(w, req)
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("post-shutdown POST: got %d, want 401", w.Code)
+	}
+}
+
+func TestInternalReloadShutdownPreservesSuccessor(t *testing.T) {
+	_, original := setupReloadTestEnv(t)
+	successor, err := NewInternalReloadHandler(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	successorToken := controlTokenForTest(successor)
+	if successorToken == "" || successorToken == controlTokenForTest(original) {
+		t.Fatal("successor did not publish a distinct control token")
+	}
+	for range 2 {
+		if err := original.Shutdown(t.Context()); err != nil {
+			t.Fatalf("shutdown original: %v", err)
+		}
+		if controlTokenForTest(original) != "" {
+			t.Fatal("original handler retained reload authority")
+		}
+		if stored, err := ReadHubMcpControlToken(); err != nil || stored != successorToken {
+			t.Fatalf("successor's control file was not preserved: %v", err)
+		}
+	}
+	if err := successor.Shutdown(t.Context()); err != nil {
+		t.Fatalf("shutdown successor: %v", err)
+	}
+	if _, err := ReadHubMcpControlToken(); !isHubMcpStateMissingErr(err) {
+		t.Fatalf("successor did not retire its own control file: %v", err)
+	}
+}
+
+func TestInternalReloadShutdownPreservesUnverifiedState(t *testing.T) {
+	t.Run("missing", func(t *testing.T) {
+		dir, handler := setupReloadTestEnv(t)
+		if err := os.Remove(filepath.Join(dir, hubMcpControlTokenFileLeaf)); err != nil {
+			t.Fatal(err)
+		}
+		if err := handler.Shutdown(t.Context()); err != nil {
+			t.Fatalf("absent control token must be a no-op: %v", err)
+		}
+		if controlTokenForTest(handler) != "" {
+			t.Fatal("missing file did not revoke the handler token")
+		}
+	})
+	t.Run("malformed", func(t *testing.T) {
+		dir, handler := setupReloadTestEnv(t)
+		path := filepath.Join(dir, hubMcpControlTokenFileLeaf)
+		originalToken := controlTokenForTest(handler)
+		malformed := originalToken + "\r\n"
+		if err := SecureWriteClientConfig(path, []byte(malformed)); err != nil {
+			t.Fatal(err)
+		}
+		if err := handler.Shutdown(t.Context()); err == nil {
+			t.Error("malformed persisted control token yielded no error")
+		} else if strings.Contains(err.Error(), originalToken) {
+			t.Error("shutdown diagnostics exposed the original token")
+		}
+		if controlTokenForTest(handler) != "" {
+			t.Error("malformed file did not revoke the handler token")
+		}
+		if after, err := readStateFileInodeAnchored(path); err != nil || string(after) != malformed {
+			t.Fatalf("malformed state was not preserved: %v", err)
+		}
+	})
+	t.Run("unreadable-as-file", func(t *testing.T) {
+		dir, handler := setupReloadTestEnv(t)
+		path := filepath.Join(dir, hubMcpControlTokenFileLeaf)
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := handler.Shutdown(t.Context()); err == nil {
+			t.Error("unreadable state yielded no error")
+		}
+		if info, err := os.Stat(path); err != nil || !info.IsDir() {
+			t.Fatalf("unreadable state was not preserved: %v", err)
+		}
+	})
+	t.Run("expired", func(t *testing.T) {
+		_, handler := setupReloadTestEnv(t)
+		originalToken := controlTokenForTest(handler)
+		expired, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+		defer cancel()
+		if err := handler.Shutdown(expired); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("shutdown with expired context: %v", err)
+		}
+		if controlTokenForTest(handler) != "" {
+			t.Error("expired shutdown did not revoke the handler token")
+		}
+		if err := handler.Shutdown(t.Context()); err != nil {
+			t.Errorf("repeated shutdown should perform no disk action: %v", err)
+		}
+		if stored, err := ReadHubMcpControlToken(); err != nil || stored != originalToken {
+			t.Fatalf("expired shutdown did not preserve the control file: %v", err)
+		}
+	})
+}
+
+func TestInternalReloadStartupFailureCompensatesOnlyAttemptedPublication(t *testing.T) {
+	t.Run("before-write", func(t *testing.T) {
+		_, previous := setupReloadTestEnv(t)
+		cancelled, cancel := context.WithCancel(t.Context())
+		cancel()
+		if created, err := NewInternalReloadHandler(cancelled); created != nil || !errors.Is(err, context.Canceled) {
+			t.Fatalf("startup with cancelled context: handler created=%t, err=%v", created != nil, err)
+		}
+		if stored, err := ReadHubMcpControlToken(); err != nil || stored != controlTokenForTest(previous) {
+			t.Fatalf("startup without a write did not preserve the previous control file: %v", err)
+		}
+	})
+	for _, cancelAfterPublish := range []bool{false, true} {
+		name := "after-publish"
+		if cancelAfterPublish {
+			name = "cancelled-after-publish"
+		}
+		t.Run(name, func(t *testing.T) {
+			_, previous := setupReloadTestEnv(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			failure := errors.New("fixture post-rename control token failure")
+			savedHook := postRenameOpenFailHook
+			t.Cleanup(func() { postRenameOpenFailHook = savedHook })
+			postRenameOpenFailHook = func() error {
+				if cancelAfterPublish {
+					cancel()
+				}
+				return failure
+			}
+
+			if created, err := NewInternalReloadHandler(ctx); created != nil || !errors.Is(err, failure) {
+				t.Fatalf("expected the original startup error: handler created=%t, err=%v", created != nil, err)
+			}
+			stored, err := ReadHubMcpControlToken()
+			if cancelAfterPublish {
+				if err != nil || stored == "" || stored == controlTokenForTest(previous) {
+					t.Fatalf("cancelled compensation did not preserve the attempted publication: %v", err)
+				}
+			} else if !isHubMcpStateMissingErr(err) {
+				t.Fatalf("startup failure did not remove its attempted publication: %v", err)
+			}
+		})
+	}
+}
+
+func TestInternalReloadStartupCompensationStaysInLockedDirectory(t *testing.T) {
+	originalDir, _ := setupReloadTestEnv(t)
+	otherDir := hardenedTempDir(t)
+	otherToken, err := generateHexToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPath := filepath.Join(otherDir, hubMcpControlTokenFileLeaf)
+	if err := SecureWriteClientConfig(otherPath, []byte(otherToken+"\n")); err != nil {
+		t.Fatal(err)
+	}
+
+	failure := errors.New("fixture post-rename failure after state resolution changes")
+	savedHook := postRenameOpenFailHook
+	t.Cleanup(func() { postRenameOpenFailHook = savedHook })
+	postRenameOpenFailHook = func() error {
+		restore := SetDaemonStateRootForTest(otherDir)
+		t.Cleanup(restore)
+		return failure
+	}
+	if created, err := NewInternalReloadHandler(t.Context()); created != nil || !errors.Is(err, failure) {
+		t.Fatalf("expected the original startup error: handler created=%t, err=%v", created != nil, err)
+	}
+	if _, err := readStateFileInodeAnchored(filepath.Join(originalDir, hubMcpControlTokenFileLeaf)); !isHubMcpStateMissingErr(err) {
+		t.Errorf("compensation did not remove its publication in the locked directory: %v", err)
+	}
+	if raw, err := readStateFileInodeAnchored(otherPath); err != nil || string(raw) != otherToken+"\n" {
+		t.Errorf("compensation did not preserve another directory's control file: %v", err)
 	}
 }

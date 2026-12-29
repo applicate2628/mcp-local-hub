@@ -318,52 +318,19 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			errCh := make(chan error, 1)
 			go func() { errCh <- proxy.Serve() }()
 
+			var failure error
 			select {
 			case <-sigCh:
-				shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				defer cancel()
-				if err := proxy.Stop(shutdownCtx); err != nil {
-					// codex deep-sec PR #164 P2 closure: the warn line
-					// goes through daemon.DaemonDiagWriter (os.Stderr
-					// only on TTY) and ALSO appends to the lazy-proxy
-					// logPath so scheduler-spawned daemons (which
-					// suppress stderr) still record the stop error.
-					fmt.Fprintf(daemon.DaemonDiagWriter(), "warn: proxy stop: %v\n", err)
-					writeLaunchFailure(logPath, "lazy-proxy", daemonLabel, fmt.Errorf("proxy stop: %w", err))
-				}
-				return nil
+			case <-cmd.Context().Done():
 			case err := <-errCh:
-				// Serve returned — either a bind error or a Stop happened.
-				// http.ErrServerClosed is the clean-shutdown signal.
 				if errors.Is(err, http.ErrServerClosed) {
 					return nil
 				}
-				// Unexpected Serve error. Tear down the materialized
-				// backend (if any) before returning so scheduler restart
-				// doesn't leak orphaned LSP subprocesses holding the
-				// workspace-proxy port / stdin pipes. Stop is idempotent
-				// and bounded by the 5s shutdown context; the error
-				// returned to Task Scheduler still reflects the original
-				// Serve failure.
-				shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				_ = proxy.Stop(shutdownCtx)
-				cancel()
-				return fmt.Errorf("lazy proxy: %w", err)
-			case <-cmd.Context().Done():
-				shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				defer cancel()
-				_ = proxy.Stop(shutdownCtx)
-				return nil
+				failure = fmt.Errorf("lazy proxy: %w", err)
 			case readinessErr := <-readinessFatalCh:
-				shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				stopErr := proxy.Stop(shutdownCtx)
-				cancel()
-				failure := fmt.Errorf("lazy proxy readiness settlement: %w", readinessErr)
-				if stopErr != nil {
-					return errors.Join(failure, fmt.Errorf("proxy stop: %w", stopErr))
-				}
-				return failure
+				failure = fmt.Errorf("lazy proxy readiness settlement: %w", readinessErr)
 			}
+			return finishWorkspaceProxy(proxy.Stop, failure, logPath, daemonLabel)
 		},
 	}
 	c.Flags().IntVar(&portFlag, "port", 0, "TCP port to bind (required; allocated by `mcphub register`)")
@@ -379,6 +346,24 @@ construct the backend lifecycle. Human invocation is not supported.`,
 	_ = c.Flags().MarkHidden("idle-backend-ttl")
 	_ = c.Flags().MarkHidden("registry")
 	return c
+}
+
+// finishWorkspaceProxy preserves the daemon's exit contract and reports the
+// shutdown error through the same diagnostic path as the original failure.
+func finishWorkspaceProxy(stop func(context.Context) error, failure error, logPath, daemonLabel string) error {
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := stop(shutdownCtx); err != nil {
+		stopErr := fmt.Errorf("proxy stop: %w", err)
+		if failure != nil {
+			return errors.Join(failure, stopErr)
+		}
+		fmt.Fprintf(daemon.DaemonDiagWriter(), "warn: %v\n", stopErr)
+		// Scheduled daemons suppress stderr, so save the graceful-stop
+		// diagnostic even though there is no command error for RunE to log.
+		writeLaunchFailure(logPath, "lazy-proxy", daemonLabel, stopErr)
+	}
+	return failure
 }
 
 // buildWorkspaceBackendLifecycle returns the matching BackendLifecycle for
