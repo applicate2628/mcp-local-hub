@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"mcp-local-hub/internal/api"
@@ -171,6 +172,88 @@ func syntheticUpgradeGUIRecheckTopology(t *testing.T) *upgradeGUIHeldTopology {
 		},
 	}
 	return &upgradeGUIHeldTopology{inputs: in, Supervisor: hold, SupervisorOwner: api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, IntentHash: [32]byte{1}, Identity: upgradeGUIIdentitySnapshot{Target: "synthetic.exe", Supervisor: upgradeGUIProcessIdentity{PID: 7, StartedAt: start}}}
+}
+
+func TestUpgradeGUIPreExitRefusesDriftWhileRoleCheckWasBlocked(t *testing.T) {
+	for _, change := range []struct {
+		name string
+		want string
+	}{
+		{"task", "UPGRADE_GUI_TASK_DRIFT: exact task actions changed"},
+		{"listener", "UPGRADE_GUI_IDENTITY_AMBIGUOUS: managed intent/listeners changed"},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				held := syntheticUpgradeGUIRecheckTopology(t)
+				snapshot := &held.Identity
+				snapshot.Supervisor.Role, snapshot.Supervisor.Image, snapshot.Supervisor.SameUser = "supervise", snapshot.Target, true
+				snapshot.GUI = upgradeGUIProcessIdentity{PID: 8, Role: "gui", Image: snapshot.Target, SameUser: true, StartedAt: snapshot.Supervisor.StartedAt.Add(time.Second)}
+				snapshot.Tray = upgradeGUIProcessIdentity{PID: 9, ParentPID: 8, Role: "tray", Image: snapshot.Target, SameUser: true, StartedAt: snapshot.GUI.StartedAt.Add(time.Second)}
+				roles := map[int]upgradeGUIProcessIdentity{snapshot.GUI.PID: snapshot.GUI, snapshot.Tray.PID: snapshot.Tray, snapshot.Supervisor.PID: snapshot.Supervisor}
+				held.inputs.CurrentIdentity = func(pid int) (process.PIDHandleIdentity, error) {
+					identity := roles[pid]
+					return process.PIDHandleIdentity{PID: identity.PID, ExecutablePath: identity.Image, StartedAt: identity.StartedAt}, nil
+				}
+				guiID, _ := held.inputs.CurrentIdentity(snapshot.GUI.PID)
+				trayID, _ := held.inputs.CurrentIdentity(snapshot.Tray.PID)
+				guiHold := &upgradeGUIAuthorityHold{identity: guiID}
+				trayHold := &upgradeGUIAuthorityHold{identity: trayID}
+				held.GUI, held.Tray = guiHold, trayHold
+
+				roleStarted, allowRoleReturn := make(chan struct{}), make(chan struct{})
+				commands := syntheticGUICommands(func(pid int) (process.ProcessIdentity, error) {
+					role := roles[pid]
+					return process.ProcessIdentity{PID: pid, ExecutablePath: role.Image, CommandLine: role.Image + " " + role.Role, CreationDateUnix: role.StartedAt.Unix()}, nil
+				})
+				held.inputs.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+					close(roleStarted)
+					<-allowRoleReturn
+					return commands(ctx, pids)
+				}
+				held.FrozenPorts = []windowsProductIntentPortV1{{TaskName: "service", Port: 9137}}
+				held.PortOwners = []upgradeGUIPortOwner{{TaskName: "service", Port: 9137, PID: 10}}
+				var changed bool
+				held.inputs.TaskActions = func(context.Context, string) ([]upgradeGUITaskAction, error) {
+					if changed && change.name == "task" {
+						return []upgradeGUITaskAction{{Name: "changed task"}}, nil
+					}
+					return nil, nil
+				}
+				held.inputs.PortOwners = func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+					owners := held.PortOwners
+					if changed && change.name == "listener" {
+						owners = []upgradeGUIPortOwner{{TaskName: "service", Port: 9137, PID: 11}}
+					}
+					return held.IntentHash, held.FrozenPorts, owners, nil
+				}
+
+				pastPreExitGate := errors.New("reached exit after stale evidence")
+				done := make(chan error, 1)
+				go func() {
+					_, err := exitAndReserveHeldUpgradeGUI(context.Background(), held, validateUpgradeGUIIdentitySnapshot, upgradeGUIExitOps{
+						PreExitCheck: func(ctx context.Context, held *upgradeGUIHeldTopology) error {
+							return recheckUpgradeGUISupervisorAndInputs(ctx, held, true)
+						},
+						OnExitRequested: func() error { return pastPreExitGate },
+					})
+					done <- err
+				}()
+				select {
+				case <-roleStarted:
+				case err := <-done:
+					t.Fatalf("fixture exited before role probe: %v", err)
+				}
+				// Drain every read that can run while the role proof is blocked.
+				synctest.Wait()
+				changed = true
+				close(allowRoleReturn)
+				err := <-done
+				if err == nil || errors.Is(err, pastPreExitGate) || !strings.Contains(err.Error(), change.want) || guiHold.terminated != 0 || trayHold.terminated != 0 {
+					t.Fatalf("pre-exit accepted stale evidence or lost the drift cause: %v", err)
+				}
+			})
+		})
+	}
 }
 
 func TestUpgradeGUITaskRecheckRetainsFailure(t *testing.T) {

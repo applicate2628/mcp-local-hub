@@ -209,7 +209,7 @@ func TestFailedKillRetainsOriginalAttemptUntilWaitAndAllErrorsReturn(t *testing.
 			served := make(chan struct{})
 			var serveOnce sync.Once
 			clock := &testLifecycleClock{now: time.Unix(1, 0), waitFn: func(ctx context.Context, duration time.Duration) bool {
-				if duration == lifecycleShutdownTimeout {
+				if duration == ShutdownGracePeriod {
 					return true
 				}
 				if duration == lifecycleStableAfter {
@@ -373,7 +373,7 @@ func TestRunShortLivedFailureDoesNotResetBackoffDuringSettlement(t *testing.T) {
 			<-ctx.Done()
 			return false
 		}
-		if launchCount.Load() == 6 && d == lifecycleShutdownTimeout && settlementWaits.Add(1) == 1 {
+		if launchCount.Load() == 6 && d == ShutdownGracePeriod && settlementWaits.Add(1) == 1 {
 			clock.advance(d)
 			return true
 		}
@@ -490,7 +490,7 @@ func TestRunRetriesZeroExitWhileContextAlive(t *testing.T) {
 			<-ctx.Done()
 			return false
 		}
-		if d == lifecycleShutdownTimeout {
+		if d == ShutdownGracePeriod {
 			return false
 		}
 		waits = append(waits, d)
@@ -661,7 +661,7 @@ func TestRunCancellationSettlesAttemptAndJoins(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		clock := &testLifecycleClock{now: time.Unix(1, 0)}
 		clock.waitFn = func(ctx context.Context, d time.Duration) bool {
-			if d == lifecycleShutdownTimeout {
+			if d == ShutdownGracePeriod {
 				return true
 			}
 			<-ctx.Done()

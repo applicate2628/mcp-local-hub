@@ -136,8 +136,10 @@ const (
 
 	lifecycleStableAfter     = 30 * time.Second
 	lifecycleSummaryInterval = 30 * time.Second
-	lifecycleShutdownTimeout = 2 * time.Second
 )
+
+// ShutdownGracePeriod is the tray's EOF-to-exit budget before escalation.
+const ShutdownGracePeriod = 2 * time.Second
 
 var lifecycleRetryDelays = [...]time.Duration{
 	100 * time.Millisecond,
@@ -501,7 +503,7 @@ func settleAttempt(attempt *childAttempt, cancel context.CancelFunc, waitDone <-
 	if !waited {
 		shutdownCtx, stopShutdown := context.WithCancel(context.Background())
 		graceExpired := make(chan bool, 1)
-		go func() { graceExpired <- clock.Wait(shutdownCtx, lifecycleShutdownTimeout) }()
+		go func() { graceExpired <- clock.Wait(shutdownCtx, ShutdownGracePeriod) }()
 		select {
 		case err := <-waitDone:
 			stopShutdown()

@@ -41,7 +41,11 @@ func (c *canonicalEntryMembersV2) receiveMember(ctx context.Context, key string,
 }
 
 func (c *canonicalEntryMembersV2) receiveMemberRead(ctx context.Context, key string, original *canonicalEntryNativeFile, expectedHash string, scope *canonicalEntryRecoveryReadScopeV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
-	evidence, err := c.readMember(ctx, key, original, scope)
+	return c.receiveMemberWithParents(ctx, key, original, expectedHash, scope, nil)
+}
+
+func (c *canonicalEntryMembersV2) receiveMemberWithParents(ctx context.Context, key string, original *canonicalEntryNativeFile, expectedHash string, scope *canonicalEntryRecoveryReadScopeV2, parents *canonicalEntryClosePriorParentsV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
+	evidence, err := c.readMember(ctx, key, original, scope, parents)
 	if err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
@@ -51,7 +55,7 @@ func (c *canonicalEntryMembersV2) receiveMemberRead(ctx context.Context, key str
 	return evidence, nil
 }
 
-func (c *canonicalEntryMembersV2) readMember(ctx context.Context, key string, original *canonicalEntryNativeFile, scope *canonicalEntryRecoveryReadScopeV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
+func (c *canonicalEntryMembersV2) readMember(ctx context.Context, key string, original *canonicalEntryNativeFile, scope *canonicalEntryRecoveryReadScopeV2, parents *canonicalEntryClosePriorParentsV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
 	if ctx == nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, errors.New("member context required")
 	}
@@ -72,7 +76,17 @@ func (c *canonicalEntryMembersV2) readMember(ctx context.Context, key string, or
 	if err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
-	parent, _, closeErr, err := canonicalEntryCurrentMemberRead(ctx, c.root, c.parent, original, scope)
+	anchor := c.parent
+	if parents != nil {
+		held, _, err := parents.finalParent(relative)
+		if err != nil {
+			return WindowsCanonicalEntryMemberEvidenceV2{}, err
+		}
+		if held != nil {
+			anchor = held
+		}
+	}
+	parent, _, closeErr, err := canonicalEntryCurrentMemberRead(ctx, c.root, anchor, original, scope)
 	if err = errors.Join(err, closeErr); err != nil {
 		return WindowsCanonicalEntryMemberEvidenceV2{}, err
 	}
@@ -321,17 +335,55 @@ func (c *canonicalEntryMembersV2) verifyRead(ctx context.Context, scope *canonic
 			return err
 		}
 	}
+	// This pass holds the bank lock. Only established NTFS primary-name
+	// borrows may share a walk. Recovery sources retain every original check.
+	var parents *canonicalEntryClosePriorParentsV2
+	if scope == nil && c.source == nil && len(c.keys) > 1 {
+		parents = planCanonicalEntryClosePriorParentsV2(c.root, c.parent)
+	}
 	for _, key := range c.keys {
 		m := c.members[key]
 		if m.cleanup != nil && m.cleanup.Applied && m.cleanup.Readback {
 			continue
 		}
-		actual, err := c.receiveMemberRead(ctx, key, m.original, m.evidence.File.SHA256, scope)
+		actual, err := c.receiveMemberWithParents(ctx, key, m.original, m.evidence.File.SHA256, scope, parents)
 		if err != nil {
 			return err
 		}
 		if actual != m.evidence {
 			return errors.New("original member identity, parent, extent, attributes or bytes changed")
+		}
+	}
+	if parents != nil {
+		if err := parents.verifyBindings(ctx); err != nil {
+			return err
+		}
+	}
+	return ctx.Err()
+}
+
+// Reopen every reused directory binding before a successful verification.
+// Every leaf was freshly reopened relative to its original protected parent.
+func (p *canonicalEntryClosePriorParentsV2) verifyBindings(ctx context.Context) error {
+	if len(p.byPath) == 0 {
+		return ctx.Err()
+	}
+	if err := p.anchor.check(); err != nil {
+		return err
+	}
+	names := make([]string, 0, len(p.byPath))
+	for name := range p.byPath {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		held := p.byPath[name]
+		current, matched, err := canonicalEntryBorrowMemberDirectoryReadV2(ctx, p.bank, held.parent.original, path.Base(name), nil)
+		if err != nil {
+			return err
+		}
+		if !matched || current != held.original {
+			return errors.New("verified member directory binding changed")
 		}
 	}
 	return ctx.Err()
@@ -1448,7 +1500,7 @@ func (c *canonicalEntryMembersV2) openMemberWithAccess(ctx context.Context, key,
 		// This fresh handle denies writes and deletion. Receive its digest and
 		// evidence together; the caller still compares the authenticated plan
 		// and independently verifies the original bank before it is ready.
-		m.evidence, err = c.readMember(ctx, key, file, scope)
+		m.evidence, err = c.readMember(ctx, key, file, scope, nil)
 	}
 	return m, nil, err
 }
@@ -2023,26 +2075,6 @@ func (p *WindowsCanonicalEntryPriorSetV2) validateOriginalRuntime(ctx context.Co
 }
 func (p *WindowsCanonicalEntryPriorSetV2) verifyOriginalRuntimeProcess(member int, complete bool, handle uintptr) error {
 	return p.verifyOriginalRuntimeProcessContext(context.Background(), member, complete, handle)
-}
-
-func (p *WindowsCanonicalEntryPriorSetV2) verifyOriginalRuntimeProcessContext(ctx context.Context, _ int, _ bool, handle uintptr) error {
-	c := &p.original
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if err := c.verify(ctx); err != nil {
-		return err
-	}
-	m := c.members[p.runtimeMember]
-	if m == nil {
-		return errors.New("prior original Product unavailable")
-	}
-	if _, retained := c.recoveryRetained[p.runtimeMember]; retained {
-		return verifyCanonicalEntryProductProcessImageInNamespace(m.original, handle, windows.FILE_SHARE_READ, nil, c.directories)
-	}
-	// The existing image verifier borrows the actual retained DELETE object;
-	// this local view acquires, duplicates and closes no original resource.
-	borrow := &WindowsCanonicalEntryPriorSetV1{root: c.root, ready: true, members: [3]*canonicalEntryNativeFile{m.original}}
-	return verifyCanonicalEntryOriginalProductProcessHandle(m.original, handle, borrow)
 }
 
 type canonicalEntryRecoveryOriginalV2 struct {

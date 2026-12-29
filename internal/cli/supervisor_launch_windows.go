@@ -463,3 +463,20 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 	}
 	return peer, ctx.Err()
 }
+
+func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, held *upgradeGUIHeldTopology) error {
+	if held == nil {
+		return errors.New("original prior runtime topology unavailable")
+	}
+	gui, guiOK := held.GUI.(process.HeldOriginalProcessHandleBorrower)
+	tray, trayOK := held.Tray.(process.HeldOriginalProcessHandleBorrower)
+	supervisor, supervisorOK := held.Supervisor.(process.HeldOriginalProcessHandleBorrower)
+	if !guiOK || !trayOK || !supervisorOK {
+		return errors.New("original held process does not support an identity-bound handle borrow")
+	}
+	guiPID, trayPID, supervisorPID := held.GUI.PID(), held.Tray.PID(), held.Identity.Supervisor.PID
+	if guiPID <= 0 || trayPID <= 0 || supervisorPID <= 0 || guiPID == trayPID || guiPID == supervisorPID || trayPID == supervisorPID {
+		return errors.New("original prior runtime topology requires three distinct process generations")
+	}
+	return prior.VerifyOriginalProductProcesses(ctx, []process.HeldOriginalProcessHandleBorrower{gui, tray, supervisor})
+}

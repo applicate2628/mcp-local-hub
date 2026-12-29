@@ -1035,8 +1035,8 @@ func exitAndReserveHeldUpgradeGUI(ctx context.Context, held *upgradeGUIHeldTopol
 	if committed, err := held.GUI.Terminate(); err != nil {
 		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: GUI termination committed=%v: %w", committed, err)
 	}
-	if committed, err := held.Tray.Terminate(); err != nil && !errors.Is(err, process.ErrProcessAlreadyExited) {
-		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: tray termination committed=%v: %w", committed, err)
+	if err := settleUpgradeTrayExit(ctx, held.Tray); err != nil {
+		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: %w", err)
 	}
 	lease, err := ops.Reserve(held.PidportPath)
 	if err != nil {
@@ -1054,18 +1054,6 @@ func exitAndReserveHeldUpgradeGUI(ctx context.Context, held *upgradeGUIHeldTopol
 		return lease, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: post-exit generation drift: %w", err)
 	}
 	return lease, nil
-}
-
-func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, held *upgradeGUIHeldTopology) error {
-	if held == nil {
-		return errors.New("original prior runtime topology unavailable")
-	}
-	for _, owner := range []any{held.GUI, held.Tray, held.Supervisor} {
-		if err := verifyUpgradePriorRuntimeHeld(ctx, prior, owner); err != nil {
-			return err
-		}
-	}
-	return prior.ValidateOriginal(ctx)
 }
 
 func validateUpgradeGUIIdentitySnapshot(s upgradeGUIIdentitySnapshot) error {
