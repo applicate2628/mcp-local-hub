@@ -955,8 +955,9 @@ func (p *ProvisionalProcess) terminateAndWaitObserved(timeout time.Duration) (ob
 	if !completed {
 		return false, errors.Join(ErrCleanupTimeout, errors.New("provisional creator wait remains unsettled"))
 	}
-	var exitErr *exec.ExitError
-	if result.err != nil && !errors.As(result.err, &exitErr) {
+	// Only a direct command exit status is expected. A joined observation
+	// or wait failure must keep the original cause and the owner.
+	if exitErr, _ := result.err.(*exec.ExitError); result.err != nil && exitErr == nil {
 		return false, result.err
 	}
 	// Exited excludes signal termination on POSIX. Only the original

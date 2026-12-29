@@ -168,6 +168,33 @@ func TestCreatorStartupCachedCloseCannotAuthorizeRetry(t *testing.T) {
 	}
 }
 
+func TestTerminateAndWaitObservedRetainsJoinedWaitFailure(t *testing.T) {
+	// This opaque exit type is enough to exercise classification without a process.
+	exitErr := &exec.ExitError{}
+	waitFailure := errors.New("synthetic independent wait observation failed")
+	joined := errors.Join(waitFailure, exitErr)
+	for _, tc := range []struct {
+		name    string
+		waitErr error
+		wantErr error
+		closes  int32
+	}{
+		{name: "direct-exit", waitErr: exitErr, closes: 1},
+		{name: "joined-wait-failure", waitErr: joined, wantErr: joined},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, child := creatorClosureUnitFixture(creatorExitObservation{known: true, code: 17})
+			child.waitResult = containedWaitResult{exitCode: 17, exited: true, err: tc.waitErr}
+			<-p.wait()
+			observed, err := p.terminateAndWaitObserved(time.Second)
+			wantClosed := tc.closes != 0
+			if observed != wantClosed || err != tc.wantErr || p.closeAttempted != wantClosed || child.closes.Load() != tc.closes {
+				t.Fatalf("observed=%t exact wait result=%t close attempted=%t closes=%d", observed, err == tc.wantErr, p.closeAttempted, child.closes.Load())
+			}
+		})
+	}
+}
+
 type creatorClosureAdmissionCancelContext struct {
 	context.Context
 	calls  int
