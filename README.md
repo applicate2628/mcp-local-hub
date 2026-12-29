@@ -146,6 +146,7 @@ The npm instructions apply to the published package. This matrix describes the f
 | Unified health and status | ⚠ Preview | Dashboard view of managed-server state. |
 | Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
 | HFSS saved-source query | ⚠ Preview | Reads saved declarations from an owned project copy with AEDT 2021 R2. Live solver qualification is pending. |
+| HFSS saved export port metadata (`hfss_port_info`) | ⚠ Preview | Reads native generalized Gamma and port impedance from an existing HFSS export using its job ID and current `hfss_export_sparams` manifest SHA-256. Does not start a solver or produce an export. |
 | Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
 
 ## Documentation
