@@ -82,7 +82,16 @@ type upgradeGUIIdentitySnapshot struct {
 	SupervisorInAnyJob bool
 }
 
+type upgradeGUIOwnership uint8
+
+const (
+	upgradeGUIIndependent upgradeGUIOwnership = iota
+	upgradeGUIOwnedPair
+	upgradeGUICommittedAdopted
+)
+
 type upgradeGUIHeldTopology struct {
+	ownership       upgradeGUIOwnership
 	PriorRuntime    *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1
 	inputs          upgradeGUIObservationInputs
 	StateDir        string
@@ -330,11 +339,7 @@ func holdUpgradeGUIRole(ctx context.Context, pid int, target string, startedAt t
 	held, err := in.HoldTermination(pid)
 	if err != nil {
 		if held != nil {
-			if in.PendingRuntime != nil {
-				err = pendingRuntimeCloseError(err, in.PendingRuntime, held.Close())
-			} else {
-				err = errors.Join(err, held.Close())
-			}
+			err = errors.Join(err, upgradeGUIObservationCloseError(in.PendingRuntime, held.Close()))
 		}
 		return result, nil, err
 	}
@@ -344,12 +349,7 @@ func holdUpgradeGUIRole(ctx context.Context, pid int, target string, startedAt t
 	owned := held
 	defer func() {
 		if retErr != nil {
-			closeErr := owned.Close()
-			if in.PendingRuntime != nil {
-				retErr = pendingRuntimeCloseError(retErr, in.PendingRuntime, closeErr)
-			} else {
-				retErr = errors.Join(retErr, closeErr)
-			}
+			retErr = errors.Join(retErr, upgradeGUIObservationCloseError(in.PendingRuntime, owned.Close()))
 			held = nil
 		}
 	}()
@@ -435,14 +435,89 @@ func observeUpgradeGUIHeldTopology(ctx context.Context, stateDir, target string)
 }
 
 func observeUpgradeGUIHeldTopologyWithInputs(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs) (result *upgradeGUIHeldTopology, retErr error) {
-	return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, in, false)
+	return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, in, upgradeGUIIndependent)
 }
 
 func observeUpgradeGUIOwnedPairHeldTopologyWithInputs(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs) (*upgradeGUIHeldTopology, error) {
-	return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, in, true)
+	return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, in, upgradeGUIOwnedPair)
 }
 
-func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs, pair bool) (result *upgradeGUIHeldTopology, retErr error) {
+// Only the explicit committed recovery route may admit this topology. Unlike
+// a GUI-owned child, the older Supervisor must survive the GUI reservation.
+func observeCommittedAdoptedTopology(ctx context.Context, stateDir, target string) (*upgradeGUIHeldTopology, error) {
+	return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, productionUpgradeGUIObservationInputs(), upgradeGUICommittedAdopted)
+}
+
+func validateCommittedAdoptedTopology(journal windowsProductRecoveryJournalV3, held *upgradeGUIHeldTopology) error {
+	if held == nil || held.ownership != upgradeGUICommittedAdopted || held.Supervisor == nil ||
+		journal.Mode != WindowsProductPairModeUpgrade || journal.Phase != WindowsProductRecoveryCommitDecided ||
+		journal.PreSettlement == nil || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent ||
+		!samePath(journal.Product.Target, held.Identity.Target) {
+		return errors.New("committed adopted recovery requires the matching GUI-owned upgrade")
+	}
+	if err := validateCommittedAdoptedIdentity(held.Identity); err != nil {
+		return err
+	}
+	if err := validateCommittedAdoptedTasks(journal, held.TaskActions); err != nil {
+		return err
+	}
+	return validateGUIOwnedIndependentFleet(journal, held.FrozenPorts, held.PortOwners, held.Identity.Supervisor.PID)
+}
+
+// The repair caller retains the original generations across GUI exit and the
+// later graceful observation. It owns Close and any returned lease on all paths.
+func exitAndReserveCommittedAdoptedGUI(ctx context.Context, held *upgradeGUIHeldTopology, journal *windowsProductRecoveryJournalV3, allowance WindowsProductJournalAllowance, evidence *windowsProductJournalReadEvidence, expectedJournalSHA256 string) (gui.OwnedSingleInstanceLease, error) {
+	if ctx == nil || held == nil || journal == nil || !held.inputs.complete() || !validLowerHexSHA256(expectedJournalSHA256) {
+		return nil, errors.New("committed adopted GUI exit requires bound recovery evidence")
+	}
+	if err := validateCommittedAdoptedTopology(*journal, held); err != nil {
+		return nil, err
+	}
+	return exitAndReserveHeldUpgradeGUI(ctx, held, validateCommittedAdoptedIdentity, upgradeGUIExitOps{
+		PreExitCheck: func(ctx context.Context, held *upgradeGUIHeldTopology) (retErr error) {
+			if err := recheckUpgradeGUIIncumbent(ctx, held); err != nil {
+				return err
+			}
+			return recheckCommittedAdoptedJournal(ctx, held.StateDir, journal, allowance, evidence, expectedJournalSHA256)
+		},
+		Reserve:       reserveUpgradeGUIOwnerPath,
+		PostExitCheck: recheckCommittedAdoptedSupervisor,
+	})
+}
+
+func recheckCommittedAdoptedJournal(ctx context.Context, stateDir string, journal *windowsProductRecoveryJournalV3, allowance WindowsProductJournalAllowance, evidence *windowsProductJournalReadEvidence, expectedJournalSHA256 string) (retErr error) {
+	if ctx == nil || !cleanAbsolutePath(stateDir) || journal == nil || journal.Phase != WindowsProductRecoveryCommitDecided || !validLowerHexSHA256(expectedJournalSHA256) {
+		return errors.New("committed adopted GUI journal identity missing")
+	}
+	defer func() { retErr = withWindowsProductJournalEvidence(retErr, evidence) }()
+	path := filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3)
+	raw, original, err := readWindowsProductRecoveryJournal(ctx, path, allowance)
+	evidence.retain(windowsProductJournalReadOutcome{phase: string(journal.Phase), path: path, allowance: allowance, original: original, readError: err})
+	if err != nil {
+		return fmt.Errorf("committed adopted GUI journal read: %w", err)
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(raw)) != expectedJournalSHA256 {
+		return errors.New("committed adopted GUI journal bytes changed")
+	}
+	current, err := decodeWindowsProductRecoveryJournalV3(raw)
+	if err != nil || !reflect.DeepEqual(current, *journal) {
+		return fmt.Errorf("committed adopted GUI journal does not match admission: %v", err)
+	}
+	return ctx.Err()
+}
+
+func recheckCommittedAdoptedSupervisor(ctx context.Context, held *upgradeGUIHeldTopology) error {
+	if ctx == nil || held == nil || held.ownership != upgradeGUICommittedAdopted || held.Supervisor == nil {
+		return errors.New("committed adopted supervisor observation missing")
+	}
+	if err := validateCommittedAdoptedIdentity(held.Identity); err != nil {
+		return err
+	}
+	return recheckUpgradeGUIAfterExit(ctx, held)
+}
+
+func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs, ownership upgradeGUIOwnership) (result *upgradeGUIHeldTopology, retErr error) {
+	pair := ownership == upgradeGUIOwnedPair
 	if !in.complete() {
 		return nil, errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology observation inputs")
 	}
@@ -468,7 +543,7 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 		}
 		return nil, fmt.Errorf("UPGRADE_GUI_DUPLICATE: expected one exact incumbent GUI; count=%d error=%v", len(guis), err)
 	}
-	held := &upgradeGUIHeldTopology{inputs: in, StateDir: stateDir, PidportPath: path, OwnerRecord: record}
+	held := &upgradeGUIHeldTopology{ownership: ownership, inputs: in, StateDir: stateDir, PidportPath: path, OwnerRecord: record}
 	defer func() {
 		if retErr != nil {
 			retErr = errors.Join(retErr, held.Close())
@@ -550,11 +625,11 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: verify held supervisor: %w", err)
 	}
 	inJob, err := held.Supervisor.InAnyJob()
-	if err != nil || inJob != pair {
+	if err != nil || inJob != (pair || ownership == upgradeGUICommittedAdopted) {
 		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: any-Job query member=%v error=%v", inJob, err)
 	}
 	held.Identity.Supervisor.SameUser = true
-	if pair {
+	if pair || ownership == upgradeGUICommittedAdopted {
 		held.Identity.Supervisor.ParentPID, err = in.ParentPID(owner.PID)
 		if err != nil {
 			return nil, fmt.Errorf("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: supervisor parent: %w", err)
@@ -564,6 +639,8 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	validate := validateUpgradeGUIIdentitySnapshot
 	if pair {
 		validate = validateUpgradeGUIOwnedPairIdentitySnapshot
+	} else if ownership == upgradeGUICommittedAdopted {
+		validate = validateCommittedAdoptedIdentity
 	}
 	if err := validate(held.Identity); err != nil {
 		return nil, err
@@ -606,7 +683,19 @@ func recheckUpgradeGUISupervisorAndInputs(ctx context.Context, held *upgradeGUIH
 	if err != nil || inJob != held.Identity.SupervisorInAnyJob {
 		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: any-Job query member=%v error=%v", inJob, err)
 	}
-	if held.Identity.SupervisorInAnyJob {
+	if held.ownership == upgradeGUICommittedAdopted {
+		if err := validateCommittedAdoptedIdentity(held.Identity); err != nil {
+			return err
+		}
+		parent, err := in.ParentPID(owner.PID)
+		if err != nil || parent != held.Identity.Supervisor.ParentPID {
+			return fmt.Errorf("committed adopted supervisor parent changed: %v", err)
+		}
+		sameUser, err := in.SIDMatches(owner.PID)
+		if err != nil || !sameUser {
+			return fmt.Errorf("committed adopted supervisor owner changed: %v", err)
+		}
+	} else if held.Identity.SupervisorInAnyJob {
 		parent, err := in.ParentPID(owner.PID)
 		if err != nil || parent != held.Identity.GUI.PID {
 			return fmt.Errorf("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: supervisor parent changed: %v", err)
@@ -658,7 +747,9 @@ func recheckUpgradeGUIBeforeExitWithBoundedJournal(ctx context.Context, held *up
 	if held == nil || !held.inputs.complete() {
 		return errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology recheck inputs")
 	}
-	in := held.inputs
+	if held.ownership == upgradeGUICommittedAdopted {
+		return errors.New("committed adopted GUI requires the dedicated journal-bound exit")
+	}
 	if pending == nil {
 		if present, err := inspectWindowsProductRecoveryLeaves(held.StateDir); err != nil || present {
 			return fmt.Errorf("UPGRADE_GUI_PENDING_RECOVERY: exact journal state changed: present=%v error=%v", present, err)
@@ -674,6 +765,11 @@ func recheckUpgradeGUIBeforeExitWithBoundedJournal(ctx context.Context, held *up
 			return fmt.Errorf("UPGRADE_GUI_PAIR_PREIMAGE_UNRECOVERABLE: pending V3 journal changed: %v", err)
 		}
 	}
+	return recheckUpgradeGUIIncumbent(ctx, held)
+}
+
+func recheckUpgradeGUIIncumbent(ctx context.Context, held *upgradeGUIHeldTopology) error {
+	in := held.inputs
 	record, err := gui.ReadGUIOwnerRecord(held.PidportPath)
 	if err != nil || record != held.OwnerRecord {
 		return fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: GUI owner record changed: %v", err)
@@ -705,10 +801,28 @@ func recheckUpgradeGUIBeforeExitWithBoundedJournal(ctx context.Context, held *up
 	if _, err := heldUpgradeGUIIdentity(held.Tray, held.Identity.Tray.PID, held.Identity.Target, held.Identity.Tray.StartedAt, in.CurrentIdentity); err != nil {
 		return err
 	}
+	if held.ownership == upgradeGUICommittedAdopted {
+		for _, pid := range []int{record.PID, held.Identity.Tray.PID} {
+			sameUser, err := in.SIDMatches(pid)
+			if err != nil || !sameUser {
+				return fmt.Errorf("committed adopted GUI/tray user changed: %v", err)
+			}
+		}
+	}
 	return recheckUpgradeGUISupervisorAndInputs(ctx, held, true)
 }
 
 func recheckUpgradeGUIAfterExit(ctx context.Context, held *upgradeGUIHeldTopology) error {
+	if err := recheckUpgradeGUIAndTrayAbsent(ctx, held); err != nil {
+		return err
+	}
+	if held.Identity.SupervisorInAnyJob && held.ownership != upgradeGUICommittedAdopted {
+		return nil
+	}
+	return recheckUpgradeGUISupervisorAndInputs(ctx, held, false)
+}
+
+func recheckUpgradeGUIAndTrayAbsent(ctx context.Context, held *upgradeGUIHeldTopology) error {
 	if held == nil || !held.inputs.complete() {
 		return errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology recheck inputs")
 	}
@@ -736,10 +850,18 @@ func recheckUpgradeGUIAfterExit(ctx context.Context, held *upgradeGUIHeldTopolog
 			return errors.New("UPGRADE_GUI_RELAUNCH_RACE: target tray process remains")
 		}
 	}
-	if held.Identity.SupervisorInAnyJob {
-		return nil
+	return ctx.Err()
+}
+
+func reserveUpgradeGUIOwnerPath(observedPath string) (gui.OwnedSingleInstanceLease, error) {
+	path, err := gui.PidportPath()
+	if err != nil {
+		return nil, err
 	}
-	return recheckUpgradeGUISupervisorAndInputs(ctx, held, false)
+	if !samePath(path, observedPath) {
+		return nil, errors.New("UPGRADE_GUI_LOCK_PATH_MISMATCH: reservation path differs from incumbent owner path")
+	}
+	return gui.AcquireSingleInstanceLockOnlyAt(path)
 }
 
 func exitAndReserveUpgradeGUIWithStage(ctx context.Context, stateDir, target string, emitExitRequested func() error) (gui.OwnedSingleInstanceLease, error) {
@@ -757,17 +879,8 @@ func exitAndReserveUpgradeGUIWithOriginalRuntime(ctx context.Context, stateDir, 
 		},
 		PreExitCheck:    recheckUpgradeGUIBeforeExit,
 		OnExitRequested: emitExitRequested,
-		Reserve: func(observedPath string) (gui.OwnedSingleInstanceLease, error) {
-			path, err := gui.PidportPath()
-			if err != nil {
-				return nil, err
-			}
-			if !samePath(path, observedPath) {
-				return nil, errors.New("UPGRADE_GUI_LOCK_PATH_MISMATCH: reservation path differs from incumbent owner path")
-			}
-			return gui.AcquireSingleInstanceLockOnlyAt(path)
-		},
-		PostExitCheck: recheckUpgradeGUIAfterExit,
+		Reserve:         reserveUpgradeGUIOwnerPath,
+		PostExitCheck:   recheckUpgradeGUIAfterExit,
 	})
 }
 
@@ -782,18 +895,24 @@ func exitAndReserveUpgradeGUIOwnedPair(ctx context.Context, held *upgradeGUIHeld
 			return recheckUpgradeGUIBeforeExitWithBoundedJournal(ctx, held, &txn.prepared.journal, txn.prepared.journalAllowance, txn.journalReadEvidence)
 		},
 		OnExitRequested: emitExitRequested,
-		Reserve: func(observedPath string) (gui.OwnedSingleInstanceLease, error) {
-			path, err := gui.PidportPath()
-			if err != nil {
-				return nil, err
-			}
-			if !samePath(path, observedPath) {
-				return nil, errors.New("UPGRADE_GUI_LOCK_PATH_MISMATCH: reservation path differs from incumbent owner path")
-			}
-			return gui.AcquireSingleInstanceLockOnlyAt(path)
-		},
-		PostExitCheck: recheckUpgradeGUIAfterExit,
+		Reserve:         reserveUpgradeGUIOwnerPath,
+		PostExitCheck:   recheckUpgradeGUIAfterExit,
 	})
+}
+
+// A failed release invalidates this observation even if another topology or
+// a later probe would be healthy. The creator's actual close cause stays joined.
+var errUpgradeGUIObservationRelease = errors.New("GUI observation generation release unconfirmed")
+
+func upgradeGUIObservationCloseError(receiving *pendingRuntimeReceiving, closeErr error) error {
+	if closeErr == nil {
+		return nil
+	}
+	err := errors.Join(errUpgradeGUIObservationRelease, closeErr)
+	if receiving != nil {
+		return pendingRuntimeCloseError(nil, receiving, err)
+	}
+	return err
 }
 
 func (h *upgradeGUIHeldTopology) Close() error {
@@ -810,11 +929,7 @@ func (h *upgradeGUIHeldTopology) Close() error {
 	if h.Supervisor != nil {
 		errs = append(errs, h.Supervisor.Close())
 	}
-	closeErr := errors.Join(errs...)
-	if h.inputs.PendingRuntime != nil {
-		return pendingRuntimeCloseError(nil, h.inputs.PendingRuntime, closeErr)
-	}
-	return closeErr
+	return upgradeGUIObservationCloseError(h.inputs.PendingRuntime, errors.Join(errs...))
 }
 
 type upgradeGUIExitOps struct {
@@ -865,12 +980,19 @@ func exitAndReserveUpgradeGUIWithOps(ctx context.Context, stateDir, target strin
 		return nil, errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: no held topology returned")
 	}
 	defer func() { retErr = errors.Join(retErr, held.Close()) }()
-	if held.GUI == nil || held.Tray == nil || held.Supervisor == nil || held.GUI.PID() != held.Identity.GUI.PID || held.Tray.PID() != held.Identity.Tray.PID {
-		return nil, errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: held process generations differ from admission")
+	if held.ownership == upgradeGUICommittedAdopted {
+		return nil, errors.New("committed adopted GUI requires a dedicated recovery exit")
 	}
 	validate := validateUpgradeGUIIdentitySnapshot
 	if ops.AllowPair {
 		validate = validateUpgradeGUIOwnedPairIdentitySnapshot
+	}
+	return exitAndReserveHeldUpgradeGUI(ctx, held, validate, ops)
+}
+
+func exitAndReserveHeldUpgradeGUI(ctx context.Context, held *upgradeGUIHeldTopology, validate func(upgradeGUIIdentitySnapshot) error, ops upgradeGUIExitOps) (gui.OwnedSingleInstanceLease, error) {
+	if held.GUI == nil || held.Tray == nil || held.Supervisor == nil || held.GUI.PID() != held.Identity.GUI.PID || held.Tray.PID() != held.Identity.Tray.PID {
+		return nil, errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: held process generations differ from admission")
 	}
 	if err := validate(held.Identity); err != nil {
 		return nil, err
@@ -894,7 +1016,7 @@ func exitAndReserveUpgradeGUIWithOps(ctx context.Context, stateDir, target strin
 	if committed, err := held.Tray.Terminate(); err != nil && !errors.Is(err, process.ErrProcessAlreadyExited) {
 		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: tray termination committed=%v: %w", committed, err)
 	}
-	lease, err = ops.Reserve(held.PidportPath)
+	lease, err := ops.Reserve(held.PidportPath)
 	if err != nil {
 		if lease != nil {
 			if releaseErr := lease.ReleaseErr(); releaseErr != nil {
@@ -925,6 +1047,27 @@ func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmissi
 }
 
 func validateUpgradeGUIIdentitySnapshot(s upgradeGUIIdentitySnapshot) error {
+	if err := validateOlderUpgradeGUISupervisor(s); err != nil {
+		return err
+	}
+	if s.SupervisorInAnyJob {
+		return errors.New("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor belongs to a Windows Job")
+	}
+	return nil
+}
+
+func validateCommittedAdoptedIdentity(s upgradeGUIIdentitySnapshot) error {
+	if err := validateOlderUpgradeGUISupervisor(s); err != nil {
+		return err
+	}
+	parent := s.Supervisor.ParentPID
+	if !s.SupervisorInAnyJob || parent <= 0 || parent == s.GUI.PID || parent == s.Tray.PID || parent == s.Supervisor.PID {
+		return errors.New("committed adopted supervisor requires an observed non-GUI parent and Windows Job membership")
+	}
+	return nil
+}
+
+func validateOlderUpgradeGUISupervisor(s upgradeGUIIdentitySnapshot) error {
 	invalid := func(reason string) error { return fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: %s", reason) }
 	if s.Target == "" || s.GUI.PID <= 0 || s.Tray.PID <= 0 || s.Supervisor.PID <= 0 ||
 		s.GUI.PID == s.Tray.PID || s.GUI.PID == s.Supervisor.PID || s.Tray.PID == s.Supervisor.PID {
@@ -938,9 +1081,6 @@ func validateUpgradeGUIIdentitySnapshot(s upgradeGUIIdentitySnapshot) error {
 	if s.GUI.StartedAt.IsZero() || s.Tray.StartedAt.IsZero() || s.Supervisor.StartedAt.IsZero() ||
 		!s.Supervisor.StartedAt.Before(s.GUI.StartedAt) || s.Tray.StartedAt.Before(s.GUI.StartedAt) || s.Tray.ParentPID != s.GUI.PID {
 		return invalid("process chronology or tray parent differs")
-	}
-	if s.SupervisorInAnyJob {
-		return errors.New("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor belongs to a Windows Job")
 	}
 	return nil
 }
@@ -2834,7 +2974,7 @@ func pendingRuntimeFailure(kind pendingRuntimeCause, receiving *pendingRuntimeRe
 }
 
 func pendingRuntimeStopsRecovery(err error) bool {
-	return errors.Is(err, pendingRuntimeChanged) || errors.Is(err, pendingRuntimeCleanup)
+	return errors.Is(err, pendingRuntimeChanged) || errors.Is(err, pendingRuntimeCleanup) || errors.Is(err, errUpgradeGUIObservationRelease)
 }
 
 // The acquiring owner retains the primary first and classifies actual cleanup
@@ -3346,7 +3486,7 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 	}
 	deps := buildV5UpgradeDeps(productPath, stateDir)
 	legacy := windowsProductPairRecoveryRuntimeRequestWithJournal(ctx, stateDir, productPath, legacyWindowlessPath, allowance, evidence)
-	return windowsProductRecoveryRequest{
+	req := windowsProductRecoveryRequest{
 		JournalAllowance: allowance, journalReadEvidence: evidence,
 		Context: ctx, StateDir: stateDir, ProductPath: productPath, PendingRuntime: new(pendingRuntimeReceiving),
 		RecoverPriorSettlementOriginal: func(ctx context.Context, journal windowsProductRecoveryJournalV3, original *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) error {
@@ -3377,27 +3517,6 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 				return recoverGUIOwnedPriorSettlementForExpectation(ctx, stateDir, priorPath, journal, nil, expectation)
 			}, nil
 		},
-		Deps: windowsProductRecoveryDeps{PublishCommitted: func(event WindowsProductCommitEvent) (string, error) {
-			digest, err := windowsProductEventPublisher(stateDir)(event)
-			if err != nil {
-				return digest, err
-			}
-			raw, original, err := readWindowsProductRecoveryJournal(ctx, filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), allowance)
-			evidence.retain(windowsProductJournalReadOutcome{phase: "committed-publication", path: filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), allowance: allowance, original: original, readError: err})
-			if err != nil {
-				return digest, err
-			}
-			journal, err := decodeWindowsProductRecoveryJournalV3(raw)
-			if err != nil {
-				return digest, err
-			}
-			if journal.PreSettlement != nil && journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
-				if err := restoreGUIOwnedForward(ctx, journal, nil); err != nil {
-					return digest, err
-				}
-			}
-			return digest, nil
-		}},
 		ReconcileCommitted: func(journal windowsProductRecoveryJournalV3) error {
 			var matched bool
 			var err error
@@ -3410,12 +3529,6 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 			}
 			if err != nil || !matched {
 				return fmt.Errorf("committed Product receipt no longer matches: matched=%v error=%v", matched, err)
-			}
-			return nil
-		},
-		RestoreSettledGUI: func(journal windowsProductRecoveryJournalV3) error {
-			if journal.PreSettlement != nil && journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
-				return restoreGUIOwnedForward(ctx, journal, nil)
 			}
 			return nil
 		},
@@ -3506,6 +3619,45 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 		WaitSupervisorReady: func(ctx context.Context, path, digest string) error {
 			return deps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, path, UpgradeCandidateV1{SHA256: digest})
 		},
+	}
+	bindWindowsProductGUIRecoveryObservation(&req, windowsProductEventPublisher(stateDir), func(ctx context.Context, journal windowsProductRecoveryJournalV3) error {
+		return restoreGUIOwnedForward(ctx, journal, nil)
+	})
+	return req
+}
+
+func bindAdoptedSupervisorRepairObservation(req *windowsProductRecoveryRequest) {
+	bindWindowsProductGUIRecoveryObservation(req, windowsProductEventPublisher(req.StateDir), observeRepairedCommittedGUI)
+}
+
+func bindWindowsProductGUIRecoveryObservation(req *windowsProductRecoveryRequest, publish func(WindowsProductCommitEvent) (string, error), observe func(context.Context, windowsProductRecoveryJournalV3) error) {
+	ctx, stateDir, allowance, evidence := req.Context, req.StateDir, req.JournalAllowance, req.journalReadEvidence
+	req.RestoreSettledGUI = func(journal windowsProductRecoveryJournalV3) error {
+		if journal.PreSettlement != nil && journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
+			return observe(ctx, journal)
+		}
+		return nil
+	}
+	req.Deps.PublishCommitted = func(event WindowsProductCommitEvent) (string, error) {
+		digest, err := publish(event)
+		if err != nil {
+			return digest, err
+		}
+		raw, original, err := readWindowsProductRecoveryJournal(ctx, filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), allowance)
+		evidence.retain(windowsProductJournalReadOutcome{phase: "committed-publication", path: filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), allowance: allowance, original: original, readError: err})
+		if err != nil {
+			return digest, err
+		}
+		journal, err := decodeWindowsProductRecoveryJournalV3(raw)
+		if err != nil {
+			return digest, err
+		}
+		if journal.PreSettlement != nil && journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
+			if err := observe(ctx, journal); err != nil {
+				return digest, err
+			}
+		}
+		return digest, nil
 	}
 }
 
@@ -3637,7 +3789,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 				closeErr := held.Close()
 				if expectation != nil && closeErr != nil {
 					retErr = pendingRuntimeCloseError(retErr, expectation.receiving, closeErr)
-				} else if original != nil {
+				} else {
 					retErr = errors.Join(retErr, closeErr)
 				}
 			}()
@@ -3922,29 +4074,48 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 }
 
 func restoreGUIOwnedForward(ctx context.Context, journal windowsProductRecoveryJournalV3, releaseLease func() error) error {
-	stateDir := filepath.Dir(journal.Receipts.V3.Path)
-	productPath := journal.Product.Target
 	return restoreGUIOwnedForwardWithObserver(ctx, journal, releaseLease, func(limit context.Context) error {
-		in := productionUpgradeGUIObservationInputs()
-		held, pairErr := observeUpgradeGUIOwnedPairHeldTopologyWithInputs(limit, stateDir, productPath, in)
-		if pairErr != nil {
-			var independentErr error
-			held, independentErr = observeUpgradeGUIHeldTopologyWithInputs(limit, stateDir, productPath, in)
-			if independentErr != nil {
-				return errors.Join(pairErr, independentErr)
-			}
-		}
-		defer held.Close()
-		forward := journal
-		forward.Tasks.Backups = make([]WindowsProductPairTaskBackup, 0, len(held.TaskActions))
-		for _, task := range held.TaskActions {
-			forward.Tasks.Backups = append(forward.Tasks.Backups, WindowsProductPairTaskBackup{TaskName: task.Name, SHA256: hex.EncodeToString(task.XMLSHA256[:])})
-		}
-		return validateUpgradeGUIOwnedPriorHealth(forward, held)
+		return observeCommittedGUITopology(limit, journal)
 	})
 }
 
+// This observer never starts a task or releases GUI ownership. Only the
+// normal forward recovery route may decide to relaunch an absent GUI.
+func observeRepairedCommittedGUI(ctx context.Context, journal windowsProductRecoveryJournalV3) error {
+	return checkGUIOwnedForwardWithObserver(ctx, journal, nil, func(limit context.Context) error {
+		return observeCommittedGUITopology(limit, journal)
+	}, false)
+}
+
+func observeCommittedGUITopology(ctx context.Context, journal windowsProductRecoveryJournalV3) (retErr error) {
+	stateDir := filepath.Dir(journal.Receipts.V3.Path)
+	productPath := journal.Product.Target
+	in := productionUpgradeGUIObservationInputs()
+	held, pairErr := observeUpgradeGUIOwnedPairHeldTopologyWithInputs(ctx, stateDir, productPath, in)
+	if pairErr != nil {
+		if errors.Is(pairErr, errUpgradeGUIObservationRelease) {
+			return pairErr
+		}
+		var independentErr error
+		held, independentErr = observeUpgradeGUIHeldTopologyWithInputs(ctx, stateDir, productPath, in)
+		if independentErr != nil {
+			return errors.Join(pairErr, independentErr)
+		}
+	}
+	defer func() { retErr = errors.Join(retErr, held.Close()) }()
+	forward := journal
+	forward.Tasks.Backups = make([]WindowsProductPairTaskBackup, 0, len(held.TaskActions))
+	for _, task := range held.TaskActions {
+		forward.Tasks.Backups = append(forward.Tasks.Backups, WindowsProductPairTaskBackup{TaskName: task.Name, SHA256: hex.EncodeToString(task.XMLSHA256[:])})
+	}
+	return validateUpgradeGUIOwnedPriorHealth(forward, held)
+}
+
 func restoreGUIOwnedForwardWithObserver(ctx context.Context, journal windowsProductRecoveryJournalV3, releaseLease func() error, observe func(context.Context) error) error {
+	return checkGUIOwnedForwardWithObserver(ctx, journal, releaseLease, observe, true)
+}
+
+func checkGUIOwnedForwardWithObserver(ctx context.Context, journal windowsProductRecoveryJournalV3, releaseLease func() error, observe func(context.Context) error, allowStart bool) error {
 	if journal.PreSettlement == nil || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent ||
 		(journal.Phase != WindowsProductRecoveryCommitDecided && journal.Phase != WindowsProductRecoverySettledCommit) {
 		return fmt.Errorf("%w: forward GUI recovery has no committed GUI-owned obligation", ErrWindowsProductRecoveryPending)
@@ -3961,9 +4132,30 @@ func restoreGUIOwnedForwardWithObserver(ctx context.Context, journal windowsProd
 	if digest, err := hashRecoveryFile(productPath); err != nil || digest != journal.Product.NewSHA256 {
 		return fmt.Errorf("%w: committed Product readback differs: %v", ErrWindowsProductRecoveryPending, err)
 	}
+	if err := limit.Err(); err != nil {
+		return fmt.Errorf("%w: committed GUI health observation: %w", ErrWindowsProductRecoveryPending, err)
+	}
 	lastHealthErr := observe(limit)
+	if !allowStart {
+		lastHealthErr = errors.Join(lastHealthErr, limit.Err())
+		if lastHealthErr == nil {
+			return nil
+		}
+		return &upgradeGUIForwardHealthError{
+			predicate: upgradeGUIForwardHealthPredicate(lastHealthErr),
+			summary:   "committed GUI/tray/fleet observation unconfirmed",
+			observer:  lastHealthErr,
+		}
+	}
 	if lastHealthErr == nil {
 		return nil
+	}
+	if errors.Is(lastHealthErr, errUpgradeGUIObservationRelease) {
+		return &upgradeGUIForwardHealthError{
+			predicate: upgradeGUIForwardHealthPredicate(lastHealthErr),
+			summary:   "GUI observation release unconfirmed",
+			observer:  lastHealthErr,
+		}
 	}
 	processes, err := findRunningGUIsOnTargetContext(limit, api.NewAPI(), productPath)
 	if err != nil || len(processes) != 0 {
@@ -4004,6 +4196,13 @@ func waitUpgradeGUIForwardHealth(limit context.Context, observe func() error) er
 		if lastHealthErr == nil {
 			return nil
 		}
+		if errors.Is(lastHealthErr, errUpgradeGUIObservationRelease) {
+			return &upgradeGUIForwardHealthError{
+				predicate: upgradeGUIForwardHealthPredicate(lastHealthErr),
+				summary:   "GUI observation release unconfirmed",
+				observer:  lastHealthErr,
+			}
+		}
 		select {
 		case <-limit.Done():
 			return &upgradeGUIForwardHealthError{
@@ -4035,6 +4234,9 @@ func (e *upgradeGUIForwardHealthError) Error() string {
 }
 
 func (e *upgradeGUIForwardHealthError) Unwrap() []error {
+	if e.deadline == nil {
+		return []error{ErrWindowsProductRecoveryPending, e.observer}
+	}
 	return []error{ErrWindowsProductRecoveryPending, e.observer, e.deadline}
 }
 

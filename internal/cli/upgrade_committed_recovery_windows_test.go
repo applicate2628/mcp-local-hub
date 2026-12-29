@@ -159,6 +159,77 @@ func TestCommittedRecoveryCurrentExecutorFailureDoesNotFallBack(t *testing.T) {
 	}
 }
 
+func TestCommittedRecoveryRepairBindsAdmissionBeforeOwner(t *testing.T) {
+	for _, name := range []string{"repair", "changed", "settled", "other-version", "ordinary"} {
+		t.Run(name, func(t *testing.T) {
+			f, executor, deps := committedRecoveryFixture(t)
+			cmd, out := committedRecoveryCommand()
+			if name != "ordinary" {
+				cmd = newUpgradeCmdReal()
+				cmd.SetOut(out)
+				if err := cmd.ParseFlags([]string{"--complete-committed-recovery", "--repair-adopted-supervisor"}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if name == "settled" {
+				f.journal.Phase = WindowsProductRecoverySettledCommit
+				writeCommittedRecoveryJournal(t, f)
+			}
+			if name == "other-version" {
+				original := deps.AdmitProduct
+				deps.AdmitProduct = func(in binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
+					got, err := original(in)
+					if in.Path == executor {
+						got.Version = "0.4.39"
+					}
+					return got, err
+				}
+				deps.BuildInfo = func() (string, string, string) { return "0.4.39", strings.Repeat("d", 40), "2026-09-29T01:00:00Z" }
+				sidecar := filepath.Join(filepath.Dir(executor), "windows-product-identity.json")
+				raw := mustReadFile(t, sidecar)
+				if err := os.WriteFile(sidecar, bytes.ReplaceAll(raw, []byte("0.4.37"), []byte("0.4.39")), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			journalPath := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+			before := mustReadFile(t, journalPath)
+			reads, calls := 0, 0
+			deps.ReadJournal = func(ctx context.Context, path string, allowance WindowsProductJournalAllowance) ([]byte, *api.StateFileReadObservation, error) {
+				reads++
+				raw, obs, err := readWindowsProductRecoveryJournal(ctx, path, allowance)
+				if name == "changed" && reads == 2 {
+					raw = append(raw, ' ')
+				}
+				return raw, obs, err
+			}
+			stop := errors.New("synthetic stop before effects")
+			deps.Recover = func(req windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error) {
+				calls++
+				if name == "ordinary" {
+					if req.RepairAdoptedSupervisor != nil {
+						t.Fatal("implicit repair")
+					}
+				} else if req.RepairAdoptedSupervisor == nil || req.ExpectedJournalSHA256 != fmt.Sprintf("%x", sha256.Sum256(before)) || reads != 2 {
+					t.Fatal("repair owner or admission missing")
+				}
+				return nil, stop
+			}
+			err := runCommittedRecoveryWindowsWithDeps(cmd, f.stateDir, executor, f.product, deps)
+			if err == nil || out.Len() != 0 {
+				t.Fatalf("error=%v output=%q", err, out.String())
+			}
+			if name == "repair" || name == "ordinary" {
+				if calls != 1 || !errors.Is(err, stop) {
+					t.Fatalf("calls=%d err=%v", calls, err)
+				}
+			} else if calls != 0 || name != "settled" && !errors.Is(err, ErrWindowsProductRecoveryIdentity) {
+				t.Fatalf("invalid request calls=%d err=%v", calls, err)
+			}
+			assertPairFile(t, journalPath, before)
+		})
+	}
+}
+
 func TestCommittedRecoveryExternalDifferentHashSettlesOnlyJournaledTransaction(t *testing.T) {
 	f, executor, deps := committedRecoveryFixture(t)
 	calls := 0

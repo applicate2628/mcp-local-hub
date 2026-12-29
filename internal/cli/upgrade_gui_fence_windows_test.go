@@ -709,19 +709,26 @@ func syntheticGUICommands(lookup func(int) (process.ProcessIdentity, error)) fun
 
 func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 	for _, tc := range []struct {
-		name                            string
-		mutate                          func(*upgradeGUIObservationInputs, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityJobHold, string, time.Time)
-		wantGUI, wantTray, wantJob      int
-		wantID                          string
-		pair                            bool
-		cancelPortOwners, cancelRecheck bool
-		lateCancel, driftGeneration     bool
-		missing, mismatched             int
-		recheckOnly, wrongChronology    bool
+		name                                                      string
+		mutate                                                    func(*upgradeGUIObservationInputs, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityJobHold, string, time.Time)
+		wantGUI, wantTray, wantJob                                int
+		wantID                                                    string
+		pair                                                      bool
+		adopted, driftParent, driftJob, driftIntent, newer, child bool
+		cancelPortOwners, cancelRecheck                           bool
+		lateCancel, driftGeneration                               bool
+		missing, mismatched                                       int
+		recheckOnly, wrongChronology                              bool
 	}{
 		{name: "stable v2 owner and pre-exit recheck", wantGUI: 1, wantTray: 1, wantJob: 1},
 		{name: "PortOwners cancellation retains acquired cleanup", cancelPortOwners: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "PortOwners recheck cancellation retains acquired cleanup", cancelRecheck: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted older Job supervisor", adopted: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted parent changed", adopted: true, driftParent: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted Job changed", adopted: true, driftJob: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted intent changed", adopted: true, driftIntent: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "adopted refuses younger Job supervisor", adopted: true, newer: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "adopted refuses GUI parent", adopted: true, child: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "committed adopted supervisor requires"},
 		{name: "held younger GUI-child Job pair", pair: true, wantGUI: 1, wantTray: 1, wantJob: 1},
 		{name: "missing v2 owner record", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, target string, _ time.Time) {
 			in.OwnerPath = func() (string, error) { return filepath.Join(filepath.Dir(target), "absent-owner"), nil }
@@ -793,8 +800,18 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 		{name: "missing supervisor query hold result", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.HoldJob = func(int) (process.HeldPIDJobObservation, error) { return nil, nil }
 		}, wantGUI: 1, wantTray: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "ordinary admission refuses older adopted Job supervisor", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+			job.member = true
+			in.ParentPID = func(pid int) (int, error) {
+				if pid == 100 {
+					return 77, nil
+				}
+				return 101, nil
+			}
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
 		{name: "supervisor Job owned", mutate: func(_ *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			job.member = true
+			job.closeErr = os.ErrPermission
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
 		{name: "supervisor Job unknown", mutate: func(_ *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			job.queryErr = os.ErrPermission
@@ -816,7 +833,7 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			guiStart := time.Date(2026, 9, 28, 8, 0, 0, 0, time.UTC)
 			trayStart := guiStart.Add(time.Second)
 			supervisorStart := guiStart.Add(-time.Hour)
-			if tc.pair {
+			if tc.pair || tc.newer {
 				supervisorStart = guiStart.Add(2 * time.Second)
 			}
 			record := gui.GUIOwnerRecord{Version: 2, State: "active", PID: 101, StartTime: guiStart, Port: 8721, Generation: "test-owned-v2"}
@@ -928,8 +945,69 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 					return api.SupervisorLockOwner{PID: 100, StartedAt: guiStart.Format(time.RFC3339Nano)}, nil
 				}
 			}
-			if tc.pair {
+			if tc.pair || tc.adopted {
 				jobHold.member = true
+			}
+			if tc.adopted && !tc.child {
+				inputs.ParentPID = func(pid int) (int, error) {
+					if pid == 100 {
+						return 77, nil
+					}
+					return 101, nil
+				}
+			}
+			if tc.adopted && tc.wantID == "" {
+				held, err := observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, inputs, upgradeGUICommittedAdopted)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() {
+					if err := held.Close(); err != nil || guiHold.closed != 1 || trayHold.closed != 1 || jobHold.closed != 1 {
+						t.Fatalf("adopted cleanup: %v", err)
+					}
+				}()
+				if validateUpgradeGUIIdentitySnapshot(held.Identity) == nil || validateUpgradeGUIOwnedPairIdentitySnapshot(held.Identity) == nil {
+					t.Fatal("committed adopted owner admitted as ordinary topology")
+				}
+				if err := recheckUpgradeGUIBeforeExit(ctx, held); err == nil {
+					t.Fatal("ordinary pre-exit admitted the repair topology")
+				}
+				if err := recheckUpgradeGUIIncumbent(ctx, held); err != nil {
+					t.Fatal(err)
+				}
+				if tc.driftParent {
+					held.inputs.ParentPID = func(int) (int, error) { return 78, nil }
+				}
+				if tc.driftJob {
+					jobHold.member = false
+				}
+				if tc.driftIntent {
+					held.IntentHash[0]++
+				}
+				if tc.driftParent || tc.driftJob || tc.driftIntent {
+					if err := recheckUpgradeGUIIncumbent(ctx, held); err == nil || guiHold.terminated+trayHold.terminated != 0 {
+						t.Fatal("metadata drift reached GUI termination")
+					}
+					return
+				}
+				check := held.inputs.CommandIdentities
+				held.inputs.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+					if len(pids) != 1 || pids[0] != 100 {
+						t.Fatal("post-exit command proof must target the surviving original supervisor")
+					}
+					return commands(ctx, pids)
+				}
+				held.inputs.FindGUIs = func(context.Context, string) ([]api.ProcessInfo, error) { return nil, nil }
+				held.inputs.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) { return nil, nil }
+				if err := recheckCommittedAdoptedSupervisor(ctx, held); err != nil || jobHold.queries != 3 {
+					t.Fatalf("retained post-exit supervisor proof=%v calls=%d", err, jobHold.queries)
+				}
+				held.inputs.CommandIdentities = check
+				held.inputs.ParentPID = func(int) (int, error) { return 101, nil }
+				if err := recheckCommittedAdoptedSupervisor(ctx, held); err == nil || jobHold.queries != 4 {
+					t.Fatal("post-exit supervisor drift escaped observation")
+				}
+				return
 			}
 			if tc.wantID == "" {
 				var held *upgradeGUIHeldTopology
@@ -963,6 +1041,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				terminates, reserves := 0, 0
 				_, err := exitAndReserveUpgradeGUIWithOps(ctx, stateDir, target, upgradeGUIExitOps{
 					Observe: func(ctx context.Context, sd, target string) (*upgradeGUIHeldTopology, error) {
+						if tc.adopted {
+							return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, sd, target, inputs, upgradeGUICommittedAdopted)
+						}
 						return observeUpgradeGUIHeldTopologyWithInputs(ctx, sd, target, inputs)
 					},
 					PreExitCheck:  recheckUpgradeGUIBeforeExit,
@@ -977,6 +1058,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 					(!tc.recheckOnly && !tc.wrongChronology && (tc.missing != 0 || tc.mismatched != 0) && commandCalls != 1) {
 					t.Fatalf("unexpected command set calls: %d", commandCalls)
 				}
+				if jobHold.closeErr != nil && (!errors.Is(err, errUpgradeGUIObservationRelease) || !errors.Is(err, jobHold.closeErr)) {
+					t.Fatal("admission failure dropped the acquired release failure")
+				}
 				if tc.lateCancel && !errors.Is(err, context.Canceled) {
 					t.Fatalf("lost command cancellation: %v", err)
 				}
@@ -989,6 +1073,96 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			}
 			if jobHold.queries > 0 && tc.wantJob != 1 {
 				t.Fatalf("Job query without held supervisor: %d", jobHold.queries)
+			}
+		})
+	}
+}
+
+func TestCommittedAdoptedObservationRetainsForwardGuards(t *testing.T) {
+	fixture, _, _ := committedRecoveryFixture(t)
+	req := windowsProductRecoveryRequest{StateDir: fixture.stateDir, Context: context.Background()}
+	bindAdoptedSupervisorRepairObservation(&req)
+	for _, change := range []string{"wrong phase", "different Product"} {
+		t.Run(change, func(t *testing.T) {
+			journal := fixture.journal
+			want := "no committed GUI-owned obligation"
+			if change == "wrong phase" {
+				journal.Phase = WindowsProductRecoveryPrepared
+			} else {
+				journal.Product.NewSHA256 = strings.Repeat("0", 64)
+				want = "committed Product readback differs"
+			}
+			err := req.RestoreSettledGUI(journal)
+			if !errors.Is(err, ErrWindowsProductRecoveryPending) || !strings.Contains(err.Error(), want) {
+				t.Fatalf("repair observation missed guard: %v", err)
+			}
+		})
+	}
+	for _, phase := range []WindowsProductRecoveryPhase{WindowsProductRecoveryCommitDecided, WindowsProductRecoverySettledCommit} {
+		t.Run(string(phase), func(t *testing.T) {
+			journal := fixture.journal
+			journal.Phase = phase
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			observations := 0
+			err := checkGUIOwnedForwardWithObserver(ctx, journal, func() error {
+				t.Fatal("observation released the GUI lease")
+				return nil
+			}, func(limit context.Context) error {
+				observations++
+				if _, bounded := limit.Deadline(); !bounded {
+					t.Fatal("committed GUI proof lost its owner deadline")
+				}
+				cancel()
+				return nil
+			}, false)
+			if observations != 1 || !errors.Is(err, context.Canceled) || !errors.Is(err, ErrWindowsProductRecoveryPending) {
+				t.Fatalf("late cancellation or observer count lost: calls=%d err=%v", observations, err)
+			}
+		})
+	}
+}
+
+func TestUpgradeGUIObservationReleaseStopsForwardHealth(t *testing.T) {
+	primary := errors.New("UPGRADE_GUI_TASK_DRIFT: private observation")
+	cleanup := errors.New("private handle cleanup")
+	if err := (&upgradeGUIHeldTopology{Supervisor: &upgradeGUIAuthorityJobHold{}}).Close(); err != nil {
+		t.Fatalf("clean release failed: %v", err)
+	}
+	for _, first := range []bool{true, false} {
+		t.Run(fmt.Sprintf("initial=%t", first), func(t *testing.T) {
+			hold := &upgradeGUIAuthorityJobHold{closeErr: cleanup}
+			held := &upgradeGUIHeldTopology{Supervisor: hold}
+			observations := 0
+			observe := func() error {
+				observations++
+				if observations > 1 {
+					t.Fatal("cleanup failure was polled again")
+				}
+				return errors.Join(primary, held.Close())
+			}
+			var err error
+			if first {
+				fixture, _, _ := committedRecoveryFixture(t)
+				prev := findRunningGUIsOnTargetFn
+				t.Cleanup(func() { findRunningGUIsOnTargetFn = prev })
+				findRunningGUIsOnTargetFn = func(string) ([]api.ProcessInfo, error) {
+					t.Fatal("release failure triggered a relaunch probe")
+					return nil, nil
+				}
+				err = restoreGUIOwnedForwardWithObserver(context.Background(), fixture.journal, func() error {
+					t.Fatal("release failure transferred GUI reservation")
+					return nil
+				}, func(context.Context) error { return observe() })
+			} else {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				err = waitUpgradeGUIForwardHealth(ctx, observe)
+			}
+			if observations != 1 || hold.closed != 1 || !errors.Is(err, errUpgradeGUIObservationRelease) ||
+				!errors.Is(err, primary) || !errors.Is(err, cleanup) || !errors.Is(err, ErrWindowsProductRecoveryPending) ||
+				errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "private") {
+				t.Fatalf("release classification lost: observations=%d closes=%d err=%v", observations, hold.closed, err)
 			}
 		})
 	}
