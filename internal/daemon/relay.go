@@ -209,16 +209,10 @@ func (r *HTTPToStdioRelay) pumpInput(ctx context.Context, wg *sync.WaitGroup) (e
 	return stdinErr, interruptErr
 }
 
-// stdinPump reads JSON-RPC lines from stdin and POSTs each to /mcp.
-//
-// Messages sent before the session is established (before the server
-// responds to `initialize` with a `MCP-Session-Id` header) are
-// processed SYNCHRONOUSLY — one at a time, in stdin order. This
-// prevents the race where a goroutine carrying `notifications/initialized`
-// wins the CAS slot and arrives at the server before `initialize`.
-//
-// After the session is established, messages are dispatched in parallel
-// goroutines tracked by wg so Run can wait for them to drain.
+// stdinPump keeps initialization synchronous. Afterwards bounded workers
+// own requests; an ordinary request with no available slot is refused locally.
+// Valid notifications and client replies use the input owner's synchronous
+// POST outside those slots. Other frames keep their existing route.
 func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) error {
 	reader := bufio.NewReaderSize(r.Stdin, maxStdinLineBytes)
 	postSem := make(chan struct{}, maxConcurrentPOSTs)
@@ -235,19 +229,33 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 			continue
 		}
 
-		// Synchronous path until session established — guarantees
-		// message ordering (initialize first) and session-id capture
-		// before any parallel dispatch.
-		if r.getSessionID() == "" {
+		sid, version := r.getSession()
+		if sid == "" && version == "" {
 			r.handlePOST(ctx, line)
 			continue
 		}
 
-		// Session known — safe to parallelize.
+		kind, id, _ := mcpcompat.InspectRPCFrame(line)
+		direct := kind == mcpcompat.RPCReply || kind == mcpcompat.RPCNotification
+		if direct || (sid == "" && kind != mcpcompat.RPCRequest) {
+			r.handlePOST(ctx, line)
+			continue
+		}
+
 		select {
 		case postSem <- struct{}{}:
 		case <-ctx.Done():
 			return ctx.Err()
+		default:
+			if kind == mcpcompat.RPCRequest {
+				r.sendSyntheticError(&jsonrpcMeta{ID: id}, errors.New("request capacity exhausted; message was not forwarded"))
+				continue
+			}
+			select {
+			case postSem <- struct{}{}:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
 		}
 
 		wg.Add(1)

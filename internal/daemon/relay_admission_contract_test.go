@@ -1,7 +1,9 @@
 package daemon
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +26,237 @@ func relayExpiryResponse(req *http.Request, status int, contentType, sid, body s
 		h.Set(mcpSessionIDHeader, sid)
 	}
 	return &http.Response{StatusCode: status, Header: h, Body: io.NopCloser(strings.NewReader(body)), Request: req}
+}
+
+// An accepted POST waits for the client's matching nested reply. The other
+// fixture requests occupy slots until the owner releases the shared barrier.
+type relayAdmissionGatedReader struct {
+	ctx   context.Context
+	ready <-chan struct{}
+	io.Reader
+}
+
+func (r *relayAdmissionGatedReader) Read(p []byte) (int, error) {
+	select {
+	case <-r.ready:
+		return r.Reader.Read(p)
+	case <-r.ctx.Done():
+		return 0, r.ctx.Err()
+	}
+}
+
+type relayAdmissionAckBody struct {
+	io.ReadCloser
+	settled chan<- struct{}
+}
+
+func (b relayAdmissionAckBody) Close() error {
+	err := b.ReadCloser.Close()
+	close(b.settled)
+	return err
+}
+
+func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
+	for _, tc := range []struct {
+		name, session string
+		requests      int
+	}{
+		{"stateless", "", 1},
+		{"saturated_notification", "session", maxConcurrentPOSTs},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+				defer cancel()
+				input, inputWriter := io.Pipe()
+				output, outputWriter := io.Pipe()
+				allStarted, nestedForwarded := make(chan struct{}), make(chan struct{})
+				replied, notificationAck := make(chan struct{}), make(chan struct{})
+				var requests, replies, notifications atomic.Int32
+				const nestedReply = `{"jsonrpc":"2.0","id":"nested","result":{}}`
+				const notification = `{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"owned-nested","progress":1}}`
+				client := &http.Client{Transport: relayResumeTransport(func(req *http.Request) (*http.Response, error) {
+					if req.Method == http.MethodDelete {
+						return relayExpiryResponse(req, http.StatusNoContent, "", "", ""), nil
+					}
+					if req.Method != http.MethodPost {
+						return relayExpiryResponse(req, http.StatusMethodNotAllowed, "", "", ""), nil
+					}
+					defer req.Body.Close()
+					body, err := io.ReadAll(req.Body)
+					if err != nil {
+						return nil, err
+					}
+					meta, err := decodeJSONRPCMeta(body)
+					if err != nil {
+						return nil, err
+					}
+					if meta.Method == "initialize" {
+						return relayExpiryResponse(req, 200, "application/json", tc.session, `{"jsonrpc":"2.0","id":"init","result":{"protocolVersion":"2025-11-25"}}`), nil
+					}
+					if req.Header.Get(mcpSessionIDHeader) != tc.session || req.Header.Get(mcpProtocolVersionHeader) != "2025-11-25" {
+						t.Errorf("negotiated headers: session=%q version=%q", req.Header.Get(mcpSessionIDHeader), req.Header.Get(mcpProtocolVersionHeader))
+					}
+					switch meta.Method {
+					case "notifications/initialized":
+						return relayExpiryResponse(req, 202, "", "", ""), nil
+					case "notifications/progress":
+						ack := relayExpiryResponse(req, http.StatusAccepted, "", "", "")
+						if tc.requests != maxConcurrentPOSTs || string(body) != notification || notifications.Add(1) != 1 {
+							t.Errorf("unexpected or duplicate ordinary notification: %s", body)
+						} else {
+							ack.Body = relayAdmissionAckBody{ReadCloser: ack.Body, settled: notificationAck}
+						}
+						return ack, nil
+					case "":
+						if string(body) != nestedReply || replies.Add(1) != 1 {
+							t.Errorf("unexpected or duplicate nested response: %s", body)
+						} else {
+							if tc.requests == maxConcurrentPOSTs {
+								select {
+								case <-notificationAck:
+								default:
+									t.Error("nested reply reached its owner before the ordinary notification acknowledgement")
+								}
+							}
+							close(replied)
+						}
+						return relayExpiryResponse(req, http.StatusAccepted, "", "", ""), nil
+					case "tools/call":
+						if requests.Add(1) == int32(tc.requests) {
+							close(allStarted)
+						}
+						if string(meta.ID) == "999" {
+							t.Error("over-capacity request reached the effect owner")
+						}
+						prefix := ""
+						if string(meta.ID) == "1" {
+							params := "{}"
+							if tc.requests == maxConcurrentPOSTs {
+								params = "{\"_meta\":{\"progressToken\":\"owned-nested\"}}"
+							}
+							prefix = fmt.Sprintf("data: {\"jsonrpc\":\"2.0\",\"id\":\"nested\",\"method\":\"sampling/createMessage\",\"params\":%s}\n\n", params)
+						}
+						result := fmt.Sprintf("data: {\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{}}\n\n", meta.ID)
+						response := relayExpiryResponse(req, 200, "text/event-stream", "", "")
+						response.Body = io.NopCloser(io.MultiReader(strings.NewReader(prefix), &relayAdmissionGatedReader{ctx: req.Context(), ready: replied, Reader: strings.NewReader(result)}))
+						return response, nil
+					default:
+						return nil, fmt.Errorf("unexpected method %q", meta.Method)
+					}
+				})}
+				r := &HTTPToStdioRelay{URL: "http://relay.fixture/mcp", Stdin: input, Stdout: outputWriter, Stderr: io.Discard, InterruptStdin: inputWriter.Close, HTTPClient: client}
+				done := make(chan error, 1)
+				go func() { err := r.Run(ctx); _ = outputWriter.CloseWithError(err); done <- err }()
+				type capture struct {
+					lines []string
+					err   error
+				}
+				captured := make(chan capture, 1)
+				go func() {
+					var lines []string
+					scanner := bufio.NewScanner(output)
+					for scanner.Scan() {
+						line := scanner.Text()
+						lines = append(lines, line)
+						if strings.Contains(line, `"method":"sampling/createMessage"`) {
+							close(nestedForwarded)
+						}
+					}
+					captured <- capture{lines, scanner.Err()}
+				}()
+				settled, captureJoined := false, false
+				t.Cleanup(func() {
+					cancel()
+					_ = inputWriter.Close()
+					_ = input.Close()
+					_ = output.Close()
+					_ = outputWriter.Close()
+					if !settled {
+						<-done
+					}
+					if !captureJoined {
+						<-captured
+					}
+				})
+				var initial strings.Builder
+				initial.WriteString("{\"jsonrpc\":\"2.0\",\"id\":\"init\",\"method\":\"initialize\"}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n")
+				for id := 1; id <= tc.requests; id++ {
+					fmt.Fprintf(&initial, "{\"jsonrpc\":\"2.0\",\"id\":%d,\"method\":\"tools/call\"}\n", id)
+				}
+				if _, err := io.WriteString(inputWriter, initial.String()); err != nil {
+					t.Fatal(err)
+				}
+				for _, ready := range []<-chan struct{}{allStarted, nestedForwarded} {
+					select {
+					case <-ready:
+					case <-ctx.Done():
+						t.Fatal("request/stdio barrier did not complete")
+					}
+				}
+				control := ""
+				if tc.requests == maxConcurrentPOSTs {
+					control = "{\"jsonrpc\":\"2.0\",\"id\":999,\"method\":\"tools/call\"}\n" + notification + "\n"
+				}
+				control += nestedReply + "\n"
+				if _, err := io.WriteString(inputWriter, control); err != nil {
+					t.Fatal(err)
+				}
+				if tc.requests == maxConcurrentPOSTs {
+					synctest.Wait()
+					select {
+					case <-notificationAck:
+					default:
+						t.Fatal("ordinary notification acknowledgement still waits for an occupied request slot")
+					}
+				}
+				_ = inputWriter.Close()
+				err := <-done
+				settled = true
+				got := <-captured
+				captureJoined = true
+				if err != nil || got.err != nil {
+					t.Fatalf("transport did not settle cleanly: Run=%v capture=%v", err, got.err)
+				}
+				if requests.Load() != int32(tc.requests) || replies.Load() != 1 {
+					t.Fatalf("delivered requests=%d replies=%d", requests.Load(), replies.Load())
+				}
+				results := make(map[string]bool, tc.requests)
+				refusals := 0
+				for _, line := range got.lines {
+					var reply struct {
+						ID     json.RawMessage `json:"id"`
+						Result json.RawMessage `json:"result"`
+						Error  json.RawMessage `json:"error"`
+					}
+					if err := json.Unmarshal([]byte(line), &reply); err != nil {
+						t.Fatal(err)
+					}
+					if string(reply.ID) == "999" && len(reply.Error) != 0 && strings.Contains(line, "was not forwarded") {
+						refusals++
+					} else if len(reply.Result) != 0 && string(reply.ID) != `"init"` {
+						id := string(reply.ID)
+						if results[id] {
+							t.Errorf("duplicate result for %s", id)
+						}
+						results[id] = true
+					}
+				}
+				for id := 1; id <= tc.requests; id++ {
+					if !results[fmt.Sprint(id)] {
+						t.Errorf("missing result for %d", id)
+					}
+				}
+				wantRefusals := 0
+				if tc.requests == maxConcurrentPOSTs {
+					wantRefusals = 1
+				}
+				if len(results) != tc.requests || refusals != wantRefusals || int(notifications.Load()) != wantRefusals {
+					t.Fatalf("results=%d refusals=%d notifications=%d; want %d, %d, %d", len(results), refusals, notifications.Load(), tc.requests, wantRefusals, wantRefusals)
+				}
+			})
+		})
+	}
 }
 
 func TestRelaySessionExpiryStopsGETAndClearsNextInitialization(t *testing.T) {
