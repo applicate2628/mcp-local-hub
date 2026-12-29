@@ -391,6 +391,7 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 	}
 	parents := map[int]int{88: 77, 99: 77}
 	portPIDs := map[int]int{9124: 88, 9125: 99}
+	snapshotCalls := 0
 	observation, err := observeRetainedGenerationWithDeps(context.Background(), t.TempDir(), canonical, windowless, frozen, retainedGenerationObservationDeps{
 		TrySupervisorAbsent: func(string) (bool, error) { return false, nil },
 		ReadSupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
@@ -401,9 +402,9 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 		ConfirmGUIAbsent:    func(context.Context, string) error { return nil },
 		HandleIdentity:      func(pid int) (process.PIDHandleIdentity, error) { return handleIdentities[pid], nil },
 		ParentPID:           func(pid int) (int, error) { return parents[pid], nil },
-		PortOwner: func(_ context.Context, port int) (int, bool, error) {
-			pid, ok := portPIDs[port]
-			return pid, ok, nil
+		PortSnapshot: func(context.Context) (map[int]int, error) {
+			snapshotCalls++
+			return portPIDs, nil
 		},
 		CurrentPairReceipt: func(string) (windowsProductPreimageV1, error) {
 			return windowsProductPreimageV1{Present: true, SHA256: strings.Repeat("e", 64)}, nil
@@ -412,6 +413,9 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 	})
 	if err != nil {
 		t.Fatalf("observe mixed retained generation: %v", err)
+	}
+	if snapshotCalls != 1 {
+		t.Fatalf("retained generation queried the listener table %d times", snapshotCalls)
 	}
 	if observation == nil || observation.SupervisorPID != 77 || !samePath(observation.SupervisorImagePath, retained) || len(observation.Ports) != 3 {
 		t.Fatalf("observation=%+v", observation)
@@ -458,8 +462,8 @@ func TestObserveRetainedGenerationRequiresPreciseChildStartIdentity(t *testing.T
 				return childHandle, childHandleErr
 			},
 			ParentPID: func(int) (int, error) { return 1001, nil },
-			PortOwner: func(context.Context, int) (int, bool, error) {
-				return 1002, true, nil
+			PortSnapshot: func(context.Context) (map[int]int, error) {
+				return map[int]int{9124: 1002}, nil
 			},
 			CurrentPairReceipt: func(string) (windowsProductPreimageV1, error) {
 				return windowsProductPreimageV1{Present: true, SHA256: strings.Repeat("a", 64)}, nil

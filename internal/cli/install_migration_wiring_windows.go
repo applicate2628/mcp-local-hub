@@ -102,27 +102,27 @@ type upgradeGUIHeldTopology struct {
 // existing admission path. A complete value is required for every invocation;
 // a missing test leaf can never silently fall through to the live OS.
 type upgradeGUIObservationInputs struct {
-	OwnerPath        func() (string, error)
-	VerifyListener   func(context.Context, string, int, int) error
-	ProbeLeaseUnheld func(string) (bool, error)
-	FindGUIs         func(context.Context, string) ([]api.ProcessInfo, error)
-	ListProcesses    func(context.Context, []string) ([]api.ProcessInfo, error)
-	HoldTermination  func(int) (process.HeldPIDGeneration, error)
-	HoldJob          func(int) (process.HeldPIDJobObservation, error)
-	CurrentIdentity  func(int) (process.PIDHandleIdentity, error)
-	CommandIdentity  func(context.Context, int) (process.ProcessIdentity, error)
-	SIDMatches       func(int) (bool, error)
-	ParentPID        func(int) (int, error)
-	SupervisorOwner  func(string) (api.SupervisorLockOwner, error)
-	TaskActions      func(context.Context, string) ([]upgradeGUITaskAction, error)
-	PortOwners       func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error)
-	PendingRuntime   *pendingRuntimeReceiving
+	OwnerPath         func() (string, error)
+	VerifyListener    func(context.Context, string, int, int) error
+	ProbeLeaseUnheld  func(string) (bool, error)
+	FindGUIs          func(context.Context, string) ([]api.ProcessInfo, error)
+	ListProcesses     func(context.Context, []string) ([]api.ProcessInfo, error)
+	HoldTermination   func(int) (process.HeldPIDGeneration, error)
+	HoldJob           func(int) (process.HeldPIDJobObservation, error)
+	CurrentIdentity   func(int) (process.PIDHandleIdentity, error)
+	CommandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)
+	SIDMatches        func(int) (bool, error)
+	ParentPID         func(int) (int, error)
+	SupervisorOwner   func(string) (api.SupervisorLockOwner, error)
+	TaskActions       func(context.Context, string) ([]upgradeGUITaskAction, error)
+	PortOwners        func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error)
+	PendingRuntime    *pendingRuntimeReceiving
 }
 
 func (in upgradeGUIObservationInputs) complete() bool {
 	return in.OwnerPath != nil && in.VerifyListener != nil && in.ProbeLeaseUnheld != nil &&
 		in.FindGUIs != nil && in.ListProcesses != nil && in.HoldTermination != nil && in.HoldJob != nil &&
-		in.CurrentIdentity != nil && in.CommandIdentity != nil && in.SIDMatches != nil && in.ParentPID != nil &&
+		in.CurrentIdentity != nil && in.CommandIdentities != nil && in.SIDMatches != nil && in.ParentPID != nil &&
 		in.SupervisorOwner != nil && in.TaskActions != nil && in.PortOwners != nil
 }
 
@@ -137,15 +137,15 @@ func productionUpgradeGUIObservationInputs() upgradeGUIObservationInputs {
 		ListProcesses: func(ctx context.Context, patterns []string) ([]api.ProcessInfo, error) {
 			return api.NewAPI().ListMatchingProcessesContext(ctx, patterns)
 		},
-		HoldTermination: process.HoldPIDForTermination,
-		HoldJob:         process.HoldPIDForJobObservation,
-		CurrentIdentity: process.LookupPIDHandleIdentity,
-		CommandIdentity: process.LookupProcessIdentityContext,
-		SIDMatches:      process.ProcessOwnerSIDMatchesCurrent,
-		ParentPID:       retainedGenerationParentPID,
-		SupervisorOwner: api.ReadSupervisorLockOwner,
-		TaskActions:     captureUpgradeGUITaskActions,
-		PortOwners:      captureUpgradeGUIPortOwners,
+		HoldTermination:   process.HoldPIDForTermination,
+		HoldJob:           process.HoldPIDForJobObservation,
+		CurrentIdentity:   process.LookupPIDHandleIdentity,
+		CommandIdentities: process.LookupProcessIdentitiesContext,
+		SIDMatches:        process.ProcessOwnerSIDMatchesCurrent,
+		ParentPID:         retainedGenerationParentPID,
+		SupervisorOwner:   api.ReadSupervisorLockOwner,
+		TaskActions:       captureUpgradeGUITaskActions,
+		PortOwners:        captureUpgradeGUIPortOwners,
 	}
 }
 
@@ -168,33 +168,25 @@ func captureUpgradeGUITaskActions(ctx context.Context, target string) ([]upgrade
 	if len(refs) == 0 {
 		return nil, errors.New("no exact-owned Product task actions were found")
 	}
-	sch, err := scheduler.New()
-	if err != nil {
-		return nil, err
-	}
 	rows := make([]upgradeGUITaskAction, 0, len(refs))
 	for _, ref := range refs {
-		raw, err := sch.ExportXML(ref.TaskName)
-		if err != nil {
-			return nil, err
-		}
-		rows = append(rows, upgradeGUITaskAction{Name: ref.TaskName, Command: ref.Command, XMLSHA256: sha256.Sum256(raw)})
+		rows = append(rows, upgradeGUITaskAction{Name: ref.TaskName, Command: ref.Command, XMLSHA256: ref.XMLSHA256})
 	}
 	return rows, nil
 }
 
 func captureUpgradeGUIPortOwners(ctx context.Context, stateDir, target string, supervisorPID int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
-	return captureUpgradeGUIPortOwnersWithInputs(ctx, stateDir, target, supervisorPID, productionUpgradeGUIObservationInputs(), api.LoopbackPortOwnerPIDContext, process.LookupProcessIdentitiesContext)
+	return captureUpgradeGUIPortOwnersWithInputs(ctx, stateDir, target, supervisorPID, productionUpgradeGUIObservationInputs(), api.LoopbackPortOwnersSnapshotContext, process.LookupProcessIdentitiesContext)
 }
 
-func captureUpgradeGUIPortOwnersWithInputs(ctx context.Context, stateDir, target string, supervisorPID int, in upgradeGUIObservationInputs, portOwner func(context.Context, int) (int, bool, error), commandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+func captureUpgradeGUIPortOwnersWithInputs(ctx context.Context, stateDir, target string, supervisorPID int, in upgradeGUIObservationInputs, snapshot windowsProductPortSnapshot, commandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
 		return [32]byte{}, nil, nil, err
 	}
-	if in.CurrentIdentity == nil || in.ParentPID == nil || in.SIDMatches == nil || portOwner == nil || commandIdentities == nil {
+	if in.CurrentIdentity == nil || in.ParentPID == nil || in.SIDMatches == nil || snapshot == nil || commandIdentities == nil {
 		return [32]byte{}, nil, nil, errors.New("managed capture observation inputs unavailable")
 	}
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
@@ -212,11 +204,11 @@ func captureUpgradeGUIPortOwnersWithInputs(ctx context.Context, stateDir, target
 			frozen = append(frozen, windowsProductIntentPortV1{TaskName: daemon.TaskName, Port: port, ArgvSHA256: windowsProductArgvSHA256(append([]string{daemon.Command}, daemon.Args...))})
 		}
 	}
-	return captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, supervisorPID, sha256.Sum256(raw), frozen, in, portOwner, commandIdentities)
+	return captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, supervisorPID, sha256.Sum256(raw), frozen, in, snapshot, commandIdentities)
 }
 
-func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string, supervisorPID int, intentHash [32]byte, frozen []windowsProductIntentPortV1, in upgradeGUIObservationInputs, portOwner func(context.Context, int) (int, bool, error), commandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
-	observed, anchors, err := observeWindowsProductIntentPortsWithInputs(ctx, target, frozen, false, portOwner, in.CurrentIdentity)
+func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string, supervisorPID int, intentHash [32]byte, frozen []windowsProductIntentPortV1, in upgradeGUIObservationInputs, snapshot windowsProductPortSnapshot, commandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+	observed, anchors, err := observeWindowsProductIntentPortsWithInputs(ctx, target, frozen, false, snapshot, in.CurrentIdentity)
 	if err != nil {
 		return [32]byte{}, nil, nil, err
 	}
@@ -336,8 +328,12 @@ func holdUpgradeGUIRole(ctx context.Context, pid int, target string, startedAt t
 	}
 	held, err := in.HoldTermination(pid)
 	if err != nil {
-		if held != nil && in.PendingRuntime != nil {
-			err = pendingRuntimeCloseError(err, in.PendingRuntime, held.Close())
+		if held != nil {
+			if in.PendingRuntime != nil {
+				err = pendingRuntimeCloseError(err, in.PendingRuntime, held.Close())
+			} else {
+				err = errors.Join(err, held.Close())
+			}
 		}
 		return result, nil, err
 	}
@@ -366,24 +362,6 @@ func holdUpgradeGUIRole(ctx context.Context, pid int, target string, startedAt t
 	if err != nil {
 		return result, nil, fmt.Errorf("%s kernel image identity: %w", role, err)
 	}
-	observed, err := in.CommandIdentity(ctx, pid)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return result, nil, fmt.Errorf("%s command generation differs: %w", role, errors.Join(err, ctxErr))
-	}
-	if err != nil {
-		return result, nil, fmt.Errorf("%s command generation differs: %w", role, err)
-	}
-	if !samePath(observed.ExecutablePath, target) || observed.CreationDateUnix != handleID.StartedAt.Unix() {
-		return result, nil, fmt.Errorf("%s command generation differs", role)
-	}
-	actualRole := supervisorCommandLineSubcommand(observed.CommandLine)
-	if role == "gui" {
-		if !cmdlineIsGUIOnTarget(observed.CommandLine, target) {
-			return result, nil, errors.New("GUI command role differs")
-		}
-	} else if actualRole != role {
-		return result, nil, fmt.Errorf("%s command role differs", role)
-	}
 	sameUser, err := in.SIDMatches(pid)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return result, nil, fmt.Errorf("%s user identity differs: %w", role, errors.Join(err, ctxErr))
@@ -397,7 +375,58 @@ func holdUpgradeGUIRole(ctx context.Context, pid int, target string, startedAt t
 	if err := ctx.Err(); err != nil {
 		return result, nil, err
 	}
-	return upgradeGUIProcessIdentity{PID: pid, Role: actualRole, Image: handleID.ExecutablePath, StartedAt: handleID.StartedAt, SameUser: true}, held, nil
+	return upgradeGUIProcessIdentity{PID: pid, Role: role, Image: handleID.ExecutablePath, StartedAt: handleID.StartedAt, SameUser: true}, held, nil
+}
+
+// Each phase takes one fresh command snapshot after its generations are held.
+// The post-exit phase has only the independent Supervisor left to verify.
+func verifyUpgradeGUICommands(ctx context.Context, held *upgradeGUIHeldTopology, includeGUI bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	snapshot := held.Identity
+	pids := []int{snapshot.Supervisor.PID}
+	if includeGUI {
+		pids = []int{snapshot.GUI.PID, snapshot.Tray.PID, snapshot.Supervisor.PID}
+	}
+	rows, err := held.inputs.CommandIdentities(ctx, pids)
+	if err = errors.Join(err, ctx.Err()); err != nil {
+		if includeGUI {
+			return fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: command set: %w", err)
+		}
+		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor command: %w", err)
+	}
+	check := func(role string, original upgradeGUIProcessIdentity, handle any) error {
+		row, ok := rows[original.PID]
+		if !ok || row.PID != original.PID || !samePath(row.ExecutablePath, snapshot.Target) || row.CreationDateUnix != original.StartedAt.Unix() {
+			return fmt.Errorf("%s command generation differs", role)
+		}
+		if role == "gui" {
+			actual := supervisorCommandLineSubcommand(row.CommandLine)
+			if !cmdlineIsGUIOnTarget(row.CommandLine, snapshot.Target) || (actual != "" && actual != "gui") {
+				return errors.New("GUI command role differs")
+			}
+		} else if supervisorCommandLineSubcommand(row.CommandLine) != role {
+			return fmt.Errorf("%s command role differs", role)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_, err := heldUpgradeGUIIdentity(handle, original.PID, snapshot.Target, original.StartedAt, held.inputs.CurrentIdentity)
+		return errors.Join(err, ctx.Err())
+	}
+	if includeGUI {
+		if err := check("gui", snapshot.GUI, held.GUI); err != nil {
+			return fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: GUI: %w", err)
+		}
+		if err := check("tray", snapshot.Tray, held.Tray); err != nil {
+			return fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: tray: %w", err)
+		}
+	}
+	if err := check("supervise", snapshot.Supervisor, held.Supervisor); err != nil {
+		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role: %w", err)
+	}
+	return nil
 }
 
 func observeUpgradeGUIHeldTopology(ctx context.Context, stateDir, target string) (result *upgradeGUIHeldTopology, retErr error) {
@@ -505,18 +534,9 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	if err != nil {
 		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor kernel identity: %w", err)
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role: %w", err)
-	}
-	detail, err := in.CommandIdentity(ctx, owner.PID)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role: %w", errors.Join(err, ctxErr))
-	}
-	if err != nil {
-		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role: %w", err)
-	}
-	if supervisorCommandLineSubcommand(detail.CommandLine) != "supervise" || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != supervisorID.StartedAt.Unix() {
-		return nil, errors.New("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role differs")
+	held.Identity.Supervisor = upgradeGUIProcessIdentity{PID: owner.PID, Role: "supervise", Image: supervisorID.ExecutablePath, StartedAt: supervisorID.StartedAt}
+	if err := verifyUpgradeGUICommands(ctx, held, true); err != nil {
+		return nil, err
 	}
 	sameUser, err := in.SIDMatches(owner.PID)
 	if err != nil || !sameUser {
@@ -532,7 +552,7 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	if err != nil || inJob != pair {
 		return nil, fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: any-Job query member=%v error=%v", inJob, err)
 	}
-	held.Identity.Supervisor = upgradeGUIProcessIdentity{PID: owner.PID, Role: "supervise", Image: supervisorID.ExecutablePath, StartedAt: supervisorID.StartedAt, SameUser: true}
+	held.Identity.Supervisor.SameUser = true
 	if pair {
 		held.Identity.Supervisor.ParentPID, err = in.ParentPID(owner.PID)
 		if err != nil {
@@ -566,7 +586,7 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	return held, nil
 }
 
-func recheckUpgradeGUISupervisorAndInputs(ctx context.Context, held *upgradeGUIHeldTopology) error {
+func recheckUpgradeGUISupervisorAndInputs(ctx context.Context, held *upgradeGUIHeldTopology, includeGUI bool) error {
 	if held == nil || !held.inputs.complete() {
 		return errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology recheck inputs")
 	}
@@ -594,25 +614,18 @@ func recheckUpgradeGUISupervisorAndInputs(ctx context.Context, held *upgradeGUIH
 			return err
 		}
 	}
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role changed: %w", err)
-	}
-	detail, err := in.CommandIdentity(ctx, owner.PID)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role changed: %w", errors.Join(err, ctxErr))
-	}
-	if err != nil {
-		return fmt.Errorf("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role changed: %w", err)
-	}
-	if supervisorCommandLineSubcommand(detail.CommandLine) != "supervise" || !samePath(detail.ExecutablePath, held.Identity.Target) || detail.CreationDateUnix != held.Identity.Supervisor.StartedAt.Unix() {
-		return errors.New("UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN: supervisor role changed")
-	}
-	if _, err := heldUpgradeGUIIdentity(held.Supervisor, owner.PID, held.Identity.Target, held.Identity.Supervisor.StartedAt, in.CurrentIdentity); err != nil {
+	if err := verifyUpgradeGUICommands(ctx, held, includeGUI); err != nil {
 		return err
 	}
 	tasks, err := in.TaskActions(ctx, held.Identity.Target)
-	if err != nil || !reflect.DeepEqual(tasks, held.TaskActions) {
-		return fmt.Errorf("UPGRADE_GUI_TASK_DRIFT: exact task actions changed: %v", err)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return fmt.Errorf("UPGRADE_GUI_TASK_DRIFT: exact task actions changed: %w", errors.Join(err, ctxErr))
+	}
+	if err != nil {
+		return fmt.Errorf("UPGRADE_GUI_TASK_DRIFT: exact task actions changed: %w", err)
+	}
+	if !reflect.DeepEqual(tasks, held.TaskActions) {
+		return errors.New("UPGRADE_GUI_TASK_DRIFT: exact task actions changed")
 	}
 	intentHash, frozen, ports, err := in.PortOwners(ctx, held.StateDir, held.Identity.Target, owner.PID)
 	if ctxErr := ctx.Err(); ctxErr != nil {
@@ -691,7 +704,7 @@ func recheckUpgradeGUIBeforeExitWithBoundedJournal(ctx context.Context, held *up
 	if _, err := heldUpgradeGUIIdentity(held.Tray, held.Identity.Tray.PID, held.Identity.Target, held.Identity.Tray.StartedAt, in.CurrentIdentity); err != nil {
 		return err
 	}
-	return recheckUpgradeGUISupervisorAndInputs(ctx, held)
+	return recheckUpgradeGUISupervisorAndInputs(ctx, held, true)
 }
 
 func recheckUpgradeGUIAfterExit(ctx context.Context, held *upgradeGUIHeldTopology) error {
@@ -725,7 +738,7 @@ func recheckUpgradeGUIAfterExit(ctx context.Context, held *upgradeGUIHeldTopolog
 	if held.Identity.SupervisorInAnyJob {
 		return nil
 	}
-	return recheckUpgradeGUISupervisorAndInputs(ctx, held)
+	return recheckUpgradeGUISupervisorAndInputs(ctx, held, false)
 }
 
 func exitAndReserveUpgradeGUIWithStage(ctx context.Context, stateDir, target string, emitExitRequested func() error) (gui.OwnedSingleInstanceLease, error) {
@@ -2151,7 +2164,7 @@ type retainedGenerationObservationDeps struct {
 	ConfirmGUIAbsent    func(context.Context, string) error
 	HandleIdentity      func(int) (process.PIDHandleIdentity, error)
 	ParentPID           func(int) (int, error)
-	PortOwner           func(context.Context, int) (int, bool, error)
+	PortSnapshot        windowsProductPortSnapshot
 	CurrentPairReceipt  func(string) (windowsProductPreimageV1, error)
 	Now                 func() time.Time
 }
@@ -2181,7 +2194,7 @@ func productionRetainedGenerationObservationDeps() retainedGenerationObservation
 		},
 		HandleIdentity: process.LookupPIDHandleIdentity,
 		ParentPID:      retainedGenerationParentPID,
-		PortOwner:      api.LoopbackPortOwnerPIDContext,
+		PortSnapshot:   api.LoopbackPortOwnersSnapshotContext,
 		CurrentPairReceipt: func(path string) (windowsProductPreimageV1, error) {
 			snapshot, err := snapshotProductPairFile(path)
 			if err != nil {
@@ -2197,7 +2210,7 @@ func observeRetainedGenerationWithDeps(ctx context.Context, stateDir, cliPath, w
 	if d.ConfirmGUIAbsent == nil {
 		return nil, errors.New("E_UPGRADE_GUI_OWNER_PRESENT: retained-generation GUI owner probe is unavailable")
 	}
-	if d.TrySupervisorAbsent == nil || d.ReadSupervisorOwner == nil || d.LookupIdentity == nil || d.OwnerMatchesCurrent == nil || d.HandleIdentity == nil || d.ParentPID == nil || d.PortOwner == nil || d.CurrentPairReceipt == nil || d.Now == nil {
+	if d.TrySupervisorAbsent == nil || d.ReadSupervisorOwner == nil || d.LookupIdentity == nil || d.OwnerMatchesCurrent == nil || d.HandleIdentity == nil || d.ParentPID == nil || d.PortSnapshot == nil || d.CurrentPairReceipt == nil || d.Now == nil {
 		return nil, fmt.Errorf("%w: retained-generation identity dependencies are incomplete", ErrRetainedGenerationChanged)
 	}
 	if err := d.ConfirmGUIAbsent(ctx, cliPath); err != nil {
@@ -2243,12 +2256,16 @@ func observeRetainedGenerationWithDeps(ctx context.Context, stateDir, cliPath, w
 		return nil, fmt.Errorf("%w: current pair receipt preimage: %v", ErrRetainedGenerationChanged, err)
 	}
 	observedAt := d.Now().UTC()
+	owners, err := d.PortSnapshot.observe(ctx, frozen)
+	if err != nil {
+		return nil, fmt.Errorf("%w: probe frozen intent ports: %w", ErrRetainedGenerationPortPopulationMismatch, err)
+	}
 	rows := make([]retainedGenerationPortObservationV1, 0, len(frozen))
 	for _, intent := range frozen {
-		pid, bound, err := d.PortOwner(ctx, intent.Port)
-		if err != nil {
-			return nil, fmt.Errorf("%w: probe %s/%d: %v", ErrRetainedGenerationPortPopulationMismatch, intent.TaskName, intent.Port, err)
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("%w: probe %s/%d: %w", ErrRetainedGenerationPortPopulationMismatch, intent.TaskName, intent.Port, err)
 		}
+		pid, bound := owners[intent.Port]
 		if !bound {
 			rows = append(rows, retainedGenerationPortObservationV1{TaskName: intent.TaskName, Port: intent.Port, State: windowsProductPortUnbound})
 			continue
@@ -2472,19 +2489,52 @@ func observeWindowsProductPairQuiescence(ctx context.Context, stateDir, target s
 	}, nil
 }
 
+// Each proof takes its own listener table. Reusing a status cache here could
+// hide a rebind between preflight, settlement and recovery.
+type windowsProductPortSnapshot func(context.Context) (map[int]int, error)
+
+func (snapshot windowsProductPortSnapshot) observe(ctx context.Context, frozen []windowsProductIntentPortV1) (map[int]int, error) {
+	if len(frozen) == 0 {
+		return nil, nil
+	}
+	for _, intent := range frozen {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if intent.Port <= 0 || intent.Port > 65535 {
+			return nil, fmt.Errorf("invalid frozen intent port %s/%d", intent.TaskName, intent.Port)
+		}
+	}
+	owners, err := snapshot(ctx)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, errors.Join(err, ctxErr)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if owners == nil {
+		return nil, errors.New("loopback port owner snapshot unavailable")
+	}
+	return owners, nil
+}
+
 func observeWindowsProductIntentPorts(ctx context.Context, target string, frozen []windowsProductIntentPortV1, requireUnbound bool) ([]windowsProductPortSettlementV1, error) {
-	rows, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, frozen, requireUnbound, api.LoopbackPortOwnerPIDContext, process.LookupPIDHandleIdentity)
+	rows, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, frozen, requireUnbound, api.LoopbackPortOwnersSnapshotContext, process.LookupPIDHandleIdentity)
 	return rows, err
 }
 
 // Exact native anchors are local observation data, not persisted settlements or
 // termination authority. Every image-only sibling uses this one ordered loop.
-func observeWindowsProductIntentPortsWithInputs(ctx context.Context, target string, frozen []windowsProductIntentPortV1, requireUnbound bool, portOwner func(context.Context, int) (int, bool, error), nativeIdentity func(int) (process.PIDHandleIdentity, error)) ([]windowsProductPortSettlementV1, []process.PIDHandleIdentity, error) {
+func observeWindowsProductIntentPortsWithInputs(ctx context.Context, target string, frozen []windowsProductIntentPortV1, requireUnbound bool, snapshot windowsProductPortSnapshot, nativeIdentity func(int) (process.PIDHandleIdentity, error)) ([]windowsProductPortSettlementV1, []process.PIDHandleIdentity, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if portOwner == nil || nativeIdentity == nil {
+	if snapshot == nil || nativeIdentity == nil {
 		return nil, nil, errors.New("image-only observation inputs unavailable")
+	}
+	owners, err := snapshot.observe(ctx, frozen)
+	if err != nil {
+		return nil, nil, fmt.Errorf("probe frozen intent ports: %w", err)
 	}
 	rows := make([]windowsProductPortSettlementV1, 0, len(frozen))
 	anchors := make([]process.PIDHandleIdentity, 0, len(frozen))
@@ -2492,13 +2542,7 @@ func observeWindowsProductIntentPortsWithInputs(ctx context.Context, target stri
 		if err := ctx.Err(); err != nil {
 			return nil, nil, err
 		}
-		pid, bound, err := portOwner(ctx, intent.Port)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, nil, errors.Join(err, ctxErr)
-		}
-		if err != nil {
-			return nil, nil, fmt.Errorf("probe frozen intent port %s/%d: %w", intent.TaskName, intent.Port, err)
-		}
+		pid, bound := owners[intent.Port]
 		if !bound {
 			rows = append(rows, windowsProductPortSettlementV1{TaskName: intent.TaskName, Port: intent.Port, PreState: windowsProductPortUnbound, PostUnbound: requireUnbound})
 			anchors = append(anchors, process.PIDHandleIdentity{})
@@ -3524,7 +3568,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 		}
 		var digest [32]byte
 		copy(digest[:], digestBytes)
-		return captureUpgradeGUIPortOwnersFromSnapshot(ctx, productPath, supervisorPID, digest, frozen, observationInputs, api.LoopbackPortOwnerPIDContext, process.LookupProcessIdentitiesContext)
+		return captureUpgradeGUIPortOwnersFromSnapshot(ctx, productPath, supervisorPID, digest, frozen, observationInputs, api.LoopbackPortOwnersSnapshotContext, process.LookupProcessIdentitiesContext)
 	}
 	proveHistorical := func(ctx context.Context, supervisor api.SupervisorLockOwner, owners []upgradeGUIPortOwner) error {
 		if expectation == nil {

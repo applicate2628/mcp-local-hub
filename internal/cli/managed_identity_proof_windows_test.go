@@ -39,7 +39,12 @@ func TestManagedImageOnlyProof(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
 			rows, anchors, err := observeWindowsProductIntentPortsWithInputs(context.Background(), "synthetic.exe", []windowsProductIntentPortV1{{TaskName: "synthetic", Port: 7}}, tc.require,
-				func(context.Context, int) (int, bool, error) { return tc.pid, tc.bound, nil },
+				func(context.Context) (map[int]int, error) {
+					if !tc.bound {
+						return map[int]int{}, nil
+					}
+					return map[int]int{7: tc.pid}, nil
+				},
 				func(pid int) (process.PIDHandleIdentity, error) {
 					calls++
 					return process.PIDHandleIdentity{PID: pid, ExecutablePath: tc.image, StartedAt: start}, tc.nativeErr
@@ -88,11 +93,8 @@ func TestManagedCaptureOrderedGenerationBinding(t *testing.T) {
 					return defect != "account mismatch", nil
 				},
 			}
-			portOwner := func(_ context.Context, port int) (int, bool, error) {
-				if port == 9 {
-					return 0, false, nil
-				}
-				return 7, true, nil
+			snapshot := func(context.Context) (map[int]int, error) {
+				return map[int]int{7: 7, 8: 7}, nil
 			}
 			setQuery := func(_ context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
 				setCalls++
@@ -112,7 +114,7 @@ func TestManagedCaptureOrderedGenerationBinding(t *testing.T) {
 				}
 				return map[int]process.ProcessIdentity{7: {PID: 7, CommandLine: cmd, ExecutablePath: "synthetic.exe", CreationDateUnix: seconds}}, nil
 			}
-			hash, frozen, owners, err := captureUpgradeGUIPortOwnersWithInputs(context.Background(), stateDir, "synthetic.exe", 100, in, portOwner, setQuery)
+			hash, frozen, owners, err := captureUpgradeGUIPortOwnersWithInputs(context.Background(), stateDir, "synthetic.exe", 100, in, snapshot, setQuery)
 			if defect == "none" {
 				if err != nil || hash == ([32]byte{}) || len(frozen) != 3 || len(owners) != 3 || owners[0].PID != 7 || owners[1].PID != 7 || owners[2].PID != 0 || owners[0].TaskName != "synthetic-a" || owners[1].TaskName != "synthetic-b" || !owners[0].StartedAt.Equal(start) || setCalls != 1 || nativeCalls != 4 || parentCalls != 2 || userCalls != 2 {
 					t.Fatalf("valid capture hash=%x rows=%v owners=%v error=%v counts=%d/%d/%d/%d", hash, frozen, owners, err, setCalls, nativeCalls, parentCalls, userCalls)
@@ -136,40 +138,86 @@ func TestManagedCaptureOrderedGenerationBinding(t *testing.T) {
 	}
 }
 
-func TestManagedIdentityCallerCancellationPortReceiver(t *testing.T) {
+func syntheticUpgradeGUIRecheckTopology(t *testing.T) *upgradeGUIHeldTopology {
 	start := time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC)
 	hold := &upgradeGUIAuthorityJobHold{identity: process.PIDHandleIdentity{PID: 7, ExecutablePath: "synthetic.exe", StartedAt: start}}
+	in := upgradeGUIObservationInputs{
+		OwnerPath:        func() (string, error) { t.Fatal("unexpected owner path read"); return "", nil },
+		VerifyListener:   func(context.Context, string, int, int) error { t.Fatal("unexpected listener read"); return nil },
+		ProbeLeaseUnheld: func(string) (bool, error) { t.Fatal("unexpected lease read"); return false, nil },
+		FindGUIs: func(context.Context, string) ([]api.ProcessInfo, error) {
+			t.Fatal("unexpected GUI read")
+			return nil, nil
+		},
+		ListProcesses: func(context.Context, []string) ([]api.ProcessInfo, error) {
+			t.Fatal("unexpected process list")
+			return nil, nil
+		},
+		HoldTermination: func(int) (process.HeldPIDGeneration, error) { t.Fatal("unexpected termination hold"); return nil, nil },
+		HoldJob:         func(int) (process.HeldPIDJobObservation, error) { t.Fatal("unexpected Job hold"); return nil, nil },
+		SIDMatches:      func(int) (bool, error) { t.Fatal("unexpected SID read"); return false, nil },
+		ParentPID:       func(int) (int, error) { t.Fatal("unexpected parent read"); return 0, nil },
+		SupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
+			return api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, nil
+		},
+		CommandIdentities: syntheticGUICommands(func(pid int) (process.ProcessIdentity, error) {
+			return process.ProcessIdentity{PID: 7, ExecutablePath: "synthetic.exe", CommandLine: "synthetic.exe supervise", CreationDateUnix: start.Unix()}, nil
+		}),
+		CurrentIdentity: func(int) (process.PIDHandleIdentity, error) { return hold.identity, nil },
+		TaskActions:     func(context.Context, string) ([]upgradeGUITaskAction, error) { return nil, nil },
+		PortOwners: func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+			t.Fatal("unexpected port probe")
+			return [32]byte{}, nil, nil, nil
+		},
+	}
+	return &upgradeGUIHeldTopology{inputs: in, Supervisor: hold, SupervisorOwner: api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, IntentHash: [32]byte{1}, Identity: upgradeGUIIdentitySnapshot{Target: "synthetic.exe", Supervisor: upgradeGUIProcessIdentity{PID: 7, StartedAt: start}}}
+}
+
+func TestUpgradeGUITaskRecheckRetainsFailure(t *testing.T) {
+	failure := errors.New("scheduler bridge failed")
+	for _, tc := range []struct {
+		name    string
+		failure error
+		cancel  bool
+	}{
+		{"failed", failure, false},
+		{"failed while canceled", failure, true},
+		{"canceled after observation", nil, true},
+		{"task removed", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			held := syntheticUpgradeGUIRecheckTopology(t)
+			held.TaskActions = []upgradeGUITaskAction{{Name: "synthetic"}}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			held.inputs.TaskActions = func(context.Context, string) ([]upgradeGUITaskAction, error) {
+				if tc.cancel {
+					cancel()
+				}
+				if tc.failure == nil && tc.cancel {
+					return held.TaskActions, nil
+				}
+				return nil, tc.failure
+			}
+			err := recheckUpgradeGUISupervisorAndInputs(ctx, held, false)
+			if err == nil || !strings.HasPrefix(err.Error(), "UPGRADE_GUI_TASK_DRIFT:") ||
+				errors.Is(err, failure) != (tc.failure != nil) || errors.Is(err, context.Canceled) != tc.cancel {
+				t.Fatalf("wrong task drift cause: %v", err)
+			}
+			if tc.failure == nil && !tc.cancel && errors.Unwrap(err) != nil {
+				t.Fatal("task removal must report value drift without a wrapped cause")
+			}
+		})
+	}
+}
+
+func TestManagedIdentityCallerCancellationPortReceiver(t *testing.T) {
 	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, nil} {
-		in := upgradeGUIObservationInputs{
-			OwnerPath:        func() (string, error) { t.Fatal("unexpected owner path read"); return "", nil },
-			VerifyListener:   func(context.Context, string, int, int) error { t.Fatal("unexpected listener read"); return nil },
-			ProbeLeaseUnheld: func(string) (bool, error) { t.Fatal("unexpected lease read"); return false, nil },
-			FindGUIs: func(context.Context, string) ([]api.ProcessInfo, error) {
-				t.Fatal("unexpected GUI read")
-				return nil, nil
-			},
-			ListProcesses: func(context.Context, []string) ([]api.ProcessInfo, error) {
-				t.Fatal("unexpected process list")
-				return nil, nil
-			},
-			HoldTermination: func(int) (process.HeldPIDGeneration, error) { t.Fatal("unexpected termination hold"); return nil, nil },
-			HoldJob:         func(int) (process.HeldPIDJobObservation, error) { t.Fatal("unexpected Job hold"); return nil, nil },
-			SIDMatches:      func(int) (bool, error) { t.Fatal("unexpected SID read"); return false, nil },
-			ParentPID:       func(int) (int, error) { t.Fatal("unexpected parent read"); return 0, nil },
-			SupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
-				return api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, nil
-			},
-			CommandIdentity: func(context.Context, int) (process.ProcessIdentity, error) {
-				return process.ProcessIdentity{PID: 7, ExecutablePath: "synthetic.exe", CommandLine: "synthetic.exe supervise", CreationDateUnix: start.Unix()}, nil
-			},
-			CurrentIdentity: func(int) (process.PIDHandleIdentity, error) { return hold.identity, nil },
-			TaskActions:     func(context.Context, string) ([]upgradeGUITaskAction, error) { return nil, nil },
-			PortOwners: func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
-				return [32]byte{2}, nil, nil, cause
-			},
+		held := syntheticUpgradeGUIRecheckTopology(t)
+		held.inputs.PortOwners = func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+			return [32]byte{2}, nil, nil, cause
 		}
-		held := &upgradeGUIHeldTopology{inputs: in, Supervisor: hold, SupervisorOwner: api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, IntentHash: [32]byte{1}, Identity: upgradeGUIIdentitySnapshot{Target: "synthetic.exe", Supervisor: upgradeGUIProcessIdentity{PID: 7, StartedAt: start}}}
-		err := recheckUpgradeGUISupervisorAndInputs(context.Background(), held)
+		err := recheckUpgradeGUISupervisorAndInputs(context.Background(), held, false)
 		if err == nil || !strings.Contains(err.Error(), "UPGRADE_GUI_IDENTITY_AMBIGUOUS") {
 			t.Fatalf("receiver category=%v", err)
 		}
@@ -221,14 +269,14 @@ func TestManagedIdentityCallerCancellationCapture(t *testing.T) {
 				},
 			}
 			hash, rows, owners, err := captureUpgradeGUIPortOwnersWithInputs(ctx, stateDir, "synthetic.exe", 100, in,
-				func(received context.Context, _ int) (int, bool, error) {
+				func(received context.Context) (map[int]int, error) {
 					if received != ctx {
 						t.Fatal("caller port context replaced")
 					}
 					if phase == "port" {
 						cancel()
 					}
-					return 7, true, nil
+					return map[int]int{7: 7}, nil
 				},
 				func(received context.Context, _ []int) (map[int]process.ProcessIdentity, error) {
 					setCalls++
@@ -263,16 +311,12 @@ func TestManagedIdentityCallerCancellationRoleHold(t *testing.T) {
 		hold := &upgradeGUIAuthorityHold{identity: process.PIDHandleIdentity{PID: 7, ExecutablePath: "synthetic.exe", StartedAt: start}}
 		in := upgradeGUIObservationInputs{
 			HoldTermination: func(int) (process.HeldPIDGeneration, error) { return hold, nil },
-			CurrentIdentity: func(int) (process.PIDHandleIdentity, error) { return hold.identity, nil },
-			CommandIdentity: func(received context.Context, _ int) (process.ProcessIdentity, error) {
-				if received != ctx {
-					t.Fatal("role context replaced")
-				}
+			CurrentIdentity: func(int) (process.PIDHandleIdentity, error) {
+				cancel()
 				if lateSuccess {
-					cancel()
-					return process.ProcessIdentity{PID: 7, ExecutablePath: "synthetic.exe", CommandLine: "synthetic.exe gui", CreationDateUnix: start.Unix()}, nil
+					return hold.identity, nil
 				}
-				return process.ProcessIdentity{}, context.Canceled
+				return process.PIDHandleIdentity{}, context.Canceled
 			},
 		}
 		_, retained, err := holdUpgradeGUIRole(ctx, 7, "synthetic.exe", start, "gui", in)
@@ -280,5 +324,70 @@ func TestManagedIdentityCallerCancellationRoleHold(t *testing.T) {
 		if !errors.Is(err, context.Canceled) || retained != nil || hold.closed != 1 {
 			t.Fatalf("role cause=%v retained=%v close=%d", err, retained, hold.closed)
 		}
+	}
+}
+
+func TestProductPortObservationSnapshot(t *testing.T) {
+	frozen := []windowsProductIntentPortV1{{Port: 1}, {Port: 65535}}
+	calls := 0
+	snapshot := func(context.Context) (map[int]int, error) {
+		calls++
+		if calls == 1 {
+			return map[int]int{}, nil
+		}
+		return map[int]int{65535: 7}, nil
+	}
+	noIdentity := func(int) (process.PIDHandleIdentity, error) {
+		t.Fatal("unexpected identity lookup for unbound proof")
+		return process.PIDHandleIdentity{}, nil
+	}
+	observe := func(ports []windowsProductIntentPortV1) ([]windowsProductPortSettlementV1, error) {
+		rows, _, err := observeWindowsProductIntentPortsWithInputs(context.Background(), "synthetic.exe", ports, true, snapshot, noIdentity)
+		return rows, err
+	}
+	if rows, err := observe(nil); err != nil || len(rows) != 0 || calls != 0 {
+		t.Fatal("empty intent must skip the OS query")
+	}
+	for _, invalid := range []int{0, -1, 65536} {
+		if rows, err := observe([]windowsProductIntentPortV1{{Port: 1}, {Port: invalid}}); err == nil || rows != nil || calls != 0 {
+			t.Fatal("invalid port accepted or probed")
+		}
+	}
+	if rows, err := observe(frozen); err != nil || len(rows) != 2 || !rows[0].PostUnbound || !rows[1].PostUnbound || calls != 1 {
+		t.Fatal("empty snapshot did not prove both unbound ports in one query")
+	}
+	if rows, err := observe(frozen); err == nil || rows != nil || calls != 2 {
+		t.Fatal("next observation missed a newly bound listener")
+	}
+
+	for _, phase := range []string{"failure", "missing", "cancelled", "cancel during probe"} {
+		t.Run(phase, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if phase == "cancelled" {
+				cancel()
+			}
+			rows, anchors, err := observeWindowsProductIntentPortsWithInputs(ctx, "synthetic.exe", frozen, true, func(context.Context) (map[int]int, error) {
+				switch phase {
+				case "failure":
+					return map[int]int{}, os.ErrInvalid
+				case "cancelled":
+					t.Fatal("cancelled observation queried the OS")
+				case "cancel during probe":
+					cancel()
+					return map[int]int{}, os.ErrInvalid
+				}
+				return nil, nil
+			}, noIdentity)
+			if err == nil || rows != nil || anchors != nil {
+				t.Fatal("incomplete snapshot admitted")
+			}
+			if (phase == "failure" || phase == "cancel during probe") && !errors.Is(err, os.ErrInvalid) {
+				t.Fatal("probe error lost")
+			}
+			if ctx.Err() != nil && !errors.Is(err, context.Canceled) {
+				t.Fatal("cancellation lost")
+			}
+		})
 	}
 }

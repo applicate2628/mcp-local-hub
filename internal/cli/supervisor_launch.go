@@ -53,7 +53,13 @@ func abortStartedSupervisor(launch SupervisorLaunch) error {
 
 // receiveStartedSupervisor composes startup receiving for callers with no
 // durable decision boundary between control binding and their existing oracle.
-func receiveStartedSupervisor(ctx context.Context, launch SupervisorLaunch, expected SupervisorControlExpectation, ready func() error) (retErr error) {
+func receiveStartedSupervisor(ctx context.Context, launch SupervisorLaunch, expected SupervisorControlExpectation, ready func() error) error {
+	return receiveStartedSupervisorWithAdmission(ctx, launch, expected, ready, nil)
+}
+
+type supervisorLaunchAdmission func(SupervisorControlBinding, context.Context, SupervisorLaunch) error
+
+func receiveStartedSupervisorWithAdmission(ctx context.Context, launch SupervisorLaunch, expected SupervisorControlExpectation, ready func() error, admit supervisorLaunchAdmission) (retErr error) {
 	if launch == nil {
 		return errors.New("supervisor start returned no creator capability")
 	}
@@ -70,6 +76,11 @@ func receiveStartedSupervisor(ctx context.Context, launch SupervisorLaunch, expe
 	if ready != nil {
 		if err := ready(); err != nil {
 			return err
+		}
+	}
+	if admit != nil {
+		if err := admit(binding, ctx, launch); err != nil {
+			return fmt.Errorf("created supervisor admission: %w", err)
 		}
 	}
 	if err := launch.Handoff(ctx, binding); err != nil {
