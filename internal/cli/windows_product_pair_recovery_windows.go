@@ -78,6 +78,7 @@ type windowsProductRecoveryRequest struct {
 	RecoverPriorSettlementOriginal func(context.Context, windowsProductRecoveryJournalV3, *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) error
 	PreparePendingRuntime          func(context.Context, windowsProductRecoveryJournalV3, *pendingRuntimeReceiving) (func(context.Context, windowsProductRecoveryJournalV3) error, error)
 	PendingRuntime                 *pendingRuntimeReceiving
+	RepairAdoptedSupervisor        func(context.Context, windowsProductRecoveryJournalV3, WindowsProductTaskTxn) error
 	ObserveSuccessorReady          func(context.Context, string, string) (bool, error)
 	StartSupervisor                func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady            func(context.Context, string, string) error
@@ -171,6 +172,9 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 	if !cleanAbsolutePath(req.StateDir) || !cleanAbsolutePath(req.ProductPath) || !cleanAbsolutePath(req.LegacyWindowlessPath) {
 		return nil, fmt.Errorf("%w: state and canonical product paths are required", ErrWindowsProductRecoveryIdentity)
 	}
+	if req.RepairAdoptedSupervisor != nil && (req.RequirePriorSettlementOnSettledRollback || !validLowerHexSHA256(req.ExpectedJournalSHA256)) {
+		return nil, fmt.Errorf("%w: adopted supervisor repair requires a committed journal digest", ErrWindowsProductRecoveryIdentity)
+	}
 	if req.RequirePriorSettlementOnSettledRollback && !validLowerHexSHA256(req.ExpectedJournalSHA256) {
 		return nil, fmt.Errorf("%w: pending command requires an admitted V3 journal digest", ErrWindowsProductRecoveryIdentity)
 	}
@@ -230,6 +234,9 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		!sameWindowsRecoveryPath(journal.Receipts.V3.Path, filepath.Join(req.StateDir, UpgradeReceiptSchemaV3+".json")) ||
 		!sameWindowsRecoveryPath(journal.Receipts.V2.Path, filepath.Join(req.StateDir, UpgradeReceiptSchemaV2+".json")) {
 		return nil, fmt.Errorf("%w: V3 journal schema or resolved target mismatch", ErrWindowsProductRecoveryIdentity)
+	}
+	if req.RepairAdoptedSupervisor != nil && (!recoveryCommandAdmitsJournal(windowsRecoveryCommandCommitted, journal) || journal.Phase != WindowsProductRecoveryCommitDecided) {
+		return nil, fmt.Errorf("%w: adopted supervisor repair requires a GUI-owned committed upgrade", ErrWindowsProductRecoveryIdentity)
 	}
 	if err := requireWindowsProductWithoutBackendHold(req.Context, req.StateDir); err != nil {
 		return nil, err
@@ -535,11 +542,19 @@ func finishWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d wi
 	if req.ObserveSuccessorReady == nil || req.StartSupervisor == nil || req.WaitSupervisorReady == nil {
 		return nil, fmt.Errorf("%w: successor readiness owner is unavailable", ErrWindowsProductCleanupPending)
 	}
+	if req.RepairAdoptedSupervisor != nil {
+		if err := req.RepairAdoptedSupervisor(req.Context, journal, tasks); err != nil {
+			return nil, fmt.Errorf("%w: repair adopted supervisor: %w", ErrWindowsProductCleanupPending, err)
+		}
+	}
 	ready, err := req.ObserveSuccessorReady(req.Context, journal.Product.Target, journal.Product.NewSHA256)
 	if err != nil {
 		return nil, fmt.Errorf("%w: observe successor readiness: %v", ErrWindowsProductCleanupPending, err)
 	}
 	if !ready {
+		if req.RepairAdoptedSupervisor != nil {
+			return nil, fmt.Errorf("%w: repaired successor is not ready", ErrWindowsProductCleanupPending)
+		}
 		launch, err := req.StartSupervisor(journal.Product.Target)
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("%w: restart committed successor: %v", ErrWindowsProductCleanupPending, err), abortStartedSupervisor(launch))
