@@ -2,9 +2,13 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -14,6 +18,7 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api/apitest"
+	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/gui"
 )
 
@@ -22,6 +27,51 @@ func disableRestartV3ForGUICompletionTest(t *testing.T) {
 	t.Setenv("MCPHUB_GUI_RESTART_V3", "0")
 	gui.ResetRestartV3ResolvedForTest()
 	t.Cleanup(gui.ResetRestartV3ResolvedForTest)
+}
+
+func TestGUIPingUsesCanonicalBuildVersion(t *testing.T) {
+	disableRestartV3ForGUICompletionTest(t)
+	previousVersion, previousCommit, previousDate := buildinfo.Get()
+	t.Cleanup(func() { buildinfo.Set(previousVersion, previousCommit, previousDate) })
+	const version = "0.99.0-ping-regression"
+	buildinfo.Set(version, "abcdef0", "2026-04-28T12:00:00Z")
+
+	for _, tc := range []struct {
+		name       string
+		envVersion string
+	}{
+		{name: "no override"},
+		{name: "conflicting override", envVersion: "0.98.0-stale"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("MCPHUB_VERSION", tc.envVersion)
+			server, err := composeGuiServerRestartV3(t.Context(), nil, nil, 9125, "", nil, nil, restartV3ParentRuntime{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{"/api/ping", "/api/version"} {
+				response := httptest.NewRecorder()
+				server.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:9125"+path, nil))
+				if response.Code != http.StatusOK {
+					t.Fatalf("GET %s: status = %d, body = %s", path, response.Code, response.Body)
+				}
+				var body struct {
+					OK      bool   `json:"ok"`
+					PID     int    `json:"pid"`
+					Version string `json:"version"`
+				}
+				if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+					t.Fatalf("GET %s: decode: %v", path, err)
+				}
+				if body.Version != version {
+					t.Errorf("GET %s: version = %q, want %q", path, body.Version, version)
+				}
+				if path == "/api/ping" && (!body.OK || body.PID != os.Getpid()) {
+					t.Errorf("GET %s: ok = %t, pid = %d, want true and %d", path, body.OK, body.PID, os.Getpid())
+				}
+			}
+		})
+	}
 }
 
 type guiCompletionLease struct {

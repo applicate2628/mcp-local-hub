@@ -28,6 +28,7 @@ type schedulerCOMRequest struct {
 	ExpectedXML        string `json:"expected_xml,omitempty"`
 	ExpectedOwner      string `json:"expected_owner,omitempty"`
 	ExpectedStrictMode *bool  `json:"expected_strict_mode,omitempty"`
+	StartUnlessActive  bool   `json:"start_unless_active,omitempty"`
 }
 
 type schedulerCOMTask struct {
@@ -38,14 +39,15 @@ type schedulerCOMTask struct {
 }
 
 type schedulerCOMResponse struct {
-	OK      bool               `json:"ok"`
-	Started bool               `json:"started,omitempty"`
-	Stopped bool               `json:"stopped,omitempty"`
-	Kind    string             `json:"kind,omitempty"`
-	Phase   string             `json:"phase,omitempty"`
-	HRESULT uint32             `json:"hresult,omitempty"`
-	Task    *schedulerCOMTask  `json:"task,omitempty"`
-	Tasks   []schedulerCOMTask `json:"tasks,omitempty"`
+	OK              bool               `json:"ok"`
+	Started         bool               `json:"started,omitempty"`
+	AlreadyStarting bool               `json:"already_starting,omitempty"`
+	Stopped         bool               `json:"stopped,omitempty"`
+	Kind            string             `json:"kind,omitempty"`
+	Phase           string             `json:"phase,omitempty"`
+	HRESULT         uint32             `json:"hresult,omitempty"`
+	Task            *schedulerCOMTask  `json:"task,omitempty"`
+	Tasks           []schedulerCOMTask `json:"tasks,omitempty"`
 }
 
 // The script is fixed code. Request values arrive solely through JSON stdin;
@@ -134,6 +136,20 @@ if($r.operation -in @('run_owned','verify_owned_gui','delete_owned_gui')){
  }
  if($r.operation -ceq 'verify_owned_gui'){[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit}
  if($r.operation -ceq 'delete_owned_gui'){$f.DeleteTask($current.Name,0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit}
+ if($r.start_unless_active){
+  # Run against the revalidated task. StopExisting can interrupt an active
+  # owner even when RegisteredTask.State still reports Ready.
+  $t=$current
+  $instances=@($t.GetInstances(0))
+  $state=[int]$t.State
+  if($state -notin @(2,3,4)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
+  foreach($instance in $instances){
+   if([string]$instance.Path -cne [string]$r.name -or [guid]$instance.InstanceGuid -eq [guid]::Empty -or [int]$instance.State -notin @(2,4)){
+    [pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit
+   }
+  }
+  if($state -in @(2,4) -or $instances.Count -gt 0){[pscustomobject]@{ok=$true;already_starting=$true}|ConvertTo-Json -Compress;exit}
+ }
  $running=$t.Run($null)
  if($null -eq $running){[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='run_unconfirmed'}|ConvertTo-Json -Compress;exit}
  [pscustomobject]@{ok=$true;started=$true}|ConvertTo-Json -Compress;exit

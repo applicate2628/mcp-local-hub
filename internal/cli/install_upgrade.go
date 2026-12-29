@@ -228,6 +228,9 @@ type UpgradeOpts struct {
 	// OnProductPrepared reports a durably read-back V3 prepared journal before
 	// any supervisor reap or canonical/task mutation. Nil changes no behavior.
 	OnProductPrepared func() error
+	// committedProduct receives the verified result only after a successful
+	// Windows Product transaction.
+	committedProduct *WindowsProductCommitted
 	// WindowsProductPairLifecycle is the private Windows-only proof producer
 	// consumed when the pair transaction would replace either canonical target.
 	// Nil leaves legacy single-binary upgrades unchanged and cannot authorize a
@@ -668,10 +671,13 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 	if opts.WindowsProduct != nil {
 		opts.WindowsProduct.Opts.PriorFleetReaped = pairObservation != nil && !pairKnownAbsent
 		productRunEntered = true
-		_, err := opts.WindowsProduct.Run(ctx)
+		committed, err := opts.WindowsProduct.Run(ctx)
 		var prePromotion *WindowsProductPairPrePromotionError
 		if errors.As(err, &prePromotion) {
 			return recoverUnpromotedUpgrade(ctx, opts, handoffTimeout, priorSHA256, err)
+		}
+		if err == nil && opts.committedProduct != nil {
+			*opts.committedProduct = committed
 		}
 		return err
 	}

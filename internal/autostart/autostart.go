@@ -47,6 +47,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"mcp-local-hub/internal/scheduler"
 	"mcp-local-hub/internal/supervisorowner"
 )
 
@@ -141,6 +142,17 @@ func (s State) String() string {
 		return "unknown"
 	}
 }
+
+// OwnerStartRequestOption selects additional guarded owner request behavior.
+type OwnerStartRequestOption uint8
+
+// OwnerStartUnlessActive starts a verified Ready Windows GUI task or reports
+// ErrOwnerAlreadyStarting for an already queued or running task.
+const OwnerStartUnlessActive OwnerStartRequestOption = 1
+
+// ErrOwnerAlreadyStarting reports that the verified GUI owner task already has
+// a queued or running instance. The caller can proceed with owner observation.
+var ErrOwnerAlreadyStarting = scheduler.ErrTaskAlreadyStarting
 
 // Options carry per-call inputs the Backend honors during Enable/Status.
 // Disable takes no options because the shim is identified solely by its

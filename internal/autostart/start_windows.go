@@ -29,16 +29,21 @@ func StartOwner() error {
 // StartOwnerForExpectedProduct starts only the native GUI task whose definition
 // matches the already journal-validated product. Normal StartOwner is unchanged.
 func StartOwnerForExpectedProduct(ctx context.Context, product string) error {
-	return requestOwnedStart(ctx, product, OwnerModeGUI, nil)
+	return requestOwnedStart(ctx, product, OwnerModeGUI, nil, false)
 }
 
 // RequestOwnerForExpectedOptions submits the same registration inspected by
 // the native scheduler bridge. The caller owns final settings admission.
-func RequestOwnerForExpectedOptions(ctx context.Context, product string, opts Options) error {
-	return requestOwnedStart(ctx, product, opts.OwnerMode, &opts.StrictMode)
+// With OwnerStartUnlessActive, ErrOwnerAlreadyStarting is a distinct outcome
+// from the native scheduler accepting a new start (nil).
+func RequestOwnerForExpectedOptions(ctx context.Context, product string, opts Options, requestOptions ...OwnerStartRequestOption) error {
+	if len(requestOptions) > 1 || (len(requestOptions) == 1 && requestOptions[0] != OwnerStartUnlessActive) {
+		return fmt.Errorf("autostart guarded owner start: unsupported request option")
+	}
+	return requestOwnedStart(ctx, product, opts.OwnerMode, &opts.StrictMode, len(requestOptions) == 1)
 }
 
-func requestOwnedStart(ctx context.Context, product string, role OwnerMode, strict *bool) error {
+func requestOwnedStart(ctx context.Context, product string, role OwnerMode, strict *bool, startUnlessActive bool) error {
 	if ctx == nil {
 		return fmt.Errorf("autostart guarded owner start: context required")
 	}
@@ -71,7 +76,11 @@ func requestOwnedStart(ctx context.Context, product string, role OwnerMode, stri
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := owned.RunOwned(ctx, scheduler.OwnedRunRequest{Name: WindowsTaskName, ExpectedCommand: product, ExpectedRole: string(role), ExpectedOwner: current.Uid, ExpectedStrictMode: strict}); err != nil {
+	request := scheduler.OwnedRunRequest{
+		Name: WindowsTaskName, ExpectedCommand: product, ExpectedRole: string(role),
+		ExpectedOwner: current.Uid, ExpectedStrictMode: strict, StartUnlessActive: startUnlessActive,
+	}
+	if err := owned.RunOwned(ctx, request); err != nil {
 		return fmt.Errorf("autostart guarded owner start: %w", err)
 	}
 	return nil

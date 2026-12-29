@@ -19,6 +19,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/api/serena_routing"
+	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/gui"
 	"mcp-local-hub/internal/process"
@@ -981,7 +982,7 @@ func composeGuiServerRestartV3(
 			SerenaPreparation:               newSerenaPreparationAssembly(),
 			ProjectServiceLaunchPreparation: newProjectServiceLaunchPreparationReader(),
 			Port:                            port,
-			Version:                         versionString(),
+			Version:                         guiBuildVersion(),
 			RestartV3Enabled:                restartV3Enabled,
 		})
 	} else {
@@ -1024,7 +1025,7 @@ func startRestartV3GUIChild(
 		PID:         os.Getpid(),
 		PidportPath: pidportPath,
 		Port:        port,
-		Version:     versionString(),
+		Version:     guiBuildVersion(),
 		Deadlines:   deadlines,
 		StartRuntime: func(
 			runtimeCtx context.Context,
@@ -2267,11 +2268,8 @@ func forceExit(code int) error {
 	return &forceExitError{code: code}
 }
 
-// versionString returns the linker-baked version. Ephemeral placeholder
-// for MVP; Phase 3B-II wires build-time ldflags through here.
-func versionString() string {
-	if v := os.Getenv("MCPHUB_VERSION"); v != "" {
-		return v
-	}
-	return "dev"
+// guiBuildVersion uses the same build identity as /api/version for both GUI startup paths.
+func guiBuildVersion() string {
+	version, _, _ := buildinfo.Get()
+	return version
 }

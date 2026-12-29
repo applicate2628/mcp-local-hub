@@ -23,6 +23,9 @@ type OwnedRunRequest struct {
 	ExpectedOwner   string
 	// Nil permits either strict-mode flag state for legacy recovery callers.
 	ExpectedStrictMode *bool
+	// StartUnlessActive requires exact GUI arguments and starts only a Ready task.
+	// ErrTaskAlreadyStarting reports an already queued or running task.
+	StartUnlessActive bool
 }
 
 func (s *windowsScheduler) RunOwned(ctx context.Context, request OwnedRunRequest) error {
@@ -36,11 +39,21 @@ func (s *windowsScheduler) RunOwned(ctx context.Context, request OwnedRunRequest
 		request.ExpectedOwner == "" || (request.ExpectedRole != "gui" && request.ExpectedRole != "supervise") || !filepath.IsAbs(request.ExpectedCommand) || filepath.Clean(request.ExpectedCommand) != request.ExpectedCommand {
 		return fmt.Errorf("%w: incomplete guarded run expectation", ErrTaskCorrupt)
 	}
-	response, err := schedulerCOM(ctx, schedulerCOMRequest{Operation: "run_owned", Name: request.Name, ExpectedCommand: request.ExpectedCommand, ExpectedRole: request.ExpectedRole, ExpectedOwner: request.ExpectedOwner, ExpectedStrictMode: request.ExpectedStrictMode})
+	if request.StartUnlessActive && (request.ExpectedRole != "gui" || request.ExpectedStrictMode == nil) {
+		return fmt.Errorf("%w: active-safe run requires exact GUI expectation", ErrTaskCorrupt)
+	}
+	response, err := schedulerCOM(ctx, schedulerCOMRequest{
+		Operation: "run_owned", Name: request.Name, ExpectedCommand: request.ExpectedCommand,
+		ExpectedRole: request.ExpectedRole, ExpectedOwner: request.ExpectedOwner,
+		ExpectedStrictMode: request.ExpectedStrictMode, StartUnlessActive: request.StartUnlessActive,
+	})
 	if err != nil {
 		return err
 	}
-	if !response.Started {
+	if request.StartUnlessActive && response.AlreadyStarting && !response.Started {
+		return ErrTaskAlreadyStarting
+	}
+	if !response.Started || response.AlreadyStarting {
 		return fmt.Errorf("%w: guarded run did not confirm start", ErrUnavailable)
 	}
 	return nil

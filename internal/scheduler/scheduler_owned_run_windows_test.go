@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/process"
 )
@@ -53,6 +54,44 @@ func TestSchedulerRunOwnedAdmissionAndPositiveReply(t *testing.T) {
 	}
 }
 
+func TestSchedulerRunOwnedAlreadyStartingReceipt(t *testing.T) {
+	nonStrict := false
+	request := OwnedRunRequest{
+		Name: `\fixture`, ExpectedCommand: `C:\private\mcphub.exe`, ExpectedRole: "gui",
+		ExpectedOwner: "S-1-5-21-1", ExpectedStrictMode: &nonStrict, StartUnlessActive: true,
+	}
+	s := &windowsScheduler{}
+	for _, tc := range []struct {
+		name  string
+		optIn bool
+		reply schedulerCOMResponse
+		want  error
+	}{
+		{"already starting", true, schedulerCOMResponse{OK: true, AlreadyStarting: true}, ErrTaskAlreadyStarting},
+		{"start accepted", true, schedulerCOMResponse{OK: true, Started: true}, nil},
+		{"conflicting response", true, schedulerCOMResponse{OK: true, AlreadyStarting: true, Started: true}, ErrUnavailable},
+		{"legacy cannot report already starting", false, schedulerCOMResponse{OK: true, AlreadyStarting: true}, ErrUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request.StartUnlessActive = tc.optIn
+			calls := 0
+			withCOMRunner(t, func(ctx context.Context, wire schedulerCOMRequest) (schedulerCOMResponse, error) {
+				calls++
+				if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > schedulerCOMDeadline {
+					t.Fatal("bridge deadline missing or exceeds its budget")
+				}
+				if wire.StartUnlessActive != tc.optIn || wire.ExpectedStrictMode == nil || *wire.ExpectedStrictMode {
+					t.Fatalf("incorrect request: %+v", wire)
+				}
+				return tc.reply, nil
+			})
+			if err := s.RunOwned(context.Background(), request); !errors.Is(err, tc.want) || calls != 1 {
+				t.Fatalf("RunOwned error=%v, want=%v, bridge calls=%d", err, tc.want, calls)
+			}
+		})
+	}
+}
+
 // Execute the production JSON consumer and validator against PowerShell
 // object fixtures. The fixture never creates, queries, or runs an OS task.
 func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
@@ -78,6 +117,14 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 		drift, started   bool
 	}{
 		{"matching", valid, "S-1-5-21-1", 3, false, true},
+		{"legacy-running", valid, "S-1-5-21-1", 4, false, true},
+		{"active-ready", creatorXML, "S-1-5-21-1", 3, false, true},
+		{"active-queued", creatorXML, "S-1-5-21-1", 2, false, false},
+		{"active-running", creatorXML, "S-1-5-21-1", 4, false, false},
+		{"active-instance-while-ready", creatorXML, "S-1-5-21-1", 3, false, false},
+		{"active-foreign-instance", creatorXML, "S-1-5-21-1", 3, false, false},
+		{"active-state-became-unknown", creatorXML, "S-1-5-21-1", 3, false, false},
+		{"active-definition-drift", creatorXML, "S-1-5-21-1", 4, true, false},
 		{"hidden-matching", strings.Replace(valid, "<Settings>", "<Settings><Hidden>true</Hidden>", 1), "S-1-5-21-1", 3, false, true},
 		{"hidden-wrong-owner", strings.Replace(valid, "<Settings>", "<Settings><Hidden>true</Hidden>", 1), "S-1-5-21-2", 3, false, false},
 		{"omitted-enabled-defaults-true", strings.Replace(valid, "<Enabled>true</Enabled>", "", 1), "S-1-5-21-1", 3, false, true},
@@ -123,10 +170,17 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 			if tc.name == "delete-case-drift" {
 				name = "Fixture"
 			}
-			fixtureJSON, _ := json.Marshal(map[string]any{"name": name, "xml": tc.xml, "owner": tc.owner, "state": tc.state, "drift": tc.drift, "enabled": tc.name != "native-disabled", "hidden": strings.HasPrefix(tc.name, "hidden-")})
+			fixtureJSON, _ := json.Marshal(map[string]any{"scenario": tc.name, "name": name, "xml": tc.xml, "owner": tc.owner, "state": tc.state, "drift": tc.drift, "enabled": tc.name != "native-disabled", "hidden": strings.HasPrefix(tc.name, "hidden-")})
 			// Definition/Xml reads and Run share the same retained object. A
 			// second Xml read deterministically exposes publication drift.
-			fixture := `$fixture='` + strings.ReplaceAll(string(fixtureJSON), "'", "''") + `'|ConvertFrom-Json;$script:reads=0;$script:runs=0;$task=[pscustomobject]@{Name=[string]$fixture.name;State=[int]$fixture.state;Enabled=[bool]$fixture.enabled;Hidden=[bool]$fixture.hidden;Definition=[pscustomobject]@{Principal=[pscustomobject]@{UserId=$fixture.owner}}};$task|Add-Member ScriptProperty Xml {$script:reads++;if($fixture.drift -and $script:reads -gt 1){return '<changed/>'};return [string]$fixture.xml};$task|Add-Member ScriptMethod Run {param($args);$script:runs++;[Console]::Error.WriteLine('fixture-run');return [pscustomobject]@{InstanceGuid='fixture'}};$folder=[pscustomobject]@{};$folder|Add-Member ScriptMethod GetTasks {param($flags);if(!$task.Hidden -or ($flags -band 1) -ne 0){return @($task)};return @()};$folder|Add-Member ScriptMethod GetTask {param($name);return $task};$folder|Add-Member ScriptMethod DeleteTask {param($name,$flags);if($name -cne $fixture.name){throw 'unexpected deletion target'};[Console]::Error.WriteLine('fixture-delete')};$s=[pscustomobject]@{};$s|Add-Member ScriptMethod GetFolder {param($name);return $folder};`
+			fixture := `$fixture='` + strings.ReplaceAll(string(fixtureJSON), "'", "''") + `'|ConvertFrom-Json;$script:reads=0;$script:runs=0;$task=[pscustomobject]@{Name=[string]$fixture.name;State=[int]$fixture.state;Enabled=[bool]$fixture.enabled;Hidden=[bool]$fixture.hidden;Definition=[pscustomobject]@{Principal=[pscustomobject]@{UserId=$fixture.owner}}};$task|Add-Member ScriptProperty Xml {$script:reads++;if($fixture.drift -and $script:reads -gt 1){return '<changed/>'};return [string]$fixture.xml};$task|Add-Member ScriptMethod Run {param($args);$script:runs++;[Console]::Error.WriteLine('fixture-run');return [pscustomobject]@{InstanceGuid='fixture'}};$task|Add-Member ScriptMethod GetInstances {
+ if($fixture.scenario -ceq 'active-state-became-unknown'){$task.State=0}
+ if($fixture.scenario -in @('active-instance-while-ready','active-foreign-instance')){
+  $path='\fixture'
+  if($fixture.scenario -ceq 'active-foreign-instance'){$path='\foreign'}
+  return [pscustomobject]@{Path=$path;State=4;InstanceGuid='f8835174-2f51-4208-b788-605bfa782f14'}
+ }
+};$folder=[pscustomobject]@{};$folder|Add-Member ScriptMethod GetTasks {param($flags);if(!$task.Hidden -or ($flags -band 1) -ne 0){return @($task)};return @()};$folder|Add-Member ScriptMethod GetTask {param($name);return $task};$folder|Add-Member ScriptMethod DeleteTask {param($name,$flags);if($name -cne $fixture.name){throw 'unexpected deletion target'};[Console]::Error.WriteLine('fixture-delete')};$s=[pscustomobject]@{};$s|Add-Member ScriptMethod GetFolder {param($name);return $folder};`
 			code := strings.Replace(schedulerCOMUTF8Preamble+schedulerCOMScript, serviceConnection, fixture, 1)
 			request := schedulerCOMRequest{Operation: "run_owned", Name: `\fixture`, ExpectedCommand: `C:\private\mcphub.exe`, ExpectedRole: "gui", ExpectedOwner: "S-1-5-21-1"}
 			deleteCase := strings.HasPrefix(tc.name, "delete-")
@@ -135,6 +189,10 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 				request.ExpectedXML = tc.xml
 			}
 			strict, nonStrict := true, false
+			if strings.HasPrefix(tc.name, "active-") {
+				request.StartUnlessActive = true
+				request.ExpectedStrictMode = &nonStrict
+			}
 			switch tc.name {
 			case "strict-gui-required", "strict-gui-mismatch":
 				request.ExpectedStrictMode = &strict
@@ -173,7 +231,11 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 			if got := strings.Count(runEvidence.String(), "fixture-delete"); got != map[bool]int{false: 0, true: 1}[wantDelete] {
 				t.Fatalf("fixture Delete count=%d stderr=%q", got, runEvidence.String())
 			}
-			if tc.started {
+			wantAlreadyStarting := tc.name == "active-queued" || tc.name == "active-running" || tc.name == "active-instance-while-ready"
+			if result.AlreadyStarting != wantAlreadyStarting {
+				t.Fatalf("already-starting outcome=%+v, want already starting=%v", result, wantAlreadyStarting)
+			}
+			if tc.started || wantAlreadyStarting {
 				if !result.OK || result.Started != wantStart {
 					t.Fatalf("matching result=%+v", result)
 				}
