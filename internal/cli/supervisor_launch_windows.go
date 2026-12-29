@@ -420,9 +420,6 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 	if !cleanAbsolutePath(binaryPath) || !validLowerHexSHA256(expectedSHA256) || !samePath(binaryPath, artifact.Path) || expectedSHA256 != artifact.SHA256 {
 		return peer, errors.New("original supervisor runtime path/SHA-256 mismatch")
 	}
-	if err := original.ValidateOriginal(ctx); err != nil {
-		return peer, fmt.Errorf("validate original supervisor runtime: %w", err)
-	}
 	held, err := process.HoldPIDForObservation(owner.PID)
 	if err != nil {
 		return peer, fmt.Errorf("hold original supervisor generation: %w", err)
@@ -465,4 +462,21 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 		return peer, err
 	}
 	return peer, ctx.Err()
+}
+
+func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, held *upgradeGUIHeldTopology) error {
+	if held == nil {
+		return errors.New("original prior runtime topology unavailable")
+	}
+	gui, guiOK := held.GUI.(process.HeldOriginalProcessHandleBorrower)
+	tray, trayOK := held.Tray.(process.HeldOriginalProcessHandleBorrower)
+	supervisor, supervisorOK := held.Supervisor.(process.HeldOriginalProcessHandleBorrower)
+	if !guiOK || !trayOK || !supervisorOK {
+		return errors.New("original held process does not support an identity-bound handle borrow")
+	}
+	guiPID, trayPID, supervisorPID := held.GUI.PID(), held.Tray.PID(), held.Identity.Supervisor.PID
+	if guiPID <= 0 || trayPID <= 0 || supervisorPID <= 0 || guiPID == trayPID || guiPID == supervisorPID || trayPID == supervisorPID {
+		return errors.New("original prior runtime topology requires three distinct process generations")
+	}
+	return prior.VerifyOriginalProductProcesses(ctx, []process.HeldOriginalProcessHandleBorrower{gui, tray, supervisor})
 }

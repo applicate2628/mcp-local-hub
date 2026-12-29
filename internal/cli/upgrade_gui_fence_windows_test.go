@@ -816,8 +816,17 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 		{name: "supervisor Job unknown", mutate: func(_ *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			job.queryErr = os.ErrPermission
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
-		{name: "failure after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+		{name: "process inventory unavailable", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) { return nil, os.ErrPermission }
+		}, wantID: "UPGRADE_GUI_DUPLICATE"},
+		{name: "failure after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+			lookup := in.CurrentIdentity
+			in.CurrentIdentity = func(pid int) (process.PIDHandleIdentity, error) {
+				if pid == 102 {
+					return process.PIDHandleIdentity{}, os.ErrPermission
+				}
+				return lookup(pid)
+			}
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "failure after tray hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ParentPID = func(int) (int, error) { return 0, os.ErrPermission }
@@ -846,14 +855,32 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			trayHold := &upgradeGUIAuthorityHold{identity: process.PIDHandleIdentity{PID: 102, ExecutablePath: target, StartedAt: trayStart}}
 			jobHold := &upgradeGUIAuthorityJobHold{identity: process.PIDHandleIdentity{PID: 100, ExecutablePath: target, StartedAt: supervisorStart}}
 			base := map[int]process.PIDHandleIdentity{101: guiHold.identity, 102: trayHold.identity, 100: jobHold.identity}
+			inventoryCalls := 0
+			guiRow := api.ProcessInfo{PID: 101, Cmdline: target + " gui"}
+			trayRow := api.ProcessInfo{PID: 102, Cmdline: target + " tray"}
+			inventoryRows := []api.ProcessInfo{guiRow, trayRow}
+			inventory := func(received context.Context, patterns []string) ([]api.ProcessInfo, error) {
+				if received != ctx || len(patterns) != 1 || patterns[0] != "mcphub.exe" {
+					t.Fatal("expected the existing mcphub.exe inventory under the caller context")
+				}
+				inventoryCalls++
+				return inventoryRows, nil
+			}
 			inputs := upgradeGUIObservationInputs{
 				OwnerPath:        func() (string, error) { return ownerPath, nil },
 				VerifyListener:   func(context.Context, string, int, int) error { return nil },
 				ProbeLeaseUnheld: func(string) (bool, error) { return false, nil },
-				FindGUIs:         func(context.Context, string) ([]api.ProcessInfo, error) { return []api.ProcessInfo{{PID: 101}}, nil },
-				ListProcesses: func(context.Context, []string) ([]api.ProcessInfo, error) {
-					return []api.ProcessInfo{{PID: 102, Cmdline: target + " tray"}}, nil
+				FindGUIs: func(ctx context.Context, target string) ([]api.ProcessInfo, error) {
+					rows, err := inventory(ctx, []string{"mcphub.exe"})
+					var guis []api.ProcessInfo
+					for _, row := range rows {
+						if cmdlineIsGUIOnTarget(row.Cmdline, target) {
+							guis = append(guis, row)
+						}
+					}
+					return guis, err
 				},
+				ListProcesses: inventory,
 				HoldTermination: func(pid int) (process.HeldPIDGeneration, error) {
 					if pid == 101 {
 						return guiHold, nil
@@ -1020,6 +1047,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				if inventoryCalls != 1 {
+					t.Errorf("admission took %d process inventories, want one fresh GUI/tray census", inventoryCalls)
+				}
 				recheckErr := recheckUpgradeGUIBeforeExit(ctx, held)
 				if tc.cancelRecheck {
 					if !errors.Is(recheckErr, context.Canceled) || !errors.Is(recheckErr, cancelPrimary) || !errors.Is(recheckErr, cancelCleanup) || !pendingRuntimeStopsRecovery(recheckErr) || cancelHold.closed != 1 {
@@ -1027,6 +1057,30 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 					}
 				} else if recheckErr != nil {
 					t.Fatalf("stable v2 pre-exit recheck: %v", recheckErr)
+				}
+				if inventoryCalls != 2 {
+					t.Errorf("admission and pre-exit took %d inventories, want one fresh census per observation", inventoryCalls)
+				}
+				if !tc.cancelRecheck {
+					inventoryRows = nil
+					if err := recheckUpgradeGUIAndTrayAbsent(ctx, held); err != nil || inventoryCalls != 3 {
+						t.Errorf("post-exit absence=%v, total inventories=%d, want nil and three", err, inventoryCalls)
+					}
+					for _, relaunched := range []api.ProcessInfo{guiRow, trayRow} {
+						inventoryRows = []api.ProcessInfo{relaunched}
+						before := inventoryCalls
+						err := recheckUpgradeGUIAndTrayAbsent(ctx, held)
+						if err == nil || !strings.Contains(err.Error(), "UPGRADE_GUI_RELAUNCH_RACE") || inventoryCalls != before+1 {
+							t.Errorf("post-exit PID %d refusal=%v, inventories=%d", relaunched.PID, err, inventoryCalls-before)
+						}
+					}
+					held.inputs.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) {
+						cancel()
+						return nil, os.ErrPermission
+					}
+					if err := recheckUpgradeGUIAndTrayAbsent(ctx, held); !errors.Is(err, context.Canceled) || !errors.Is(err, os.ErrPermission) || !errors.Is(err, api.ErrProbeTimeout) {
+						t.Errorf("post-exit inventory lost cancellation or collector failure: %v", err)
+					}
 				}
 				if err := held.Close(); err != nil {
 					t.Fatal(err)

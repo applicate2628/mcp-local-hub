@@ -258,6 +258,58 @@ func TestEntrypointTaskTxnPreservesRawXMLOutsideCommand(t *testing.T) {
 	}
 }
 
+func TestEntrypointTaskTxnObservesFreshTaskXMLWithoutPerTaskExports(t *testing.T) {
+	const prior = "C:\\test\\mcphub.exe"
+	const runtime = "C:\\test\\mcphub-runtime.exe"
+	const gui = "\\mcp-local-hub-autostart"
+	const liveness = "\\mcp-local-hub-liveness"
+	const owner = "test-user"
+	backend := newEntrypointTaskBackendFake(map[string][]byte{
+		gui:      taskXML(gui, owner, prior, "gui", "original GUI"),
+		liveness: taskXML(liveness, owner, prior, "supervise --ensure-alive", "original liveness"),
+	}, owner)
+	exports := 0
+	backend.exportHook = func(string) error {
+		exports++
+		return nil
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	txn, err := beginOwnedEntrypointTaskTxnWith(ctx, t.TempDir()+"\\entrypoint.lock", prior, runtime, backend, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := txn.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	start := time.Now()
+	if err := txn.InventoryExport(); err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.RewriteCommand(); err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.VerifyRuntime(); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := txn.RestoreImport(); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("two-task inventory, forward verification, and restore: %d per-task exports in %s", exports, time.Since(start))
+	if exports != 0 {
+		t.Errorf("task observation made %d redundant per-task exports", exports)
+	}
+	// The freshly listed XML must reveal drift after verification and restore.
+	backend.tasks[gui] = taskXML(gui, owner, prior, "gui", "changed after restore")
+	if _, err := txn.verifyRestoredRows(""); err == nil || !strings.Contains(err.Error(), "restored XML is not byte-exact") {
+		t.Fatalf("verification accepted changed task XML: %v", err)
+	}
+}
+
 func TestEntrypointTaskTxnDigestUsesSortedCanonicalNamesAndExactLiveXML(t *testing.T) {
 	const (
 		prior   = `C:\mcp\mcphub-windowless.exe`
@@ -568,6 +620,21 @@ func (f *entrypointTaskBackendFake) List(prefix string) ([]TaskStatus, error) {
 		statuses = append(statuses, TaskStatus{Name: name, Owner: f.owners[name]})
 	}
 	return statuses, nil
+}
+
+func (f *entrypointTaskBackendFake) listOwnedTaskSnapshots(ctx context.Context, prefix string) ([]ownedTaskSnapshot, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	statuses, err := f.List(prefix)
+	if err != nil {
+		return nil, err
+	}
+	snapshots := make([]ownedTaskSnapshot, 0, len(statuses))
+	for _, status := range statuses {
+		snapshots = append(snapshots, ownedTaskSnapshot{status: status, xml: string(f.tasks[status.Name])})
+	}
+	return snapshots, nil
 }
 
 func (f *entrypointTaskBackendFake) ExportXML(name string) ([]byte, error) {

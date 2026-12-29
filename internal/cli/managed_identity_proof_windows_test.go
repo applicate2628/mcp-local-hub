@@ -5,12 +5,18 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
+
+	"golang.org/x/sys/windows"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/process"
@@ -138,6 +144,227 @@ func TestManagedCaptureOrderedGenerationBinding(t *testing.T) {
 	}
 }
 
+func TestManagedCaptureUsesOneFreshParentCensus(t *testing.T) {
+	const target, supervisor = "synthetic.exe", 100
+	const listenerCount = 17
+	start := time.Date(2026, 9, 1, 1, 2, 3, 123, time.UTC)
+	argv := []string{target, "daemon"}
+	pids, frozen := make([]int, 0, listenerCount), make([]windowsProductIntentPortV1, 0, listenerCount)
+	listeners, commands := make(map[int]int), make(map[int]process.ProcessIdentity)
+	for i := range listenerCount {
+		port, pid := 9137+i, 200+i
+		pids = append(pids, pid)
+		frozen = append(frozen, windowsProductIntentPortV1{TaskName: fmt.Sprintf("service-%d", i), Port: port, ArgvSHA256: windowsProductArgvSHA256(argv)})
+		listeners[port] = pid
+		commands[pid] = process.ProcessIdentity{PID: pid, ExecutablePath: target, CommandLine: strings.Join(argv, " "), CreationDateUnix: start.Unix()}
+	}
+	for _, mode := range []string{"legacy", "fresh", "first PID reused", "later PID reused", "missing", "duplicate", "canceled on failed close"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			opens, closes, sidReads := 0, 0, 0
+			firstGenerationReads := 0
+			var afterCensus bool
+			closeFault := errors.New("parent snapshot close failed")
+			captureParents := func(received context.Context, selected []int) (map[int]int, error) {
+				if received != ctx || (mode != "legacy" && !reflect.DeepEqual(selected, pids)) {
+					t.Fatalf("unexpected parent census request: %v", selected)
+				}
+				if mode != "legacy" && firstGenerationReads != 2 {
+					t.Fatalf("census preceded the first listener's exact generation proof: %d native reads", firstGenerationReads)
+				}
+				rows := []windows.ProcessEntry32{{ProcessID: 1}}
+				for _, pid := range pids {
+					if mode == "missing" && pid == pids[1] {
+						continue
+					}
+					parent := uint32(supervisor)
+					if mode == "fresh" && opens != 0 && pid == pids[1] {
+						parent++
+					}
+					rows = append(rows, windows.ProcessEntry32{ProcessID: uint32(pid), ParentProcessID: parent})
+				}
+				if mode == "duplicate" {
+					rows = append(rows, rows[1])
+				}
+				var closeErr error
+				if mode == "canceled on failed close" {
+					closeErr = closeFault
+				}
+				ops, closeCount := productSnapshotFixture(t, rows, nil, closeErr)
+				open, close := ops.open, ops.close
+				ops.open = func(flags, pid uint32) (windows.Handle, error) {
+					opens++
+					return open(flags, pid)
+				}
+				ops.close = func(handle windows.Handle) error {
+					if closeErr != nil {
+						cancel()
+					}
+					return close(handle)
+				}
+				parents, err := productProcessParentPIDs(received, selected, ops)
+				closes += *closeCount
+				afterCensus = true
+				return parents, err
+			}
+			in := upgradeGUIObservationInputs{
+				CurrentIdentity: func(pid int) (process.PIDHandleIdentity, error) {
+					if pid == pids[0] {
+						firstGenerationReads++
+					}
+					startedAt := start
+					if afterCensus && ((mode == "first PID reused" && pid == pids[0]) || (mode == "later PID reused" && pid == pids[1])) {
+						startedAt = startedAt.Add(time.Nanosecond)
+					}
+					return process.PIDHandleIdentity{PID: pid, ExecutablePath: target, StartedAt: startedAt}, nil
+				},
+				ParentPID:         func(int) (int, error) { t.Fatal("unexpected legacy process inventory"); return 0, nil },
+				ManagedParentPIDs: captureParents,
+				SIDMatches: func(int) (bool, error) {
+					sidReads++
+					return true, nil
+				},
+			}
+			if mode == "legacy" {
+				in.ManagedParentPIDs = nil
+				in.ParentPID = func(pid int) (int, error) {
+					parents, err := captureParents(ctx, []int{pid})
+					return parents[pid], err
+				}
+			}
+			observe := func() ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+				firstGenerationReads = 0
+				afterCensus = false
+				return captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, supervisor, [32]byte{1}, frozen, in,
+					func(context.Context) (map[int]int, error) { return listeners, nil },
+					func(context.Context, []int) (map[int]process.ProcessIdentity, error) { return commands, nil })
+			}
+			hash, ports, owners, err := observe()
+			wantOpens := 1
+			if mode == "legacy" {
+				wantOpens = listenerCount
+			}
+			if opens != wantOpens || closes != wantOpens {
+				t.Fatalf("want %d inventories and closes, got %d/%d", wantOpens, opens, closes)
+			}
+			if mode == "legacy" || mode == "fresh" {
+				if err != nil || hash != ([32]byte{1}) || len(ports) != listenerCount || len(owners) != listenerCount || sidReads != listenerCount {
+					t.Fatalf("valid cohort did not settle: hash=%x rows=%d owners=%d SID=%d err=%v", hash, len(ports), len(owners), sidReads, err)
+				}
+				for i, owner := range owners {
+					if owner.PID != pids[i] || owner.ParentPID != supervisor || !owner.StartedAt.Equal(start) {
+						t.Fatalf("owner proof changed: %+v", owner)
+					}
+				}
+				if mode == "legacy" {
+					return
+				}
+				hash, ports, owners, err = observe()
+				if opens != 2 || closes != 2 || err == nil || !strings.Contains(err.Error(), "managed port 9138 parent differs") {
+					t.Fatalf("later observation reused previous parent evidence: %d/%d error=%v", opens, closes, err)
+				}
+			}
+			if err == nil || hash != ([32]byte{}) || ports != nil || owners != nil {
+				t.Fatalf("failed cohort exposed partial evidence: %x %v %v %v", hash, ports, owners, err)
+			}
+			switch mode {
+			case "first PID reused", "later PID reused":
+				if !strings.Contains(err.Error(), "generation unverifiable") || sidReads > 1 || (mode == "first PID reused" && sidReads != 0) {
+					t.Fatalf("generation did not gate parent/SID acceptance: err=%v SID=%d", err, sidReads)
+				}
+			case "missing":
+				if !errors.Is(err, process.ErrProcessNotFound) || sidReads != 1 {
+					t.Fatalf("missing parent proof escaped: err=%v SID=%d", err, sidReads)
+				}
+			case "duplicate":
+				if !strings.Contains(err.Error(), "duplicate process snapshot PID") || sidReads != 0 {
+					t.Fatalf("duplicate native row escaped: err=%v SID=%d", err, sidReads)
+				}
+			case "canceled on failed close":
+				if !errors.Is(err, context.Canceled) || !errors.Is(err, closeFault) || sidReads != 0 {
+					t.Fatalf("late cancellation or close fault lost: err=%v SID=%d", err, sidReads)
+				}
+			}
+		})
+	}
+}
+
+func TestManagedParentCensusBenchmarkChild(t *testing.T) {
+	if os.Getenv("MCPHUB_TEST_MANAGED_PARENT_CENSUS_CHILD") != "1" {
+		return
+	}
+	if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkManagedParentCensus(b *testing.B) {
+	const listenerCount = 17
+	exe, err := os.Executable()
+	if err != nil {
+		b.Fatal(err)
+	}
+	childCtx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	b.Cleanup(cancel)
+	pids := make([]int, 0, listenerCount)
+	for range listenerCount {
+		cmd := exec.CommandContext(childCtx, exe, "-test.run=^TestManagedParentCensusBenchmarkChild$", "-test.count=1")
+		cmd.Env = append(os.Environ(), "MCPHUB_TEST_MANAGED_PARENT_CENSUS_CHILD=1")
+		process.NoConsole(cmd)
+		input, err := cmd.StdinPipe()
+		if err != nil {
+			b.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			b.Fatal(errors.Join(err, input.Close()))
+		}
+		b.Cleanup(func() {
+			if err := errors.Join(input.Close(), cmd.Wait()); err != nil {
+				b.Error(err)
+			}
+		})
+		held, err := process.HoldPIDForObservation(cmd.Process.Pid)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Cleanup(func() {
+			if err := held.Close(); err != nil {
+				b.Error(err)
+			}
+		})
+		identity, err := held.Identity()
+		if err != nil || identity.PID != cmd.Process.Pid || identity.StartedAt.IsZero() || !samePath(exe, identity.ExecutablePath) {
+			b.Fatalf("benchmark child generation unavailable: %v", err)
+		}
+		pids = append(pids, identity.PID)
+	}
+	b.Run("PerPID", func(b *testing.B) {
+		for range b.N {
+			for _, pid := range pids {
+				if parent, err := retainedGenerationParentPID(pid); err != nil || parent != os.Getpid() {
+					b.Fatalf("PID %d parent=%d: %v", pid, parent, err)
+				}
+			}
+		}
+		b.ReportMetric(listenerCount, "censuses/op")
+	})
+	b.Run("Cohort", func(b *testing.B) {
+		for range b.N {
+			parents, err := productProcessParentPIDs(b.Context(), pids, nativeProductProcessSnapshotOps())
+			if err != nil {
+				b.Fatal(err)
+			}
+			for _, pid := range pids {
+				if parent := parents[pid]; parent != os.Getpid() {
+					b.Fatalf("PID %d parent=%d", pid, parent)
+				}
+			}
+		}
+		b.ReportMetric(1, "censuses/op")
+	})
+}
+
 func syntheticUpgradeGUIRecheckTopology(t *testing.T) *upgradeGUIHeldTopology {
 	start := time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC)
 	hold := &upgradeGUIAuthorityJobHold{identity: process.PIDHandleIdentity{PID: 7, ExecutablePath: "synthetic.exe", StartedAt: start}}
@@ -171,6 +398,88 @@ func syntheticUpgradeGUIRecheckTopology(t *testing.T) *upgradeGUIHeldTopology {
 		},
 	}
 	return &upgradeGUIHeldTopology{inputs: in, Supervisor: hold, SupervisorOwner: api.SupervisorLockOwner{PID: 7, StartedAt: start.Format(time.RFC3339Nano)}, IntentHash: [32]byte{1}, Identity: upgradeGUIIdentitySnapshot{Target: "synthetic.exe", Supervisor: upgradeGUIProcessIdentity{PID: 7, StartedAt: start}}}
+}
+
+func TestUpgradeGUIPreExitRefusesDriftWhileRoleCheckWasBlocked(t *testing.T) {
+	for _, change := range []struct {
+		name string
+		want string
+	}{
+		{"task", "UPGRADE_GUI_TASK_DRIFT: exact task actions changed"},
+		{"listener", "UPGRADE_GUI_IDENTITY_AMBIGUOUS: managed intent/listeners changed"},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				held := syntheticUpgradeGUIRecheckTopology(t)
+				snapshot := &held.Identity
+				snapshot.Supervisor.Role, snapshot.Supervisor.Image, snapshot.Supervisor.SameUser = "supervise", snapshot.Target, true
+				snapshot.GUI = upgradeGUIProcessIdentity{PID: 8, Role: "gui", Image: snapshot.Target, SameUser: true, StartedAt: snapshot.Supervisor.StartedAt.Add(time.Second)}
+				snapshot.Tray = upgradeGUIProcessIdentity{PID: 9, ParentPID: 8, Role: "tray", Image: snapshot.Target, SameUser: true, StartedAt: snapshot.GUI.StartedAt.Add(time.Second)}
+				roles := map[int]upgradeGUIProcessIdentity{snapshot.GUI.PID: snapshot.GUI, snapshot.Tray.PID: snapshot.Tray, snapshot.Supervisor.PID: snapshot.Supervisor}
+				held.inputs.CurrentIdentity = func(pid int) (process.PIDHandleIdentity, error) {
+					identity := roles[pid]
+					return process.PIDHandleIdentity{PID: identity.PID, ExecutablePath: identity.Image, StartedAt: identity.StartedAt}, nil
+				}
+				guiID, _ := held.inputs.CurrentIdentity(snapshot.GUI.PID)
+				trayID, _ := held.inputs.CurrentIdentity(snapshot.Tray.PID)
+				guiHold := &upgradeGUIAuthorityHold{identity: guiID}
+				trayHold := &upgradeGUIAuthorityHold{identity: trayID}
+				held.GUI, held.Tray = guiHold, trayHold
+
+				roleStarted, allowRoleReturn := make(chan struct{}), make(chan struct{})
+				commands := syntheticGUICommands(func(pid int) (process.ProcessIdentity, error) {
+					role := roles[pid]
+					return process.ProcessIdentity{PID: pid, ExecutablePath: role.Image, CommandLine: role.Image + " " + role.Role, CreationDateUnix: role.StartedAt.Unix()}, nil
+				})
+				held.inputs.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+					close(roleStarted)
+					<-allowRoleReturn
+					return commands(ctx, pids)
+				}
+				held.FrozenPorts = []windowsProductIntentPortV1{{TaskName: "service", Port: 9137}}
+				held.PortOwners = []upgradeGUIPortOwner{{TaskName: "service", Port: 9137, PID: 10}}
+				var changed bool
+				held.inputs.TaskActions = func(context.Context, string) ([]upgradeGUITaskAction, error) {
+					if changed && change.name == "task" {
+						return []upgradeGUITaskAction{{Name: "changed task"}}, nil
+					}
+					return nil, nil
+				}
+				held.inputs.PortOwners = func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
+					owners := held.PortOwners
+					if changed && change.name == "listener" {
+						owners = []upgradeGUIPortOwner{{TaskName: "service", Port: 9137, PID: 11}}
+					}
+					return held.IntentHash, held.FrozenPorts, owners, nil
+				}
+
+				pastPreExitGate := errors.New("reached exit after stale evidence")
+				done := make(chan error, 1)
+				go func() {
+					_, err := exitAndReserveHeldUpgradeGUI(context.Background(), held, validateUpgradeGUIIdentitySnapshot, upgradeGUIExitOps{
+						PreExitCheck: func(ctx context.Context, held *upgradeGUIHeldTopology) error {
+							return recheckUpgradeGUISupervisorAndInputs(ctx, held, true)
+						},
+						OnExitRequested: func() error { return pastPreExitGate },
+					})
+					done <- err
+				}()
+				select {
+				case <-roleStarted:
+				case err := <-done:
+					t.Fatalf("fixture exited before role probe: %v", err)
+				}
+				// Drain every read that can run while the role proof is blocked.
+				synctest.Wait()
+				changed = true
+				close(allowRoleReturn)
+				err := <-done
+				if err == nil || errors.Is(err, pastPreExitGate) || !strings.Contains(err.Error(), change.want) || guiHold.terminated != 0 || trayHold.terminated != 0 {
+					t.Fatalf("pre-exit accepted stale evidence or lost the drift cause: %v", err)
+				}
+			})
+		})
+	}
 }
 
 func TestUpgradeGUITaskRecheckRetainsFailure(t *testing.T) {

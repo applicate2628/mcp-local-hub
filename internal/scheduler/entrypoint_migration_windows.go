@@ -420,9 +420,22 @@ func (t *OwnedEntrypointTaskTxn) compensateExcluded(excluded, final map[string][
 }
 
 type ownedEntrypointTaskBackend interface {
+	ownedEntrypointTaskInventory
 	List(prefix string) ([]TaskStatus, error)
 	ExportXML(name string) ([]byte, error)
 	ImportXML(name string, xml []byte) error
+}
+
+func newOwnedEntrypointTaskBackend() (ownedEntrypointTaskBackend, error) {
+	backend, err := New()
+	if err != nil {
+		return nil, fmt.Errorf("entrypoint task scheduler: %w", err)
+	}
+	owner, ok := backend.(ownedEntrypointTaskBackend)
+	if !ok {
+		return nil, errors.New("entrypoint task scheduler: owned task inventory unavailable")
+	}
+	return owner, nil
 }
 
 type ownedEntrypointTaskSnapshot struct {
@@ -533,9 +546,9 @@ func scanOwnedEntrypointTaskReferences(ctx context.Context, inventory ownedEntry
 // current-user task migration. A secure retained-artifact store is mandatory:
 // no production transaction can retain XML only in memory.
 func BeginOwnedEntrypointTaskTxn(ctx context.Context, lockPath, priorCLI, runtime string, store RetainedTaskXMLStore) (*OwnedEntrypointTaskTxn, error) {
-	backend, err := New()
+	backend, err := newOwnedEntrypointTaskBackend()
 	if err != nil {
-		return nil, fmt.Errorf("entrypoint task scheduler: %w", err)
+		return nil, err
 	}
 	owner, err := currentWindowsTaskOwner()
 	if err != nil {
@@ -570,9 +583,9 @@ func BeginOwnedEntrypointTaskTxnForCanonicalEntrySetWithStore(ctx context.Contex
 // ObserveOwnedGUIAutorunTaskSet reads the current task digests under the Product
 // lock. It needs no retained XML and grants no task mutation authority.
 func ObserveOwnedGUIAutorunTaskSet(ctx context.Context, lockPath, prior, additionalPrior, runtime, name string) (settled, full string, retErr error) {
-	backend, err := New()
+	backend, err := newOwnedEntrypointTaskBackend()
 	if err != nil {
-		return "", "", fmt.Errorf("entrypoint task scheduler: %w", err)
+		return "", "", err
 	}
 	owner, err := currentWindowsTaskOwner()
 	if err != nil {
@@ -651,9 +664,9 @@ func beginOwnedEntrypointTaskTxnWithStore(ctx context.Context, lockPath, priorCL
 // validates retained XML bodies against their journal metadata, and returns a
 // transaction that may only restore through the ordinary Import/readback path.
 func ReopenOwnedEntrypointTaskTxnWithStore(ctx context.Context, lockPath, priorCLI, runtime string, store RetainedTaskXMLStore, backups []OwnedEntrypointTaskBackup) (*OwnedEntrypointTaskTxn, error) {
-	backend, err := New()
+	backend, err := newOwnedEntrypointTaskBackend()
 	if err != nil {
-		return nil, fmt.Errorf("entrypoint task scheduler: %w", err)
+		return nil, err
 	}
 	owner, err := currentWindowsTaskOwner()
 	if err != nil {
@@ -741,17 +754,18 @@ func (t *OwnedEntrypointTaskTxn) InventoryExport() error {
 	if t.inventory != nil {
 		return errors.New("entrypoint task transaction: inventory already captured")
 	}
-	statuses, err := t.backend.List(ownedEntrypointTaskPrefix)
+	snapshots, err := t.backend.listOwnedTaskSnapshots(context.Background(), ownedEntrypointTaskPrefix)
 	if err != nil {
 		return fmt.Errorf("entrypoint task inventory: %w", err)
 	}
-	sort.Slice(statuses, func(i, j int) bool {
-		return canonicalOwnedEntrypointTaskName(statuses[i].Name) < canonicalOwnedEntrypointTaskName(statuses[j].Name)
+	sort.Slice(snapshots, func(i, j int) bool {
+		return canonicalOwnedEntrypointTaskName(snapshots[i].status.Name) < canonicalOwnedEntrypointTaskName(snapshots[j].status.Name)
 	})
 
-	inventory := make(map[string]ownedEntrypointTaskSnapshot, len(statuses))
-	seen := make(map[string]struct{}, len(statuses))
-	for _, status := range statuses {
+	inventory := make(map[string]ownedEntrypointTaskSnapshot, len(snapshots))
+	seen := make(map[string]struct{}, len(snapshots))
+	for _, listed := range snapshots {
+		status := listed.status
 		name := canonicalOwnedEntrypointTaskName(status.Name)
 		if !strings.HasPrefix(name, `\mcp-local-hub-`) {
 			return fmt.Errorf("entrypoint task inventory: non-hub task %q", name)
@@ -763,10 +777,10 @@ func (t *OwnedEntrypointTaskTxn) InventoryExport() error {
 		if !sameWindowsUser(status.Owner, t.owner) {
 			return fmt.Errorf("entrypoint task inventory: foreign owner for %q", name)
 		}
-		raw, err := t.backend.ExportXML(status.Name)
-		if err != nil {
-			return fmt.Errorf("entrypoint task inventory export %q: %w", name, err)
+		if listed.xml == "" {
+			return fmt.Errorf("entrypoint task inventory export %q: %w: empty task XML", name, ErrTaskCorrupt)
 		}
+		raw := []byte(listed.xml)
 		shape, err := parseOwnedEntrypointTaskXML(raw)
 		if err != nil {
 			return fmt.Errorf("entrypoint task inventory parse %q: %w", name, err)
@@ -1098,7 +1112,9 @@ func (e *EntrypointTaskPartialProgressError) Unwrap() error {
 }
 
 func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypointTaskShape, ownedEntrypointTaskSnapshot, []byte) error) ([]ownedEntrypointTaskDigestRow, error) {
-	statuses, err := t.backend.List(ownedEntrypointTaskPrefix)
+	// Read the task definitions afresh, including after a canceled upgrade
+	// has entered rollback and reimported the captured preimages.
+	snapshots, err := t.backend.listOwnedTaskSnapshots(context.Background(), ownedEntrypointTaskPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("list owned tasks: %w", err)
 	}
@@ -1106,9 +1122,10 @@ func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypo
 		shape ownedEntrypointTaskShape
 		raw   []byte
 	}
-	live := make(map[string]liveTask, len(statuses))
-	seen := make(map[string]struct{}, len(statuses))
-	for _, status := range statuses {
+	live := make(map[string]liveTask, len(snapshots))
+	seen := make(map[string]struct{}, len(snapshots))
+	for _, listed := range snapshots {
+		status := listed.status
 		name := canonicalOwnedEntrypointTaskName(status.Name)
 		if !strings.HasPrefix(name, `\mcp-local-hub-`) {
 			return nil, fmt.Errorf("non-hub task %q", name)
@@ -1120,10 +1137,10 @@ func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypo
 		if !sameWindowsUser(status.Owner, t.owner) {
 			return nil, fmt.Errorf("foreign owner for %q", name)
 		}
-		raw, err := t.backend.ExportXML(status.Name)
-		if err != nil {
-			return nil, fmt.Errorf("export %q: %w", name, err)
+		if listed.xml == "" {
+			return nil, fmt.Errorf("export %q: %w: empty task XML", name, ErrTaskCorrupt)
 		}
+		raw := []byte(listed.xml)
 		shape, err := parseOwnedEntrypointTaskXML(raw)
 		if err != nil {
 			return nil, fmt.Errorf("parse %q: %w", name, err)

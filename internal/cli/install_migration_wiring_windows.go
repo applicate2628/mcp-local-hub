@@ -123,6 +123,7 @@ type upgradeGUIObservationInputs struct {
 	CommandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)
 	SIDMatches        func(int) (bool, error)
 	ParentPID         func(int) (int, error)
+	ManagedParentPIDs func(context.Context, []int) (map[int]int, error)
 	SupervisorOwner   func(string) (api.SupervisorLockOwner, error)
 	TaskActions       func(context.Context, string) ([]upgradeGUITaskAction, error)
 	PortOwners        func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error)
@@ -153,9 +154,12 @@ func productionUpgradeGUIObservationInputs() upgradeGUIObservationInputs {
 		CommandIdentities: process.LookupProcessIdentitiesContext,
 		SIDMatches:        process.ProcessOwnerSIDMatchesCurrent,
 		ParentPID:         retainedGenerationParentPID,
-		SupervisorOwner:   api.ReadSupervisorLockOwner,
-		TaskActions:       captureUpgradeGUITaskActions,
-		PortOwners:        captureUpgradeGUIPortOwners,
+		ManagedParentPIDs: func(ctx context.Context, pids []int) (map[int]int, error) {
+			return productProcessParentPIDs(ctx, pids, nativeProductProcessSnapshotOps())
+		},
+		SupervisorOwner: api.ReadSupervisorLockOwner,
+		TaskActions:     captureUpgradeGUITaskActions,
+		PortOwners:      captureUpgradeGUIPortOwners,
 	}
 }
 
@@ -196,7 +200,7 @@ func captureUpgradeGUIPortOwnersWithInputs(ctx context.Context, stateDir, target
 	if err := ctx.Err(); err != nil {
 		return [32]byte{}, nil, nil, err
 	}
-	if in.CurrentIdentity == nil || in.ParentPID == nil || in.SIDMatches == nil || snapshot == nil || commandIdentities == nil {
+	if in.CurrentIdentity == nil || (in.ParentPID == nil && in.ManagedParentPIDs == nil) || in.SIDMatches == nil || snapshot == nil || commandIdentities == nil {
 		return [32]byte{}, nil, nil, errors.New("managed capture observation inputs unavailable")
 	}
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
@@ -243,6 +247,7 @@ func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string,
 		return [32]byte{}, nil, nil, err
 	}
 	owners := make([]upgradeGUIPortOwner, 0, len(observed))
+	var parents map[int]int
 	for i, row := range observed {
 		owner := upgradeGUIPortOwner{TaskName: frozen[i].TaskName, Port: frozen[i].Port, PID: row.PrePID}
 		if row.PrePID > 0 {
@@ -257,24 +262,50 @@ func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string,
 			if owner.ArgvSHA256 != frozen[i].ArgvSHA256 {
 				return [32]byte{}, nil, nil, fmt.Errorf("foreign listener command on managed port %d", owner.Port)
 			}
+			verifyGeneration := func() error {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				handleID, err := in.CurrentIdentity(row.PrePID)
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return errors.Join(err, ctxErr)
+				}
+				if err != nil {
+					return fmt.Errorf("managed port %d generation unverifiable: %w", owner.Port, err)
+				}
+				if handleID.PID != row.PrePID || handleID.StartedAt.IsZero() || !samePath(handleID.ExecutablePath, target) || !samePath(handleID.ExecutablePath, anchors[i].ExecutablePath) || !handleID.StartedAt.Equal(anchors[i].StartedAt) || identity.CreationDateUnix != handleID.StartedAt.Unix() {
+					return fmt.Errorf("managed port %d generation unverifiable", owner.Port)
+				}
+				owner.StartedAt = handleID.StartedAt
+				return nil
+			}
+			if err := verifyGeneration(); err != nil {
+				return [32]byte{}, nil, nil, err
+			}
 			if err := ctx.Err(); err != nil {
 				return [32]byte{}, nil, nil, err
 			}
-			handleID, err := in.CurrentIdentity(row.PrePID)
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return [32]byte{}, nil, nil, errors.Join(err, ctxErr)
+			if in.ManagedParentPIDs == nil {
+				owner.ParentPID, err = in.ParentPID(row.PrePID)
+			} else {
+				if parents == nil {
+					parents, err = in.ManagedParentPIDs(ctx, pids)
+					if err == nil && ctx.Err() == nil {
+						// The first row must also bind its native generation after
+						// this census, as each subsequent row already does.
+						if err := verifyGeneration(); err != nil {
+							return [32]byte{}, nil, nil, err
+						}
+					}
+				}
+				if err == nil {
+					var found bool
+					owner.ParentPID, found = parents[row.PrePID]
+					if !found {
+						err = process.ErrProcessNotFound
+					}
+				}
 			}
-			if err != nil {
-				return [32]byte{}, nil, nil, fmt.Errorf("managed port %d generation unverifiable: %w", owner.Port, err)
-			}
-			if handleID.PID != row.PrePID || handleID.StartedAt.IsZero() || !samePath(handleID.ExecutablePath, target) || !samePath(handleID.ExecutablePath, anchors[i].ExecutablePath) || !handleID.StartedAt.Equal(anchors[i].StartedAt) || identity.CreationDateUnix != handleID.StartedAt.Unix() {
-				return [32]byte{}, nil, nil, fmt.Errorf("managed port %d generation unverifiable", owner.Port)
-			}
-			owner.StartedAt = handleID.StartedAt
-			if err := ctx.Err(); err != nil {
-				return [32]byte{}, nil, nil, err
-			}
-			owner.ParentPID, err = in.ParentPID(row.PrePID)
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return [32]byte{}, nil, nil, errors.Join(err, ctxErr)
 			}
@@ -516,6 +547,36 @@ func recheckCommittedAdoptedSupervisor(ctx context.Context, held *upgradeGUIHeld
 	return recheckUpgradeGUIAfterExit(ctx, held)
 }
 
+// GUI and tray population checks consume one fresh inventory per observation.
+// The held-generation, command, and listener proofs remain independent.
+func (in upgradeGUIObservationInputs) listGUIAndTrayCandidates(ctx context.Context, target string) (guis, all []api.ProcessInfo, err error) {
+	if ctx == nil {
+		return nil, nil, errors.New("GUI process inventory context required")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+	}
+	all, err = in.ListProcesses(ctx, []string{"mcphub.exe"})
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, row := range all {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+		}
+		if cmdlineIsGUIOnTarget(row.Cmdline, target) {
+			guis = append(guis, row)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+	}
+	return guis, all, nil
+}
+
 func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs, ownership upgradeGUIOwnership) (result *upgradeGUIHeldTopology, retErr error) {
 	pair := ownership == upgradeGUIOwnedPair
 	if !in.complete() {
@@ -536,7 +597,7 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	if err != nil || unheld {
 		return nil, fmt.Errorf("UPGRADE_GUI_LOCK_PATH_MISMATCH: incumbent GUI lease is not held at its owner path: %v", err)
 	}
-	guis, err := in.FindGUIs(ctx, target)
+	guis, all, err := in.listGUIAndTrayCandidates(ctx, target)
 	if err != nil || len(guis) != 1 || guis[0].PID != record.PID {
 		if err != nil {
 			return nil, fmt.Errorf("UPGRADE_GUI_DUPLICATE: expected one exact incumbent GUI; count=%d error=%w", len(guis), err)
@@ -553,10 +614,6 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	held.Identity.GUI, held.GUI, err = holdUpgradeGUIRole(ctx, record.PID, target, record.StartTime, "gui", in)
 	if err != nil {
 		return nil, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: hold GUI: %w", err)
-	}
-	all, err := in.ListProcesses(ctx, []string{"mcphub.exe"})
-	if err != nil {
-		return nil, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: enumerate tray: %w", err)
 	}
 	trayPID := 0
 	var trayStartedAt time.Time
@@ -827,16 +884,12 @@ func recheckUpgradeGUIAndTrayAbsent(ctx context.Context, held *upgradeGUIHeldTop
 		return errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology recheck inputs")
 	}
 	in := held.inputs
-	guis, err := in.FindGUIs(ctx, held.Identity.Target)
+	guis, all, err := in.listGUIAndTrayCandidates(ctx, held.Identity.Target)
 	if err != nil || len(guis) != 0 {
 		if err != nil {
 			return fmt.Errorf("UPGRADE_GUI_RELAUNCH_RACE: GUI process remains count=%d error=%w", len(guis), err)
 		}
 		return fmt.Errorf("UPGRADE_GUI_RELAUNCH_RACE: GUI process remains count=%d error=%v", len(guis), err)
-	}
-	all, err := in.ListProcesses(ctx, []string{"mcphub.exe"})
-	if err != nil {
-		return err
 	}
 	for _, p := range all {
 		if supervisorCommandLineSubcommand(p.Cmdline) != "tray" {
@@ -1013,8 +1066,8 @@ func exitAndReserveHeldUpgradeGUI(ctx context.Context, held *upgradeGUIHeldTopol
 	if committed, err := held.GUI.Terminate(); err != nil {
 		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: GUI termination committed=%v: %w", committed, err)
 	}
-	if committed, err := held.Tray.Terminate(); err != nil && !errors.Is(err, process.ErrProcessAlreadyExited) {
-		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: tray termination committed=%v: %w", committed, err)
+	if err := settleUpgradeTrayExit(ctx, held.Tray); err != nil {
+		return nil, fmt.Errorf("UPGRADE_GUI_EXIT_UNCONFIRMED: %w", err)
 	}
 	lease, err := ops.Reserve(held.PidportPath)
 	if err != nil {
@@ -1032,18 +1085,6 @@ func exitAndReserveHeldUpgradeGUI(ctx context.Context, held *upgradeGUIHeldTopol
 		return lease, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: post-exit generation drift: %w", err)
 	}
 	return lease, nil
-}
-
-func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, held *upgradeGUIHeldTopology) error {
-	if held == nil {
-		return errors.New("original prior runtime topology unavailable")
-	}
-	for _, owner := range []any{held.GUI, held.Tray, held.Supervisor} {
-		if err := verifyUpgradePriorRuntimeHeld(ctx, prior, owner); err != nil {
-			return err
-		}
-	}
-	return prior.ValidateOriginal(ctx)
 }
 
 func validateUpgradeGUIIdentitySnapshot(s upgradeGUIIdentitySnapshot) error {
@@ -2500,6 +2541,39 @@ func retainedGenerationParentPID(pid int) (int, error) {
 		return 0, process.ErrProcessNotFound
 	}
 	return parent, nil
+}
+
+// Missing selected PIDs are absent in the completed census. Each caller
+// applies that evidence in its own proof order.
+func productProcessParentPIDs(ctx context.Context, pids []int, ops productProcessSnapshotOps) (map[int]int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	selected := make(map[int]struct{}, len(pids))
+	for _, pid := range pids {
+		if _, duplicate := selected[pid]; pid <= 0 || duplicate {
+			return nil, fmt.Errorf("invalid selected process snapshot PID %d", pid)
+		}
+		selected[pid] = struct{}{}
+	}
+	parents := make(map[int]int, len(pids))
+	if len(selected) == 0 {
+		return parents, nil
+	}
+	err := walkProductProcessSnapshot(ctx, ops, func(entry *windows.ProcessEntry32) (bool, error) {
+		pid := int(entry.ProcessID)
+		if _, requested := selected[pid]; requested {
+			if _, duplicate := parents[pid]; duplicate {
+				return false, fmt.Errorf("duplicate process snapshot PID %d", pid)
+			}
+			parents[pid] = int(entry.ParentProcessID)
+		}
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return parents, nil
 }
 
 type productProcessSnapshotOps struct {

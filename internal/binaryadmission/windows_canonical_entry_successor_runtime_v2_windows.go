@@ -284,11 +284,15 @@ func (r *canonicalEntrySuccessorRuntimeV2) validateOriginalRuntime(ctx context.C
 }
 
 func (r *canonicalEntrySuccessorRuntimeV2) verifyOriginalRuntimeProcess(member int, complete bool, handle uintptr) error {
+	return r.verifyOriginalRuntimeProcessContext(context.Background(), member, complete, handle)
+}
+
+func (r *canonicalEntrySuccessorRuntimeV2) verifyOriginalRuntimeProcessContext(ctx context.Context, member int, complete bool, handle uintptr) error {
 	r.stage.original.mu.Lock()
 	defer r.stage.original.mu.Unlock()
 	r.prior.original.mu.Lock()
 	defer r.prior.original.mu.Unlock()
-	if err := r.validateLocked(context.Background(), member, complete); err != nil {
+	if err := r.validateLocked(ctx, member, complete); err != nil {
 		return err
 	}
 	return verifyCanonicalEntryProductProcessImageInNamespace(r.members[r.stage.original.snapshot.ProductRelativePath], handle, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, r.stage.original.directories)

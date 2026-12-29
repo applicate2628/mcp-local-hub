@@ -157,8 +157,8 @@ func (p *canonicalEntryStageClosePrefixV2) confirmCurrentMember(ctx context.Cont
 	return canonicalEntryCurrentMember(p.root, p.parent, member)
 }
 
-// A Close-only map of issued directory borrows. It never stores a missing
-// name or a final-file probe. The stage bank releases the original borrows.
+// Issued directory borrows scoped to one verification or close pass. No missing
+// names or final-file probes are stored. The bank releases the original borrows.
 type canonicalEntryClosePriorParentsV2 struct {
 	bank   *WindowsCanonicalEntrySetV1
 	anchor *canonicalEntryClosePriorParentV2
