@@ -5,7 +5,7 @@ transport: stdio-bridge
 command: uvx
 base_args:
   - "--from"
-  - "git+https://github.com/applicate2628/mcp-local-hub.git@b4680b22f9f54f133f5a10608cf88b03bf8893a6#subdirectory=servers/electromagnetics-mcp"
+  - "git+https://github.com/applicate2628/mcp-local-hub.git@725248151eda5b59f3cb3f552306e1049130d35b#subdirectory=servers/electromagnetics-mcp"
   - "mcphub-cst-mcp"
 required_binaries: [uvx]
 
