@@ -1,8 +1,12 @@
 package gui
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"mcp-local-hub/internal/api"
@@ -80,6 +84,68 @@ func TestMarketplaceInstall_InertEntryBlockedBeforeDispatch(t *testing.T) {
 			t.Fatalf("Install was reached for an inert entry — D-3 gate bypassed")
 		}
 	})
+}
+
+type cancelAfterMarketplaceCatalogLoad struct {
+	*fakeMarketplaceEntryLoader
+	cancel context.CancelFunc
+}
+
+func (l cancelAfterMarketplaceCatalogLoad) LoadEntry(ctx context.Context, id string) (*api.MarketplaceEntry, bool, error) {
+	entry, found, err := l.fakeMarketplaceEntryLoader.LoadEntry(ctx, id)
+	l.cancel()
+	return entry, found, err
+}
+
+func TestMarketplaceInstall_CanceledCatalogResultDoesNotPrepareOrDispatch(t *testing.T) {
+	cases := []struct {
+		mode  string
+		entry *api.MarketplaceEntry
+	}{
+		{"direct", &api.MarketplaceEntry{
+			ID:           "pending",
+			Name:         "Pending",
+			Transport:    "http",
+			URL:          "https://example.com/mcp",
+			Availability: "watch",
+			InstallProbe: &api.CatalogAvailabilityProbe{Files: []string{filepath.Join(t.TempDir(), "missing.marker")}},
+		}},
+		{"direct", &api.MarketplaceEntry{ID: "direct", Name: "Direct", Transport: "http", URL: "https://example.com/mcp"}},
+		{"hub", stdioEntry("hub")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.entry.ID, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			loader := &fakeMarketplaceEntryLoader{entry: tc.entry, found: true}
+			writer := &fakeDirectClientWriter{updated: []string{"claude-code"}}
+			presence := &fakeServerNamePresence{}
+			creator := &fakeManifestCreator{}
+			installer := &fakeInstaller{}
+			s := newMarketplaceInstallTestServer(loader, &fakeGlobalPortPicker{port: 9207}, presence, writer, creator, installer)
+			s.marketplaceInstallLoader = cancelAfterMarketplaceCatalogLoad{fakeMarketplaceEntryLoader: loader, cancel: cancel}
+
+			body, err := json.Marshal(marketplaceInstallRequest{ID: tc.entry.ID, Mode: tc.mode, Clients: []string{"claude-code"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/marketplace/install", bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Sec-Fetch-Site", "same-origin")
+			rec := httptest.NewRecorder()
+			s.mux.ServeHTTP(rec, req)
+
+			if !loader.called || ctx.Err() != context.Canceled {
+				t.Fatal("catalog loader did not cancel the request before returning the entry")
+			}
+			if rec.Code == http.StatusPreconditionFailed {
+				t.Error("canceled request reached the availability probe")
+			}
+			if writer.called || presence.seenName != "" || creator.name != "" || installer.called {
+				t.Error("canceled request reached install dispatch")
+			}
+		})
+	}
 }
 
 // TestMarketplaceInstall_AbsentAvailabilityFieldsByteIdentical confirms the

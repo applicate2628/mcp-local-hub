@@ -159,6 +159,12 @@ func registerMarketplaceInstallRoutes(s *Server) {
 			return
 		}
 
+		// Do not start discovery or installation for an already canceled request.
+		// A successful catalog load may have returned a cached entry.
+		if r.Context().Err() != nil {
+			return
+		}
+
 		// D-3 availability admission gate (shared single owner), run BEFORE both
 		// the hub and direct dispatch. A watch / disabled-until-probe entry whose
 		// host-app install-probe has not passed must NOT install — the direct path
