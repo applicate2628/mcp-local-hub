@@ -45,7 +45,8 @@ var lookupBackendFn = realLookupBackend
 //  1. Primary path: PowerShell Get-CimInstance Win32_Process.
 //     Works on Win11 24H2+ where wmic.exe has been removed.
 //  2. Fallback path: wmic.exe process where ProcessId=<pid>.
-//     Used when PowerShell's CLM probe fails AND wmic is on PATH.
+//     Available only after a fresh restricted language result, before
+//     any FullLanguage or ambiguous PowerShell attempt in this lookup.
 //  3. Retry: up to 3 attempts spaced 1s apart on transient failure.
 //     Covers AV-scanner stalls observed on Win11 24H2+ field reports.
 //
@@ -54,7 +55,7 @@ var lookupBackendFn = realLookupBackend
 //
 // Input validation rejects negative PIDs without launching a collector.
 // It is a context.Background() delegate of LookupProcessIdentityContext, so the
-// public signature and behavior are unchanged for every existing caller.
+// two entry points use the same dispatch and retry policy.
 func LookupProcessIdentity(pid int) (ProcessIdentity, error) {
 	return LookupProcessIdentityContext(context.Background(), pid)
 }
@@ -74,12 +75,13 @@ func LookupProcessIdentityContext(ctx context.Context, pid int) (ProcessIdentity
 		ctx = context.Background()
 	}
 
+	backend := identityQueryUnselected
 	var lastErr error
 	for attempt := 1; attempt <= lookupRetries; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return ProcessIdentity{}, err
 		}
-		id, err := lookupBackendFn(ctx, pid)
+		selected, id, err := lookupBackendFn(ctx, pid, backend)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ProcessIdentity{}, ctxErr
 		}
@@ -95,6 +97,12 @@ func LookupProcessIdentityContext(ctx context.Context, pid int) (ProcessIdentity
 		// must not consume more of the retry budget.
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return ProcessIdentity{}, err
+		}
+		// After WMIC fails, the next attempt needs fresh language evidence.
+		// Once PowerShell has been attempted or its status is ambiguous,
+		// a later restriction cannot authorize WMIC.
+		if selected == identityQueryPowerShell || (selected == identityQueryUnselected && !errors.Is(err, errIdentityCollectorsUnavailable)) {
+			backend = identityQueryPowerShell
 		}
 		lastErr = err
 		if attempt < lookupRetries {
@@ -123,38 +131,45 @@ var wmicPathLookupFn = func() error {
 	return err
 }
 
-func realLookupBackend(ctx context.Context, pid int) (ProcessIdentity, error) {
-	backend, out, err := queryQualifiedPowerShellIdentity(ctx, scalarPowerShellIdentityScript(pid))
+func realLookupBackend(ctx context.Context, pid int, backend identityQueryBackend) (identityQueryBackend, ProcessIdentity, error) {
+	selected, out, err := queryQualifiedPowerShellIdentity(ctx, backend, scalarPowerShellIdentityScript(pid))
 	if err != nil {
 		if errors.Is(err, errIdentityCollectorsUnavailable) {
-			return ProcessIdentity{}, fmt.Errorf("process: PowerShell CLM-locked AND wmic.exe absent: cannot resolve PID %d", pid)
+			err = fmt.Errorf("resolve PID %d: %w", pid, err)
 		}
-		return ProcessIdentity{}, err
+		return selected, ProcessIdentity{}, err
 	}
-	if backend == identityQueryWMIC {
-		return lookupViaWmicFn(ctx, pid)
+	if selected == identityQueryWMIC {
+		id, err := lookupViaWmicFn(ctx, pid)
+		return selected, id, err
 	}
-	return parsePowerShellIdentity(out, pid)
+	id, err := parsePowerShellIdentity(out, pid)
+	return selected, id, err
 }
 
-// Scalar attempts and the first attempt of an identity set use the same
-// capability decision. Only an explicit, successful restriction result
-// permits WMIC. A PowerShell failure after qualification stays on PowerShell.
-func queryQualifiedPowerShellIdentity(ctx context.Context, query string) (identityQueryBackend, []byte, error) {
-	backend, out, err := runQualifiedPowerShellIdentityCommand(ctx, query)
+// An explicit language restriction can select WMIC before the operation
+// commits to PowerShell. An actual CIM failure cannot select WMIC.
+func queryQualifiedPowerShellIdentity(ctx context.Context, backend identityQueryBackend, query string) (identityQueryBackend, []byte, error) {
+	selected, out, err := runQualifiedPowerShellIdentityCommand(ctx, query)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return 0, nil, ctxErr
+		return identityQueryUnselected, nil, ctxErr
 	}
-	if err != nil || backend == identityQueryPowerShell {
-		return backend, out, err
+	if backend == identityQueryPowerShell && selected != identityQueryPowerShell {
+		if err == nil {
+			err = errors.New("process: PowerShell language mode became restricted during identity lookup")
+		}
+		return backend, nil, err
+	}
+	if err != nil || selected == identityQueryPowerShell {
+		return selected, out, err
 	}
 
 	wmicErr := wmicPathLookupFn()
 	if err := ctx.Err(); err != nil {
-		return 0, nil, err
+		return identityQueryUnselected, nil, err
 	}
 	if wmicErr != nil {
-		return 0, nil, errIdentityCollectorsUnavailable
+		return identityQueryUnselected, nil, errIdentityCollectorsUnavailable
 	}
 	return identityQueryWMIC, nil, nil
 }
@@ -283,16 +298,15 @@ func parseWmicIdentityCSV(out []byte, pid int) (ProcessIdentity, error) {
 const (
 	powerShellIdentityReady      = "MCPHUB_IDENTITY_READY"
 	powerShellIdentityRestricted = "MCPHUB_IDENTITY_RESTRICTED"
+	powerShellIdentityQuerying   = "MCPHUB_IDENTITY_QUERYING"
 
-	// Run the existing language-mode and PID 0 CIM capability checks in
-	// the same process as the first query. Keep the dry-run pipeline and
-	// its success test separate from the real query: an error in the real
-	// query is never a capability verdict.
-	powerShellIdentityQualification = `
+	powerShellIdentityLanguageGate = `
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
 	'` + powerShellIdentityRestricted + `'
 	exit 0
 }
+`
+	powerShellIdentityQualification = powerShellIdentityLanguageGate + `
 try {
 	$null = Get-CimInstance -ClassName Win32_Process -Filter 'ProcessId=0' | Select-Object ProcessId | ConvertTo-Json -Compress
 	if (-not $?) {
@@ -318,7 +332,16 @@ func runQualifiedPowerShellIdentityCommand(ctx context.Context, query string) (i
 	if err := ctx.Err(); err != nil {
 		return 0, nil, err
 	}
-	out, err := runPowerShellIdentityCommandFn(ctx, powerShellIdentityQualification+query)
+	script := powerShellIdentityQualification
+	if query != "" {
+		// Emit readiness only after both collection and projection complete.
+		// A successful scalar query with no rows emits an explicit JSON null.
+		script = powerShellIdentityLanguageGate + "'" + powerShellIdentityQuerying + "'\n" +
+			"$ErrorActionPreference='Stop'\n$identityPayload = & {\n" + query + "\n}\n" +
+			"if ($null -eq $identityPayload) { $identityPayload = 'null' }\n" +
+			"'" + powerShellIdentityReady + "'\n$identityPayload"
+	}
+	out, err := runPowerShellIdentityCommandFn(ctx, script)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return 0, nil, ctxErr
 	}
@@ -326,10 +349,23 @@ func runQualifiedPowerShellIdentityCommand(ctx context.Context, query string) (i
 	if hasMarker {
 		switch string(bytes.TrimSuffix(line, []byte("\r"))) {
 		case powerShellIdentityReady:
-			if err != nil {
-				return identityQueryPowerShell, nil, fmt.Errorf("powershell Get-CimInstance: %w", err)
+			if query == "" {
+				if err != nil {
+					return identityQueryPowerShell, nil, fmt.Errorf("powershell Get-CimInstance: %w", err)
+				}
+				return identityQueryPowerShell, payload, nil
 			}
-			return identityQueryPowerShell, payload, nil
+		case powerShellIdentityQuerying:
+			if query != "" {
+				if err != nil {
+					return identityQueryPowerShell, nil, fmt.Errorf("powershell Get-CimInstance Win32_Process after FullLanguage qualification: %w", err)
+				}
+				completion, jsonPayload, ok := bytes.Cut(payload, []byte("\n"))
+				if ok && string(bytes.TrimSuffix(completion, []byte("\r"))) == powerShellIdentityReady && len(bytes.TrimSpace(jsonPayload)) != 0 {
+					return identityQueryPowerShell, jsonPayload, nil
+				}
+				return identityQueryPowerShell, nil, errors.New("process: PowerShell CIM query completion or result missing")
+			}
 		case powerShellIdentityRestricted:
 			if err == nil && len(bytes.TrimSpace(payload)) == 0 {
 				return identityQueryWMIC, nil, nil

@@ -103,18 +103,11 @@ func queryProcessIdentitySet(ctx context.Context, backend identityQueryBackend, 
 	if backend != identityQueryWMIC {
 		// -InputObject deliberately preserves array shape for zero/one/many.
 		// Collector and conversion errors terminate, never serialize partial rows.
-		script := "$ErrorActionPreference='Stop'; $rows=@(Get-CimInstance -ClassName Win32_Process -Filter '" + filter +
+		script := "$rows=@(Get-CimInstance -ClassName Win32_Process -Filter '" + filter +
 			"' -ErrorAction Stop | Select-Object ProcessId, Name, CommandLine, ExecutablePath, " +
 			powerShellIdentityCreationDate + "); ConvertTo-Json -InputObject $rows -Compress"
 
-		if backend == identityQueryPowerShell {
-			out, err := runPowerShellIdentityCommandFn(ctx, script)
-			if err != nil {
-				return backend, nil, fmt.Errorf("process: identity set collector %d: %w", backend, err)
-			}
-			return backend, out, nil
-		}
-		selected, out, err := queryQualifiedPowerShellIdentity(ctx, script)
+		selected, out, err := queryQualifiedPowerShellIdentity(ctx, backend, script)
 		if selected != identityQueryWMIC {
 			return selected, out, err
 		}
