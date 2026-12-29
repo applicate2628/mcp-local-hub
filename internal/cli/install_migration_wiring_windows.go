@@ -123,6 +123,7 @@ type upgradeGUIObservationInputs struct {
 	CommandIdentities func(context.Context, []int) (map[int]process.ProcessIdentity, error)
 	SIDMatches        func(int) (bool, error)
 	ParentPID         func(int) (int, error)
+	ManagedParentPIDs func(context.Context, []int) (map[int]int, error)
 	SupervisorOwner   func(string) (api.SupervisorLockOwner, error)
 	TaskActions       func(context.Context, string) ([]upgradeGUITaskAction, error)
 	PortOwners        func(context.Context, string, string, int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error)
@@ -153,9 +154,12 @@ func productionUpgradeGUIObservationInputs() upgradeGUIObservationInputs {
 		CommandIdentities: process.LookupProcessIdentitiesContext,
 		SIDMatches:        process.ProcessOwnerSIDMatchesCurrent,
 		ParentPID:         retainedGenerationParentPID,
-		SupervisorOwner:   api.ReadSupervisorLockOwner,
-		TaskActions:       captureUpgradeGUITaskActions,
-		PortOwners:        captureUpgradeGUIPortOwners,
+		ManagedParentPIDs: func(ctx context.Context, pids []int) (map[int]int, error) {
+			return productProcessParentPIDs(ctx, pids, nativeProductProcessSnapshotOps())
+		},
+		SupervisorOwner: api.ReadSupervisorLockOwner,
+		TaskActions:     captureUpgradeGUITaskActions,
+		PortOwners:      captureUpgradeGUIPortOwners,
 	}
 }
 
@@ -196,7 +200,7 @@ func captureUpgradeGUIPortOwnersWithInputs(ctx context.Context, stateDir, target
 	if err := ctx.Err(); err != nil {
 		return [32]byte{}, nil, nil, err
 	}
-	if in.CurrentIdentity == nil || in.ParentPID == nil || in.SIDMatches == nil || snapshot == nil || commandIdentities == nil {
+	if in.CurrentIdentity == nil || (in.ParentPID == nil && in.ManagedParentPIDs == nil) || in.SIDMatches == nil || snapshot == nil || commandIdentities == nil {
 		return [32]byte{}, nil, nil, errors.New("managed capture observation inputs unavailable")
 	}
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
@@ -243,6 +247,7 @@ func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string,
 		return [32]byte{}, nil, nil, err
 	}
 	owners := make([]upgradeGUIPortOwner, 0, len(observed))
+	var parents map[int]int
 	for i, row := range observed {
 		owner := upgradeGUIPortOwner{TaskName: frozen[i].TaskName, Port: frozen[i].Port, PID: row.PrePID}
 		if row.PrePID > 0 {
@@ -257,24 +262,50 @@ func captureUpgradeGUIPortOwnersFromSnapshot(ctx context.Context, target string,
 			if owner.ArgvSHA256 != frozen[i].ArgvSHA256 {
 				return [32]byte{}, nil, nil, fmt.Errorf("foreign listener command on managed port %d", owner.Port)
 			}
+			verifyGeneration := func() error {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				handleID, err := in.CurrentIdentity(row.PrePID)
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return errors.Join(err, ctxErr)
+				}
+				if err != nil {
+					return fmt.Errorf("managed port %d generation unverifiable: %w", owner.Port, err)
+				}
+				if handleID.PID != row.PrePID || handleID.StartedAt.IsZero() || !samePath(handleID.ExecutablePath, target) || !samePath(handleID.ExecutablePath, anchors[i].ExecutablePath) || !handleID.StartedAt.Equal(anchors[i].StartedAt) || identity.CreationDateUnix != handleID.StartedAt.Unix() {
+					return fmt.Errorf("managed port %d generation unverifiable", owner.Port)
+				}
+				owner.StartedAt = handleID.StartedAt
+				return nil
+			}
+			if err := verifyGeneration(); err != nil {
+				return [32]byte{}, nil, nil, err
+			}
 			if err := ctx.Err(); err != nil {
 				return [32]byte{}, nil, nil, err
 			}
-			handleID, err := in.CurrentIdentity(row.PrePID)
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return [32]byte{}, nil, nil, errors.Join(err, ctxErr)
+			if in.ManagedParentPIDs == nil {
+				owner.ParentPID, err = in.ParentPID(row.PrePID)
+			} else {
+				if parents == nil {
+					parents, err = in.ManagedParentPIDs(ctx, pids)
+					if err == nil && ctx.Err() == nil {
+						// The first row must also bind its native generation after
+						// this census, as each subsequent row already does.
+						if err := verifyGeneration(); err != nil {
+							return [32]byte{}, nil, nil, err
+						}
+					}
+				}
+				if err == nil {
+					var found bool
+					owner.ParentPID, found = parents[row.PrePID]
+					if !found {
+						err = process.ErrProcessNotFound
+					}
+				}
 			}
-			if err != nil {
-				return [32]byte{}, nil, nil, fmt.Errorf("managed port %d generation unverifiable: %w", owner.Port, err)
-			}
-			if handleID.PID != row.PrePID || handleID.StartedAt.IsZero() || !samePath(handleID.ExecutablePath, target) || !samePath(handleID.ExecutablePath, anchors[i].ExecutablePath) || !handleID.StartedAt.Equal(anchors[i].StartedAt) || identity.CreationDateUnix != handleID.StartedAt.Unix() {
-				return [32]byte{}, nil, nil, fmt.Errorf("managed port %d generation unverifiable", owner.Port)
-			}
-			owner.StartedAt = handleID.StartedAt
-			if err := ctx.Err(); err != nil {
-				return [32]byte{}, nil, nil, err
-			}
-			owner.ParentPID, err = in.ParentPID(row.PrePID)
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return [32]byte{}, nil, nil, errors.Join(err, ctxErr)
 			}
@@ -2510,6 +2541,39 @@ func retainedGenerationParentPID(pid int) (int, error) {
 		return 0, process.ErrProcessNotFound
 	}
 	return parent, nil
+}
+
+// Missing selected PIDs are absent in the completed census. Each caller
+// applies that evidence in its own proof order.
+func productProcessParentPIDs(ctx context.Context, pids []int, ops productProcessSnapshotOps) (map[int]int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	selected := make(map[int]struct{}, len(pids))
+	for _, pid := range pids {
+		if _, duplicate := selected[pid]; pid <= 0 || duplicate {
+			return nil, fmt.Errorf("invalid selected process snapshot PID %d", pid)
+		}
+		selected[pid] = struct{}{}
+	}
+	parents := make(map[int]int, len(pids))
+	if len(selected) == 0 {
+		return parents, nil
+	}
+	err := walkProductProcessSnapshot(ctx, ops, func(entry *windows.ProcessEntry32) (bool, error) {
+		pid := int(entry.ProcessID)
+		if _, requested := selected[pid]; requested {
+			if _, duplicate := parents[pid]; duplicate {
+				return false, fmt.Errorf("duplicate process snapshot PID %d", pid)
+			}
+			parents[pid] = int(entry.ParentProcessID)
+		}
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return parents, nil
 }
 
 type productProcessSnapshotOps struct {
