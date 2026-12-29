@@ -52,10 +52,11 @@ type HTTPToStdioRelay struct {
 	qualificationMu sync.Mutex
 	qualification   *mcpHTTPQualificationOwner
 
-	// stdoutMu serializes writes from both stdin-pump and sse-listener
-	// goroutines so interleaved JSON lines never corrupt the wire.
-	stdoutMu  sync.Mutex
-	stdoutErr error
+	// stdoutMu serializes output frames and owns the first failure and its
+	// signal to the current Run.
+	stdoutMu     sync.Mutex
+	stdoutErr    error
+	stdoutCancel context.CancelFunc
 
 	postMu     sync.Mutex
 	postErr    error
@@ -102,8 +103,9 @@ var errRelayRedirectRefused = errors.New("relay HTTP redirect refused")
 
 // Run keeps borrowed stdin on the calling goroutine. After input settles it
 // drains accepted POSTs, cancels and joins ordinary GET, then sends best-effort
-// DELETE /mcp. It returns material input and GET failures after that join.
-// Only an explicit InterruptStdin grant can wake an otherwise blocked reader.
+// DELETE /mcp. A failed stdout frame cancels the lifetime; Run returns material
+// errors after joining its workers. Only an explicit InterruptStdin grant can
+// wake an otherwise blocked reader.
 func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	if r.URL == "" {
 		return errors.New("relay: URL is required")
@@ -119,11 +121,12 @@ func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 			Timeout: time.Duration(defaultHTTPTimeoutSec) * time.Second,
 		}
 	}
-	r.stdoutMu.Lock()
-	r.stdoutErr = nil
-	r.stdoutMu.Unlock()
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	r.stdoutMu.Lock()
+	r.stdoutErr = nil
+	r.stdoutCancel = cancel
+	r.stdoutMu.Unlock()
 	r.postMu.Lock()
 	r.postErr = nil
 	r.postCancel = cancel
@@ -135,8 +138,12 @@ func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	postErr := r.postErr
 	r.postCancel = nil
 	r.postMu.Unlock()
-	if r.stdoutErr != nil && !errors.Is(err, r.stdoutErr) && !errors.Is(postErr, r.stdoutErr) {
-		err = errors.Join(err, r.stdoutErr)
+	r.stdoutMu.Lock()
+	stdoutErr := r.stdoutErr
+	r.stdoutCancel = nil
+	r.stdoutMu.Unlock()
+	if stdoutErr != nil && !errors.Is(err, stdoutErr) && !errors.Is(postErr, stdoutErr) {
+		err = errors.Join(err, stdoutErr)
 	}
 	return errors.Join(err, postErr)
 }
@@ -159,7 +166,7 @@ func (r *HTTPToStdioRelay) runRelayIO(runCtx context.Context, cancel context.Can
 	postWG.Wait()
 
 	// Cancellation stops context-aware GET; the result arrives after its owned
-	// response body is settled. Only terminal session outcomes interrupt owned stdin.
+	// response body is settled. Failed output can cancel this lifetime earlier.
 	cancel()
 	sseErr := <-sseErrCh
 	if relayGETOnly(stdinErr, func(cause error) bool { return cause == io.EOF || cause == context.Canceled }) {
@@ -854,6 +861,9 @@ func (r *HTTPToStdioRelay) writeLine(msg []byte) error {
 	}
 	if err != nil {
 		r.stdoutErr = &relayStdoutError{cause: err}
+		if r.stdoutCancel != nil {
+			r.stdoutCancel()
+		}
 	}
 	return r.stdoutErr
 }
