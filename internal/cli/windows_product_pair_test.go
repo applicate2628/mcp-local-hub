@@ -880,14 +880,29 @@ func TestRunInstallUpgradeGUIOwnedEarlyRollbackBeforeClose(t *testing.T) {
 }
 
 func TestRunInstallUpgradePersistsInitialV3JournalBeforeLifecycleMutation(t *testing.T) {
-	testUpgradeProductHandoff(t, nil)
+	testUpgradeProductHandoff(t, nil, nil)
 }
 
 func TestRunInstallUpgradeProductRunOwnsRollbackOnFailure(t *testing.T) {
-	testUpgradeProductHandoff(t, errors.New("injected legacy retirement failure"))
+	testUpgradeProductHandoff(t, errors.New("injected legacy retirement failure"), nil)
 }
 
-func testUpgradeProductHandoff(t *testing.T, fault error) {
+func TestUpgradeProductRequiresIndependentReadySuccessor(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		jobErr error
+	}{
+		{name: "in Job", jobErr: errors.New("successor belongs to a Windows Job")},
+		{name: "membership unavailable", jobErr: errors.New("Job observation failed")},
+		{name: "outside Job"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testUpgradeProductHandoff(t, tc.jobErr, func(context.Context) error { return tc.jobErr })
+		})
+	}
+}
+
+func testUpgradeProductHandoff(t *testing.T, fault error, verifyIndependent func(context.Context) error) {
 	t.Helper()
 	dir := t.TempDir()
 	stateDir := filepath.Join(dir, "state")
@@ -902,7 +917,19 @@ func testUpgradeProductHandoff(t *testing.T, fault error) {
 	tasks := &productPairTaskFake{order: &order}
 	counter := &productTaskCloseCounter{WindowsProductTaskTxn: tasks}
 	deps := productTxnTestDeps(&order)
-	if fault != nil {
+	launch := &fixtureSupervisorLaunch{order: &order}
+	if verifyIndependent != nil {
+		launch.verifyIndependent = func(ctx context.Context) error {
+			order = append(order, "observe-successor-job")
+			return verifyIndependent(ctx)
+		}
+		deps.StartSupervisor = func(string) (SupervisorLaunch, error) { return launch, nil }
+		deps.WaitSupervisorReady = func(context.Context, string, binaryadmission.WindowsArtifact) error {
+			order = append(order, "successor-ready")
+			return nil
+		}
+	}
+	if fault != nil && verifyIndependent == nil {
 		deps.Fault = func(stage WindowsProductStage) error {
 			if stage == WindowsProductStageLegacyRetired {
 				return fault
@@ -912,8 +939,19 @@ func testUpgradeProductHandoff(t *testing.T, fault error) {
 	}
 	writeJournal := deps.WriteRecoveryJournal
 	firstJournal := true
+	commitDecided := false
 	deps.WriteRecoveryJournal = func(path string, raw []byte) error {
 		order = append(order, "journal")
+		if !commitDecided {
+			journal, err := decodeWindowsProductRecoveryJournalV3(raw)
+			if err != nil {
+				return err
+			}
+			commitDecided = journal.Phase == WindowsProductRecoveryCommitDecided
+			if commitDecided {
+				order = append(order, "commit-decided")
+			}
+		}
 		if firstJournal {
 			firstJournal = false
 			journal, err := decodeWindowsProductRecoveryJournalV3(raw)
@@ -962,6 +1000,14 @@ func testUpgradeProductHandoff(t *testing.T, fault error) {
 	})
 	if !errors.Is(err, fault) {
 		t.Fatalf("run upgrade: %v", err)
+	}
+	if verifyIndependent != nil {
+		if !recoveryStepsOrdered(order, []string{"bind-launch", "successor-ready", "observe-successor-job"}) ||
+			commitDecided != (fault == nil) || (commitDecided && !recoveryStepsOrdered(order, []string{"observe-successor-job", "commit-decided", "handoff-launch"})) ||
+			(fault != nil && (launch.aborts != 1 || launch.handoffs != 0)) ||
+			(fault == nil && (launch.aborts != 0 || launch.handoffs != 1)) {
+			t.Fatalf("successor receiving order=%v aborts=%d handoffs=%d", order, launch.aborts, launch.handoffs)
+		}
 	}
 	if counter.closes != 1 || tasks.restored != (fault != nil) {
 		t.Fatalf("Product.Run settlement: order=%v closes=%d", order, counter.closes)

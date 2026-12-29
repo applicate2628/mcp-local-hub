@@ -1184,6 +1184,11 @@ func (t *WindowsProductTxn) Run(ctx context.Context) (result WindowsProductCommi
 	if err := fault(WindowsProductStageLegacyRetired); err != nil {
 		return WindowsProductCommitted{}, t.rollback(err)
 	}
+	if o.Mode == WindowsProductPairModeUpgrade && p.successorLaunch != nil {
+		if err := p.successorBinding.verifyIndependentSuccessor(ctx, p.successorLaunch); err != nil {
+			return WindowsProductCommitted{}, t.rollback(fmt.Errorf("canonical supervisor independence: %w", err))
+		}
+	}
 	priorBytes := append([]byte(nil), p.lastJournalBytes...)
 	p.journal.Phase = WindowsProductRecoveryCommitDecided
 	if err := t.persistProductJournal(); err != nil {

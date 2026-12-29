@@ -29,13 +29,14 @@ type SupervisorControlExpectation struct {
 // private and is not serialized or reconstructed from a sidecar by callers.
 type SupervisorControlBinding struct{ proof *supervisorControlProof }
 type supervisorControlProof struct {
-	issuer          SupervisorLaunch
-	expected        SupervisorControlExpectation
-	owner           api.SupervisorLockOwner
-	peer            api.SupervisorProcessIdentityV1
-	creator         *os.Process
-	validateCreator func() error
-	originalOutcome func() (bool, error)
+	issuer            SupervisorLaunch
+	expected          SupervisorControlExpectation
+	owner             api.SupervisorLockOwner
+	peer              api.SupervisorProcessIdentityV1
+	creator           *os.Process
+	validateCreator   func() error
+	originalOutcome   func() (bool, error)
+	verifyIndependent func(context.Context) error
 }
 
 func abortStartedSupervisor(launch SupervisorLaunch) error {
@@ -93,6 +94,18 @@ var errSupervisorLaunchSettlement = errors.New("created supervisor settlement un
 
 var errSupervisorControlGenerationChanged = errors.New("created supervisor generation changed")
 var errSupervisorControlBinding = errors.New("original supervisor control binding unavailable")
+
+// verifyIndependentSuccessor observes only the transaction's bound creator.
+func (binding SupervisorControlBinding) verifyIndependentSuccessor(ctx context.Context, launch SupervisorLaunch) error {
+	proof := binding.proof
+	if proof == nil || proof.issuer != launch || proof.verifyIndependent == nil {
+		return errSupervisorControlBinding
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return proof.verifyIndependent(ctx)
+}
 
 // ExitGraceful consumes the existing private creator proof without reacquiring
 // control from the current sidecar. It neither owns Wait nor transfers custody.
