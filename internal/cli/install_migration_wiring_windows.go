@@ -516,6 +516,36 @@ func recheckCommittedAdoptedSupervisor(ctx context.Context, held *upgradeGUIHeld
 	return recheckUpgradeGUIAfterExit(ctx, held)
 }
 
+// GUI and tray population checks consume one fresh inventory per observation.
+// The held-generation, command, and listener proofs remain independent.
+func (in upgradeGUIObservationInputs) listGUIAndTrayCandidates(ctx context.Context, target string) (guis, all []api.ProcessInfo, err error) {
+	if ctx == nil {
+		return nil, nil, errors.New("GUI process inventory context required")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+	}
+	all, err = in.ListProcesses(ctx, []string{"mcphub.exe"})
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, row := range all {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+		}
+		if cmdlineIsGUIOnTarget(row.Cmdline, target) {
+			guis = append(guis, row)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, errors.Join(api.ErrProbeTimeout, err)
+	}
+	return guis, all, nil
+}
+
 func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, target string, in upgradeGUIObservationInputs, ownership upgradeGUIOwnership) (result *upgradeGUIHeldTopology, retErr error) {
 	pair := ownership == upgradeGUIOwnedPair
 	if !in.complete() {
@@ -536,7 +566,7 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	if err != nil || unheld {
 		return nil, fmt.Errorf("UPGRADE_GUI_LOCK_PATH_MISMATCH: incumbent GUI lease is not held at its owner path: %v", err)
 	}
-	guis, err := in.FindGUIs(ctx, target)
+	guis, all, err := in.listGUIAndTrayCandidates(ctx, target)
 	if err != nil || len(guis) != 1 || guis[0].PID != record.PID {
 		if err != nil {
 			return nil, fmt.Errorf("UPGRADE_GUI_DUPLICATE: expected one exact incumbent GUI; count=%d error=%w", len(guis), err)
@@ -553,10 +583,6 @@ func observeUpgradeGUIHeldTopologyWithInputsMode(ctx context.Context, stateDir, 
 	held.Identity.GUI, held.GUI, err = holdUpgradeGUIRole(ctx, record.PID, target, record.StartTime, "gui", in)
 	if err != nil {
 		return nil, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: hold GUI: %w", err)
-	}
-	all, err := in.ListProcesses(ctx, []string{"mcphub.exe"})
-	if err != nil {
-		return nil, fmt.Errorf("UPGRADE_GUI_IDENTITY_AMBIGUOUS: enumerate tray: %w", err)
 	}
 	trayPID := 0
 	var trayStartedAt time.Time
@@ -827,16 +853,12 @@ func recheckUpgradeGUIAndTrayAbsent(ctx context.Context, held *upgradeGUIHeldTop
 		return errors.New("UPGRADE_GUI_IDENTITY_AMBIGUOUS: incomplete held-topology recheck inputs")
 	}
 	in := held.inputs
-	guis, err := in.FindGUIs(ctx, held.Identity.Target)
+	guis, all, err := in.listGUIAndTrayCandidates(ctx, held.Identity.Target)
 	if err != nil || len(guis) != 0 {
 		if err != nil {
 			return fmt.Errorf("UPGRADE_GUI_RELAUNCH_RACE: GUI process remains count=%d error=%w", len(guis), err)
 		}
 		return fmt.Errorf("UPGRADE_GUI_RELAUNCH_RACE: GUI process remains count=%d error=%v", len(guis), err)
-	}
-	all, err := in.ListProcesses(ctx, []string{"mcphub.exe"})
-	if err != nil {
-		return err
 	}
 	for _, p := range all {
 		if supervisorCommandLineSubcommand(p.Cmdline) != "tray" {

@@ -1567,17 +1567,11 @@ func verifyUpgradePriorRuntimeHeld(ctx context.Context, prior *binaryadmission.W
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := prior.ValidateOriginal(ctx); err != nil {
-		return err
-	}
 	borrower, ok := held.(process.HeldOriginalProcessHandleBorrower)
 	if !ok {
 		return errors.New("original held process does not support an identity-bound handle borrow")
 	}
 	return borrower.BorrowOriginalProcessHandle(func(handle uintptr) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		return errors.Join(prior.VerifyOriginalProductProcessHandle(handle), ctx.Err())
+		return prior.VerifyOriginalProductProcessHandleContext(ctx, handle)
 	})
 }

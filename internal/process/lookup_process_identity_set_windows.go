@@ -18,7 +18,8 @@ type identityQueryBackend uint8
 var errIdentityCollectorsUnavailable = errors.New("process: PowerShell CLM-locked AND wmic.exe absent: cannot resolve process identity")
 
 const (
-	identityQueryPowerShell identityQueryBackend = iota + 1
+	identityQueryUnselected identityQueryBackend = iota
+	identityQueryPowerShell
 	identityQueryWMIC
 )
 
@@ -27,10 +28,6 @@ const (
 // decoding or cancellation failure returns nil, never a partial identity map.
 // Selection and results live only until this synchronous operation returns.
 func LookupProcessIdentitiesContext(ctx context.Context, pids []int) (map[int]ProcessIdentity, error) {
-	return lookupProcessIdentitiesWithQuery(ctx, pids, queryProcessIdentitySet)
-}
-
-func lookupProcessIdentitiesWithQuery(ctx context.Context, pids []int, query func(context.Context, identityQueryBackend, []int) ([]byte, error)) (map[int]ProcessIdentity, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -52,19 +49,22 @@ func lookupProcessIdentitiesWithQuery(ctx context.Context, pids []int, query fun
 	}
 	// Copy caller input before acquisition; no retained input or global cache.
 	pids = append([]int(nil), pids...)
-	backend, err := selectIdentityQueryBackend(ctx)
-	if err != nil {
-		return nil, err
-	}
+	backend := identityQueryUnselected
 	var lastErr error
 	for attempt := 1; attempt <= lookupRetries; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		out, err := query(ctx, backend, pids)
+		selected, out, err := queryProcessIdentitySet(ctx, backend, pids)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
+		// Selection failed before a collector was established. Collection
+		// and decoding failures use the existing bounded retry budget.
+		if selected == identityQueryUnselected {
+			return nil, err
+		}
+		backend = selected
 		var set map[int]ProcessIdentity
 		if err == nil {
 			if backend == identityQueryPowerShell {
@@ -94,33 +94,39 @@ func lookupProcessIdentitiesWithQuery(ctx context.Context, pids []int, query fun
 	return nil, fmt.Errorf("process: identity set failed after %d attempts: %w", lookupRetries, lastErr)
 }
 
-func queryProcessIdentitySet(ctx context.Context, backend identityQueryBackend, pids []int) ([]byte, error) {
+func queryProcessIdentitySet(ctx context.Context, backend identityQueryBackend, pids []int) (identityQueryBackend, []byte, error) {
 	filters := make([]string, len(pids))
 	for i, pid := range pids {
 		filters[i] = "ProcessId=" + strconv.Itoa(pid)
 	}
 	filter := strings.Join(filters, " OR ")
-	var cmd *exec.Cmd
-	if backend == identityQueryPowerShell {
+	if backend != identityQueryWMIC {
 		// -InputObject deliberately preserves array shape for zero/one/many.
 		// Collector and conversion errors terminate, never serialize partial rows.
 		script := "$ErrorActionPreference='Stop'; $rows=@(Get-CimInstance -ClassName Win32_Process -Filter '" + filter +
 			"' -ErrorAction Stop | Select-Object ProcessId, Name, CommandLine, ExecutablePath, " +
-			"@{Name='CreationDateUnix';Expression={[int64]([System.DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds())}}); " +
-			"ConvertTo-Json -InputObject $rows -Compress"
-		cmd = exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	} else {
-		cmd = exec.CommandContext(ctx, "wmic.exe", "process", "where", filter, "get", "ProcessId,Name,CommandLine,CreationDate,ExecutablePath", "/format:csv")
+			powerShellIdentityCreationDate + "); ConvertTo-Json -InputObject $rows -Compress"
+
+		if backend == identityQueryPowerShell {
+			out, err := runPowerShellIdentityCommandFn(ctx, script)
+			if err != nil {
+				return backend, nil, fmt.Errorf("process: identity set collector %d: %w", backend, err)
+			}
+			return backend, out, nil
+		}
+		selected, out, err := queryQualifiedPowerShellIdentity(ctx, script)
+		if selected != identityQueryWMIC {
+			return selected, out, err
+		}
+		backend = selected
 	}
+	cmd := exec.CommandContext(ctx, "wmic.exe", "process", "where", filter, "get", "ProcessId,Name,CommandLine,CreationDate,ExecutablePath", "/format:csv")
 	NoConsole(cmd)
 	out, err := cmd.Output()
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, ctxErr
-	}
 	if err != nil {
-		return nil, fmt.Errorf("process: identity set collector %d: %w", backend, err)
+		return backend, nil, fmt.Errorf("process: identity set collector %d: %w", backend, err)
 	}
-	return out, nil
+	return backend, out, nil
 }
 
 type psCimSetRecord struct {

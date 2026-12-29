@@ -184,7 +184,7 @@ func canonicalEntryHashFile(ctx context.Context, f *os.File) (string, error) {
 func canonicalEntryHashFileExtent(ctx context.Context, f *os.File, size int64) (string, error) {
 	h := sha256.New()
 	r := io.NewSectionReader(f, 0, size)
-	buf := make([]byte, 32*1024)
+	buf := make([]byte, min(32*1024, max(1, size)))
 	for {
 		if err := ctx.Err(); err != nil {
 			return "", err

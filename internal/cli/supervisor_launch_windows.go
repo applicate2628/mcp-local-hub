@@ -420,9 +420,6 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 	if !cleanAbsolutePath(binaryPath) || !validLowerHexSHA256(expectedSHA256) || !samePath(binaryPath, artifact.Path) || expectedSHA256 != artifact.SHA256 {
 		return peer, errors.New("original supervisor runtime path/SHA-256 mismatch")
 	}
-	if err := original.ValidateOriginal(ctx); err != nil {
-		return peer, fmt.Errorf("validate original supervisor runtime: %w", err)
-	}
 	held, err := process.HoldPIDForObservation(owner.PID)
 	if err != nil {
 		return peer, fmt.Errorf("hold original supervisor generation: %w", err)

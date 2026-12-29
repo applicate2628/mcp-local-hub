@@ -1222,10 +1222,17 @@ func (o *WindowsCanonicalEntrySetV1) releaseMemberDirectoryBorrowsV2() error {
 // Registration is owned by the existing lender validation path, including
 // cached and terminal directories. The bank retains this borrow until Close.
 func (c *canonicalEntryMembersV2) borrowDirectoryRead(ctx context.Context, relative string, d *WindowsCanonicalEntryPayloadDirectoryV1, scope *canonicalEntryRecoveryReadScopeV2) error {
+	return c.borrowDirectoryFromParentRead(ctx, relative, d, scope, nil)
+}
+
+func (c *canonicalEntryMembersV2) borrowDirectoryFromParentRead(ctx context.Context, relative string, d *WindowsCanonicalEntryPayloadDirectoryV1, scope *canonicalEntryRecoveryReadScopeV2, parent *canonicalEntryNativeFile) error {
 	if d == nil || d.memberSnapshot == nil || d.parent == nil || c.parent == nil || d.memberSnapshot.Root != c.parent.path || d.memberSnapshot.RelativePath != relative {
 		return errors.New("original member directory belongs to another root or path")
 	}
-	original, matched, err := canonicalEntryBorrowMemberDirectoryReadV2(ctx, c.root, d.parent, path.Base(relative), scope)
+	if parent == nil {
+		parent = d.parent
+	}
+	original, matched, err := canonicalEntryBorrowMemberDirectoryReadV2(ctx, c.root, parent, path.Base(relative), scope)
 	if err != nil || !matched || original != d.directory {
 		return errors.Join(err, errors.New("original member directory registered borrow unavailable"))
 	}
@@ -1255,10 +1262,10 @@ func (c *canonicalEntryMembersV2) observeDirectory(ctx context.Context, relative
 // Only the immutable authenticated member plan and the current fenced source
 // call this helper. Missing recorded prior parents are never created here.
 func (c *canonicalEntryMembersV2) directory(ctx context.Context, relative string, create bool, expected *WindowsCanonicalEntryMemberDirectorySnapshotV2) (*WindowsCanonicalEntryPayloadDirectoryV1, error) {
-	return c.directoryRead(ctx, relative, create, expected, nil)
+	return c.directoryRead(ctx, relative, create, expected, nil, nil)
 }
 
-func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative string, create bool, expected *WindowsCanonicalEntryMemberDirectorySnapshotV2, scope *canonicalEntryRecoveryReadScopeV2) (*WindowsCanonicalEntryPayloadDirectoryV1, error) {
+func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative string, create bool, expected *WindowsCanonicalEntryMemberDirectorySnapshotV2, scope *canonicalEntryRecoveryReadScopeV2, parent *canonicalEntryNativeFile) (*WindowsCanonicalEntryPayloadDirectoryV1, error) {
 	if scope != nil {
 		if create {
 			return nil, errors.New("read-only recovery cannot create a directory")
@@ -1282,7 +1289,7 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 			return existing, errors.Join(err, errors.New("recorded member directory disagrees with original"))
 		}
 		if err == nil {
-			err = c.borrowDirectoryRead(ctx, relative, existing, scope)
+			err = c.borrowDirectoryFromParentRead(ctx, relative, existing, scope, parent)
 		}
 		return existing, err
 	}
@@ -1374,7 +1381,7 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 	}
 	d.ready = err == nil
 	if err == nil {
-		err = c.borrowDirectoryRead(ctx, relative, d, scope)
+		err = c.borrowDirectoryFromParentRead(ctx, relative, d, scope, parent)
 	}
 	return d, err
 }
@@ -1402,9 +1409,11 @@ func (c *canonicalEntryMembersV2) openMemberWithAccess(ctx context.Context, key,
 	parts := strings.Split(relative, "/")
 	parent := c.parent
 	parentRelative := ""
-	for n, component := range parts[:len(parts)-1] {
+	for n := range parts[:len(parts)-1] {
 		dirRelative := strings.Join(parts[:n+1], "/")
-		d, err := c.directoryRead(ctx, dirRelative, false, nil, scope)
+		// Register the borrow with the fresh name probe from the parent
+		// already reached by this walk.
+		d, err := c.directoryRead(ctx, dirRelative, false, nil, scope, parent)
 		if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
 			id, e := canonicalPayloadDirectoryIdentity(parent)
 			return nil, &WindowsCanonicalEntryMemberAbsenceV2{parentRelative, id, dirRelative}, e
@@ -1412,13 +1421,8 @@ func (c *canonicalEntryMembersV2) openMemberWithAccess(ctx context.Context, key,
 		if err != nil {
 			return nil, nil, err
 		}
-		borrowed, matched, err := canonicalEntryBorrowMemberDirectoryReadV2(ctx, c.root, parent, component, scope)
-		if err != nil || !matched {
-			return nil, nil, errors.Join(err, errors.New("original member parent borrow missing"))
-		}
-		parent = borrowed
+		parent = d.directory
 		parentRelative = dirRelative
-		_ = d
 	}
 	h, err := canonicalEntryOpenNative(windows.Handle(parent.file.Fd()), parts[len(parts)-1], false, access, windows.FILE_SHARE_READ, windows.FILE_OPEN)
 	if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
@@ -2017,11 +2021,15 @@ func (p *WindowsCanonicalEntryPriorSetV2) RuntimeProduct(ctx context.Context) (*
 func (p *WindowsCanonicalEntryPriorSetV2) validateOriginalRuntime(ctx context.Context, _ int, _ bool) error {
 	return p.VerifyUnchanged(ctx)
 }
-func (p *WindowsCanonicalEntryPriorSetV2) verifyOriginalRuntimeProcess(_ int, _ bool, handle uintptr) error {
+func (p *WindowsCanonicalEntryPriorSetV2) verifyOriginalRuntimeProcess(member int, complete bool, handle uintptr) error {
+	return p.verifyOriginalRuntimeProcessContext(context.Background(), member, complete, handle)
+}
+
+func (p *WindowsCanonicalEntryPriorSetV2) verifyOriginalRuntimeProcessContext(ctx context.Context, _ int, _ bool, handle uintptr) error {
 	c := &p.original
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if err := c.verify(context.Background()); err != nil {
+	if err := c.verify(ctx); err != nil {
 		return err
 	}
 	m := c.members[p.runtimeMember]
@@ -2928,7 +2936,7 @@ func (r *WindowsCanonicalEntryRecoverySetV2) receiveRecoveryDirectoriesRead(ctx 
 		if record.State == "absence_received" {
 			return errors.New("original directory is present despite received absence")
 		}
-		d, err := c.directoryRead(ctx, record.Original.RelativePath, false, &record.Original, scope)
+		d, err := c.directoryRead(ctx, record.Original.RelativePath, false, &record.Original, scope, nil)
 		if d != nil {
 			d.mu.Lock()
 			d.memberTransactionID = input.TransactionID
