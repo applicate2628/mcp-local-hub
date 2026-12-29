@@ -502,10 +502,8 @@ type ipcDispatchDeps struct {
 
 const mcpFrontRouteActivationRecoveryTimeout = 30 * time.Second
 
-// mcpFrontRouteActivationRecoveryDriver owns one joined worker. Triggers are
-// non-blocking and coalesce while one recovery pass is already queued; the
-// worker runs every pass under its own finite child deadline and stops on the
-// supervisor context before runSupervise returns.
+// This driver owns and joins one worker. Triggers coalesce without blocking;
+// each admitted pass gets a finite child deadline.
 type mcpFrontRouteActivationRecoveryDriver struct {
 	ctx       context.Context
 	cancel    context.CancelFunc
@@ -535,7 +533,9 @@ func startMCPFrontRouteActivationRecoveryDriver(parent context.Context, events *
 					continue
 				}
 				recoveryCtx, recoveryCancel := context.WithTimeout(driver.ctx, mcpFrontRouteActivationRecoveryTimeout)
-				driver.run(recoveryCtx)
+				if driver.ctx.Err() == nil {
+					driver.run(recoveryCtx)
+				}
 				recoveryCancel()
 			}
 		}
