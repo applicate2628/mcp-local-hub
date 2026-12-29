@@ -3,6 +3,7 @@ package api
 import (
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -198,6 +199,58 @@ func TestClassifyWorkspaceOrphan(t *testing.T) {
 			}
 			if gotReason != tc.wantReason {
 				t.Fatalf("reason = %q, want %q", gotReason, tc.wantReason)
+			}
+		})
+	}
+}
+
+func TestClassifyWorkspaceOrphanRequiresWorkspaceAvailability(t *testing.T) {
+	dir := t.TempDir()
+	dirInfo, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "missing-parent", "workspace")
+	resolved := resolveSymlinksBestEffort(path)
+	root := filepath.Clean(filepath.VolumeName(resolved) + string(filepath.Separator))
+	now := time.Unix(1_000_000, 0)
+
+	for _, tc := range []struct {
+		name    string
+		pathErr error
+		rootErr error
+		want    WorkspaceOrphanReason
+	}{
+		{name: "permission error is not idle", pathErr: os.ErrPermission},
+		{name: "I/O error is not idle", pathErr: syscall.EIO},
+		{name: "missing root is not a deleted workspace", pathErr: os.ErrNotExist, rootErr: os.ErrNotExist},
+		{name: "unreadable root is not a deleted workspace", pathErr: os.ErrNotExist, rootErr: os.ErrPermission},
+		{name: "missing nested workspace on a reachable root", pathErr: os.ErrNotExist, want: OrphanReasonDeletedDir},
+		{name: "observed directory can be idle", want: OrphanReasonIdle},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stat := func(p string) (os.FileInfo, error) {
+				var err error
+				switch filepath.Clean(p) {
+				case filepath.Clean(resolved):
+					err = tc.pathErr
+				case root:
+					err = tc.rootErr
+				default:
+					t.Fatalf("unexpected stat of %q", p)
+				}
+				if err != nil {
+					return nil, &os.PathError{Op: "stat", Path: p, Err: err}
+				}
+				return dirInfo, nil
+			}
+			got, orphan := classifyWorkspaceOrphan(path, ClassifyOpts{
+				IdleThreshold:   time.Hour,
+				LastToolsCallAt: now.Add(-2 * time.Hour),
+				Now:             now,
+			}, stat)
+			if got != tc.want || orphan != (tc.want != "") {
+				t.Errorf("classification = (%q, %v), want (%q, %v)", got, orphan, tc.want, tc.want != "")
 			}
 		})
 	}

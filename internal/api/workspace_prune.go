@@ -84,26 +84,39 @@ func IsAgentWorktreePath(canonicalPath string) bool {
 	return strings.Contains(filepath.ToSlash(canonicalPath), agentWorktreeMarker)
 }
 
-// WorkspaceDirDeleted reports whether the workspace directory at canonicalPath
-// has been DEFINITIVELY deleted. It stats the best-effort symlink-resolved form
-// of the path (resolveSymlinksBestEffort, the same resolver the cleanup
-// canonicalizer uses) and returns true ONLY on a definitive ENOENT
-// (os.IsNotExist). Any OTHER stat error (permission denied, transient I/O, an
-// unavailable network/removable drive) returns FALSE — a transient or
-// ambiguous error must NEVER be read as "deleted", because pruning a workspace
-// whose directory merely momentarily failed to stat would tear down a live
-// registration. The sweeper layers a 2-consecutive-ENOENT-tick grace on top of
-// this to absorb a transient unmount; this predicate is the single-observation
-// primitive. Exported so the GUI prune sweeper (internal/gui) can classify rows.
+// WorkspaceDirDeleted reports a missing path below a readable native volume
+// root. Unavailable roots, non-directories and other stat errors are not proof.
 func WorkspaceDirDeleted(canonicalPath string) bool {
-	if canonicalPath == "" {
-		return false
+	return observeWorkspaceDir(canonicalPath, os.Stat) == workspaceDirMissing
+}
+
+type workspaceDirObservation uint8
+
+const (
+	workspaceDirUnknown workspaceDirObservation = iota
+	workspaceDirPresent
+	workspaceDirMissing
+)
+
+func observeWorkspaceDir(path string, stat func(string) (os.FileInfo, error)) workspaceDirObservation {
+	if path == "" {
+		return workspaceDirUnknown
 	}
-	resolved := resolveSymlinksBestEffort(canonicalPath)
-	if _, err := os.Stat(resolved); err != nil {
-		return os.IsNotExist(err)
+	path = resolveSymlinksBestEffort(path)
+	if info, err := stat(path); err == nil && info.IsDir() {
+		return workspaceDirPresent
+	} else if !os.IsNotExist(err) || !filepath.IsAbs(path) {
+		return workspaceDirUnknown
 	}
-	return false
+	// Leaf ENOENT does not prove its native volume is reachable. This is
+	// an observation of the root, not proof of nested mount identity.
+	root := filepath.VolumeName(path) + string(filepath.Separator)
+	if filepath.Clean(path) != filepath.Clean(root) {
+		if info, err := stat(root); err == nil && info.IsDir() {
+			return workspaceDirMissing
+		}
+	}
+	return workspaceDirUnknown
 }
 
 // IsDeadGitWorktreePath reports whether canonicalPath is (or is a SUBDIR inside)
@@ -337,47 +350,47 @@ func IsDeadGitWorktreePath(canonicalPath string) bool {
 // and the deeper `.git/worktrees/<wt>/modules/<sub>/worktrees/foo` shape too, while
 // preserving every prior accept/reject:
 //
-//   ACCEPTS (worktree shapes — must fire the dead-worktree signal):
-//   - normal `<repo>/.git/worktrees/<name>` (`.git` boundary above `worktrees`;
-//     after the first `.git`: only `worktrees/<name>`, no interior modules),
-//   - bare-repo-WITH-`.git`-suffix `<repo>/main.git/worktrees/<name>` (the common
-//     git dir is e.g. `main.git`, not literally `.git`; the `*.git` suffix matches
-//     it — a real boundary above `worktrees`),
-//   - a worktree whose owning repo merely LIVES under a user dir literally named
-//     `modules` (`/home/user/modules/proj/.git/worktrees/wt`): that `modules` is
-//     BEFORE the first git-common-dir segment, so the after-the-boundary scan
-//     never sees it (architect adjudication, prior round),
-//   - a worktree literally NAMED `modules` (`<repo>/.git/worktrees/modules`): the
-//     `modules` is the LEAF, not interior → accepted (the carve-out).
+//	ACCEPTS (worktree shapes — must fire the dead-worktree signal):
+//	- normal `<repo>/.git/worktrees/<name>` (`.git` boundary above `worktrees`;
+//	  after the first `.git`: only `worktrees/<name>`, no interior modules),
+//	- bare-repo-WITH-`.git`-suffix `<repo>/main.git/worktrees/<name>` (the common
+//	  git dir is e.g. `main.git`, not literally `.git`; the `*.git` suffix matches
+//	  it — a real boundary above `worktrees`),
+//	- a worktree whose owning repo merely LIVES under a user dir literally named
+//	  `modules` (`/home/user/modules/proj/.git/worktrees/wt`): that `modules` is
+//	  BEFORE the first git-common-dir segment, so the after-the-boundary scan
+//	  never sees it (architect adjudication, prior round),
+//	- a worktree literally NAMED `modules` (`<repo>/.git/worktrees/modules`): the
+//	  `modules` is the LEAF, not interior → accepted (the carve-out).
 //
-//   REJECTS (a live submodule / live separate-git-dir repo must never be pruned):
-//   - the ordinary submodule pointer `<repo>/.git/modules/<name>`,
-//   - a nested submodule `<repo>/.git/modules/libs/<name>`,
-//   - the r6 trap, a submodule under a dir literally named `worktrees`:
-//     `<repo>/.git/modules/deps/worktrees/foo` (immediate parent `worktrees`, so
-//     a parent-only check would ACCEPT it, but interior `modules` after `.git`
-//     rejects it),
-//   - a submodule INSIDE a linked worktree:
-//     `<repo>/.git/worktrees/<wt>/modules/<sub>...` and its own worktree
-//     `<repo>/.git/worktrees/<wt>/modules/<sub>/worktrees/foo` (interior
-//     `modules` after the first `.git` → rejected),
-//   - the Finding-2 (this round) BOUNDARY-LESS shape, a `worktrees`/`modules`
-//     component with NO `.git`/`*.git` ancestor: a `git init --separate-git-dir`
-//     admin dir under a user folder named `worktrees` (`/worktrees/gone`) OR a
-//     submodule/worktree under a SUFFIX-LESS bare repo
-//     (`<bare>/worktrees/<wt>[/modules/...]`). Conjunct (2) rejects it — the prior
-//     r9 boundary-less ACCEPT mis-pruned a LIVE separate-git-dir workspace,
-//   - a submodule's OWN linked worktree `<repo>/.git/modules/<sub>/worktrees/<name>`
-//     (verified real-git: `gitdir: <super>/.git/modules/sub/worktrees/sub-wt`).
-//     Immediate parent is `worktrees` (parent gate passes) but an interior `modules`
-//     after the first `.git` → REJECTED. This is a DELIBERATE, ACCEPTED
-//     false-NEGATIVE: a dead worktree-of-a-submodule lingers as a benign orphan row
-//     rather than risk a false-positive, because it is NOT path-distinguishable from
-//     a LIVE submodule CHECKED OUT at a dir literally named `worktrees`
-//     (`<repo>/.git/modules/worktrees/<leaf>`, verified real-git
-//     `gitdir: ../.git/modules/worktrees`) without filesystem probing — `worktrees`
-//     is simultaneously git's store-dir name, a legal submodule checkout path, and a
-//     legal worktree name. Ambiguous → do not prune.
+//	REJECTS (a live submodule / live separate-git-dir repo must never be pruned):
+//	- the ordinary submodule pointer `<repo>/.git/modules/<name>`,
+//	- a nested submodule `<repo>/.git/modules/libs/<name>`,
+//	- the r6 trap, a submodule under a dir literally named `worktrees`:
+//	  `<repo>/.git/modules/deps/worktrees/foo` (immediate parent `worktrees`, so
+//	  a parent-only check would ACCEPT it, but interior `modules` after `.git`
+//	  rejects it),
+//	- a submodule INSIDE a linked worktree:
+//	  `<repo>/.git/worktrees/<wt>/modules/<sub>...` and its own worktree
+//	  `<repo>/.git/worktrees/<wt>/modules/<sub>/worktrees/foo` (interior
+//	  `modules` after the first `.git` → rejected),
+//	- the Finding-2 (this round) BOUNDARY-LESS shape, a `worktrees`/`modules`
+//	  component with NO `.git`/`*.git` ancestor: a `git init --separate-git-dir`
+//	  admin dir under a user folder named `worktrees` (`/worktrees/gone`) OR a
+//	  submodule/worktree under a SUFFIX-LESS bare repo
+//	  (`<bare>/worktrees/<wt>[/modules/...]`). Conjunct (2) rejects it — the prior
+//	  r9 boundary-less ACCEPT mis-pruned a LIVE separate-git-dir workspace,
+//	- a submodule's OWN linked worktree `<repo>/.git/modules/<sub>/worktrees/<name>`
+//	  (verified real-git: `gitdir: <super>/.git/modules/sub/worktrees/sub-wt`).
+//	  Immediate parent is `worktrees` (parent gate passes) but an interior `modules`
+//	  after the first `.git` → REJECTED. This is a DELIBERATE, ACCEPTED
+//	  false-NEGATIVE: a dead worktree-of-a-submodule lingers as a benign orphan row
+//	  rather than risk a false-positive, because it is NOT path-distinguishable from
+//	  a LIVE submodule CHECKED OUT at a dir literally named `worktrees`
+//	  (`<repo>/.git/modules/worktrees/<leaf>`, verified real-git
+//	  `gitdir: ../.git/modules/worktrees`) without filesystem probing — `worktrees`
+//	  is simultaneously git's store-dir name, a legal submodule checkout path, and a
+//	  legal worktree name. Ambiguous → do not prune.
 //
 // BOUNDARY-LESS accepted false-NEGATIVE: a SUFFIX-LESS bare-repo worktree
 // (`<bare>/worktrees/<wt>`, no `.git`/`*.git` segment) is no longer accepted — a
@@ -883,11 +896,8 @@ const (
 	// `.claude/worktrees/agent-*` worktree (IsAgentWorktreePath). Highest
 	// priority: ephemeral by design, pruned with no grace window.
 	OrphanReasonAgentWorktree WorkspaceOrphanReason = "agent-worktree"
-	// OrphanReasonDeletedDir — the workspace directory is DEFINITIVELY gone
-	// (WorkspaceDirDeleted, os.IsNotExist-only). ClassifyWorkspaceOrphan returns
-	// this on a single ENOENT observation; the GUI sweeper still layers its own
-	// 2-consecutive-tick grace on top before acting (the grace is stateful
-	// per-sweeper-instance and stays in the sweeper, NOT here).
+	// OrphanReasonDeletedDir — the path is missing below a readable volume
+	// root. The GUI still requires consecutive observations before acting.
 	OrphanReasonDeletedDir WorkspaceOrphanReason = "deleted-dir"
 	// OrphanReasonDeadWorktree — the workspace directory STILL EXISTS but it is a
 	// leftover git LINKED WORKTREE whose admin directory has been deleted
@@ -930,42 +940,27 @@ type ClassifyOpts struct {
 	Now time.Time
 }
 
-// ClassifyWorkspaceOrphan is the SINGLE owner of the orphan-classification
-// predicate for the workspace-daemon auto-prune feature. It evaluates the four
-// SHIPPED detection signals against ONE workspace path in a fixed priority
-// order and returns the matching reason plus true, or ("", false) when the
-// workspace is healthy.
-//
-// Priority (highest first — identical to the order the GUI sweeper's inlined
-// switch used before this extraction):
-//  1. agent-worktree (IsAgentWorktreePath) — ephemeral by design.
-//  2. deleted-dir (WorkspaceDirDeleted) — directory definitively gone. This is
-//     the SINGLE-OBSERVATION verdict; the GUI sweeper still applies its
-//     2-consecutive-ENOENT-tick grace before acting (the grace is stateful
-//     per-sweeper-instance and is NOT this pure predicate's concern).
-//  3. dead-worktree (opts.PruneDeadWorktrees && IsDeadGitWorktreePath) — the
-//     directory STILL EXISTS but it is a leftover git linked worktree whose
-//     admin dir is gone. Ranked AFTER deleted-dir so a directory that is BOTH a
-//     (former) worktree AND now deleted classifies as deleted-dir (the
-//     WorkspaceDirDeleted ENOENT fires first; IsDeadGitWorktreePath requires the
-//     dir to still exist, so the two are mutually exclusive by construction —
-//     the ordering is belt-and-suspenders). The GUI sweeper shares its
-//     deleted-dir 2-tick ENOENT grace with this verdict.
-//  4. idle (opts.IdleThreshold > 0 && LastToolsCallAt non-zero &&
-//     Now.Sub(LastToolsCallAt) > IdleThreshold) — present, non-worktree, but
-//     stale.
-//
-// path is the CANONICAL workspace path (the registry stores the
-// EvalSymlinks-resolved, drive-lowercased form), the same form every structural
-// predicate already relies on. Pure: no fleet, no IPC, no registry — it only
-// stats the path (via the existing predicates) and compares timestamps, so it
-// is unit-testable with table cases.
+// ClassifyWorkspaceOrphan decides eligibility for GUI and CLI bulk cleanup.
+// The independent agent-worktree signal takes priority. For ordinary
+// canonical paths, unknown availability is not an orphan; a missing directory
+// below a readable root comes before a dead linked worktree and then idle.
+// A present directory can be idle only with an old enough observed activity
+// timestamp. The GUI still owns consecutive-observation grace.
 func ClassifyWorkspaceOrphan(path string, opts ClassifyOpts) (WorkspaceOrphanReason, bool) {
-	switch {
-	case IsAgentWorktreePath(path):
+	return classifyWorkspaceOrphan(path, opts, os.Stat)
+}
+
+func classifyWorkspaceOrphan(path string, opts ClassifyOpts, stat func(string) (os.FileInfo, error)) (WorkspaceOrphanReason, bool) {
+	if IsAgentWorktreePath(path) {
 		return OrphanReasonAgentWorktree, true
-	case WorkspaceDirDeleted(path):
+	}
+	switch observeWorkspaceDir(path, stat) {
+	case workspaceDirUnknown:
+		return "", false
+	case workspaceDirMissing:
 		return OrphanReasonDeletedDir, true
+	}
+	switch {
 	case opts.PruneDeadWorktrees && IsDeadGitWorktreePath(path):
 		return OrphanReasonDeadWorktree, true
 	case opts.IdleThreshold > 0 &&
