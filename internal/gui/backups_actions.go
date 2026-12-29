@@ -3,9 +3,8 @@
 // Per-timestamp backup actions for the Settings → Backups section:
 //
 //   - POST /api/backups/restore  — overwrite a client's live config from
-//     one of its recognized backup files. Snapshots the current live
-//     config first (via the adapter's Backup) so a mistaken restore is
-//     itself reversible.
+//     one of its recognized backup files. Snapshots the current live config
+//     under the same client lock as the overwrite so the restore is reversible.
 //   - POST /api/backups/delete   — remove ONE recognized backup file.
 //
 // Both are DESTRUCTIVE and operate on a filesystem PATH supplied by the
@@ -19,7 +18,6 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -51,34 +49,14 @@ type backupActionsAPI interface {
 
 type realBackupActionsAPI struct{}
 
-// Restore resolves the client adapter, snapshots the current live config
-// (best-effort: a fresh-install client with no live file yet returns
-// ErrClientNotInstalled from Backup, which is non-fatal — there is
-// nothing to lose), then routes the overwrite through the adapter's
-// Restore (which itself goes through the SecureWriteClientConfig
-// pipeline for JSON clients).
+// Restore resolves the client adapter and delegates the snapshot and overwrite
+// together to the client that owns the live configuration lock.
 func (realBackupActionsAPI) Restore(client, backupPath string) (string, error) {
 	c, ok := clients.AllClients()[client]
 	if !ok {
 		return "", fmt.Errorf("unknown client %q", client)
 	}
-	// Safety snapshot of the current live config before we overwrite it,
-	// so the operator can undo a wrong restore. A client with no live
-	// config yet (Backup returns ErrClientNotInstalled) has nothing to
-	// snapshot — that is expected, not an error, so swallow only that
-	// specific case and surface every other Backup failure.
-	snapshot, err := c.Backup()
-	if err != nil {
-		var notInstalled *clients.ErrClientNotInstalled
-		if !errors.As(err, &notInstalled) {
-			return "", fmt.Errorf("snapshot current config before restore: %w", err)
-		}
-		snapshot = ""
-	}
-	if err := c.Restore(backupPath); err != nil {
-		return snapshot, err
-	}
-	return snapshot, nil
+	return clients.RestoreWithSnapshot(c, backupPath)
 }
 
 func (realBackupActionsAPI) Delete(backupPath string) error {
