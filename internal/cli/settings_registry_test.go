@@ -331,8 +331,7 @@ func TestMain(m *testing.M) {
 			// parent's spawn-side wait observes a failure rather than an empty dump.
 			os.Exit(3)
 		}
-		_ = os.WriteFile(dumpPath, []byte(strings.Join(os.Environ(), "\n")), 0o600)
-		os.Exit(0)
+		os.Exit(publishOverlayMarkerDump(dumpPath, os.Environ(), os.Stderr))
 	}
 
 	// Stderr-sink crash-child fast-path. Same sentinel-gated shape as the

@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,27 +23,46 @@ const (
 	overlayMarkerHelperDumpPathEnv = "MCPHUB_OVERLAY_MARKER_DUMP_PATH"
 )
 
-// TestSpawnEnvDumpHelper is the env-dump helper subprocess. Under a normal
-// `go test` run the sentinel is unset and it no-ops (mirrors
-// TestProductionTerminateFn_HelperSleep). When the production spawn closure
-// launches THIS test binary as a child (Command=os.Args[0],
-// Args=-test.run=^TestSpawnEnvDumpHelper$), the closure's composed cmd.Env
-// becomes this process's os.Environ(); the helper writes that verbatim to the
-// dump path so the parent can assert on the marker / keys / inherited-env
-// presence.
+// TestSpawnEnvDumpHelper names the child selector owned by TestMain.
 func TestSpawnEnvDumpHelper(t *testing.T) {
-	if os.Getenv(overlayMarkerHelperSentinelEnv) != "1" {
-		return
+	if os.Getenv(overlayMarkerHelperSentinelEnv) == "1" {
+		t.Fatal("overlay marker fixture must be dispatched by TestMain")
 	}
-	dumpPath := os.Getenv(overlayMarkerHelperDumpPathEnv)
-	if dumpPath == "" {
-		// No dump path means the closure dropped the inherited parent env
-		// entirely (the exact regression the nil-seed guards). Exit non-zero
-		// so the parent's spawn-side wait observes a failure rather than a
-		// silently-empty dump.
-		os.Exit(3)
+}
+
+func publishOverlayMarkerDump(path string, env []string, stderr io.Writer) int {
+	if err := os.WriteFile(path, []byte(strings.Join(env, "\n")), 0o600); err != nil {
+		_, _ = io.WriteString(stderr, "internal/cli: could not publish overlay marker fixture\n")
+		return 3
 	}
-	_ = os.WriteFile(dumpPath, []byte(strings.Join(os.Environ(), "\n")), 0o600)
+	return 0
+}
+
+func TestPublishOverlayMarkerDumpReportsFailureAndAllowsRetry(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay-marker.env")
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"FIXTURE_MODE=local", "FIXTURE_MARKER=owned"}
+	var diagnostic bytes.Buffer
+	if code := publishOverlayMarkerDump(path, env, &diagnostic); code != 3 ||
+		diagnostic.String() != "internal/cli: could not publish overlay marker fixture\n" {
+		t.Errorf("blocked write: code = %d, diagnostic = %q", code, diagnostic.String())
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		t.Fatalf("blocked destination did not remain a directory: %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+
+	diagnostic.Reset()
+	if code := publishOverlayMarkerDump(path, env, &diagnostic); code != 0 || diagnostic.Len() != 0 {
+		t.Fatalf("writable retry: code = %d, diagnostic = %q", code, diagnostic.String())
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "FIXTURE_MODE=local\nFIXTURE_MARKER=owned" {
+		t.Fatalf("retry fixture bytes = %q, error = %v", got, err)
+	}
 }
 
 // TestProductionSpawnFn_NoOverlayRowStillEmitsAppliedMarker is the PR #403
