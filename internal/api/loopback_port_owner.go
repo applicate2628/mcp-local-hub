@@ -1,6 +1,12 @@
 package api
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+// errPortOwnerUnsupported marks a platform without an OS-level owner probe.
+var errPortOwnerUnsupported = errors.New("OS-level port-owner verification not implemented on this platform (serena reconcile is Windows-GA; refusing to trust a self-reported PID)")
 
 // LoopbackPortOwnerPID resolves the PID that owns the LISTENING socket on
 // 127.0.0.1:<port>. Windows uses the existing netstat-backed owner lookup;

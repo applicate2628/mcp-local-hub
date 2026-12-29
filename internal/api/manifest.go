@@ -465,19 +465,27 @@ func (e *ManifestCreatedError) Unwrap() error { return e.Cause }
 // to change existing ones. The per-manifest adopt lease serializes creation
 // with adopt/de-adopt recovery through their final cleanup boundary.
 func (a *API) ManifestCreate(name, yaml string) error {
+	_, err := a.ManifestCreateWithHash(name, yaml)
+	return err
+}
+
+// ManifestCreateWithHash returns the revision of the exact published bytes.
+// A nonempty hash can accompany ManifestCreatedError when publication succeeded
+// but cleanup or lock release is unconfirmed.
+func (a *API) ManifestCreateWithHash(name, yaml string) (string, error) {
 	return a.manifestCreateWithLeaseOwner(name, yaml, manifestMutationLeaseOwner{})
 }
 
-func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOwner) (err error) {
+func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOwner) (hash string, err error) {
 	if err := checkManifestName(name); err != nil {
-		return err
+		return "", err
 	}
 	lease, acquired, leaseErr := acquireAdoptLeaseForApply(owner, name)
 	if leaseErr != nil || !acquired {
 		if leaseErr == nil {
 			leaseErr = newLeaseFailure(adoptLeaseFailureBusy, true, false)
 		}
-		return fmt.Errorf("manifest create: acquire per-manifest lease for %q: %w", name, leaseErr)
+		return "", fmt.Errorf("manifest create: acquire per-manifest lease for %q: %w", name, leaseErr)
 	}
 	defer func() {
 		if unlockErr := lease.Unlock(); unlockErr != nil {
@@ -489,7 +497,14 @@ func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOw
 			}
 		}
 	}()
-	return a.manifestCreateWithAdoptLeaseHeld(name, yaml)
+	err = a.manifestCreateWithAdoptLeaseHeld(name, yaml)
+	var created *ManifestCreatedError
+	if err == nil || errors.As(err, &created) {
+		// Storage publishes exactly this YAML. A later read could observe
+		// a different writer's revision and cannot certify this one.
+		hash = ManifestHashContent([]byte(yaml))
+	}
+	return hash, err
 }
 
 // manifestCreateWithAdoptLeaseHeld is the canonical-dir write used by callers
@@ -814,11 +829,8 @@ func parseManifestForName(name string, data []byte) (*config.ServerManifest, err
 	return m, nil
 }
 
-// ErrManifestHashMismatch is returned by ManifestEditInWithHash when
-// the on-disk manifest's current content hash does not match the
-// client-supplied expectedHash. The GUI maps this to the stale-file
-// banner (A2b D3). Passing an empty expectedHash skips the check —
-// used by Force Save which re-reads at save-time.
+// ErrManifestHashMismatch is returned by a version-bound manifest operation when
+// the selected manifest no longer matches the caller's expected revision.
 var ErrManifestHashMismatch = errors.New("manifest hash mismatch: file changed on disk since it was loaded")
 
 // ManifestEditInWithHash replaces an existing manifest atomically via

@@ -223,10 +223,17 @@ type LazyProxy struct {
 	// reserveMaterializedSlot directly.
 	reserveMaterializedSlotFn func() (bool, error)
 
-	mu       sync.Mutex
-	endpoint MCPEndpoint
-	reaping  bool
-	closed   atomic.Bool
+	// materializeMu fences the entire admitted cold launch and publication
+	// against the final backend stop. Never wait on it while holding mu.
+	materializeMu sync.Mutex
+
+	mu                    sync.Mutex
+	materializeCleanupErr error // disposal outcome of the last admitted launch
+	endpoint              MCPEndpoint
+	reaping               bool
+	closed                atomic.Bool
+	stopDone              chan struct{}
+	stopErr               error // published by closing stopDone
 
 	// warmed reports whether the materialized backend has served at least one
 	// SUCCESSFUL forwarded request since it was published. gopls-style backends
@@ -384,6 +391,7 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 		cfg:             cfg,
 		gate:            NewInflightGate(cfg.InflightMinRetryGap),
 		idleStop:        make(chan struct{}),
+		stopDone:        make(chan struct{}),
 		docRefs:         make(map[string]int),
 		projectSelector: projectSelector,
 	}
@@ -470,20 +478,34 @@ func (p *LazyProxy) ListenAndServe() error {
 	return p.Serve()
 }
 
-// Stop closes the materialized endpoint (if any), invokes Lifecycle.Stop to
-// tree-kill the backend subprocess, clears gate state, and shuts down the
-// HTTP listener within ctx's deadline.
-//
-// Safe to call multiple times: subsequent calls return nil immediately.
+// Stop starts a single shutdown and receives its result within ctx's deadline.
+// Expiring a receiver leaves the owned shutdown running. A later caller joins
+// that same shutdown and receives its retained result.
 func (p *LazyProxy) Stop(ctx context.Context) error {
-	if !p.closed.CompareAndSwap(false, true) {
-		return nil
+	if p.closed.CompareAndSwap(false, true) {
+		go p.finishStop(ctx)
 	}
+	select {
+	case <-p.stopDone:
+		return p.stopErr
+	default:
+	}
+	select {
+	case <-p.stopDone:
+		return p.stopErr
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (p *LazyProxy) finishStop(ctx context.Context) {
+	defer close(p.stopDone)
 	p.stopIdleReaper()
 	p.readiness.stop()
 	p.mu.Lock()
+	var endpointErr error
 	if p.endpoint != nil {
-		_ = p.endpoint.Close()
+		endpointErr = p.endpoint.Close()
 		p.endpoint = nil
 	}
 	p.endpointGeneration++
@@ -492,51 +514,44 @@ func (p *LazyProxy) Stop(ctx context.Context) error {
 	p.endpointPublishedAt = time.Time{}
 	p.startingSince = time.Time{}
 	p.lastBackendActivity = time.Time{}
+	srv := p.server
 	p.mu.Unlock()
 	p.resetDocRefs()
-	stopErr := p.stopLifecycleBounded(ctx)
+
+	// Join an admitted launch before asking the backend owner to stop. Shutdown
+	// still closes HTTP within the first caller's budget if that wait runs long.
+	backendDone := make(chan error, 1)
+	go func() {
+		p.materializeMu.Lock()
+		defer p.materializeMu.Unlock()
+		p.mu.Lock()
+		cleanupErr := p.materializeCleanupErr
+		p.mu.Unlock()
+		backendDone <- errors.Join(endpointErr, cleanupErr, p.cfg.Lifecycle.Stop())
+	}()
+	var stopErr error
+	var pending bool
+	select {
+	case stopErr = <-backendDone:
+	case <-ctx.Done():
+		pending = true
+	}
+	var shutdownErr error
+	if srv != nil {
+		shutdownErr = srv.Shutdown(ctx)
+	}
+	if pending {
+		stopErr = <-backendDone
+	}
 	if stopErr != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop: %v\n", stopErr)
 	}
 	p.gate.Forget(p.inflightKey())
-	// Read p.server under p.mu — Bind writes it on a different goroutine under the
-	// same lock (the ListenAndServe-in-a-goroutine + concurrent Stop pattern).
-	p.mu.Lock()
-	srv := p.server
-	p.mu.Unlock()
-	if srv != nil {
-		shutdownErr := srv.Shutdown(ctx)
-		// Codex CLI xhigh re-review on 479cbc3 (P2): embed lifecycle
-		// stop error in the returned err so callers get durable
-		// visibility, not just stderr (which scheduled paths drop).
-		if shutdownErr != nil && stopErr != nil {
-			return fmt.Errorf("%w; lifecycle stop: %v", shutdownErr, stopErr)
-		}
-		if shutdownErr != nil {
-			return shutdownErr
-		}
-		return stopErr
+	if shutdownErr != nil && stopErr != nil {
+		p.stopErr = fmt.Errorf("%w; lifecycle stop: %w", shutdownErr, stopErr)
+		return
 	}
-	return stopErr
-}
-
-// stopLifecycleBounded runs Lifecycle.Stop() on a detached goroutine and waits
-// for it bounded by ctx. BackendLifecycle.Stop takes no context and serializes
-// on the lifecycle impl's own mutex, which a slow Materialize can hold for up to
-// the detached materializeHardCeiling (120s). Blocking the proxy's graceful
-// Stop() on that would make it miss its (typically 5s) shutdown budget (F5).
-// On ctx expiry we return ctx.Err() and let the process-exit / supervisor
-// Job-Object reaper collect the still-materializing backend; the detached
-// goroutine still completes Lifecycle.Stop() once Materialize releases the mutex.
-func (p *LazyProxy) stopLifecycleBounded(ctx context.Context) error {
-	done := make(chan error, 1)
-	go func() { done <- p.cfg.Lifecycle.Stop() }()
-	select {
-	case err := <-done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	p.stopErr = errors.Join(shutdownErr, stopErr)
 }
 
 func (p *LazyProxy) inflightKey() string {
@@ -1385,11 +1400,17 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 
 	key := p.inflightKey()
 	_, err = p.gate.DoBounded(ctx, key, p.cfg.MaterializeWaitBudget, func(fnCtx context.Context) (any, error) {
+		p.materializeMu.Lock()
+		defer p.materializeMu.Unlock()
 		// Finding 2 (tight-race backstop): if a concurrent caller published an
 		// endpoint after we reserved but before this singleflight fn ran, do NOT
 		// re-materialize — return the live endpoint so publishMaterializedEndpoint
 		// is skipped and warmed/generation are preserved.
 		p.mu.Lock()
+		if p.closed.Load() || p.reaping {
+			p.mu.Unlock()
+			return nil, errLazyProxyUnpublishable
+		}
 		if live := p.endpoint; live != nil {
 			// Predicate 2: restore the derived state (Active if the concurrent
 			// publisher already warmed) — this is a load-bearing site for the
@@ -1398,6 +1419,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 			p.mu.Unlock()
 			return live, nil
 		}
+		p.materializeCleanupErr = nil
 		p.mu.Unlock()
 		ep, mErr := p.cfg.Lifecycle.Materialize(fnCtx)
 		if mErr != nil {
@@ -1522,12 +1544,9 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 		// LazyProxy.Stop owns the final state (and clears the marker itself).
 		p.startingSince = time.Time{}
 		p.mu.Unlock()
-		_ = ep.Close()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after unpublishable materialize: %v\n", stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return errLazyProxyUnpublishable
+		return errors.Join(errLazyProxyUnpublishable, cleanupErr)
 	}
 	// Finding 2: a concurrent caller already published an endpoint (and may have
 	// warmed it) while this materialize was in flight. Materialize is idempotent
@@ -1554,29 +1573,24 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	// without p.mu; its worker installs the endpoint-exit watch before releasing
 	// this wait.
 	if err := p.publishReadinessStarting(epoch, endpointBackendExited(ep)); err != nil {
-		_ = ep.Close()
 		p.mu.Lock()
 		if p.endpointGeneration == epoch {
 			p.startingSince = time.Time{}
 		}
 		p.mu.Unlock()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			err = fmt.Errorf("%w; lifecycle stop: %v", err, stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return fmt.Errorf("publish lazy proxy readiness starting: %w", err)
+		return errors.Join(fmt.Errorf("publish lazy proxy readiness starting: %w", err), cleanupErr)
 	}
 
 	p.mu.Lock()
 	if p.closed.Load() || p.reaping || p.endpointGeneration != epoch || p.endpoint != nil {
 		p.startingSince = time.Time{}
 		p.mu.Unlock()
-		_ = ep.Close()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after invalidated readiness publish: %v\n", stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return fmt.Errorf("%w: readiness epoch invalidated before endpoint exposure", errLazyProxyUnpublishable)
+		reason := fmt.Errorf("%w: readiness epoch invalidated before endpoint exposure", errLazyProxyUnpublishable)
+		return errors.Join(reason, cleanupErr)
 	}
 	p.endpoint = ep
 	p.endpointPublishedAt = time.Now().UTC()
@@ -1586,6 +1600,22 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	p.reconcileRegistryLifecycleLocked(epoch)
 	p.mu.Unlock()
 	return nil
+}
+
+// disposeUnpublishedEndpoint closes the wrapper even after shutdown starts.
+// The shutdown worker waits for this flight and then owns the backend stop.
+func (p *LazyProxy) disposeUnpublishedEndpoint(ep MCPEndpoint) error {
+	err := ep.Close()
+	if !p.closed.Load() {
+		err = errors.Join(err, p.cfg.Lifecycle.Stop())
+	}
+	if err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: unpublished endpoint cleanup: %v\n", err)
+		p.mu.Lock()
+		p.materializeCleanupErr = err
+		p.mu.Unlock()
+	}
+	return err
 }
 
 // markStartingReserved records when reserveMaterializedSlot set this row Starting
@@ -2077,6 +2107,7 @@ func (p *LazyProxy) reapWedgedProbation(now time.Time) {
 func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64) {
 	if err := p.cfg.Lifecycle.Stop(); err != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation watchdog lifecycle stop: %v\n", err)
+		reason = fmt.Sprintf("%s; lifecycle stop: %v", reason, err)
 	}
 	p.gate.Forget(p.inflightKey())
 	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
@@ -2110,9 +2141,8 @@ func (p *LazyProxy) registryRowIsStarting() (bool, error) {
 // err.Error() verbatim after truncation.
 //
 // Ordering is load-bearing: Lifecycle.Stop() MUST precede gate.Forget().
-// Stop invalidates the lifecycle impl's cached host (b.host = nil inside
-// mcpLanguageServerStdio / goplsMCPStdio), so the next Materialize spawns
-// fresh. If we Forget first, a concurrent ensureMaterialized caller can
+// Stop retires the lifecycle owner's host. The next Materialize can spawn
+// only after settlement. If we Forget first, a concurrent ensureMaterialized caller can
 // enter the cleared gate, call Materialize on the not-yet-stopped
 // lifecycle, observe b.host != nil, and receive an endpoint wrapping the
 // dying host — producing an extra dead-endpoint round-trip before
@@ -2145,9 +2175,8 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	p.mu.Unlock()
 	p.resetDocRefs()
 	// Tell the lifecycle impl to tear its subprocess down first — safe even
-	// if the child already exited on its own. This invalidates the impl's
-	// cached host so any concurrent Materialize that slips in after the
-	// next Forget() will re-spawn rather than reuse the dead host.
+	// if the child already exited on its own. A concurrent Materialize after
+	// the next Forget() either gets a fresh host or the unsettled result.
 	//
 	// Codex CLI xhigh re-review on 479cbc3 (P2): embed any lifecycle
 	// stop error into the registry message below so it survives where
@@ -2155,7 +2184,7 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	// canonical durable surface for lazy-proxy failure attribution.
 	if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after failure: %v\n", stopErr)
-		err = fmt.Errorf("%w; lifecycle stop: %v", err, stopErr)
+		err = fmt.Errorf("%w; lifecycle stop: %w", err, stopErr)
 	}
 	p.gate.Forget(p.inflightKey())
 	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(

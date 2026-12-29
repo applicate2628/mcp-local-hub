@@ -11,7 +11,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, BinaryIO
 
-_MANIFEST = "hfss_sparams_manifest.json"
+HFSS_SPARAMS_GENERATION_PREFIX = "hfss_sparams_"
+HFSS_SPARAMS_MANIFEST = "hfss_sparams_manifest.json"
+_MANIFEST_PATH = re.compile(
+    rf"({re.escape(HFSS_SPARAMS_GENERATION_PREFIX)}[a-z0-9_]+)/{re.escape(HFSS_SPARAMS_MANIFEST)}"
+)
 _MANIFEST_SCHEMA = "mcphub.hfss.sparams.v1"
 _ARTIFACT = re.compile(r"hfss_generalized\.s([1-9][0-9]*)p")
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
@@ -191,11 +195,16 @@ def _verified_lines(stream: BinaryIO, *, sha256: str, size: int) -> Iterator[str
         raise ValueError("HFSS generalized artifact hash or size does not match the export manifest")
 
 
-def read_hfss_port_metadata(job_id: str, output_dir: Path, manifest_sha256: str) -> dict[str, Any]:
+def read_hfss_port_metadata(
+    job_id: str, output_dir: Path, manifest_sha256: str, *, manifest_path: str
+) -> dict[str, Any]:
     """Read the exact generalized artifact recorded by the existing S export."""
     expected = _check_sha256(manifest_sha256, "S export manifest")
     root = output_dir.resolve(strict=True)
-    raw = _job_file(root, _MANIFEST).read_bytes()
+    generation = _MANIFEST_PATH.fullmatch(manifest_path)
+    if generation is None:
+        raise ValueError("invalid HFSS S export manifest path")
+    raw = _job_file(root, manifest_path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected:
         raise ValueError("HFSS S export manifest SHA-256 does not match")
     manifest = json.loads(raw)
@@ -208,16 +217,19 @@ def read_hfss_port_metadata(job_id: str, output_dir: Path, manifest_sha256: str)
     source = manifest.get("generalized")
     if not isinstance(source, dict) or source.get("media_type") != "application/touchstone":
         raise ValueError("HFSS S export manifest does not identify a generalized Touchstone artifact")
-    leaf = source.get("path")
-    filename = _ARTIFACT.fullmatch(leaf) if isinstance(leaf, str) else None
-    if filename is None:
+    artifact = source.get("path")
+    if not isinstance(artifact, str):
+        raise ValueError("invalid generalized HFSS S export artifact path")
+    directory, _, leaf = artifact.partition("/")
+    filename = _ARTIFACT.fullmatch(leaf)
+    if directory != generation[1] or filename is None:
         raise ValueError("invalid generalized HFSS S export artifact path")
     artifact_sha256 = _check_sha256(source.get("sha256"), "generalized artifact")
     size = source.get("bytes")
     if type(size) is not int or size < 1:
         raise ValueError("invalid generalized HFSS S export artifact size")
     port_count = int(filename[1])
-    with _job_file(root, leaf).open("rb") as stream:
+    with _job_file(root, artifact).open("rb") as stream:
         verified_lines = _verified_lines(stream, sha256=artifact_sha256, size=size)
         points = parse_hfss_port_metadata(verified_lines, port_count)
     return {
@@ -225,7 +237,7 @@ def read_hfss_port_metadata(job_id: str, output_dir: Path, manifest_sha256: str)
         "outcome": "partial",
         "manifest_sha256": expected,
         "generalized": {
-            "path": leaf,
+            "path": artifact,
             "sha256": artifact_sha256,
             "bytes": size,
             "media_type": "application/touchstone",

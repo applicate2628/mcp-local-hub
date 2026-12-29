@@ -1,12 +1,15 @@
 package drmemory
 
 import (
+	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"mcp-local-hub/internal/process"
 )
@@ -78,21 +81,38 @@ func findDrMemory() (string, error) {
 //     drmemory.exe was located, so available stays true; version is just unknown.
 //     Reporting available:false here would wrongly claim a present install is
 //     missing, since resolution already proved the binary exists.
-func defaultVersionProbe() (string, string, bool) {
+func defaultVersionProbe(ctx context.Context) (string, string, bool) {
 	path, err := findDrMemory()
 	if err != nil {
 		return "", "", false
 	}
+	// Use the same short deadline as other local version checks and retain
+	// at most the existing Dr. Memory output budget.
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	const cleanupTimeout = time.Second
 	cmd := exec.Command(path, "-version")
-	process.NoConsole(cmd)
-	out, err := cmd.Output()
+	output := make(chan []byte, 1)
+	err = process.RunContainedStream(ctx, cmd, process.ContainedStreamOptions{
+		CleanupTimeout: cleanupTimeout,
+		Stderr:         io.Discard,
+	}, func(reader io.Reader) error {
+		out, err := io.ReadAll(io.LimitReader(reader, drMemoryOutputCap+1))
+		if len(out) > drMemoryOutputCap {
+			return process.ErrContainedOutputLimit
+		}
+		if err == nil {
+			output <- out
+		}
+		return err
+	})
 	if err != nil {
 		// -version unsupported / wrote to stderr: the binary is still present,
 		// so report it as available with an unknown version rather than masking
 		// a real install behind available:false.
 		return path, "", true
 	}
-	return path, firstNonEmptyLine(string(out)), true
+	return path, firstNonEmptyLine(string(<-output)), true
 }
 
 // firstNonEmptyLine returns the first non-blank line of s (trimmed), or "" when

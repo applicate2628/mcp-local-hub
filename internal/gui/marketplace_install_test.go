@@ -7,11 +7,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
 	"mcp-local-hub/internal/api"
-	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
 )
 
 // ---- fakes for the four marketplace-install seams ----
@@ -86,17 +87,24 @@ func (f *fakeDirectClientWriter) WriteDirect(entry *api.MarketplaceEntry, client
 }
 
 type fakeInstaller struct {
-	seenName    string
-	seenGUIPort int
-	called      bool
-	err         error
+	settlement       api.CommandSettlementV1
+	seenExpectedHash string
+	seenName         string
+	seenGUIPort      int
+	called           bool
+	err              error
+	cancel           context.CancelFunc
 }
 
-func (f *fakeInstaller) Install(name string, guiPort int) error {
+func (f *fakeInstaller) Install(_ context.Context, name, expectedHash string, guiPort int) (api.CommandSettlementV1, error) {
 	f.called = true
 	f.seenName = name
 	f.seenGUIPort = guiPort
-	return f.err
+	f.seenExpectedHash = expectedHash
+	if f.cancel != nil {
+		f.cancel()
+	}
+	return f.settlement, f.err
 }
 
 // installTestServer wires the four install seams plus the reused
@@ -174,6 +182,9 @@ func TestMarketplaceInstall_HubHappyPath(t *testing.T) {
 	if !installer.called || installer.seenName != "filesystem" {
 		t.Errorf("Install seenName=%q called=%v, want filesystem/true", installer.seenName, installer.called)
 	}
+	if installer.seenExpectedHash != api.ManifestHashContent([]byte(creator.yaml)) {
+		t.Errorf("Marketplace Install expected revision %q does not bind the draft", installer.seenExpectedHash)
+	}
 	// The resolved port must reach the persisted YAML (substituted into
 	// daemons[0].port) and the response body.
 	if !strings.Contains(creator.yaml, "9207") {
@@ -192,6 +203,52 @@ func TestMarketplaceInstall_HubHappyPath(t *testing.T) {
 	}
 	if body.Name != "filesystem" || body.Port != 9207 || body.Mode != "hub" {
 		t.Errorf("response = %+v", body)
+	}
+}
+
+func TestMarketplaceInstall_ReportsPublishedManifestChangedBeforeInstall(t *testing.T) {
+	creator := &fakeManifestCreator{}
+	installer := &fakeInstaller{err: api.ErrManifestHashMismatch}
+	s := newMarketplaceInstallTestServer(&fakeMarketplaceEntryLoader{entry: stdioEntry("demo"), found: true},
+		&fakeGlobalPortPicker{port: 9207}, &fakeServerNamePresence{}, &fakeDirectClientWriter{}, creator, installer)
+
+	rec := postInstall(t, s, "{\"id\":\"demo\",\"mode\":\"hub\"}", "same-origin")
+	var body map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusConflict || body["code"] != "MANIFEST_CREATED_INSTALL_PENDING" ||
+		body["failure_id"] != "MANIFEST_HASH_MISMATCH" || body["retryable"] != false ||
+		body["hash"] != installer.seenExpectedHash || installer.seenExpectedHash == "" {
+		t.Fatalf("unexpected committed-create conflict: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMarketplaceInstall_GUIComposesProductionOverlaySeeder(t *testing.T) {
+	const name = "filesystem"
+	loader := &fakeMarketplaceEntryLoader{entry: stdioEntry(name), found: true}
+	creator := &fakeManifestCreator{}
+	s := newMarketplaceInstallTestServer(loader, &fakeGlobalPortPicker{port: 9207},
+		&fakeServerNamePresence{}, &fakeDirectClientWriter{}, creator, &fakeInstaller{})
+	s.api = api.NewAPI()
+	s.installer = realInstaller{api: s.api}
+	s.port.Store(9136)
+
+	previous := realInstallerInstall
+	t.Cleanup(func() { realInstallerInstall = previous })
+	attempts := 0
+	realInstallerInstall = func(_ context.Context, a *api.API, opts api.InstallOpts) (api.CommandSettlementV1, error) {
+		attempts++
+		if a != s.api || opts.Server != name || opts.GUIPort != 9136 ||
+			opts.ExpectedManifestHash != api.ManifestHashContent([]byte(creator.yaml)) ||
+			opts.SeedOverlay == nil || reflect.ValueOf(opts.SeedOverlay).Pointer() != reflect.ValueOf(daemon_env_overlay.SeedInstalledOverlay).Pointer() {
+			t.Fatalf("GUI passed the wrong composition: %+v", opts)
+		}
+		return api.CommandSettlementV1{CommitState: "settled"}, nil
+	}
+	rec := postInstall(t, s, "{\"id\":\"filesystem\",\"mode\":\"hub\"}", "same-origin")
+	if rec.Code != http.StatusCreated || attempts != 1 {
+		t.Fatalf("status=%d attempts=%d body=%q", rec.Code, attempts, rec.Body.String())
 	}
 }
 
@@ -590,54 +647,11 @@ func TestMarketplaceInstall_MissingID_400(t *testing.T) {
 	}
 }
 
-type directSettlementClient struct {
-	clients.Client
-	entries      map[string]clients.MCPEntry
-	addErr       error
-	applyOnError bool
-}
-
-func (c *directSettlementClient) AddEntry(entry clients.MCPEntry) error {
-	if c.addErr != nil {
-		if c.applyOnError {
-			c.entries[entry.Name] = entry
-		}
-		return c.addErr
-	}
-	c.entries[entry.Name] = entry
-	return nil
-}
-
-func TestRealMarketplaceDirectWriterAppliedReleaseRecordsUpdatedAndFailed(t *testing.T) {
-	induced := errors.New("induced marketplace direct release failure")
-	first := &directSettlementClient{entries: map[string]clients.MCPEntry{}, addErr: induced, applyOnError: true}
-	second := &directSettlementClient{entries: map[string]clients.MCPEntry{}}
-	writer := realDirectClientWriter{
-		clients: map[string]clients.Client{"alpha": first, "beta": second},
-		classifyClientMutation: func(err error) clients.ClientMutationSettlement {
-			if err == induced {
-				return clients.ClientMutationAppliedReleaseUnconfirmed
-			}
-			return clients.ClassifyClientMutation(err)
-		},
-	}
-
-	updated, failed := writer.WriteDirect(&api.MarketplaceEntry{ID: "remote", Transport: "http", URL: "https://example.invalid/mcp"}, []string{"beta", "alpha"})
-	if strings.Join(updated, ",") != "alpha,beta" {
-		t.Fatalf("updated = %v, want alpha,beta", updated)
-	}
-	if len(failed) != 1 || failed[0].Client != "alpha" || !strings.Contains(failed[0].Error, "configuration applied; lock release unconfirmed") {
-		t.Fatalf("failed = %+v", failed)
-	}
-	if first.entries["remote"].URL == "" || second.entries["remote"].URL == "" {
-		t.Fatalf("actual writes not recorded: first=%+v second=%+v", first.entries, second.entries)
-	}
-}
+const manifestLeaseDiagnostic = "SYNTHETIC_MANIFEST_LEASE_DETAIL_37D9"
 
 func TestMarketplaceInstall_HubRetryableManifestLeaseConflict409(t *testing.T) {
-	const canary = "C:\\Users\\operator\\private-lease-path"
 	loader := &fakeMarketplaceEntryLoader{entry: stdioEntry("filesystem"), found: true}
-	creator := &fakeManifestCreator{err: fmt.Errorf("%s: %w", canary, &api.LeaseFailure{
+	creator := &fakeManifestCreator{err: fmt.Errorf("%s: %w", manifestLeaseDiagnostic, &api.LeaseFailure{
 		FailureID: "E_ADOPT_LEASE_GUARD_BUSY",
 		Retryable: true,
 	})}
@@ -663,7 +677,7 @@ func TestMarketplaceInstall_HubRetryableManifestLeaseConflict409(t *testing.T) {
 	if !strings.Contains(body.Error, "retry") {
 		t.Fatalf("lease conflict is not actionable: %+v", body)
 	}
-	if strings.Contains(rec.Body.String(), canary) {
+	if strings.Contains(rec.Body.String(), manifestLeaseDiagnostic) {
 		t.Fatalf("lease conflict leaked wrapped backend details: %q", rec.Body.String())
 	}
 	if installer.called {
@@ -672,10 +686,9 @@ func TestMarketplaceInstall_HubRetryableManifestLeaseConflict409(t *testing.T) {
 }
 
 func TestMarketplaceInstall_HubInstallLeaseConflictReportsCreatedManifest(t *testing.T) {
-	const canary = "C:\\private-install-lease-path"
 	loader := &fakeMarketplaceEntryLoader{entry: stdioEntry("filesystem"), found: true}
 	creator := &fakeManifestCreator{}
-	installer := &fakeInstaller{err: fmt.Errorf("%s: %w", canary, &api.LeaseFailure{
+	installer := &fakeInstaller{err: fmt.Errorf("%s: %w", manifestLeaseDiagnostic, &api.LeaseFailure{
 		FailureID: "E_ADOPT_LEASE_BUSY",
 		Retryable: true,
 	})}
@@ -702,6 +715,9 @@ func TestMarketplaceInstall_HubInstallLeaseConflictReportsCreatedManifest(t *tes
 	if !strings.Contains(body.Error, "Servers") || body.Code != "MANIFEST_CREATED_INSTALL_PENDING" || body.FailureID != "E_ADOPT_LEASE_BUSY" || body.Retryable {
 		t.Fatalf("lease conflict body=%+v", body)
 	}
+	if strings.Contains(rec.Body.String(), manifestLeaseDiagnostic) {
+		t.Fatalf("install conflict leaked wrapped backend details: %q", rec.Body.String())
+	}
 	if creator.name != "filesystem" {
 		t.Fatalf("ManifestCreate name=%q, want filesystem", creator.name)
 	}
@@ -712,8 +728,10 @@ func TestMarketplaceInstall_HubInstallLeaseConflictReportsCreatedManifest(t *tes
 
 func TestMarketplaceInstall_HubInstallNonRetryableFailureReportsPending(t *testing.T) {
 	tests := []struct {
-		name string
-		err  error
+		name            string
+		err             error
+		commitState     string
+		cancelAtInstall bool
 	}{
 		{
 			name: "nonretryable lease",
@@ -726,19 +744,41 @@ func TestMarketplaceInstall_HubInstallNonRetryableFailureReportsPending(t *testi
 			name: "unrelated error",
 			err:  errors.New("synthetic installer failure"),
 		},
+		{
+			name:        "committed but not verified",
+			err:         errors.New("synthetic readiness failure"),
+			commitState: api.CommandCommitStateCommittedUnverified,
+		},
+		{
+			name:            "committed before cancellation",
+			err:             context.Canceled,
+			commitState:     api.CommandCommitStateCommittedUnverified,
+			cancelAtInstall: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
 			loader := &fakeMarketplaceEntryLoader{entry: stdioEntry("filesystem"), found: true}
 			creator := &fakeManifestCreator{}
-			s := newMarketplaceInstallTestServer(loader, &fakeGlobalPortPicker{port: 9207}, &fakeServerNamePresence{}, &fakeDirectClientWriter{}, creator, &fakeInstaller{err: tt.err})
+			installer := &fakeInstaller{
+				err: tt.err, settlement: api.CommandSettlementV1{CommitState: tt.commitState},
+			}
+			if tt.cancelAtInstall {
+				installer.cancel = cancel
+			}
+			s := newMarketplaceInstallTestServer(loader, &fakeGlobalPortPicker{port: 9207}, &fakeServerNamePresence{}, &fakeDirectClientWriter{}, creator, installer)
 			s.port.Store(9125)
-			req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:9125/api/marketplace/install", strings.NewReader(`{"id":"filesystem","mode":"hub"}`))
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "http://127.0.0.1:9125/api/marketplace/install", strings.NewReader(`{"id":"filesystem","mode":"hub"}`))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Sec-Fetch-Site", "same-origin")
 			rec := httptest.NewRecorder()
 			s.ServeHTTP(rec, req)
 
+			if tt.cancelAtInstall && ctx.Err() != context.Canceled {
+				t.Fatal("installer did not cancel the request")
+			}
 			if rec.Code != http.StatusInternalServerError {
 				t.Fatalf("status = %d, want 500; body=%q", rec.Code, rec.Body.String())
 			}
@@ -749,6 +789,14 @@ func TestMarketplaceInstall_HubInstallNonRetryableFailureReportsPending(t *testi
 			if string(body["code"]) != `"MANIFEST_CREATED_INSTALL_PENDING"` || string(body["name"]) != `"filesystem"` ||
 				string(body["stage"]) != `"install"` || string(body["retryable"]) != "false" || !strings.Contains(string(body["error"]), "Servers") {
 				t.Fatalf("wrong post-create result: %s", rec.Body.String())
+			}
+			if tt.commitState != "" {
+				var commitState string
+				if err := json.Unmarshal(body["commit_state"], &commitState); err != nil || commitState != tt.commitState {
+					t.Fatalf("missing committed outcome: %s", rec.Body.String())
+				}
+			} else if body["commit_state"] != nil {
+				t.Fatalf("uncommitted outcome asserted a mutation: %s", rec.Body.String())
 			}
 			if body["failure_id"] != nil || strings.Contains(rec.Body.String(), tt.err.Error()) {
 				t.Fatalf("internal error surfaced: %s", rec.Body.String())

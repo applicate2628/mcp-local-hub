@@ -60,7 +60,7 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
     if ($env:MCPHUB_FAKE_RESOURCE_EXIT -eq "93") { exit 93 }
     exit 0
 }
-if ($CommandArgs.Count -ge 1 -and $CommandArgs[0] -eq "build") {
+if ($CommandArgs[0] -eq "build" -or ($CommandArgs[0] -eq "test" -and $CommandArgs -contains "-c")) {
     $outputIndex = [Array]::IndexOf($CommandArgs, "-o")
     if ($outputIndex -lt 0 -or $outputIndex + 1 -ge $CommandArgs.Count) { exit 82 }
     [IO.File]::WriteAllText($CommandArgs[$outputIndex + 1], $(if ($CommandArgs[-1] -eq "./cmd/mcphub-launcher") { "fake-launcher" } else { "fake-product" }))
@@ -73,6 +73,23 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
         if ($index -lt 0 -or $index + 1 -ge $CommandArgs.Count) { exit 83 }
         return $CommandArgs[$index + 1]
     }
+    if ($CommandArgs -contains "--stage-runtime") {
+        $runtimeOutput = Value-After "--runtime-output"
+        New-Item -ItemType Directory -Path $runtimeOutput | Out-Null
+        $index = Join-Path $runtimeOutput "runtime-payload.json"
+        [IO.File]::WriteAllText($index, '{"fixture":"control-data-only"}')
+        Write-Output ([ordered]@{ schema = "hub-runtime-staging-v1";
+            runtime_payload_sha256 = (Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash.ToLowerInvariant();
+            file_count = 1 } | ConvertTo-Json -Compress)
+        exit 0
+    }
+    if ($CommandArgs -contains "--source-snapshot" -and $CommandArgs -notcontains "--candidate" -and
+        $CommandArgs -notcontains "--validate-entry-set-build") {
+        Write-Output ([ordered]@{ schema = "windows-publisher-source-input-v1"; source_epoch = ("a" * 64);
+            source_snapshot_sha256 = (Get-FileHash -LiteralPath (Value-After "--source-snapshot") -Algorithm SHA256).Hash.ToLowerInvariant();
+            file_count = 1 } | ConvertTo-Json -Compress)
+        exit 0
+    }
     if ($CommandArgs -contains "--encode-entry-comments") {
         $request = Get-Content -Raw -LiteralPath (Value-After "--encode-entry-comments") | ConvertFrom-Json
         [IO.File]::WriteAllText(($env:MCPHUB_FAKE_GO_LOG + ".comments-request.json"), ($request | ConvertTo-Json -Compress))
@@ -81,19 +98,28 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
     }
     if ($CommandArgs -contains "--validate-entry-set-build") {
         $entry = Value-After "--validate-entry-set-build"
-        $identityPath = Join-Path (Split-Path $entry) "windows-product-identity.json"
+        $identityRelative = if ($CommandArgs -contains "--runtime-payload") { "mcphub-product/windows-product-identity.json" } else { "windows-product-identity.json" }
+        $identityPath = Join-Path (Split-Path $entry) $identityRelative
         $identity = Get-Content -Raw -LiteralPath $identityPath | ConvertFrom-Json
-        Write-Output ([ordered]@{
+        $observation = [ordered]@{
             schema = "windows-canonical-entry-build-observation-v1"
             build_id = Value-After "--expected-entry-set-build-id"
             registry_projection_sha256 = ("b" * 64)
             canonical_entry_sha256 = (Get-FileHash $entry -Algorithm SHA256).Hash.ToLowerInvariant()
             product_sha256 = $identity.sha256
             identity_sha256 = (Get-FileHash $identityPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        } | ConvertTo-Json -Compress)
+        }
+        if ($CommandArgs -contains "--expected-source-epoch") {
+            $observation.source_epoch = Value-After "--expected-source-epoch"
+        }
+        Write-Output ($observation | ConvertTo-Json -Compress)
         exit 0
     }
     $candidate = Value-After "--candidate"
+    if ($env:MCPHUB_FAKE_MISSING_VERSIONINFO -eq "1") {
+        Write-Error "controlled candidate refusal: VERSIONINFO missing" -ErrorAction Continue
+        exit 86
+    }
     $identity = [ordered]@{
         schema = "windows-product-identity-v1"
         role = "product"
@@ -104,6 +130,14 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
         commit = Value-After "--expected-commit"
         build_date = Value-After "--expected-build-date"
         sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash.ToLowerInvariant()
+    }
+    if ($CommandArgs -contains "--runtime-payload") {
+        $identity.schema = "windows-product-identity-v2"
+        $identity.source_epoch = Value-After "--expected-source-epoch"
+        $identity.launcher_sha256 = (Get-FileHash -LiteralPath (Value-After "--helper") -Algorithm SHA256).Hash.ToLowerInvariant()
+        $identity.runtime_payload_path = Value-After "--runtime-payload"
+        $runtimeIndex = Join-Path (Split-Path -Parent $candidate) $identity.runtime_payload_path
+        $identity.runtime_payload_sha256 = (Get-FileHash -LiteralPath $runtimeIndex -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     Write-Output ($identity | ConvertTo-Json -Compress)
     exit 0
@@ -275,6 +309,103 @@ Write-Output ('__GOFLAGS_AFTER__=' + `$env:GOFLAGS)
         $encoderCalls = @($validatorCalls | Where-Object { $_.argv -contains "--encode-entry-comments" })
         if ($encoderCalls.Count -ne 1 -or $cuiFlags.Contains("expectedCanonicalEntrySHA256") -or $buildCalls[0].argv -contains "-tags") {
             throw "Build topology contains a launcher hash cycle, extra launcher build, or tagged CUI"
+        }
+        & {
+            $currentSource = Join-Path $fixtureRoot "current-source"
+            $currentBuild = Join-Path $currentSource "build.ps1"
+            $currentArchives = Join-Path $fixtureRoot "current-archives"
+            $currentSnapshot = Join-Path $fixtureRoot "current-snapshot.json"
+            $commandOutput = Join-Path $fixtureRoot "current-command"
+            $stockOutput = Join-Path $fixtureRoot "current-stock"
+            $refusedOutput = Join-Path $fixtureRoot "current-refused"
+            $fixtureName = "windows-canonical-command-test-fixture.json"
+            New-Item -ItemType Directory -Path $currentSource,$currentArchives | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $currentSource "internal/cli") -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $fixtureRoot "cmd") -Destination $currentSource -Recurse
+            Copy-Item -LiteralPath $buildScript,$contract -Destination $currentSource
+            [IO.File]::WriteAllText($currentSnapshot, '{"fixture":"control-data-only"}')
+            $currentInputs = @{
+                CurrentWindowsPackage = $true
+                WindowsTargetArch = "amd64"
+                SourceSnapshotPath = $currentSnapshot
+                RuntimeArchiveDirectory = $currentArchives
+            }
+            $tuple = @{ ReleaseVersion = $releaseVersion; ReleaseCommit = $releaseCommit; ReleaseBuildDate = $releaseBuildDate }
+            $priorFlags = $env:GOFLAGS
+            $priorLog = $env:MCPHUB_FAKE_GO_LOG
+            $priorMissingMetadata = $env:MCPHUB_FAKE_MISSING_VERSIONINFO
+            try {
+                Set-Alias -Name go -Value $fakeGoScriptPath -Scope Local
+                $env:GOFLAGS = "-mod=readonly"
+                $env:MCPHUB_FAKE_GO_LOG = Join-Path $fixtureRoot "current-go.jsonl"
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = $null
+                $metadataRefused = $false
+                try {
+                    & $currentBuild @currentInputs -CanonicalEntryCommandTestProduct -OutputDirectory $refusedOutput -PrintPlanJson | Out-Null
+                } catch {
+                    if ($_.Exception.Message -notlike "*requires ReleaseVersion, ReleaseCommit, and ReleaseBuildDate*") { throw }
+                    $metadataRefused = $true
+                }
+                if (-not $metadataRefused -or (Test-Path -LiteralPath $refusedOutput) -or (Test-Path -LiteralPath $env:MCPHUB_FAKE_GO_LOG)) {
+                    throw "current command Product must refuse a missing release tuple before invoking Go or writing output"
+                }
+                $stockPlan = (& $currentBuild @currentInputs @tuple -OutputDirectory $stockOutput -PrintPlanJson) | ConvertFrom-Json
+                $commandPlan = (& $currentBuild @currentInputs @tuple -OutputDirectory $commandOutput -PrintPlanJson -CanonicalEntryCommandTestProduct) | ConvertFrom-Json
+                $stockProduct = $stockPlan.artifacts | Where-Object { $_.role -ceq "product" }
+                if ($stockPlan.testOnly -or $stockPlan.PSObject.Properties.Name -contains "canonicalCommandFixture" -or $stockProduct.source -cne "./cmd/mcphub" -or
+                    -not $commandPlan.testOnly -or @($commandPlan.buildTags).Count -ne 0 -or
+                    $commandPlan.canonicalCommandFixture -cne (Join-Path $commandOutput $fixtureName) -or
+                    (Test-Path -LiteralPath $commandOutput) -or (Test-Path -LiteralPath $stockOutput)) {
+                    throw "current command Product plan did not preserve the stock plan or isolate fixture issuance"
+                }
+                & $currentBuild @currentInputs @tuple -OutputDirectory $commandOutput -CanonicalEntryCommandTestProduct | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "controlled current command Product build failed" }
+                $calls = @(Get-Content -LiteralPath $env:MCPHUB_FAKE_GO_LOG | ForEach-Object { $_ | ConvertFrom-Json })
+                $compileCalls = @($calls | Where-Object { $_.argv[0] -in @("build", "test") })
+                if ($compileCalls.Count -ne 2 -or $compileCalls[0].argv[0] -cne "build" -or $compileCalls[0].argv[-1] -cne "./cmd/mcphub-launcher" -or
+                    $compileCalls[1].argv[0] -cne "test" -or $compileCalls[1].argv -notcontains "-c" -or $compileCalls[1].argv[-1] -cne "./internal/cli" -or
+                    $compileCalls[1].argv -contains "-tags" -or @($compileCalls | Where-Object { $_.goflags -cne "-mod=readonly" }).Count -ne 0) {
+                    throw "current command Product must compile the ordinary launcher and one private CLI test executable in order"
+                }
+                $argvUsed = [string[]]$compileCalls[1].argv
+                $flagsAt = [Array]::IndexOf($argvUsed, "-ldflags")
+                $registryBase64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($contract))
+                $requiredFlags = @("buildinfo.publisherSourceEpoch=$("a" * 64)", "buildinfo.version=$releaseVersion", "buildinfo.commit=$releaseCommit",
+                    "buildinfo.date=$releaseBuildDate", "compiledWindowsProductRegistryBase64=$registryBase64", "-H windowsgui")
+                if ($flagsAt -lt 0 -or @($requiredFlags | Where-Object { -not $argvUsed[$flagsAt + 1].Contains($_) }).Count -ne 0) {
+                    throw "current command Product lost its Source, release metadata, registry, or GUI subsystem binding"
+                }
+                $issued = Get-Content -Raw -LiteralPath (Join-Path $commandOutput $fixtureName) | ConvertFrom-Json
+                if ($issued.entry_set.source_epoch -cne ("a" * 64) -or $issued.entry_set.product_root -cne $commandOutput -or
+                    $issued.entry_set.product_version -cne $releaseVersion -or $issued.entry_set.reverse_projection -cne "../mcphub.exe" -or
+                    $issued.entry_set.build_id -notmatch '^[0-9a-f]{32}$' -or (Test-Path -LiteralPath (Join-Path $commandOutput "private-serena-runtime-product.json"))) {
+                    throw "current command Product issued the wrong fixture"
+                }
+                $artifactFiles = @{
+                    canonical_entry_sha256 = "mcphub.exe"
+                    product_sha256 = "mcphub-product/mcphub.exe"
+                    identity_sha256 = "mcphub-product/windows-product-identity.json"
+                }
+                foreach ($field in $artifactFiles.Keys) {
+                    $actual = (Get-FileHash -LiteralPath (Join-Path $commandOutput $artifactFiles[$field]) -Algorithm SHA256).Hash.ToLowerInvariant()
+                    if ($issued.entry_set.$field -cne $actual) { throw "current command Product fixture changed $field" }
+                }
+                $runtimeHash = (Get-FileHash -LiteralPath (Join-Path $commandOutput "mcphub-product/runtime-payload.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($issued.runtime_payload_sha256 -cne $runtimeHash) { throw "current command Product fixture lost its runtime payload hash" }
+
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = "1"
+                $candidateRefusal = @(& $currentBuild @currentInputs @tuple -OutputDirectory $refusedOutput -CanonicalEntryCommandTestProduct 2>&1)
+                $candidateExit = $LASTEXITCODE
+                if ($candidateExit -ne 86 -or ($candidateRefusal -join "`n") -notlike "*VERSIONINFO missing*" -or
+                    (Test-Path -LiteralPath (Join-Path $refusedOutput $fixtureName))) {
+                    throw "current command Product must preserve validator refusal and leave no issued fixture (exit=$candidateExit)"
+                }
+                Write-Host "PASS: controlled V4 command fixture issued only after Product and entry-set checks, with release and VERSIONINFO refusals exercised."
+            } finally {
+                $env:GOFLAGS = $priorFlags
+                $env:MCPHUB_FAKE_GO_LOG = $priorLog
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = $priorMissingMetadata
+            }
         }
         $env:MCPHUB_FAKE_GOARCH = "arm64"
         $nativeArmJson = & $pwsh -NoProfile -File (Join-Path $fixtureRoot "build.ps1") -PrintPlanJson

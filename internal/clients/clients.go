@@ -1005,19 +1005,28 @@ func DefaultInstallClientNames() []string {
 // reconcile guard TestConfigPathForName_MatchesAdapterConfigPath pins the
 // adapter==resolver invariant for every client.
 func ConfigPathForName(name string) (string, error) {
+	c, err := ClientForName(name)
+	if err != nil {
+		return "", err
+	}
+	return c.ConfigPath(), nil
+}
+
+// ClientForName resolves one registered adapter, preserving its factory error.
+func ClientForName(name string) (Client, error) {
 	for _, d := range clientRegistry() {
 		if d.name == name {
 			c, err := d.factory()
 			if err != nil {
-				return "", err
+				return nil, err
 			}
 			// One of the two construction seams the sandbox audit hooks; no-op
 			// in production. See config_path_sandbox_audit.go.
 			auditConstructedClient(d.name, c)
-			return c.ConfigPath(), nil
+			return c, nil
 		}
 	}
-	return "", fmt.Errorf("unknown client %q (expected %s)", name, strings.Join(SupportedClientNames(), " | "))
+	return nil, fmt.Errorf("unknown client %q (expected %s)", name, strings.Join(SupportedClientNames(), " | "))
 }
 
 func defaultVSCodeConfigPath(home string) string {

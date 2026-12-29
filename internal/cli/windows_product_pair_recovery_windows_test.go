@@ -166,6 +166,95 @@ func TestWindowsProductRecoveryCompletesCommitDecisionForward(t *testing.T) {
 	}
 }
 
+func TestWindowsProductRecoveryReusesPublishedReceipt(t *testing.T) {
+	for _, stop := range []string{"after-event", "before-settled", "mismatched-receipt"} {
+		t.Run(stop, func(t *testing.T) {
+			f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
+			tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}
+			req := f.request(tasks)
+			req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) { return true, nil }
+			req.StartSupervisor = func(string) (SupervisorLaunch, error) {
+				t.Fatal("ready successor restarted")
+				return nil, nil
+			}
+			req.WaitSupervisorReady = func(context.Context, string, string) error {
+				t.Fatal("ready successor waited")
+				return nil
+			}
+			req.Deps.AdmitProduct = func(input binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
+				digest, err := hashRecoveryFile(input.Path)
+				if err != nil || digest != input.SHA256 {
+					return binaryadmission.WindowsArtifact{}, errors.New("canonical successor differs")
+				}
+				input.Machine = 34404
+				input.Subsystem = binaryadmission.WindowsGUISubsystem
+				input.Version, input.Commit, input.BuildDate = "0.4.38", strings.Repeat("a", 40), "2026-09-29T00:00:00Z"
+				return input, nil
+			}
+			publish := windowsProductEventPublisher(f.stateDir)
+			interrupted := errors.New("injected interruption")
+			var firstEvent WindowsProductCommitEvent
+			events := 0
+			req.Deps.PublishCommitted = func(event WindowsProductCommitEvent) (string, error) {
+				events++
+				if events == 1 {
+					firstEvent = event
+				} else if event != firstEvent {
+					t.Errorf("commit event changed: first=%+v replay=%+v", firstEvent, event)
+				}
+				digest, err := publish(event)
+				if events == 1 && stop != "before-settled" {
+					return digest, errors.Join(err, interrupted)
+				}
+				return digest, err
+			}
+			if stop == "before-settled" {
+				req.Deps.WriteJournal = func(string, []byte) error { return interrupted }
+			}
+			now := time.Date(2026, 9, 11, 0, 0, 1, 0, time.UTC)
+			req.Deps.Now = func() time.Time { return now }
+			if settled, err := reconcileWindowsProductRecovery(req); settled != nil || err == nil || events != 1 {
+				t.Fatalf("interruption result=%+v event attempts=%d error=%v", settled, events, err)
+			}
+			original, err := os.ReadFile(f.receiptV3)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := fmt.Sprintf("%x", sha256.Sum256(original)); got != firstEvent.ReceiptSHA256 {
+				t.Fatalf("original receipt digest=%s event=%s", got, firstEvent.ReceiptSHA256)
+			}
+			if stop == "mismatched-receipt" {
+				original = bytes.Replace(original, []byte(f.journal.TaskSetSHA256), []byte(strings.Repeat("b", 64)), 1)
+				if err := os.WriteFile(f.receiptV3, original, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			now = now.Add(time.Hour)
+			req.Deps.WriteJournal = nil
+			settled, err := reconcileWindowsProductRecovery(req)
+			if stop == "mismatched-receipt" {
+				if settled != nil || !errors.Is(err, ErrWindowsProductCleanupPending) || events != 1 {
+					t.Fatalf("mismatched receipt result=%+v event attempts=%d error=%v", settled, events, err)
+				}
+			} else if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit || events != 2 {
+				t.Fatalf("forward replay result=%+v event attempts=%d error=%v", settled, events, err)
+			}
+			log, err := os.ReadFile(filepath.Join(f.stateDir, api.SupervisorEventLogFileLeaf))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if count := bytes.Count(log, []byte("windows-product-committed")); count != 1 {
+				t.Fatalf("durable commit event count=%d (want 1)", count)
+			}
+			assertPairFile(t, f.receiptV3, original)
+			assertPairFile(t, f.product, f.newProduct)
+			if tasks.restoreCalls != 0 {
+				t.Fatalf("postdecision task rollback: %d", tasks.restoreCalls)
+			}
+		})
+	}
+}
+
 func TestWindowsProductRecoveryForwardReplaysInterruptedCleanup(t *testing.T) {
 	for _, stop := range []string{"staged", "product-prior", "legacy-prior", "product-baseline", "legacy-baseline", "receipt-write", "receipt-readback"} {
 		t.Run(stop, func(t *testing.T) {
@@ -397,6 +486,11 @@ func newProductRecoveryV3Fixture(t *testing.T, phase WindowsProductRecoveryPhase
 		f.receiptV2: []byte("partial-v2"),
 	} {
 		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if phase == WindowsProductRecoveryCommitDecided {
+		if err := os.Remove(f.receiptV3); err != nil {
 			t.Fatal(err)
 		}
 	}

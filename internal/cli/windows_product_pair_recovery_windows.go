@@ -82,6 +82,8 @@ type windowsProductRecoveryRequest struct {
 	StartSupervisor                func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady            func(context.Context, string, string) error
 	ReconcileCommitted             func(windowsProductRecoveryJournalV3) error
+	SettleCommittedAutorun         func(windowsProductRecoveryJournalV3) (bool, error)
+	RestoreSettledGUI              func(windowsProductRecoveryJournalV3) error
 	Deps                           windowsProductRecoveryDeps
 	// Optional command admission controls; legacy recovery retains its contract.
 	ExpectedJournalSHA256                   string
@@ -290,6 +292,18 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 			if err := req.ReconcileCommitted(journal); err != nil {
 				return nil, err
 			}
+			var autorunOff bool
+			if req.SettleCommittedAutorun != nil {
+				autorunOff, err = req.SettleCommittedAutorun(journal)
+				if err != nil {
+					return nil, fmt.Errorf("%w: settle committed GUI autorun: %w", ErrWindowsProductCleanupPending, err)
+				}
+			}
+			if !autorunOff && req.RestoreSettledGUI != nil {
+				if err := req.RestoreSettledGUI(journal); err != nil {
+					return nil, err
+				}
+			}
 		}
 		if d.DiscardTaskStore == nil {
 			return nil, fmt.Errorf("%w: retained task-store cleanup owner is unavailable", ErrWindowsProductPairRecoveryCleanup)
@@ -306,10 +320,23 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		}
 		return &WindowsProductPairRecoverySettled{TransactionID: journal.TransactionID, Outcome: outcome}, nil
 	}
-	if (!hasCanonicalEntryArm(journal) && d.ReopenTasks == nil) || d.DiscardTaskStore == nil {
+	if d.DiscardTaskStore == nil {
 		return nil, fmt.Errorf("%w: retained task recovery owner is unavailable", ErrWindowsProductRecoveryIdentity)
 	}
+	tasks, err := reopenWindowsProductRecoveryTasks(req, d, journal)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { retErr = errors.Join(retErr, tasks.Close()) }()
+	if journal.Phase == WindowsProductRecoveryCommitDecided {
+		return completeWindowsProductRecoveryForward(req, d, v3Path, journal, tasks)
+	}
+	return rollbackWindowsProductRecovery(req, d, v3Path, journal, tasks)
+}
+
+func reopenWindowsProductRecoveryTasks(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journal windowsProductRecoveryJournalV3) (WindowsProductTaskTxn, error) {
 	var tasks WindowsProductTaskTxn
+	var err error
 	if journal.EntryBundle != nil {
 		targets, targetErr := binaryadmission.CanonicalEntryTargetsV2(journal.EntryBundle.CanonicalEntry.Target)
 		if targetErr != nil {
@@ -329,16 +356,15 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		}
 		tasks, err = d.ReopenEntrySetTasks(req.Context, journal.Tasks, targets)
 	} else {
+		if d.ReopenTasks == nil {
+			return nil, fmt.Errorf("%w: retained task recovery owner is unavailable", ErrWindowsProductRecoveryIdentity)
+		}
 		tasks, err = d.ReopenTasks(req.Context, journal.Tasks)
 	}
-	if err != nil {
-		return nil, fmt.Errorf("%w: reopen retained task transaction: %w", ErrWindowsProductRecoveryIdentity, err)
+	if err != nil || tasks == nil {
+		return nil, errors.Join(fmt.Errorf("%w: reopen retained task transaction", ErrWindowsProductRecoveryIdentity), err)
 	}
-	defer func() { retErr = errors.Join(retErr, tasks.Close()) }()
-	if journal.Phase == WindowsProductRecoveryCommitDecided {
-		return completeWindowsProductRecoveryForward(req, d, v3Path, journal, tasks)
-	}
-	return rollbackWindowsProductRecovery(req, d, v3Path, journal, tasks)
+	return tasks, nil
 }
 
 func rollbackWindowsProductRecovery(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journalPath string, journal windowsProductRecoveryJournalV3, tasks WindowsProductTaskTxn) (*WindowsProductPairRecoverySettled, error) {
@@ -496,9 +522,12 @@ func finishWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d wi
 	if err != nil {
 		return nil, fmt.Errorf("%w: canonical product identity: %v", ErrWindowsProductCleanupPending, err)
 	}
-	digest, err := tasks.VerifyRuntimeSHA256()
-	if err != nil || digest != journal.TaskSetSHA256 {
-		return nil, fmt.Errorf("%w: task-set readback differs: %v", ErrWindowsProductCleanupPending, err)
+	digest, err := verifyWindowsProductTaskSet(tasks, journal.Mode, journal.TaskSetSHA256, true)
+	if err != nil {
+		return nil, fmt.Errorf("%w: verify committed task set: %w", ErrWindowsProductCleanupPending, err)
+	}
+	if digest != journal.TaskSetSHA256 {
+		return nil, fmt.Errorf("%w: task-set readback differs from committed digest", ErrWindowsProductCleanupPending)
 	}
 	if _, err := os.Stat(journal.LegacyWindowless.Target); !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("%w: legacy windowless target is not absent: %v", ErrWindowsProductCleanupPending, err)

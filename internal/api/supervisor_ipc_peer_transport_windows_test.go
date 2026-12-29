@@ -20,6 +20,8 @@ import (
 
 	"github.com/Microsoft/go-winio"
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/process"
 )
 
 const peerTransportChildEnv = "MCPHUB_TEST_PEER_TRANSPORT_CHILD"
@@ -214,7 +216,7 @@ func peerTransportCreatorIdentity(proc *os.Process) (identity SupervisorProcessI
 	if err := windows.ProcessIdToSessionId(uint32(proc.Pid), &session); err != nil {
 		return identity, handle, err
 	}
-	integrity, err := supervisorStatusTokenIntegrityRID(token)
+	integrity, err := process.QueryWindowsIdentityIntegrityRID(token)
 	if err != nil {
 		return identity, handle, err
 	}

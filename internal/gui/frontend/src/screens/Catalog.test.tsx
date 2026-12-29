@@ -989,10 +989,11 @@ describe("CatalogScreen", () => {
   });
 
   it.each([
-    [409, "install", "Install pending"],
-    [500, "install", "Install pending"],
-    [500, "manifest_release", "Manifest cleanup or lock release failed"],
-  ] as const)("preserves a created manifest after %s at %s", async (status, stage, label) => {
+    [409, "install", "Install pending", undefined],
+    [500, "install", "Install pending", undefined],
+    [500, "manifest_release", "Manifest cleanup or lock release failed", undefined],
+    [500, "install", "Configuration applied", "committed_unverified"],
+  ] as const)("preserves a created manifest after %s at %s", async (status, stage, label, commitState) => {
     let calls = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(
       fetchRouter({
@@ -1007,6 +1008,7 @@ describe("CatalogScreen", () => {
                 name: "git-2",
                 stage,
                 retryable: false,
+                commit_state: commitState,
                 error: "Operation interrupted",
               });
         },
@@ -1018,15 +1020,57 @@ describe("CatalogScreen", () => {
     render(<CatalogScreen />);
     fireEvent.click(await screen.findByTestId("catalog-marketplace-hub-git"));
     fireEvent.click(await screen.findByTestId("catalog-marketplace-conflict-retry-git"));
-    const link = await screen.findByRole("link", { name: "Servers" });
+    const link = await screen.findByRole("link", {
+      name: commitState ? "Review server status" : "Servers",
+    });
     expect(link.getAttribute("href")).toBe("#/servers");
     expect(link.parentElement?.textContent).toContain("git-2");
     expect(link.parentElement?.textContent).toContain(label);
     expect(link.parentElement?.textContent).toContain("Operation interrupted");
+    expect(link.parentElement?.textContent?.includes("To finish installation")).toBe(!commitState);
     expect(screen.queryByTestId("catalog-marketplace-hub-git")).toBeNull();
     expect(screen.queryByTestId("catalog-marketplace-conflict-retry-git")).toBeNull();
     expect(screen.queryByTestId("catalog-marketplace-installed-git")).toBeNull();
     expect(calls).toBe(2);
+  });
+
+  it.each(["connection loss", "unrecognized 500"])("reviews the renamed target after reload and %s", async (failure) => {
+    const writes: unknown[] = [];
+    const reads: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      fetchRouter({
+        "/api/catalog": () => jsonResponse(200, { catalog: [entry("memory")] }),
+        "/api/status": () => jsonResponse(200, [] as DaemonStatus[]),
+        "/api/manifest/get?name=git-2": () => {
+          reads.push("git-2");
+          return jsonResponse(200, { yaml: "name: git-2", hash: "disk-version" });
+        },
+        "/api/marketplace/install": (init) => {
+          writes.push(JSON.parse(String(init?.body)));
+          if (writes.length === 1) {
+            return jsonResponse(409, { error_code: "NAME_CONFLICT", suggested_name: "git-2" });
+          }
+          if (failure === "connection loss") throw new TypeError("connection reset");
+          return jsonResponse(500, { code: "UNKNOWN_ERROR" });
+        },
+        "/api/marketplace": () =>
+          jsonResponse(200, { entries: [mpEntry("git", "Git", "x", [], "", "stdio")] }),
+      }) as unknown as typeof fetch,
+    );
+    const view = render(<CatalogScreen />);
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-hub-git"));
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-conflict-retry-git"));
+    await screen.findByText(/Creation could not be confirmed/);
+    view.unmount();
+
+    render(<CatalogScreen />);
+    const check = await screen.findByRole("button", { name: "Check manifest" });
+    expect(screen.queryByTestId("catalog-marketplace-hub-git")).toBeNull();
+    fireEvent.click(check);
+    const link = await screen.findByRole("link", { name: "Open existing manifest" });
+    expect(link.getAttribute("href")).toBe("#/edit-server?name=git-2");
+    expect(reads).toEqual(["git-2"]);
+    expect(writes).toEqual([{ id: "git", mode: "hub" }, { id: "git", mode: "hub", name: "git-2" }]);
   });
 
   it("direct mode: client multiselect + POST {mode:'direct', clients:[…]} shape", async () => {

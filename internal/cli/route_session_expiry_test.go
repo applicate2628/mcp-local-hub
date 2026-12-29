@@ -23,9 +23,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/lsp_routing"
+	"mcp-local-hub/internal/api/serena_routing"
 	"mcp-local-hub/internal/mcproute"
 
 	"github.com/spf13/cobra"
@@ -56,12 +59,8 @@ func TestRouteDaemon_SessionStoresAreReachableForExpiry(t *testing.T) {
 	}
 }
 
-// TestRouteDaemon_SessionExpiryActuallyReclaimsBoundSessions drives the real
-// wiring (runRouteSessionExpiry, the same function runRoute calls) and proves
-// a bound session is actually reclaimed.
-//
-// interval and ttl are compressed so the sweep completes inside the test; the
-// production call passes sessionCleanupInterval and the 24h idle TTL.
+// TestRouteDaemon_SessionExpiryActuallyReclaimsBoundSessions drives the route
+// daemon's production sweeps with their normal cadence and idle TTL.
 func TestRouteDaemon_SessionExpiryActuallyReclaimsBoundSessions(t *testing.T) {
 	redirectMCPFrontTestEnv(t)
 
@@ -70,34 +69,56 @@ func TestRouteDaemon_SessionExpiryActuallyReclaimsBoundSessions(t *testing.T) {
 		t.Fatalf("buildRouteServer: %v", err)
 	}
 
-	// Bind one serena session and one LSP session, the way a client handshake
-	// does.
-	stores.serena.BindSession("serena-session-1", &api.WorkspaceEntry{
-		WorkspaceKey: "abcd1234", WorkspacePath: "/tmp/project", Language: "go",
-	})
-	stores.lsp.EnsureSession("lsp-session-1")
-	if stores.serena.Len() == 0 {
-		t.Fatalf("test precondition broken: no serena session was bound, so expiry cannot be observed")
-	}
-	if stores.lsp.Len() == 0 {
-		t.Fatalf("test precondition broken: no LSP session was bound, so expiry cannot be observed")
-	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	// ttl=0 makes every existing binding immediately idle-expired, so the very
-	// next tick must reclaim it.
-	runRouteSessionExpiry(ctx, s, stores, 5*time.Millisecond, 0)
-
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if stores.serena.Len() == 0 && stores.lsp.Len() == 0 {
-			return // both reclaimed
+	synctest.Test(t, func(t *testing.T) {
+		const ttl = serena_routing.DefaultSessionTTL
+		stores.serena.BindSession("serena-session-1", &api.WorkspaceEntry{
+			WorkspaceKey: "abcd1234", WorkspacePath: "/tmp/project", Language: "go",
+		})
+		stores.lsp.EnsureSession("lsp-session-1")
+		scope := lsp_routing.ProjectScope{Selector: strings.Repeat("a", 64), Language: "go"}
+		abandoned := stores.lsp.OpenProjectSession("abandoned", scope)
+		peer := stores.lsp.OpenProjectSession("peer", scope)
+		late := stores.lsp.FindProjectSession(abandoned, scope)
+		active := stores.lsp.FindProjectSession(peer, scope)
+		if late == nil || active == nil || stores.serena.Len() != 1 || stores.lsp.Len() != 3 {
+			t.Fatal("failed to bind the legacy and project sessions used by the route sweep")
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatalf("the route daemon's sessions were never expired (serena=%d lsp=%d after 5s of sweeps); a long-lived route daemon grows these maps for its entire uptime",
-		stores.serena.Len(), stores.lsp.Len())
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		runRouteSessionExpiry(ctx, s, stores, sessionCleanupInterval, ttl)
+		synctest.Wait()
+
+		time.Sleep(ttl / 2)
+		synctest.Wait()
+		if !active.Refresh() {
+			t.Fatal("route sweep reclaimed the active peer before its idle TTL")
+		}
+
+		time.Sleep(ttl/2 - time.Nanosecond)
+		synctest.Wait()
+		if stores.lsp.FindProjectSession(abandoned, scope) == nil || stores.lsp.FindProjectSession(peer, scope) == nil {
+			t.Fatal("a project session was reclaimed before the idle TTL")
+		}
+
+		time.Sleep(time.Nanosecond)
+		synctest.Wait()
+		if stores.serena.Len() != 0 || stores.lsp.Len() != 1 || stores.lsp.FindProjectSession(abandoned, scope) != nil {
+			t.Fatalf("route sweep did not reclaim only the idle sessions: serena=%d lsp=%d", stores.serena.Len(), stores.lsp.Len())
+		}
+		if late.Refresh() || stores.lsp.FindProjectSession(abandoned, scope) != nil {
+			t.Fatal("a late observation revived an expired project session")
+		}
+		if stores.lsp.FindProjectSession(peer, scope) == nil {
+			t.Fatal("route sweep lost the refreshed peer in the same project")
+		}
+
+		time.Sleep(ttl / 2)
+		synctest.Wait()
+		if stores.lsp.Len() != 0 {
+			t.Fatal("the refreshed peer survived its own idle TTL")
+		}
+	})
 }
 
 // TestRouteDaemon_SessionExpiryStopsWithContext proves the sweeps cannot

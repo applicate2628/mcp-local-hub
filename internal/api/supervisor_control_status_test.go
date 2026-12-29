@@ -93,9 +93,9 @@ func TestSupervisorControlStatusSingleFrameQualification(t *testing.T) {
 			}
 		})
 	}
-	// The ordinary status row contract remains independent of control acceptance.
-	for _, raw := range []string{"null", "{}"} {
-		if rows, err := decodeSupervisorIPCStatusResult([]byte(raw)); err != nil || len(rows) != 0 {
+	// Ordinary status can display an explicit inventory without a running control state.
+	for _, raw := range []string{`{"daemons":[{"server":"example"}]}`, `{"state":"stopped","daemons":[{"server":"example"}]}`} {
+		if rows, err := decodeSupervisorIPCStatusResult([]byte(raw)); err != nil || len(rows) != 1 || rows[0].Server != "example" {
 			t.Fatalf("ordinary %s rows=%v err=%v", raw, rows, err)
 		}
 	}

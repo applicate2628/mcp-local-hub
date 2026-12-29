@@ -13,11 +13,21 @@ import h5py
 import numpy as np
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
+from fastmcp.server.middleware import Middleware
 from hdf5_mcp.exports import MAX_VALUES, json_safe
 from hdf5_mcp.slice_spec import parse_slice_spec
+from mcp import types
 from pydantic import StrictInt
+from pydantic_core import to_json
 
 from confined_file import FileScopeError, ProjectFiles
+
+
+_HUB_STDIO_FRAME_BYTES = 1024 * 1024  # internal/daemon StdioHost scanner, including line ending
+_GROUP_TOO_LARGE = (
+    "The group listing exceeds the Hub stdio byte limit. "
+    "Call list_children with offset and a smaller positive limit."
+)
 
 
 _READ_ONLY = {
@@ -96,6 +106,68 @@ def _child(group: h5py.Group, name: str | bytes) -> dict[str, Any]:
     return {"name": name, "kind": kind}
 
 
+class _HubStdioBudget(Middleware):
+    async def on_call_tool(self, context, call_next):
+        result = await call_next(context)
+        # Use the same CallToolResult fields and JSON serializer as FastMCP
+        # and the MCP stdio writer, including the rendered text copy.
+        wire_result = result.to_mcp_result()
+        if isinstance(wire_result, tuple):
+            content, structured = wire_result
+            wire_result = types.CallToolResult(content=content, structuredContent=structured)
+        elif isinstance(wire_result, list):
+            wire_result = types.CallToolResult(content=wire_result)
+        # The Hub rewrites the child ID to an int64. Use its longest spelling.
+        frame = types.JSONRPCResponse(
+            jsonrpc="2.0", id=-(2**63),
+            result=wire_result.model_dump(mode="json", by_alias=True, exclude_unset=True),
+        )
+        line = frame.model_dump_json(by_alias=True, exclude_unset=True)
+        if len(line.encode("utf-8")) + len(os.linesep) > _HUB_STDIO_FRAME_BYTES:
+            if context.message.name == "list_children":
+                raise ToolError(_GROUP_TOO_LARGE)
+            raise ToolError("Response exceeds the Hub stdio byte limit. Use a shorter object path or smaller dataset slice.")
+        return result
+
+
+def _group_page(group: h5py.Group, offset: int, limit: int | None) -> tuple[list[dict[str, Any]], int | None]:
+    members = len(group)
+    if offset < 0 or offset > members:
+        raise ToolError("offset must be between zero and the number of group children.")
+    if limit is not None and limit <= 0:
+        raise ToolError("limit must be positive.")
+    if offset and limit is None:
+        raise ToolError("Supply limit when using offset.")
+    end = members if limit is None else min(offset + limit, members)
+    children = []
+    if offset < end:
+        with closing(group.id.get_create_plist()) as properties:
+            tracked_order = properties.get_link_creation_order() & h5py.h5p.CRT_ORDER_TRACKED
+        index_type = h5py.h5.INDEX_CRT_ORDER if tracked_order else h5py.h5.INDEX_NAME
+        minimum_size = 0
+
+        def collect(raw_name: bytes) -> bool:
+            nonlocal minimum_size
+            try:
+                name = raw_name.decode("utf-8")
+            except UnicodeDecodeError:
+                name = raw_name
+            child = _child(group, name)
+            # Stop collecting once even the structured children alone exceed
+            # the wire budget. Middleware checks the complete encoded reply.
+            minimum_size += len(to_json(child))
+            if minimum_size > _HUB_STDIO_FRAME_BYTES:
+                return True
+            children.append(child)
+            return len(children) == end - offset
+
+        group.id.links.iterate(collect, idx=offset, idx_type=index_type)
+        if minimum_size > _HUB_STDIO_FRAME_BYTES:
+            raise ToolError(_GROUP_TOO_LARGE)
+
+    return children, end if end < members else None
+
+
 def _indices(raw: list[int] | str, label: str) -> tuple[int, ...]:
     parts = raw
     if isinstance(raw, str):
@@ -161,14 +233,27 @@ def _selection(
 def create_server(files: ProjectFiles) -> FastMCP:
     mcp = FastMCP("HDF5", instructions="Read HDF5 data files located in the configured project root.")
 
+    mcp.add_middleware(_HubStdioBudget())
+
     @mcp.tool(annotations=_READ_ONLY)
-    def list_children(filename: str, path: str = "/") -> dict[str, Any]:
-        """List direct children of a group in a project-relative HDF5 file. Reports link kind without following soft or external links."""
+    def list_children(
+        filename: str, path: str = "/", offset: StrictInt = 0, limit: StrictInt | None = None,
+    ) -> dict[str, Any]:
+        """List direct group children without following soft or external links.
+
+        For large groups, request a positive limit and a zero-based offset
+        (default 0). Use next_offset on the same unchanged file and group
+        until it is null. Reduce limit if a page exceeds the byte budget.
+        """
         with _open_hdf(files, filename) as file:
             group = _object_at(file, path)
             if not isinstance(group, h5py.Group):
                 raise ToolError("The requested HDF5 object is not a group.")
-            return {"path": path, "children": [_child(group, name) for name in group]}
+            children, next_offset = _group_page(group, offset, limit)
+            result = {"path": path, "children": children}
+            if limit is not None:
+                result["next_offset"] = next_offset
+            return result
 
     @mcp.tool(annotations=_READ_ONLY)
     def describe(filename: str, path: str = "/") -> dict[str, Any]:

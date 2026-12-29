@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -218,5 +219,218 @@ func TestReadHubEndpointGateForReconcileFailsClosedOnCorruptSettingsParent(t *te
 	}
 	if !strings.Contains(err.Error(), "settings") {
 		t.Fatalf("error should identify settings read, got %v", err)
+	}
+}
+
+func TestReconcileHubModeApplyRefusesRouteWitnessBeforeEffects(t *testing.T) {
+	for _, gateOn := range []bool{false, true} {
+		for _, pending := range []bool{false, true} {
+			t.Run(fmt.Sprintf("gate-on=%t/pending=%t", gateOn, pending), func(t *testing.T) {
+				stateDir := apitest.HardenedTempDir(t)
+				t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+				neutralizeClientConfigPathEnv(t, t.TempDir())
+
+				gate := []byte(fmt.Sprintf("gui_server.hub_endpoint_enabled: \"%t\"\n", gateOn))
+				if err := api.WriteStateFileBytesAtomic(api.SettingsPath(), gate); err != nil {
+					t.Fatalf("seed gate setting: %v", err)
+				}
+				endpointPath := filepath.Join(stateDir, "hub-mcp.endpoint.json")
+				before := []byte(fmt.Sprintf("{\"port\":0, \"instance_id\":\"fixture\", \"reconcile_pending\":%t, \"route_qualification_transaction_id\":null}\n", pending))
+				if err := api.SecureWriteClientConfig(endpointPath, before); err != nil {
+					t.Fatalf("seed endpoint: %v", err)
+				}
+				if _, err := api.LoadHubEndpoint(); err != nil {
+					t.Fatalf("read fixture through endpoint owner: %v", err)
+				}
+				client := fmt.Sprintf("test-witness-reconcile-client-%t-%t", gateOn, pending)
+				tokenPath := filepath.Join(stateDir, "hub-mcp-tokens.json")
+				tokenBytes := []byte(fmt.Sprintf("{\"tokens\":{\"%s\":\"%s\"}}", client, strings.Repeat("a", 64)))
+				if err := api.SecureWriteClientConfig(tokenPath, tokenBytes); err != nil {
+					t.Fatalf("seed token table: %v", err)
+				}
+				oldToken := api.CurrentTokenTable().Tokens[client]
+				schedulerCalled := false
+				t.Cleanup(api.SetTestSchedulerFactoryFn(func() (scheduler.Scheduler, error) {
+					schedulerCalled = true
+					return nil, errors.New("test scheduler prevents further apply effects")
+				}))
+
+				var output bytes.Buffer
+				cmd := &cobra.Command{}
+				cmd.SetOut(&output)
+				err := runReconcileHubMode(cmd, false)
+				if !errors.Is(err, api.ErrHubEndpointRouteWitnessPresent) {
+					t.Errorf("expected Route-witness refusal, got %v", err)
+				}
+				if schedulerCalled || output.Len() != 0 {
+					t.Errorf("reconcile continued after the protected endpoint: scheduler=%t output=%q", schedulerCalled, &output)
+				}
+				if api.CurrentTokenTable().Tokens[client] != oldToken {
+					t.Error("token table was reloaded before refusal")
+				}
+				after, err := os.ReadFile(endpointPath)
+				if err != nil || !bytes.Equal(after, before) {
+					t.Errorf("endpoint bytes changed, read error %v", err)
+				}
+				after, err = os.ReadFile(tokenPath)
+				if err != nil || !bytes.Equal(after, tokenBytes) {
+					t.Errorf("token bytes changed, read error %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestReconcileHubModeGateOffAcceptsMissingEndpoint(t *testing.T) {
+	stateDir := apitest.HardenedTempDir(t)
+	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+	neutralizeClientConfigPathEnv(t, t.TempDir())
+	t.Cleanup(api.SetTestSchedulerFactoryFn(func() (scheduler.Scheduler, error) {
+		return &setupFakeScheduler{}, nil
+	}))
+
+	for _, dryRun := range []bool{true, false} {
+		t.Run(fmt.Sprintf("dry-run=%t", dryRun), func(t *testing.T) {
+			var output bytes.Buffer
+			cmd := newInstallCmdReal()
+			cmd.SetOut(&output)
+			args := []string{"--reconcile-hub-mode"}
+			if dryRun {
+				args = append(args, "--dry-run")
+			}
+			cmd.SetArgs(args)
+			if err := cmd.Execute(); err != nil {
+				t.Fatalf("reconcile: %v", err)
+			}
+			if !strings.Contains(output.String(), "gate OFF") {
+				t.Fatalf("expected a gate-OFF plan, got %q", &output)
+			}
+			for _, leaf := range []string{"hub-mcp.endpoint.json", "hub-mcp-tokens.json"} {
+				if _, err := os.Stat(filepath.Join(stateDir, leaf)); !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("%s should remain absent: %v", leaf, err)
+				}
+			}
+			if dryRun {
+				entries, err := os.ReadDir(stateDir)
+				if err != nil || len(entries) != 0 {
+					t.Errorf("preview created Hub state in the fixture: %v (%v)", entries, err)
+				}
+			}
+		})
+	}
+}
+
+func TestReconcileHubModeEndpointAdmissionAndFinalAck(t *testing.T) {
+	const needsAck = "{\"port\":9120,\"instance_id\":\"fixture\",\"reconcile_pending\":true}"
+	const noAck = "{\"port\":9120,\"instance_id\":\"fixture\"}"
+	const witnessed = "{\"port\":9120,\"instance_id\":\"fixture\",\"reconcile_pending\":true,\"route_qualification_transaction_id\":null}"
+	const wrongField = "{\"port\":\"fixture\",\"instance_id\":\"fixture\",\"reconcile_pending\":true}"
+	tests := []struct {
+		name        string
+		initial     string
+		duringPlan  string
+		gateOn      bool
+		wantRestore bool
+		wantWitness bool
+		wantType    bool
+		wantError   string
+	}{
+		{name: "off-restore-with-wrong-field", initial: wrongField, wantRestore: true, wantType: true, wantError: "client configs reconciled"},
+		{name: "off-no-second-read-after-wrong-field", initial: wrongField, duringPlan: witnessed, wantRestore: true, wantType: true, wantError: "client configs reconciled"},
+		{name: "off-no-second-read-without-pending", initial: noAck, duringPlan: witnessed, wantRestore: true},
+		{name: "off-no-second-read-when-absent", duringPlan: witnessed, wantRestore: true},
+		{name: "off-fresh-witness-at-writing-ack", initial: needsAck, duringPlan: witnessed, wantRestore: true, wantWitness: true, wantError: "client configs reconciled"},
+		{name: "off-refuse-non-object", initial: "null", wantError: "before apply"},
+		{name: "on-refuse-wrong-field", initial: wrongField, gateOn: true, wantType: true, wantError: "before apply"},
+		{name: "off-refuse-witness-with-wrong-field", initial: "{\"port\":\"fixture\",\"route_qualification_transaction_id\":null}", wantWitness: true, wantError: "before apply"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stateDir := apitest.HardenedTempDir(t)
+			t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+			home := t.TempDir()
+			neutralizeClientConfigPathEnv(t, home)
+			if tt.gateOn {
+				if err := api.WriteStateFileBytesAtomic(api.SettingsPath(), []byte("gui_server.hub_endpoint_enabled: \"true\"\n")); err != nil {
+					t.Fatalf("enable gate: %v", err)
+				}
+			}
+			configPath := seedClaudeCodeConfig(t, home, map[string]any{
+				"mcphub-hub": map[string]any{"type": "http", "url": "http://127.0.0.1:9120/clients/claude-code/mcp"},
+			})
+			configBefore, err := os.ReadFile(configPath)
+			if err != nil {
+				t.Fatalf("read fixture client config: %v", err)
+			}
+			endpointPath := filepath.Join(stateDir, "hub-mcp.endpoint.json")
+			if tt.initial != "" {
+				if err := api.SecureWriteClientConfig(endpointPath, []byte(tt.initial)); err != nil {
+					t.Fatalf("seed endpoint: %v", err)
+				}
+			}
+			if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), &api.SupervisorIntentFile{
+				Version: 1,
+				Daemons: []api.SupervisorDaemon{{TaskName: "mcp-local-hub-time-default", Server: "time", Daemon: "default", Port: 9128}},
+			}); err != nil {
+				t.Fatalf("seed supervisor intent: %v", err)
+			}
+			schedulerCalled := false
+			t.Cleanup(api.SetTestSchedulerFactoryFn(func() (scheduler.Scheduler, error) {
+				schedulerCalled = true
+				if tt.duringPlan != "" {
+					if err := api.SecureWriteClientConfig(endpointPath, []byte(tt.duringPlan)); err != nil {
+						t.Fatalf("replace endpoint after admission: %v", err)
+					}
+				}
+				return &setupFakeScheduler{}, nil
+			}))
+
+			var stdout, stderr bytes.Buffer
+			cmd := newInstallCmdReal()
+			cmd.SetOut(&stdout)
+			cmd.SetErr(&stderr)
+			cmd.SilenceErrors = true
+			cmd.SilenceUsage = true
+			cmd.SetArgs([]string{"--reconcile-hub-mode"})
+			err = cmd.Execute()
+			if tt.wantError == "" {
+				if err != nil {
+					t.Errorf("unexpected reconcile failure: %v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Errorf("reconcile error = %v, want %q", err, tt.wantError)
+			}
+			if gotWitness := errors.Is(err, api.ErrHubEndpointRouteWitnessPresent); gotWitness != tt.wantWitness {
+				t.Errorf("witness classification = %t, want %t", gotWitness, tt.wantWitness)
+			}
+			var typeErr *json.UnmarshalTypeError
+			if gotType := errors.As(err, &typeErr); gotType != tt.wantType {
+				t.Errorf("underlying field type error = %t, want %t", gotType, tt.wantType)
+			}
+			if schedulerCalled != tt.wantRestore {
+				t.Errorf("scheduler entered = %t, want %t", schedulerCalled, tt.wantRestore)
+			}
+			if tt.wantRestore {
+				if url, ok := claudeCodeEntryURL(t, configPath, "time"); !ok || url != "http://127.0.0.1:9128/mcp" {
+					t.Errorf("per-daemon entry = %q, present=%t; stdout=%s; stderr=%s", url, ok, &stdout, &stderr)
+				}
+				if _, ok := claudeCodeEntryURL(t, configPath, "mcphub-hub"); ok {
+					t.Error("aggregate entry remained after restore")
+				}
+			} else {
+				configAfter, err := os.ReadFile(configPath)
+				if err != nil || !bytes.Equal(configAfter, configBefore) || stdout.Len() != 0 {
+					t.Errorf("refused reconcile produced effects: config read error=%v stdout=%q", err, &stdout)
+				}
+			}
+			endpointAfter, err := os.ReadFile(endpointPath)
+			wantEndpoint := tt.initial
+			if tt.duringPlan != "" {
+				wantEndpoint = tt.duringPlan
+			}
+			if err != nil || string(endpointAfter) != wantEndpoint {
+				t.Errorf("endpoint bytes changed, read error %v", err)
+			}
+		})
 	}
 }

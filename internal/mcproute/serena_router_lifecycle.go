@@ -35,6 +35,7 @@ import (
 	"unicode/utf8"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // sanitizeRefusalPath scrubs an untrusted candidate path before it is folded
@@ -480,17 +481,17 @@ func initializeRawParams(body []byte) json.RawMessage {
 }
 
 // toolsListIsCursorRequest reports whether an MCP tools/list body must
-// BYPASS the first-page cache (P2 finding 2 + findings #3 + #2-round-10). The
-// cache holds only the cursorless first page; it must be served ONLY for a
-// genuine cursorless first-page request and bypassed for anything the daemon
+// BYPASS the catalog cache (P2 finding 2 + findings #3 + #2-round-10). The
+// cache holds only the complete cursorless catalog; it must be served ONLY for a
+// genuine cursorless request and bypassed for anything the daemon
 // should validate/page:
 //
-//   - params ABSENT or JSON null            -> cursorless first page (cache OK)
+//   - params ABSENT or JSON null            -> complete cursorless catalog (cache OK)
 //   - params PRESENT but NOT an object      -> malformed; bypass so the DAEMON
 //     (number/array/string)                    validates/rejects it (round-10
 //     finding #2), rather than masking the
 //     error with a cached page-one
-//   - params is an object, cursor ABSENT    -> cursorless first page (cache OK)
+//   - params is an object, cursor ABSENT    -> complete cursorless catalog (cache OK)
 //   - params object, cursor PRESENT (string, -> paginated request; bypass cache
 //     incl empty "")                            so the DAEMON validates the
 //     opaque token (Finding 1)
@@ -500,7 +501,7 @@ func initializeRawParams(body []byte) json.RawMessage {
 // Finding 1 (https://modelcontextprotocol.io/specification/draft/server/utilities/pagination):
 // an MCP cursor is an OPAQUE token; an empty string is a VALID cursor value, NOT
 // a first-page/end marker. The router's one-shot tools/list cache holds only the
-// cursorless first page, so any PRESENT `cursor` key (even `""`) must bypass the
+// complete cursorless catalog, so any PRESENT `cursor` key (even `""`) must bypass the
 // cache and proxy to a daemon for validation — serving the cached page-one for a
 // `cursor:""` request would silently mask whatever the opaque token meant to the
 // daemon. Detection: the `cursor` KEY being PRESENT (a JSON string, including the
@@ -508,7 +509,7 @@ func initializeRawParams(body []byte) json.RawMessage {
 //
 // History: the pre-#3 probe unmarshalled cursor into a `string` field, so a
 // present non-string cursor failed the WHOLE-body unmarshal and the function
-// returned cursorless — serving the cached first page for a malformed paging
+// returned cursorless — serving the cached catalog for a malformed paging
 // request. #3 parsed params.cursor as json.RawMessage. But that probe still
 // decoded `params` itself into a STRUCT, so a present-but-NON-OBJECT params
 // (`"params":1`, `"params":[]`, `"params":"x"`) failed the whole-body unmarshal
@@ -529,7 +530,7 @@ func toolsListIsCursorRequest(body []byte) bool {
 	}
 	params := bytes.TrimSpace(probe.Params)
 	if len(params) == 0 || bytes.Equal(params, []byte("null")) {
-		// params absent or JSON null: cursorless first page (cache OK).
+		// params absent or JSON null: complete cursorless catalog (cache OK).
 		return false
 	}
 	if params[0] != '{' {
@@ -550,7 +551,7 @@ func toolsListIsCursorRequest(body []byte) bool {
 	}
 	cursor := bytes.TrimSpace(cursorProbe.Cursor)
 	if len(cursor) == 0 {
-		// cursor KEY absent: cursorless first page (cache OK).
+		// cursor KEY absent: complete cursorless catalog (cache OK).
 		return false
 	}
 	// cursor KEY present (any JSON token: string incl "", or a malformed
@@ -738,7 +739,7 @@ func isNotificationMethod(method string) bool {
 }
 
 // handleToolsList answers a workspace-agnostic tools/list. For the
-// cursorless first-page request it serves a cached result when fresh;
+// cursorless request it serves a cached result when fresh;
 // otherwise it proxies one tools/list to a live serena daemon (any
 // registered workspace — the surface is identical), caches the daemon's
 // `result`, and returns it.
@@ -768,13 +769,9 @@ func isNotificationMethod(method string) bool {
 // mismatch.
 //
 // Cursor-bearing requests bypass the cache entirely (P2 finding 2). The
-// workspace-agnostic cache holds only the first page, so reading it for
-// a `params.cursor` request would return page 1 for every cursor until
-// TTL expiry — the client could never page past the first nextCursor and
-// might loop on it. A cursor request is proxied straight to a daemon and
-// its (page-N) result is NOT written to the first-page cache. Bypass is
-// simpler than keying the cache by cursor and matches serena's
-// typically-small, mostly-single-page static tool surface.
+// workspace-agnostic cache holds a complete catalog. An explicit
+// cursor requests only the suffix starting there, which must never
+// replace the complete catalog or receive a cached prefix.
 //
 // Empty-pool case (no workspace registered, so no daemon to fetch from):
 // returns an explicit JSON-RPC error (serenaNoWorkspaceCode) rather than
@@ -885,7 +882,7 @@ func (s *WorkspaceRoutes) handleToolsList(
 
 	// The pool is non-empty: a fresh cursorless cache hit is servable (a
 	// daemon exists to back it). A paginated (cursor-bearing) tools/list
-	// bypasses the first-page cache on BOTH read and write (P2 finding 2). The
+	// bypasses the catalog cache on BOTH read and write (P2 finding 2). The
 	// cache read/write are keyed by the session's negotiated protocol version
 	// (P2 finding 5).
 	isCursorRequest := toolsListIsCursorRequest(body)
@@ -964,15 +961,15 @@ func (s *WorkspaceRoutes) handleToolsList(
 		// -32602 for an invalid opaque cursor). Forward it to the client
 		// UNCHANGED — it is a client-actionable validation error, not a router
 		// fault, and the fetch already stopped trying other daemons. A
-		// page-N/error result is NEVER cached (only the cursorless first page is),
+		// page-N/error result is NEVER cached (only the complete cursorless catalog is),
 		// so there is no cache write here.
 		writeJSONRPCRawError(w, tb.ID, upstreamErr)
 		return
 	}
 
-	// Only the cursorless first page is cacheable, keyed by the negotiated
+	// Only the complete cursorless catalog is cacheable, keyed by the negotiated
 	// protocol version (P2 finding 5). A cursor request's page-N result
-	// must NOT overwrite the first-page cache entry.
+	// must NOT overwrite the catalog cache entry.
 	if !isCursorRequest {
 		s.serenaToolsListCache.put(negotiatedVersion, result, now)
 	}
@@ -1451,7 +1448,7 @@ func (s *WorkspaceRoutes) fetchToolsListFromAnyDaemon(
 // response.
 //
 // It returns a proxyToolsListResult carrying EITHER the daemon's `result`
-// (nextCursor stripped — Finding 2) OR the daemon's well-formed JSON-RPC
+// (all pages drained in this session) OR the daemon's well-formed JSON-RPC
 // `error` object (Finding 4). The error return is reserved for a genuine
 // transport/handshake failure (daemon unavailable); a daemon that ANSWERS with
 // a JSON-RPC error is a successful round-trip whose error object is carried in
@@ -1513,116 +1510,83 @@ func proxyToolsListOnce(ctx context.Context, httpClient *http.Client, upstreamUR
 	// an error and fetchToolsListFromAnyDaemon advances to the next daemon.
 	postCtx, postCancel := upstreamReadContext(ctx, upstreamTimeout)
 	defer postCancel()
-	req, err := http.NewRequestWithContext(postCtx, http.MethodPost, upstreamURL, bytes.NewReader(body))
-	if err != nil {
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	// Accept both shapes; daemons that only emit SSE need the stream
-	// Accept, plain-JSON daemons ignore the extra type.
-	req.Header.Set("Accept", "application/json, text/event-stream")
-	// tools/list is a non-initialize POST: send the negotiated protocol
-	// version so a strict daemon does not reject the missing header
-	// (P1 finding 5 + Finding #8 — the daemon-negotiated version).
-	if postVersion != "" {
-		req.Header.Set("MCP-Protocol-Version", postVersion)
-	}
-	if daemonSessionID != "" {
-		req.Header.Set("Mcp-Session-Id", daemonSessionID)
-	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	// Finding 3 (P2, Codex PR #249 round-2 — preserve an upstream JSON-RPC error
-	// on a NON-2xx tools/list): a serena daemon that rejects a tools/list with a
-	// JSON-RPC error at HTTP 400 (e.g. an invalid cursor/params — the SAME status
-	// the router uses for its own -32602) ANSWERED with a well-formed JSON-RPC
-	// error. The pre-fix non-200 guard returned a transport error BEFORE reading
-	// the body, so fetchToolsListFromAnyDaemon treated it as a daemon TRANSPORT
-	// failure (tries other daemons → generic -32603), discarding a
-	// client-actionable error. We now read the body on a non-200 too and, when it
-	// carries a parseable JSON-RPC error, surface that error object so the caller
-	// runs the SAME isClientToolsListError classification as the 200 path (a
-	// CLIENT error like -32602 is forwarded + short-circuits other daemons; a
-	// SERVER error falls through to the next daemon). Only a non-200 with NO
-	// parseable JSON-RPC error body (a genuine transport/HTTP failure — e.g. a 5xx
-	// with no JSON body, or an unreadable body) stays a transport failure so the
-	// loop advances.
-	is200 := resp.StatusCode == http.StatusOK
-	// Finding 4: read INCREMENTALLY (same ReadAll-to-EOF hang as the
-	// handshake — a daemon that answers tools/list as a still-open SSE
-	// stream would otherwise block until the client timeout).
-	// readUpstreamJSONRPCResponse returns at the first JSON-RPC response
-	// event for SSE, or a bounded read for application/json.
-	payload, rerr := readUpstreamJSONRPCResponse(resp.Header.Get("Content-Type"), resp.Body)
-	if rerr != nil {
-		if !is200 {
-			// Finding 3: a non-200 whose body could not even be read is a genuine
-			// transport/HTTP failure (e.g. a 5xx that hangs or resets) — surface the
-			// status so the caller tries the next daemon, not the unread-body error.
-			return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("upstream tools/list -> status %d", resp.StatusCode)
+	list, err := mcpcompat.DrainToolsList(body, upstreamRPCResponseLimit, func(body []byte, remaining int64) ([]byte, int, error) {
+		req, err := http.NewRequestWithContext(postCtx, http.MethodPost, upstreamURL, bytes.NewReader(body))
+		if err != nil {
+			return nil, 0, err
 		}
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("read upstream tools/list: %w", rerr)
-	}
-	var rpc struct {
-		Result json.RawMessage `json:"result"`
-		Error  json.RawMessage `json:"error"`
-	}
-	if uerr := json.Unmarshal(payload, &rpc); uerr != nil {
-		if !is200 {
-			// Finding 3: a non-200 with a non-JSON (or non-JSON-RPC) body is a
-			// genuine transport/HTTP failure (e.g. a 502 + an HTML error page). Keep
-			// it a transport failure so the loop advances to the next daemon.
-			return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("upstream tools/list -> status %d", resp.StatusCode)
+		req.Header.Set("Content-Type", "application/json")
+		// Accept both shapes; daemons that only emit SSE need the stream
+		// Accept, plain-JSON daemons ignore the extra type.
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		// tools/list is a non-initialize POST: send the negotiated protocol
+		// version so a strict daemon does not reject the missing header
+		// (P1 finding 5 + Finding #8 — the daemon-negotiated version).
+		if postVersion != "" {
+			req.Header.Set("MCP-Protocol-Version", postVersion)
 		}
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("upstream tools/list non-JSON-RPC body: %w", uerr)
-	}
-	if len(rpc.Error) > 0 {
-		// Finding 4 + Finding 3: the daemon ANSWERED with a well-formed JSON-RPC
-		// error envelope (e.g. -32602 for an invalid opaque cursor) — on a 200 OR a
-		// non-2xx status (a daemon may pair a JSON-RPC error with HTTP 400). The
-		// daemon IS available and is rejecting THIS request — it is NOT a transport
-		// failure. Surface the raw error object so fetchToolsListFromAnyDaemon
-		// CLASSIFIES it (isClientToolsListError) and either forwards it to the
-		// client UNCHANGED (client error → no other daemons) or falls through to the
-		// next daemon (server error), instead of masking it with the router's
-		// generic -32603. (err stays nil: a daemon-level rejection is a successful
-		// round-trip, not a candidate transport failure.)
-		return proxyToolsListResult{upstreamError: rpc.Error}, daemonSessionID, daemonProtocolVersion, nil
-	}
-	if !is200 {
-		// Finding 3: a non-200 whose body is valid JSON-RPC but carries NO error
-		// (and, below, no usable result) is still a transport/HTTP failure — the
-		// daemon did not answer the request. Surface the status so the loop advances.
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("upstream tools/list -> status %d", resp.StatusCode)
-	}
-	if len(rpc.Result) == 0 {
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("upstream tools/list returned no result")
-	}
-	// Finding 2: strip any pagination cursor (result.nextCursor) before the
-	// router returns/caches the result. The router's workspace-agnostic
-	// tools/list uses a ONE-SHOT upstream session (handshake → tools/list →
-	// DELETE), so it cannot honor a follow-up opaque cursor across sessions
-	// (cursors are session-scoped — a page-2 request would hit a FRESH daemon
-	// session that never issued that cursor). Presenting the surface as a single
-	// complete page and never advertising a cursor it cannot honor is the
-	// simplest correct option for serena (whose tool surface is static and
-	// single-page — a no-op there) and lossy-but-safe for a hypothetical
-	// paginating daemon (page 1 becomes the surface, no broken cross-session
-	// cursor loop). The `tools` array and every other result field are preserved.
-	stripped, serr := stripToolsListNextCursor(rpc.Result)
-	if serr != nil {
-		return proxyToolsListResult{}, daemonSessionID, daemonProtocolVersion, fmt.Errorf("strip tools/list nextCursor: %w", serr)
-	}
-	return proxyToolsListResult{result: stripped}, daemonSessionID, daemonProtocolVersion, nil
+		if daemonSessionID != "" {
+			req.Header.Set("Mcp-Session-Id", daemonSessionID)
+		}
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			return nil, 0, err
+		}
+		defer func() { _ = resp.Body.Close() }()
+		// Finding 3 (P2, Codex PR #249 round-2 — preserve an upstream JSON-RPC error
+		// on a NON-2xx tools/list): a serena daemon that rejects a tools/list with a
+		// JSON-RPC error at HTTP 400 (e.g. an invalid cursor/params — the SAME status
+		// the router uses for its own -32602) ANSWERED with a well-formed JSON-RPC
+		// error. The pre-fix non-200 guard returned a transport error BEFORE reading
+		// the body, so fetchToolsListFromAnyDaemon treated it as a daemon TRANSPORT
+		// failure (tries other daemons → generic -32603), discarding a
+		// client-actionable error. We now read the body on a non-200 too and, when it
+		// carries a parseable JSON-RPC error, surface that error object so the caller
+		// runs the SAME isClientToolsListError classification as the 200 path (a
+		// CLIENT error like -32602 is forwarded + short-circuits other daemons; a
+		// SERVER error falls through to the next daemon). Only a non-200 with NO
+		// parseable JSON-RPC error body (a genuine transport/HTTP failure — e.g. a 5xx
+		// with no JSON body, or an unreadable body) stays a transport failure so the
+		// loop advances.
+		is200 := resp.StatusCode == http.StatusOK
+		// Finding 4: read INCREMENTALLY (same ReadAll-to-EOF hang as the
+		// handshake — a daemon that answers tools/list as a still-open SSE
+		// stream would otherwise block until the client timeout).
+		// readUpstreamJSONRPCResponse returns at the first JSON-RPC response
+		// event for SSE, or a bounded read for application/json.
+		// Include SSE framing and scanner read-ahead. One extra byte distinguishes
+		// an oversized JSON document from one ending exactly at the limit.
+		reader := &io.LimitedReader{R: resp.Body, N: remaining + 1}
+		payload, rerr := readBoundedUpstreamJSONRPCResponse(resp.Header.Get("Content-Type"), reader, int(remaining)+1)
+		n := int(remaining + 1 - reader.N)
+		if int64(n) > remaining {
+			return nil, n, nil
+		}
+		if rerr != nil {
+			if !is200 {
+				// Finding 3: a non-200 whose body could not even be read is a genuine
+				// transport/HTTP failure (e.g. a 5xx that hangs or resets) — surface the
+				// status so the caller tries the next daemon, not the unread-body error.
+				return nil, 0, fmt.Errorf("upstream tools/list -> status %d", resp.StatusCode)
+			}
+			return nil, 0, fmt.Errorf("read upstream tools/list: %w", rerr)
+		}
+		if !is200 {
+			// Non-200 responses still carry actionable JSON-RPC errors. Preserve
+			// their original data for the caller's client/server classification.
+			var rpc struct{ Error json.RawMessage }
+			if json.Unmarshal(payload, &rpc) != nil || len(rpc.Error) == 0 || string(rpc.Error) == "null" {
+				return nil, n, fmt.Errorf("upstream tools/list -> status %d", resp.StatusCode)
+			}
+		}
+		return payload, n, nil
+	})
+	return proxyToolsListResult{result: list.Result, upstreamError: list.Error}, daemonSessionID, daemonProtocolVersion, err
 }
 
 // proxyToolsListResult is the parsed outcome of one upstream tools/list proxy.
 // Exactly one of result / upstreamError is set on a successful round-trip:
-//   - result        : the daemon's JSON-RPC `result` (with nextCursor stripped,
-//     Finding 2) — the surface to return/cache.
+//   - result        : the daemon's JSON-RPC `result` (all pages) — the surface to return/cache.
 //   - upstreamError  : the daemon's well-formed JSON-RPC `error` object
 //     (Finding 4) — the daemon answered and is rejecting THIS request; forward
 //     it to the client unchanged rather than trying other daemons.
@@ -1634,37 +1598,6 @@ type proxyToolsListResult struct {
 	upstreamError json.RawMessage
 }
 
-// stripToolsListNextCursor removes the `nextCursor` key from a tools/list
-// JSON-RPC result object and re-marshals the rest (Finding 2). The result is
-// decoded into an ordered-key-agnostic map[string]json.RawMessage so every
-// other field (notably `tools`) is preserved byte-faithfully; only the
-// pagination cursor is dropped. A result that is not a JSON object (a daemon
-// bug) is returned unchanged — the strip is a no-op rather than an error so a
-// non-paginating daemon is never penalised. When no nextCursor key is present
-// (the serena case) the original bytes are returned unchanged.
-func stripToolsListNextCursor(result json.RawMessage) (json.RawMessage, error) {
-	trimmed := bytes.TrimSpace(result)
-	if len(trimmed) == 0 || trimmed[0] != '{' {
-		// Not a JSON object (or empty): nothing to strip.
-		return result, nil
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(trimmed, &fields); err != nil {
-		return nil, err
-	}
-	if _, ok := fields["nextCursor"]; !ok {
-		// No pagination cursor (the serena single-page case): return verbatim so
-		// the result is byte-identical to what the daemon sent.
-		return result, nil
-	}
-	delete(fields, "nextCursor")
-	out, err := json.Marshal(fields)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // bytesContainsFold is a tiny case-insensitive substring check for
 // content-type matching (avoids importing strings just for ToLower in
 // this file; the value is already lowercased by most servers but we
@@ -1672,6 +1605,8 @@ func stripToolsListNextCursor(result json.RawMessage) (json.RawMessage, error) {
 func bytesContainsFold(haystack, needle string) bool {
 	return bytes.Contains(bytes.ToLower([]byte(haystack)), bytes.ToLower([]byte(needle)))
 }
+
+const upstreamRPCResponseLimit = 1 << 20
 
 // readUpstreamJSONRPCResponse reads a daemon's upstream MCP response body
 // and returns the JSON-RPC envelope bytes to parse, bounded by a 1 MiB
@@ -1693,15 +1628,14 @@ func bytesContainsFold(haystack, needle string) bool {
 // replicated here rather than imported. A non-SSE (application/json)
 // body keeps a bounded read (io.ReadAll under the same cap).
 func readUpstreamJSONRPCResponse(contentType string, body io.Reader) ([]byte, error) {
-	const maxBytes = 1 << 20
+	return readBoundedUpstreamJSONRPCResponse(contentType, body, upstreamRPCResponseLimit)
+}
+
+func readBoundedUpstreamJSONRPCResponse(contentType string, body io.Reader, maxBytes int) ([]byte, error) {
 	if bytesContainsFold(contentType, "text/event-stream") {
 		return readSSEJSONRPCResponse(body, maxBytes)
 	}
-	raw, err := io.ReadAll(io.LimitReader(body, maxBytes))
-	if err != nil {
-		return nil, err
-	}
-	return raw, nil
+	return io.ReadAll(io.LimitReader(body, int64(maxBytes)))
 }
 
 // readSSEJSONRPCResponse scans a text/event-stream body line-by-line and

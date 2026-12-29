@@ -189,7 +189,7 @@ func TestLSPSupervisorIntentRemoveRollbackPreservesConcurrentDescriptors(t *test
 		t.Fatalf("upsert B: %v", err)
 	}
 
-	restoreA, removed, err := NewAPI().removeLSPSupervisorIntent(entryA.WorkspaceKey, entryA.Language)
+	restoreA, removed, err := NewAPI().removeSupervisorIntentDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(entryA.WorkspaceKey, entryA.Language), entryA.WorkspacePath, entryA.Language, entryA.Port)
 	if err != nil {
 		t.Fatalf("remove A: %v", err)
 	}
@@ -250,7 +250,7 @@ func TestLSPSupervisorIntentRemoveRollbackRestoresStopAndPreservesSiblingWaterma
 		t.Fatalf("seed stop artifacts: %v", err)
 	}
 
-	restoreA, removed, err := NewAPI().removeLSPSupervisorIntent(entryA.WorkspaceKey, entryA.Language)
+	restoreA, removed, err := NewAPI().removeSupervisorIntentDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(entryA.WorkspaceKey, entryA.Language), entryA.WorkspacePath, entryA.Language, entryA.Port)
 	if err != nil {
 		t.Fatalf("remove A: %v", err)
 	}

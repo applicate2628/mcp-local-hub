@@ -4,14 +4,16 @@ import csv
 import json
 import os
 from collections import Counter, OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from threading import Barrier
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from mcphub_em_mcp import hfss
+from mcphub_em_mcp import hfss, provenance
 from mcphub_em_mcp.hfss_mesh_vendor import extract_hfss_solver_mesh as mesh
 
 METRICS = (
@@ -97,8 +99,7 @@ def test_hfss_export_requires_validation(
         assert set(tmp_path.iterdir()) == {results, *paths}
     else:
         response = hfss.hfss_export_mesh("synthetic-saved-job")
-        assert response["manifest"]["path"] == paths[0].name
-        assert paths[0].is_file()
+        assert (tmp_path / response["manifest"]["path"]).read_bytes() == paths[0].read_bytes()
         for key in ("mesh", "validation"):
             relative = Path(response[key]["path"])
             assert not relative.is_absolute()
@@ -121,6 +122,7 @@ def test_hfss_mesh_publication_preserves_old_payloads(
     payloads = ("mesh", "validation")
     old_payloads = {key: (tmp_path / first[key]["path"]).read_bytes() for key in payloads}
     manifest_path = tmp_path / first["manifest"]["path"]
+    latest_path = tmp_path / "hfss_mesh_manifest.json"
     old_manifest = manifest_path.read_bytes()
     job_entries = set(tmp_path.iterdir())
 
@@ -143,7 +145,7 @@ def test_hfss_mesh_publication_preserves_old_payloads(
             replace_error = OSError("fixture interrupted manifest replacement")
 
             def fail_manifest_replace(staged: Path, destination: Path) -> None:
-                assert destination == manifest_path
+                assert destination == latest_path
                 assert destination.read_bytes() == old_manifest
                 generation = staged.resolve().parent
                 assert generation != tmp_path.resolve() and generation.is_relative_to(tmp_path.resolve())
@@ -162,7 +164,7 @@ def test_hfss_mesh_publication_preserves_old_payloads(
                         assert {row["status"] for row in rows} == {"PASS"}
                 raise replace_error
 
-            patch.setattr(hfss, "replace", fail_manifest_replace)
+            patch.setattr(provenance, "replace", fail_manifest_replace)
             with pytest.raises(OSError) as caught:
                 hfss.hfss_export_mesh(job_id)
             assert caught.value is replace_error
@@ -171,8 +173,11 @@ def test_hfss_mesh_publication_preserves_old_payloads(
     assert {key: (tmp_path / first[key]["path"]).read_bytes() for key in payloads} == old_payloads
 
     next_result = hfss.hfss_export_mesh(job_id)
-    latest = manifest_path.read_bytes()
-    assert next_result["manifest"]["path"] == first["manifest"]["path"]
+    latest = latest_path.read_bytes()
+    assert next_result["manifest"]["path"] != first["manifest"]["path"]
+    assert (tmp_path / next_result["manifest"]["path"]).read_bytes() == latest
+    assert manifest_path.read_bytes() == old_manifest
+    assert first["manifest"]["sha256"] == sha256(old_manifest).hexdigest()
     assert next_result["manifest"]["sha256"] == sha256(latest).hexdigest()
     manifest = json.loads(latest)
     for key, original in old_payloads.items():
@@ -183,6 +188,37 @@ def test_hfss_mesh_publication_preserves_old_payloads(
         assert actual != original
         assert sha256(original).hexdigest() == first[key]["sha256"]
         assert sha256(actual).hexdigest() == next_result[key]["sha256"]
+
+
+def test_concurrent_hfss_mesh_exports_have_independent_receipts(tmp_path, saved_mesh, monkeypatch):
+    _, stats, metrics = saved_mesh
+    stats.write_text("10 " + " ".join(str(metrics[key]) for key in METRICS) + "\n", encoding="ascii")
+    ready = Barrier(2, timeout=10)
+    original = hfss.extract_solver_mesh
+
+    def delayed_extract(*args, **kwargs):
+        extracted = original(*args, **kwargs)
+        ready.wait()
+        return extracted
+
+    monkeypatch.setattr(hfss, "extract_solver_mesh", delayed_extract)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        receipts = list(pool.map(hfss.hfss_export_mesh, ["synthetic-saved-job"] * 2))
+
+    manifests = [tmp_path / receipt["manifest"]["path"] for receipt in receipts]
+    assert manifests[0] != manifests[1]
+    for manifest, receipt in zip(manifests, receipts, strict=True):
+        decoded = json.loads(manifest.read_bytes())
+        for key in ("mesh", "validation", "manifest"):
+            entry = receipt[key]
+            path = tmp_path / entry["path"]
+            assert path.parent == manifest.parent
+            data = path.read_bytes()
+            assert len(data) == entry["bytes"]
+            assert sha256(data).hexdigest() == entry["sha256"]
+            if key != "manifest":
+                assert decoded[key] == entry
+    assert (tmp_path / "hfss_mesh_manifest.json").read_bytes() in [path.read_bytes() for path in manifests]
 
 
 def test_default_extractor_retains_metric_failure_diagnostics(
@@ -224,7 +260,9 @@ def test_hfss_export_prefers_matching_sibling_stats(
     cli_result = mesh.extract_solver_mesh(results, out_dir=tmp_path / "cli", no_sections=True)
     assert cli_result["validation_pass"] == (sibling_count == 2)
     exported = hfss.hfss_export_mesh("synthetic-saved-job")
-    assert exported["manifest"]["path"] == "hfss_mesh_manifest.json"
+    assert (tmp_path / exported["manifest"]["path"]).read_bytes() == (
+        tmp_path / "hfss_mesh_manifest.json"
+    ).read_bytes()
 
 
 @pytest.mark.parametrize(

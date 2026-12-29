@@ -1,5 +1,7 @@
 """Exercise the project HDF5 tools through their normal MCP entry point."""
 
+import asyncio
+import json
 import os
 from pathlib import Path
 import sys
@@ -91,6 +93,80 @@ class Hdf5ProviderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(second.data["values"], [[105, 106], [109, 110]])
             for name in (self.first, self.second):
                 self.assertTrue(name.rename(name.with_suffix(".renamed")).exists())
+
+    async def test_wide_group_replies_fit_on_stdio(self):
+        # Over one MiB in UTF-8 child names alone. Preserve creation order
+        # and account for the text copy, JSON escaping, ID and delimiter.
+        names = [f'{index:04d}é"' + "x" * 2048 for index in reversed(range(520))]
+        with h5py.File(self.first, "a") as file:
+            wide = file.create_group("wide", track_order=True)
+            for name in names:
+                wide[name] = h5py.SoftLink("/group")
+
+        boundary = 1024 * 1024
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-E", "-s", "-B", "-X", "utf8", str(ADAPTER / "hub_hdf5.py"),
+            "--root", str(self.root), stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+            limit=4 * boundary,
+        )
+
+        async def send(message):
+            proc.stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
+            await proc.stdin.drain()
+
+        async def exchange(method, params, request_id=-(2**63)):
+            await send({"id": request_id, "method": method, "params": params})
+            line = await asyncio.wait_for(proc.stdout.readline(), timeout=15)
+            self.assertTrue(line.endswith(b"\n"), "a complete reply must be sent")
+            reply = json.loads(line)
+            self.assertEqual(reply["id"], request_id)
+            self.assertLessEqual(len(line), boundary)
+            return reply["result"]
+
+        async def tool(name, **arguments):
+            return await exchange("tools/call", {"name": name, "arguments": {"filename": "a.h5", **arguments}})
+
+        try:
+            await exchange("initialize", {
+                "protocolVersion": "2025-11-25", "capabilities": {},
+                "clientInfo": {"name": "hdf5-fixture", "version": "1"},
+            })
+            await send({"method": "notifications/initialized"})
+            small = await tool("list_children", path="/group")
+            self.assertEqual(small["structuredContent"], {
+                "path": "/group", "children": [{"name": "values", "kind": "dataset"}],
+            })
+            rejected = await tool("list_children", path="/wide")
+            self.assertTrue(rejected["isError"])
+            self.assertIn("offset", rejected["content"][0]["text"])
+            self.assertIn("limit", rejected["content"][0]["text"])
+            # This page fits as structured data alone, but the additional
+            # JSON-in-text copy makes the actual response too large.
+            rejected_page = await tool("list_children", path="/wide", limit=300)
+            self.assertTrue(rejected_page["isError"])
+            self.assertIn("smaller", rejected_page["content"][0]["text"])
+            metadata = await tool("describe", path="/group/values")
+            self.assertEqual(metadata["structuredContent"]["shape"], [3, 4])
+
+            offset = 0
+            returned = []
+            while offset is not None:
+                page = (await tool("list_children", path="/wide", offset=offset, limit=120))["structuredContent"]
+                self.assertEqual({child["kind"] for child in page["children"]}, {"soft_link"})
+                returned.extend(child["name"] for child in page["children"])
+                offset = page["next_offset"]
+                if offset is not None:
+                    self.assertEqual(offset, len(returned))
+                    self.assertLess(offset, len(names))
+            self.assertEqual(returned, names)
+        finally:
+            proc.stdin.close()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=10)
+            except TimeoutError:
+                proc.kill()
+                await proc.wait()
 
     async def test_selection_and_json_contract(self):
         async with self.client() as client:

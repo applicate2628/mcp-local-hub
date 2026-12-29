@@ -1,7 +1,6 @@
 package clients
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,35 +9,6 @@ import (
 	"strings"
 	"time"
 )
-
-// RestoreWithSnapshot makes a restore undoable by saving the displaced live
-// bytes before the overwrite, under the same lock used by other Hub writers.
-// A missing live config needs no snapshot. On restore failure, a completed
-// snapshot remains available to the caller.
-func RestoreWithSnapshot(client Client, backupPath string) (string, error) {
-	l, ok := client.(*lockingClient)
-	if !ok || l == nil || l.Client == nil {
-		return "", errors.New("restore with snapshot requires a lock-owned client")
-	}
-	if err := l.rejectProjectLegacyBackup(); err != nil {
-		return "", err
-	}
-	var snapshot string
-	err := l.withMutationLock(func() error {
-		// Use the concrete adapter twice; the decorator would re-enter the lock.
-		path, err := l.Client.Backup()
-		if err != nil {
-			var notInstalled *ErrClientNotInstalled
-			if !errors.As(err, &notInstalled) {
-				return fmt.Errorf("snapshot current config before restore: %w", err)
-			}
-		} else {
-			snapshot = path
-		}
-		return l.Client.Restore(backupPath)
-	})
-	return snapshot, err
-}
 
 // pruneOldTimestamped removes excess unprotected timestamped backups.
 // A protected backup occupies a retained slot. The pristine sentinel stays outside rotation.

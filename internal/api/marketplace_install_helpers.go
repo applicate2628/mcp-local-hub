@@ -1,11 +1,10 @@
-package gui
+package api
 
 import (
 	"fmt"
 
 	"gopkg.in/yaml.v3"
 
-	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/clients"
 )
 
@@ -31,18 +30,9 @@ func parseManifestPorts(raw string) ([]int, error) {
 	return ports, nil
 }
 
-// writeDirectEntry writes the client-native MCP entry for a direct-mode
-// marketplace install into one client's config. Direct mode is HTTP-ONLY: an
-// http entry has one remote-URL shape every adapter owns via AddEntry (routed
-// through the production SecureWriteClientConfig pipeline). The handler
-// (handleMarketplaceDirectInstall) gates non-http transports to a 400 before
-// this is reached, because a stdio entry's native shape varies per client
-// (mcpServers / servers / context_servers / mcp / mcp_servers / TOML) and the
-// clients-package adapters do not yet expose a per-client stdio writer — a
-// single hardcoded shape would silently land in the wrong key for several
-// clients. The default branch here is a defensive fail-closed in case a future
-// caller reaches this without the handler gate.
-func writeDirectEntry(c clients.Client, entry *api.MarketplaceEntry) error {
+// writeDirectEntry writes the exact remote HTTP entry supported by the client
+// adapter. Other transports require the hub materialization path.
+func writeDirectEntry(c clients.Client, entry *MarketplaceEntry) error {
 	switch entry.Transport {
 	case "http":
 		if entry.URL == "" {

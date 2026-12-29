@@ -65,10 +65,10 @@ type managedBackendCompensationRecord struct {
 	Received          ManagedBackendCompensationV1 `json:"received"`
 }
 
-func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *ManagedBackendInstallReceiptV1, target string) (managedBackendCompensationRecord, bool, error) {
+func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *ManagedBackendInstallReceiptV1, target string, readBackup func(context.Context, string, []string, string) ([]byte, error)) (managedBackendCompensationRecord, bool, error) {
 	record := managedBackendCompensationRecord{Schema: "managed-backend-compensation-v1", CapsuleReference: ref.reference, CapsuleSHA256: ref.digest, TargetGroupSHA256: target, Received: ManagedBackendCompensationV1{Outcome: "pending"}}
 	leaf := ref.reference + ".inverse.json"
-	b, err := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, []string{leaf}, "")
+	b, err := readBackup(ctx, root, []string{leaf}, "")
 	if err == nil {
 		var previous managedBackendCompensationRecord
 		if err := decodeProjectAttachmentJSON(b, &previous); err != nil {
@@ -753,7 +753,7 @@ func (a *API) restoreOwnedBackendInstallWithOperation(ctx context.Context, recei
 		return result, err
 	}
 	if c.Ownership == "reused" {
-		record, terminal, err := prepareOwnedBackendCompensation(ctx, root, receipt, c.TargetGroupSHA256)
+		record, terminal, err := prepareOwnedBackendCompensation(ctx, root, receipt, c.TargetGroupSHA256, ReadClientConfigBackupBeneathRootNoFollow)
 		if err != nil {
 			return result, err
 		}
@@ -814,7 +814,7 @@ func (a *API) restoreOwnedBackendInstallWithOperation(ctx context.Context, recei
 	if matches != 1 {
 		return result, clients.ErrProjectClientRollbackIncomplete
 	}
-	record, terminal, err := prepareOwnedBackendCompensation(ctx, root, receipt, c.TargetGroupSHA256)
+	record, terminal, err := prepareOwnedBackendCompensation(ctx, root, receipt, c.TargetGroupSHA256, ReadClientConfigBackupBeneathRootNoFollow)
 	if err != nil {
 		return result, err
 	}

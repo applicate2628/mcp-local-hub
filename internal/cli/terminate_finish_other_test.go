@@ -123,8 +123,12 @@ func TestProductionTerminateFn_EscalationAbortIsNotGone(t *testing.T) {
 		productionTerminatePIDWithIdentityFn = prevTerminate
 	})
 
-	terminateFn := makeProductionTerminateFnWithStatePath(events, map[string]runningProcessIdentity{}, tracker, statePath)
-	err = terminateFn(api.SupervisorDaemon{TaskName: taskName, Command: canonicalMcphubPath()})
+	terminate := makeProductionTerminationOutcomeFn(events, map[string]runningProcessIdentity{}, tracker, statePath)
+	outcome := terminate(api.SupervisorDaemon{TaskName: taskName, Command: canonicalMcphubPath()}, terminationExpectedTupleForTask(tracker, taskName))
+	if outcome.Kind != terminationOutcomeCommitted || outcome.AllowsSynthetic() {
+		t.Fatalf("outcome = %+v, want acknowledged SIGTERM with no terminal proof", outcome)
+	}
+	err = outcome.legacyError()
 	if err == nil {
 		t.Fatal("#2316: a finishProductionTerminate escalation-abort must surface as a terminate ERROR, not nil success")
 	}

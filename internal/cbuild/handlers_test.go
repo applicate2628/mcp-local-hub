@@ -7,23 +7,54 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/cbuild/mcp"
 )
 
 func TestMain(m *testing.M) {
-	if os.Getenv("MCP_CBUILD_FAKE_CTEST") != "" {
-		fmt.Println("1/2 Test #1: first .................. Passed 0.01 sec")
-		if os.Getenv("MCP_CBUILD_FAKE_CTEST") == "large" {
+	if mode := os.Getenv("MCP_CBUILD_FAKE_CTEST"); mode != "" {
+		if mode == "empty" {
+			fmt.Println("No tests were found!!!")
+			os.Exit(0)
+		}
+		if mode != "missing" {
+			fmt.Println("1/2 Test #1: first .................. Passed 0.01 sec")
+		}
+		if mode == "large" {
 			fmt.Println(strings.Repeat("x", maxCapturedOutput+1))
 		}
-		fmt.Println("2/2 Test #2: last ................... Passed 0.01 sec")
+		if mode == "duplicate" {
+			fmt.Println("2/2 Test #1: first .................. Passed 0.01 sec")
+		} else {
+			fmt.Println("2/2 Test #2: last ................... Passed 0.01 sec")
+		}
 		fmt.Println("100% tests passed, 0 tests failed out of 2")
+		if mode == "write-junit" || mode == "malformed-junit" {
+			for i, arg := range os.Args[:len(os.Args)-1] {
+				if arg == "--output-junit" {
+					body := junitFixture
+					if mode == "malformed-junit" {
+						body = "<testsuite><testcase>"
+					}
+					if err := os.WriteFile(os.Args[i+1], []byte(body), 0600); err != nil {
+						fmt.Fprintln(os.Stderr, err)
+						os.Exit(3)
+					}
+					os.Exit(0)
+				}
+			}
+			os.Exit(3)
+		}
+		if mode == "no-junit" {
+			os.Exit(7)
+		}
 		os.Exit(0)
 	}
 	if os.Getenv("MCP_CBUILD_PROTOCOL_FAKE_CMAKE") == "1" {
@@ -351,6 +382,27 @@ func TestExecutionResultsRetainRawTailInMCPChannels(t *testing.T) {
 			}
 			check("text", []byte(response.Result.Content[0].Text))
 			check("structuredContent", response.Result.StructuredContent)
+		})
+	}
+}
+
+func TestToolCallCompletionBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		input string
+		want  time.Duration
+	}{
+		{"workflow default", `{"name":"cmake_workflow","arguments":{"preset":"test"}}`, defaultWorkflowTimeout + waitDelay},
+		{"vcpkg default", `{"name":"vcpkg_install","arguments":{"timeout_sec":0}}`, defaultVcpkgTimeout + waitDelay},
+		{"explicit", `{"name":"cmake_build","arguments":{"timeout_sec":2500}}`, 2500*time.Second + waitDelay},
+		{"overflow", fmt.Sprintf(`{"name":"cmake_test","arguments":{"timeout_sec":%d}}`, math.MaxInt), hardCapTimeout + waitDelay},
+		{"inspect only", `{"name":"vcpkg_manifest","arguments":{"timeout_sec":3600}}`, 0},
+		{"invalid seconds", `{"name":"cmake_workflow","arguments":{"timeout_sec":"invalid"}}`, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ToolCallCompletionBudget(json.RawMessage(tc.input)); got != tc.want {
+				t.Fatalf("completion budget %s, want %s", got, tc.want)
+			}
 		})
 	}
 }

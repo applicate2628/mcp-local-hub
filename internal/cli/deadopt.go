@@ -16,9 +16,11 @@ type deAdoptCLIAPI interface {
 	ExecuteDeAdoptWithOpts(string, io.Writer, api.ExecuteDeAdoptOpts) (*api.DeAdoptReport, error)
 }
 
-var newDeAdoptCLIAPI = func() deAdoptCLIAPI { return api.NewAPI() }
-
 func newDeAdoptCmdReal() *cobra.Command {
+	return newDeAdoptCmdWithAPI(func() deAdoptCLIAPI { return api.NewAPI() })
+}
+
+func newDeAdoptCmdWithAPI(newAPI func() deAdoptCLIAPI) *cobra.Command {
 	var actionTimeout string
 	var yes bool
 	var acceptConflictClients []string
@@ -37,7 +39,7 @@ func newDeAdoptCmdReal() *cobra.Command {
 				defer cancel()
 				actionCtx = resolved
 			}
-			a := newDeAdoptCLIAPI()
+			a := newAPI()
 			plan, err := a.BuildDeAdoptPlanWithContext(actionCtx, args[0])
 			if err != nil {
 				return err

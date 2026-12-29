@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -290,7 +291,7 @@ func TestCLI_LegacyAlias_DoesNotShadowNonLegacyKey(t *testing.T) {
 // has no *testing.T: we snapshot the prior values and reinstate them before
 // os.Exit so a parent harness env is left untouched.
 func TestMain(m *testing.M) {
-	dispatch := classifyCLITestHelperDispatch(os.Args, os.Getenv)
+	dispatch := classifyCLITestHelperDispatch(os.Args, os.LookupEnv)
 	if dispatch.invalid {
 		_, _ = os.Stderr.WriteString("internal/cli: invalid test helper dispatch\n")
 		os.Exit(3)
@@ -314,23 +315,11 @@ func TestMain(m *testing.M) {
 
 	// Env-dump helper fast-path. When the production spawn closure launches THIS
 	// test binary as a child (Command=os.Args[0]) to capture the composed
-	// cmd.Env, the child is gated ONLY by the sentinel env var — its argv may be
-	// ANY shape the descriptor under test carries (e.g. a serena-proxy-shaped
-	// `daemon serena-proxy …` argv, where a `-test.run` flag could not lead the
-	// argv without breaking serena detection). Short-circuiting here, BEFORE
-	// m.Run(), makes the child a pure env-dumper regardless of argv — it writes
-	// its own os.Environ() (the closure's composed cmd.Env) to the dump path and
-	// exits, never running the suite (so no recursion / full-suite re-run in the
-	// child). The sentinel is unset under a normal `go test` run, so this is a
-	// no-op there. Constants live in supervise_overlay_marker_spawn_test.go.
+	// cmd.Env, dispatch admits the sentinel with the test selector or the
+	// supported production argv. Write the result before m.Run can start the
+	// suite in the child.
 	if dispatch.overlayDump {
 		dumpPath := os.Getenv(overlayMarkerHelperDumpPathEnv)
-		if dumpPath == "" {
-			// No dump path means the closure dropped the inherited parent env
-			// entirely (the regression the nil-seed guards). Exit non-zero so the
-			// parent's spawn-side wait observes a failure rather than an empty dump.
-			os.Exit(3)
-		}
 		os.Exit(publishOverlayMarkerDump(dumpPath, os.Environ(), os.Stderr))
 	}
 
@@ -380,7 +369,12 @@ func TestMain(m *testing.M) {
 	// creating the package-owned state root: their process lifetime cannot reach
 	// TestMain's normal post-m.Run cleanup, and they do not need package state.
 	if dispatch.runSelectedTest {
-		os.Exit(m.Run())
+		code := m.Run()
+		if dispatch.mustExit && code == 0 {
+			_, _ = os.Stderr.WriteString("internal/cli: test helper returned before creator termination\n")
+			code = 3
+		}
+		os.Exit(code)
 	}
 
 	// Package-wide safe default for reconcileSpawnFn (Increment 1b). Before
@@ -515,7 +509,12 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-const cliProductionArgvHelperEnv = "MCPHUB_TEST_PRODUCTION_ARGV_HELPER"
+const (
+	cliProductionArgvHelperEnv  = "MCPHUB_TEST_PRODUCTION_ARGV_HELPER"
+	cliPrecontrolHelperEnv      = "MCPHUB_TEST_OWNED_PRECONTROL_CHILD"
+	cliPrecontrolHelperSelector = "^TestSupervisorLaunchChildFixture$"
+	cliPrecontrolHelperRunArg   = "-test.run=" + cliPrecontrolHelperSelector
+)
 
 type cliTestHelperDispatch struct {
 	invalid           bool
@@ -523,9 +522,14 @@ type cliTestHelperDispatch struct {
 	forensicsStateDir string
 	productionArgv    bool
 	runSelectedTest   bool
+	mustExit          bool
 }
 
-func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cliTestHelperDispatch {
+func classifyCLITestHelperDispatch(args []string, lookup func(string) (string, bool)) cliTestHelperDispatch {
+	getenv := func(key string) string {
+		value, _ := lookup(key)
+		return value
+	}
 	selector := ""
 	for _, arg := range args[1:] {
 		if strings.HasPrefix(arg, "-test.run=") {
@@ -540,6 +544,7 @@ func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cl
 	_, exitCodeErr := strconv.Atoi(exitCodeRaw)
 	productionArgvMarker := getenv(cliProductionArgvHelperEnv)
 	overlayActive := getenv(overlayMarkerHelperSentinelEnv) != ""
+	precontrol, precontrolPresent := lookup(cliPrecontrolHelperEnv)
 	candidates := []candidate{
 		{exitCodeRaw != "", exitCodeErr == nil && (selector == "^TestFormatChildExit_LargeExitCodeShowsHex$" || selector == "^TestFormatChildExit_RealProcessShowsExitCode$")},
 		{getenv(staleExitHelperSentinelEnv) != "", getenv(staleExitHelperSentinelEnv) == "1" && filepath.IsAbs(getenv(staleExitHelperReleaseEnv)) && selector == "^TestStaleExitReleaseHelper$"},
@@ -549,6 +554,7 @@ func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cl
 		{getenv(forensicsSinkChildEnv) != "", filepath.IsAbs(getenv(forensicsSinkChildEnv)) && ((selector == "TestSupervisorStderrSink_CapturesRuntimePanic" && getenv(forensicsSinkChildModeEnv) == "") || (selector == "TestSupervisorStderrSink_CapturesMainGoroutinePanic" && getenv(forensicsSinkChildModeEnv) == "main"))},
 		{productionArgvMarker != "" && !overlayActive, productionArgvMarker == "1" && len(args) == 2 && args[1] == "supervise"},
 		{getenv(codeGraphCompatHelperEnv) == "1", len(args) == 3 && args[1] == codeGraphCompatHelperRunArg && args[2] == "--"},
+		{precontrolPresent, runtime.GOOS == "windows" && precontrol == "1" && len(args) == 2 && args[1] == cliPrecontrolHelperRunArg},
 	}
 	active := 0
 	selected := -1
@@ -565,7 +571,7 @@ func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cl
 		return cliTestHelperDispatch{invalid: true}
 	}
 	if active == 0 {
-		if selector == "^TestProductionTerminateFn_HelperSleep$" || selector == "TestProductionTerminateFn_HelperSleep" || selector == "TestPidMatchesMcphub_HelperSleep" || selector == "^TestStaleExitReleaseHelper$" || selector == "^TestSpawnEnvDumpHelper$" || len(args) > 1 && (args[1] == "route" || args[1] == "supervise") {
+		if selector == "^TestProductionTerminateFn_HelperSleep$" || selector == "TestProductionTerminateFn_HelperSleep" || selector == "TestPidMatchesMcphub_HelperSleep" || selector == "^TestStaleExitReleaseHelper$" || selector == "^TestSpawnEnvDumpHelper$" || selector == cliPrecontrolHelperSelector || len(args) > 1 && (args[1] == "route" || args[1] == "supervise") {
 			return cliTestHelperDispatch{invalid: true}
 		}
 		return cliTestHelperDispatch{}
@@ -577,6 +583,8 @@ func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cl
 		return cliTestHelperDispatch{forensicsStateDir: getenv(forensicsSinkChildEnv)}
 	case 6:
 		return cliTestHelperDispatch{productionArgv: true}
+	case 8:
+		return cliTestHelperDispatch{runSelectedTest: true, mustExit: true}
 	default:
 		return cliTestHelperDispatch{runSelectedTest: true}
 	}

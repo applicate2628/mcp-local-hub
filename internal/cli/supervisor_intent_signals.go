@@ -10,7 +10,7 @@ import (
 
 func supervisorIntentManagedServerSignals() (map[string]struct{}, error) {
 	out := map[string]struct{}{}
-	intentPath, err := api.DefaultSupervisorIntentPath()
+	intentPath, err := api.DefaultSupervisorIntentPathReadOnly()
 	if err != nil {
 		return nil, err
 	}

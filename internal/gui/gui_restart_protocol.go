@@ -1006,13 +1006,14 @@ func (s *RestartChildRuntimeSettlement) WhileAlive(ctx context.Context, write fu
 }
 
 // RestartChildDependencies are the child protocol's resource seams. Activate
-// is the single barrier: on nil it owns the lease for the full runtime; on
-// error the protocol releases the lease and closes standby.
+// reports lease transfer independently of readiness. Once the runtime takes
+// the lease, it owns release even when activation fails. On failure the
+// protocol closes standby and releases only a lease it still owns.
 type RestartChildDependencies struct {
 	Acquire       func(context.Context) (SingleInstanceLease, error)
 	MarkerStore   RestartChildMarkerStore
 	Standby       RestartChildStandby
-	Activate      func(context.Context, SingleInstanceLease) error
+	Activate      func(context.Context, SingleInstanceLease) (runtimeOwnsLease bool, err error)
 	Events        RestartChildEventPublisher
 	Runtime       *RestartChildRuntimeSettlement
 	Deadlines     RestartDeadlines
@@ -1176,12 +1177,17 @@ func (c *SpawnedGUIChild) Run(ctx context.Context, deps RestartChildDependencies
 	}
 
 	deps.Events.Publish(Event{Type: "gui-restart-lock-acquired", Body: c.eventBody(HandoffPhaseReserved, "gui-restart-lock-acquired")})
-	if err := deps.Activate(ctx, lease); err != nil {
-		lease.Release()
+	runtimeOwnsLease, err := deps.Activate(ctx, lease)
+	if err != nil || !runtimeOwnsLease {
+		if !runtimeOwnsLease {
+			lease.Release()
+		}
 		closeRestartChildStandby(deps)
+		if err == nil {
+			err = errors.New("restart child activation completed without taking the GUI lease")
+		}
 		return RestartChildResult{}, err
 	}
-	lease = nil // ownership transferred to the activated runtime
 	c.Close()
 
 	lastErr := error(nil)

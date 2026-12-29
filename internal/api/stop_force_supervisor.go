@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 	"time"
 
@@ -58,15 +59,9 @@ var supervisorIPCStatusFn = DialSupervisorIPCStatus
 //   - No supervisor intent file or no targets in scope → (nil, false, nil):
 //     nothing is supervisor-owned here; the legacy stopKillCore owns the
 //     stop (it still iterates the scheduler tasks for legacy rows).
-//   - Otherwise → one RestartResult row per target with handled=true. Each
-//     target is killed by its descriptor Port via the shared port-kill
-//     primitive, unless IPC is unavailable while the supervisor owner is still
-//     live/undeterminable. A live owner receives retryable error rows instead
-//     of a force kill because the supervisor reaper can respawn the child. A
-//     target with no descriptor port, no port-owner lookup, or no current port
-//     listener falls back to a PID kill resolved from the supervisor IPC status.
-//     A portless target with no live PID is an error row: force-stop has no kill
-//     surface and cannot prove the daemon is gone.
+//   - Otherwise → one RestartResult row per target with handled=true. An
+//     unavailable live supervisor returns a retryable error. Without a task
+//     PID, port observation can establish vacancy but cannot select a process.
 //
 // The returned handled set's task names let the caller skip these rows in
 // stopKillCore so a daemon is never double-killed (and a legacy row that
@@ -79,6 +74,14 @@ func stopForceKillSupervisorOwned(ctx context.Context, server, daemonFilter stri
 	}
 	if len(targets) == 0 {
 		return nil, false, nil
+	}
+
+	if runtime.GOOS == "windows" {
+		results := make([]RestartResult, 0, len(targets))
+		for _, target := range targets {
+			results = append(results, forceStopWindowsCreator(ctx, target))
+		}
+		return results, true, nil
 	}
 
 	// Best-effort IPC status, used only to recover a live PID for a target
@@ -98,14 +101,34 @@ func stopForceKillSupervisorOwned(ctx context.Context, server, daemonFilter stri
 	return results, true, nil
 }
 
-// forceKillOneSupervisorTarget kills a single supervisor-owned descriptor.
-// A supervisor IPC PID snapshot is preferred when available because it was
-// captured from the supervisor-owned task identity. If that PID cannot be
-// trusted or cannot be killed, the port classifier still gets a chance to report
-// the honest current state. If the PID kill succeeds, the descriptor port is
-// never blindly killed: waitPortReleasedAfterPIDKill owns that release/reuse
-// table so a dropped descriptor cannot kill a foreign process that re-bound the
-// port after our daemon already died.
+var supervisorForceStopOwnerFn = DialSupervisorIPCForceStop
+
+func forceStopWindowsCreator(ctx context.Context, target SupervisorDaemon) RestartResult {
+	result := RestartResult{TaskName: target.TaskName}
+	closed, err := supervisorForceStopOwnerFn(ctx, target)
+	if errors.Is(err, ErrSupervisorIPCUnavailable) {
+		if rows, blocked := supervisorIPCUnavailableRetryRowsForLiveOwner([]SupervisorDaemon{target}, err); blocked {
+			return rows[0]
+		}
+		return forceKillOneSupervisorTarget(target, nil)
+	}
+	if err != nil {
+		result.Err = err.Error()
+	} else if closed.State != ForceStopClosed {
+		result.Err = closed.Error
+		if result.Err == "" {
+			result.Err = "original creator stop did not confirm closure"
+		}
+	} else if closed.PortState == "unknown" {
+		result.Err = "original tree closed; port observation failed: " + closed.PortError
+	} else if closed.PortState == "occupied" {
+		result.Warning = fmt.Sprintf("original tree closed; port is now occupied by pid %d", closed.PortOwnerPID)
+	}
+	return result
+}
+
+// forceKillOneSupervisorTarget uses the existing task PID route when the
+// supervisor supplied one. Otherwise the descriptor port is observation only.
 func forceKillOneSupervisorTarget(d SupervisorDaemon, pidByTask map[string]int) RestartResult {
 	// Resolve the EFFECTIVE port through the owner: a legacy Port=0 descriptor
 	// still binds its manifest port, and F5 no longer persists it, so reading the
@@ -116,11 +139,7 @@ func forceKillOneSupervisorTarget(d SupervisorDaemon, pidByTask map[string]int) 
 	if port, ok := EffectiveDaemonPort(d); ok && port > 0 {
 		d.Port = port
 	}
-	var pidKillErr error
-	var pidKillContext string
-	pidSeen := false
-	if pid, ok := pidByTask[strings.TrimPrefix(d.TaskName, `\`)]; ok && pid > 0 {
-		pidSeen = true
+	if pid := pidByTask[strings.TrimPrefix(d.TaskName, `\`)]; pid > 0 {
 		if err := requireMcphubPIDImage(pid); err != nil {
 			if errors.Is(err, process.ErrProcessAlreadyExited) {
 				// pr301 r5 Finding 2: the descriptor PID exited between the
@@ -137,31 +156,14 @@ func forceKillOneSupervisorTarget(d SupervisorDaemon, pidByTask map[string]int) 
 				// case the bot flagged.
 				return RestartResult{TaskName: d.TaskName}
 			}
-			pidKillErr = fmt.Errorf("force kill daemon by pid %d: %w", pid, err)
-			pidKillContext = pidKillErr.Error()
+			return RestartResult{TaskName: d.TaskName, Err: fmt.Sprintf("force kill daemon by pid %d: %v", pid, err)}
 		} else if err := stopForceKillPIDFn(pid); err != nil {
-			pidKillErr = fmt.Errorf("force kill daemon by pid %d: %w", pid, err)
-			// (no pidKillContext set here: both exits below return pidKillErr
-			// directly and never reach the port-path appendPIDKillContext, so an
-			// assignment would be dead — SA4006.)
 			if pidKillAlreadyGoneError(err) {
-				// The trusted PID/tree kill reported the process already gone
-				// ("already gone"/"no such process"/etc): the daemon is CONFIRMED
-				// dead → the force-stop goal already holds. Return clean success
-				// UNCONDITIONALLY, regardless of d.Port. Falling through to the
-				// port path when d.Port != 0 broke POSIX (bot PR #288 r35-1,
-				// site 2): forceKillByPortFn → killDaemonByPortOutcome returns
-				// (portKillLookupUnavailable, nil) because lookupProcess is nil
-				// on non-Windows, which the caller turned into a "no usable
-				// port-release proof" FAILED row even though the daemon is
-				// already dead. Windows reports success here too (an already-gone
-				// daemon yields portKillNoListener), so unconditional success
-				// matches the platform-agnostic truth.
 				return RestartResult{TaskName: d.TaskName}
 			}
-			return RestartResult{TaskName: d.TaskName, Err: pidKillErr.Error()}
+			return RestartResult{TaskName: d.TaskName, Err: fmt.Sprintf("force kill daemon by pid %d: %v", pid, err)}
 		} else {
-			pidKillContext = fmt.Sprintf("force kill daemon by pid %d succeeded", pid)
+			pidKillContext := fmt.Sprintf("force kill daemon by pid %d succeeded", pid)
 			if d.Port == 0 {
 				return RestartResult{TaskName: d.TaskName}
 			}
@@ -172,73 +174,37 @@ func forceKillOneSupervisorTarget(d SupervisorDaemon, pidByTask map[string]int) 
 			return RestartResult{TaskName: d.TaskName, Warning: warnContext}
 		}
 	}
-	portKillUnsupported := false
-	if d.Port != 0 {
-		outcome, err := forceKillByPortFn(d.Port, 5*time.Second)
-		if err != nil {
-			return RestartResult{TaskName: d.TaskName, Err: appendPIDKillContext("force kill daemon by port: "+err.Error(), pidKillContext)}
-		}
-		if outcome == portKillKilled {
-			return RestartResult{TaskName: d.TaskName}
-		}
-		portKillUnsupported = outcome == portKillLookupUnavailable
-	}
-	if portKillUnsupported {
-		return RestartResult{TaskName: d.TaskName, Err: appendPIDKillContext("force kill daemon by port: "+errPortKillUnsupported.Error()+"; no usable port-release proof", pidKillContext)}
-	}
-	if d.Port == 0 && pidKillErr != nil {
-		return RestartResult{TaskName: d.TaskName, Err: pidKillErr.Error()}
-	}
-	if d.Port == 0 && !pidSeen {
+	if d.Port <= 0 {
 		return RestartResult{TaskName: d.TaskName, Err: "no kill surface: portless descriptor with no live supervisor PID; daemon may still be running; retry when the supervisor is reachable"}
 	}
-	// No targetable port listener and no live PID: the daemon is already not
-	// running from the caller's observable kill surfaces, so the force-stop goal
-	// already holds. Success row (no Err).
+	if err := requireVacantStopPort(d.Port); err != nil {
+		return RestartResult{TaskName: d.TaskName, Err: err.Error()}
+	}
 	return RestartResult{TaskName: d.TaskName}
 }
 
 // waitPortReleasedAfterPIDKill waits for a descriptor port after the trusted
 // supervisor-reported PID was killed successfully.
 //
-// Decision table for PID kill SUCCEEDED + d.Port != 0:
-//   - port becomes unbound before timeout → SUCCESS; the intended daemon is
-//     gone and no port owner needs killing.
-//   - timeout + same PID still reported → ERROR; that PID was already killed,
-//     so this is a process-table/port-lookup race and we must not switch to a
-//     blind port kill.
-//   - timeout + mcphub.exe listener → KILL that PID's tree through the existing
-//     identity-gated taskkill primitive, then require the port to release.
-//   - timeout + foreign listener image → SUCCESS with warning context
-//     ("port now owned by foreign process <image>; not killing"); the force-stop
-//     goal holds because our daemon PID died, and killing the re-user is the
-//     unsafe r21 over-correction this path must avoid.
-//   - lookup/identity proof unavailable → ERROR; without a release or identity
-//     proof, this path cannot honestly claim the descriptor port is safe.
+// A different listener is observed only. Its image is useful for the
+// existing operator warning and does not grant termination authority.
 func waitPortReleasedAfterPIDKill(port, killedPID int, timeout time.Duration) (string, error) {
 	if port == 0 {
 		return "", nil
 	}
-	if lookupProcess == nil {
-		// POSIX (Linux beta / macOS preview): the Windows-only port-owner lookup
-		// hook is structurally nil (processes.go init only wires it when
-		// GOOS=="windows"). This branch is reached ONLY after the trusted
-		// supervisor-reported PID/tree kill (stopForceKillPIDFn → SIGKILL of the
-		// process group on POSIX) already SUCCEEDED, so the daemon group is dead
-		// and the force-stop goal is achieved. The trusted kill that already ran
-		// IS the proof; demanding a Windows-only port-release proof we cannot
-		// supply would convert that success into an operator-visible FAILED stop
-		// (bot PR #288 r35-1, site 1). Mirror the foreign-listener success case
-		// below: return a warning string with no error.
-		return fmt.Sprintf("killed pid %d; port-release proof unavailable on this platform (port-owner lookup not wired); trusted PID/tree kill succeeded", killedPID), nil
-	}
 
 	deadline := time.Now().Add(timeout)
 	var pid int
-	var ok bool
 	for {
-		pid, _, _, ok = lookupProcess(port)
-		if !ok {
+		owner, found, err := stopPortPIDProbe(port)
+		if errors.Is(err, errPortOwnerUnsupported) {
+			return fmt.Sprintf("stopped pid %d; port %d observation is unsupported on this platform", killedPID, port), nil
+		}
+		if err != nil {
+			return "", fmt.Errorf("probe port %d: %w", port, err)
+		}
+		pid = owner
+		if !found {
 			return "", nil
 		}
 		if timeout <= 0 || !time.Now().Before(deadline) {
@@ -262,15 +228,8 @@ func waitPortReleasedAfterPIDKill(port, killedPID int, timeout time.Duration) (s
 		return fmt.Sprintf("port now owned by foreign process %q; not killing", image), nil
 	}
 
-	// A DIFFERENT mcphub PID on the port after our kill is the supervisor's
-	// auto-revival of the force-stopped daemon — the documented force-stop
-	// semantic (non-clean kill → restart policy respawns), NOT a remnant of
-	// the killed tree (an mcphub daemon's children are uvx/python/node
-	// wrappers, never another mcphub.exe). The 200ms poll can simply miss the
-	// brief unbound interval. Killing here would chase the freshly respawned
-	// daemon in a loop (bot PR #288 r30); report success with the revival
-	// noted instead.
-	return fmt.Sprintf("port re-bound by respawned mcphub pid %d (parent %q) after the force kill; supervisor auto-revival per restart policy", pid, parentImage), nil
+	// A different mcphub PID can be a new generation or another workspace.
+	return fmt.Sprintf("port now owned by a different mcphub pid %d (parent %q) after force stop", pid, parentImage), nil
 }
 
 func appendPIDKillContext(msg string, pidKillContext string) string {

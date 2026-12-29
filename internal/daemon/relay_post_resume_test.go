@@ -339,3 +339,35 @@ func TestHTTPHostGETCursorFollowsOnlyOriginalOrigin(t *testing.T) {
 		t.Fatalf("GET status=%d after %d hops, want 200 after %d", rec.Code, next, len(hops))
 	}
 }
+
+func TestHTTPHostPOSTForwardsProtocolWithoutResumeCursor(t *testing.T) {
+	for _, tc := range []struct{ method, version, body string }{
+		{"initialize", "", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}`},
+		{"tools/call", "2025-11-25", relayResumeRequest},
+		{"notifications/cancelled", "2025-11-25", `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":42}}`},
+	} {
+		t.Run(tc.method, func(t *testing.T) {
+			seen := false
+			host := newHTTPHostAgainstURL("http://127.0.0.1:19001/mcp", &http.Client{Transport: relayResumeTransport(func(r *http.Request) (*http.Response, error) {
+				seen = true
+				if got := r.Header.Get(mcpProtocolVersionHeader); got != tc.version {
+					t.Errorf("upstream version = %q, want %q", got, tc.version)
+				}
+				if got := r.Header.Get(lastEventIDHeader); got != "" {
+					t.Errorf("upstream POST retained GET cursor %q", got)
+				}
+				return &http.Response{StatusCode: http.StatusAccepted, Body: http.NoBody, Header: make(http.Header)}, nil
+			})})
+			req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(tc.body))
+			if tc.version != "" {
+				req.Header.Set(mcpProtocolVersionHeader, tc.version)
+			}
+			req.Header.Set(lastEventIDHeader, "get-only")
+			res := httptest.NewRecorder()
+			host.HTTPHandler().ServeHTTP(res, req)
+			if !seen || res.Code != http.StatusAccepted {
+				t.Fatalf("POST did not reach upstream: seen=%v status=%d body=%s", seen, res.Code, res.Body.String())
+			}
+		})
+	}
+}

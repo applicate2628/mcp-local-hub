@@ -26,7 +26,7 @@ const (
 	windowsPEDLLCharacteristic = 0x2000
 )
 
-// WindowsArtifactRole names one exact Windows product-artifact identity.
+// WindowsArtifactRole names one exact Windows artifact identity.
 // The role is part of persisted identity; subsystem inference is validation,
 // never a replacement for an explicit role. CLI and windowless remain legacy
 // pair roles, while product names the single-executable design.
@@ -36,6 +36,10 @@ const (
 	WindowsArtifactRoleCLI        WindowsArtifactRole = "cli"
 	WindowsArtifactRoleWindowless WindowsArtifactRole = "windowless"
 	WindowsArtifactRoleProduct    WindowsArtifactRole = "product"
+
+	// SerenaQualification identifies the source-issued integration test process.
+	// It is deliberately excluded from ordinary product/installer admission.
+	WindowsArtifactRoleSerenaQualification WindowsArtifactRole = "serena-qualification"
 )
 
 // WindowsArtifact binds product metadata and exact bytes to one explicit role.

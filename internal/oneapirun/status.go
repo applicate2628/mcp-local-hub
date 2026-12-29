@@ -75,7 +75,10 @@ func (rs *OneAPIRunServer) oneAPIEnvStatusTool(ctx context.Context, req *mcp.Cal
 		}
 	}()
 
-	selected := rs.selectRunEnv()
+	selected := rs.selectRunEnv(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	res := statusResult{
 		OneAPIPresent: selected.source != envSourcePlain,
 		Root:          selected.root,

@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"mcp-local-hub/internal/api"
@@ -99,8 +101,9 @@ func (l cancelAfterMarketplaceCatalogLoad) LoadEntry(ctx context.Context, id str
 
 func TestMarketplaceInstall_CanceledCatalogResultDoesNotPrepareOrDispatch(t *testing.T) {
 	cases := []struct {
-		mode  string
-		entry *api.MarketplaceEntry
+		mode    string
+		entry   *api.MarketplaceEntry
+		loadErr error
 	}{
 		{"direct", &api.MarketplaceEntry{
 			ID:           "pending",
@@ -109,15 +112,17 @@ func TestMarketplaceInstall_CanceledCatalogResultDoesNotPrepareOrDispatch(t *tes
 			URL:          "https://example.com/mcp",
 			Availability: "watch",
 			InstallProbe: &api.CatalogAvailabilityProbe{Files: []string{filepath.Join(t.TempDir(), "missing.marker")}},
-		}},
-		{"direct", &api.MarketplaceEntry{ID: "direct", Name: "Direct", Transport: "http", URL: "https://example.com/mcp"}},
-		{"hub", stdioEntry("hub")},
+		}, nil},
+		{"direct", &api.MarketplaceEntry{ID: "direct", Name: "Direct", Transport: "http", URL: "https://example.com/mcp"}, nil},
+		{"hub", stdioEntry("hub"), nil},
+		{"hub", stdioEntry("catalog-error"), errors.New("fixture catalog failure")},
+		{"hub", stdioEntry("catalog-canceled"), context.Canceled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.entry.ID, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			loader := &fakeMarketplaceEntryLoader{entry: tc.entry, found: true}
+			loader := &fakeMarketplaceEntryLoader{entry: tc.entry, found: tc.loadErr == nil, err: tc.loadErr}
 			writer := &fakeDirectClientWriter{updated: []string{"claude-code"}}
 			presence := &fakeServerNamePresence{}
 			creator := &fakeManifestCreator{}
@@ -138,8 +143,12 @@ func TestMarketplaceInstall_CanceledCatalogResultDoesNotPrepareOrDispatch(t *tes
 			if !loader.called || ctx.Err() != context.Canceled {
 				t.Fatal("catalog loader did not cancel the request before returning the entry")
 			}
-			if rec.Code == http.StatusPreconditionFailed {
-				t.Error("canceled request reached the availability probe")
+			if tc.loadErr != nil {
+				if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "CATALOG_UNAVAILABLE") {
+					t.Errorf("canceled request lost the catalog error: status=%d body=%q", rec.Code, rec.Body.String())
+				}
+			} else if rec.Code != http.StatusOK || rec.Body.Len() != 0 {
+				t.Errorf("canceled catalog result wrote a response: status=%d body=%q", rec.Code, rec.Body.String())
 			}
 			if writer.called || presence.seenName != "" || creator.name != "" || installer.called {
 				t.Error("canceled request reached install dispatch")

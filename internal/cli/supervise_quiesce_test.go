@@ -2,8 +2,14 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net"
 	"os/exec"
+	"path/filepath"
 	"runtime"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -317,31 +323,116 @@ func TestQuiesceHandler_MixedDrainedAndStillRunning(t *testing.T) {
 	_ = longChild.Wait()
 }
 
-// TestQuiesceHandler_DeadPIDsTreatedAsDrained verifies that PIDs
-// that are already dead (or were never alive — e.g. PID 0 sentinel)
-// at the start of Drain are immediately counted as drained.
-func TestQuiesceHandler_DeadPIDsTreatedAsDrained(t *testing.T) {
-	state := &api.SupervisorStateFile{
-		Version: 1,
-		TransientPIDs: []api.TransientPID{
-			{PID: 0, Kind: "test-zero", StartedAt: time.Now().UTC().Format(time.RFC3339Nano)},
-		},
+func TestQuiesceHandler_ProductionReservationIsUnresolved(t *testing.T) {
+	stateDir := t.TempDir()
+	adapter := newMaintenanceStateAdapter(filepath.Join(stateDir, "supervisor-state.json"), nil)
+	if err := adapter.AddTransientPID(api.TransientPID{Kind: "workspace-weekly-refresh", StartedAt: time.Now().UTC().Format(time.RFC3339Nano)}); err != nil {
+		t.Fatal(err)
 	}
-	handler := NewQuiesceHandler(state, "")
+	result := quiesceHandlerFactory(stateDir, nil, nil).Drain(context.Background(), 1)
+	if result.Drained != 0 || !result.Unconfirmed {
+		t.Fatalf("pending launch counted as drained: %+v", result)
+	}
+}
 
-	start := time.Now()
-	result := handler.Drain(context.Background(), 5000)
-	elapsed := time.Since(start)
+func quiesceIPCReply(t *testing.T, deps ipcDispatchDeps) api.IPCResponse {
+	t.Helper()
+	client, server := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+	if err := client.SetDeadline(time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	events, err := api.OpenSupervisorEventLog(filepath.Join(deps.stateDir, "supervisor-events.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer events.Close()
+	deps.events = events
+	done := make(chan error, 1)
+	go func() {
+		done <- handleQuiesceTimers(server, api.IPCRequest{ID: 73, Args: map[string]any{"timeout_ms": 1}}, deps)
+	}()
+	decoder := json.NewDecoder(client)
+	var accepted, final api.IPCResponse
+	if err := decoder.Decode(&accepted); err != nil || !accepted.OK || accepted.Final {
+		t.Fatalf("acceptance frame: %+v, err=%v", accepted, err)
+	}
+	if err := decoder.Decode(&final); err != nil || !final.Final || final.ID != accepted.ID {
+		t.Fatalf("final frame: %+v, err=%v", final, err)
+	}
+	if err := <-done; err != nil || deps.gracefulInProgress.InProgress() {
+		t.Fatalf("handler result=%v, admission still sealed=%t", err, deps.gracefulInProgress.InProgress())
+	}
+	return final
+}
 
-	// PID 0 is treated as not-alive by isPIDAlive, so the first probe
-	// should fire and exit immediately.
-	if elapsed > 200*time.Millisecond {
-		t.Fatalf("dead-PIDs Drain took %v; expected near-instant", elapsed)
+func TestQuiesceIPC_ReservationBeforeDurableWriteIsUnconfirmed(t *testing.T) {
+	var graceful gracefulCounter
+	entered, release, finished := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	open := sync.OnceFunc(func() { close(release) })
+	defer open()
+	sp := newFakeSpawner()
+	sp.startError = errors.New("synthetic pre-start refusal")
+	scheduler := NewMaintenanceScheduler(newTransientTestState())
+	scheduler.graceful = &graceful
+	scheduler.SetSpawner(sp)
+	scheduler.SetClock(func() time.Time {
+		close(entered)
+		<-release
+		return sundayDue()
+	})
+	go func() {
+		defer close(finished)
+		scheduler.Tick(sundayDue(), []api.MaintenanceTimer{{Kind: "workspace-weekly-refresh"}})
+	}()
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("maintenance did not reserve its timer")
 	}
-	if result.Drained != 1 {
-		t.Fatalf("expected drained=1, got %d (still_running=%v)", result.Drained, result.StillRunning)
+	final := quiesceIPCReply(t, ipcDispatchDeps{
+		stateDir: t.TempDir(), gracefulInProgress: &graceful, maintenanceScheduler: scheduler,
+	})
+	if final.OK || final.Error == nil || final.Error.Code != "QUIESCE_UNCONFIRMED" {
+		t.Fatalf("reservation without a durable PID produced %+v", final)
 	}
-	if len(result.StillRunning) != 0 {
-		t.Fatalf("expected still_running empty, got %v", result.StillRunning)
+	open()
+	<-finished
+}
+
+func TestQuiesceIPC_OriginalWaitRemainsVisibleAcrossStateChanges(t *testing.T) {
+	var graceful gracefulCounter
+	sp := newMaintenanceSpawner(nil, &graceful)
+	owner := &maintenanceProcess{pid: 424242, done: make(chan struct{})}
+	sp.procs[owner] = struct{}{}
+	stateDir := t.TempDir()
+	adapter := newMaintenanceStateAdapter(filepath.Join(stateDir, "supervisor-state.json"), nil)
+	row := api.TransientPID{PID: owner.pid, Kind: "workspace-weekly-refresh", StartedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	if err := adapter.AddTransientPID(row); err != nil {
+		t.Fatal(err)
+	}
+	handler := quiesceHandlerFactory(stateDir, sp, nil)
+	first := handler.Drain(context.Background(), 1)
+	if first.Unconfirmed || first.Drained != 0 || !slices.Equal(first.StillRunning, []int{owner.pid}) {
+		t.Fatalf("an outstanding original wait must override PID liveness: %+v", first)
+	}
+	adapter.RemoveTransientPID(row)
+
+	deps := ipcDispatchDeps{stateDir: stateDir, gracefulInProgress: &graceful, maintenanceSpawner: sp}
+	final := quiesceIPCReply(t, deps)
+	result, ok := final.Result.(map[string]any)
+	if !final.OK || !ok || result["drained"] != float64(0) {
+		t.Fatalf("live original result changed when its row disappeared: %+v", final)
+	}
+	pids, ok := result["still_running"].([]any)
+	if !ok || len(pids) != 1 || pids[0].(map[string]any)["pid"] != float64(owner.pid) {
+		t.Fatalf("outstanding original was omitted: %+v", result)
+	}
+
+	close(owner.done)
+	last := handler.Drain(context.Background(), 1)
+	if last.Unconfirmed || last.Drained != 1 || len(last.StillRunning) != 0 {
+		t.Fatalf("confirmed original never drained: %+v", last)
 	}
 }

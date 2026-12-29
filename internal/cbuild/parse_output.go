@@ -26,9 +26,10 @@ var (
 	// ctest per-test line, e.g.
 	//   1/2 Test #1: hello_pass ..............   Passed    0.01 sec
 	//   2/2 Test #2: hello_fail ..............***Failed    0.01 sec
-	// Group 1 = name, group 2 = status blob (may carry a ``***`` prefix),
-	// group 3 = seconds.
-	ctestLineRe = regexp.MustCompile(`Test\s+#\d+:\s+(.+?)\s+\.{2,}\s*(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s+sec`)
+	// Require the whole outer result line. Verbose child output is prefixed
+	// with the outer test number and may itself contain nested CTest progress.
+	ctestLineRe    = regexp.MustCompile("^\\s*(?:([0-9]+)\\s*/\\s*([0-9]+)\\s+)?Test\\s+#([0-9]+):\\s+(.+?)\\s+\\.{2,}\\s*(.+?)\\s+([0-9]+(?:\\.[0-9]+)?)\\s+sec\\s*$")
+	ctestSummaryRe = regexp.MustCompile("^\\s*[0-9]+% tests passed, [0-9]+ tests failed out of ([0-9]+)\\s*$")
 
 	// vcpkg list row: name:triplet   version   {description}
 	vcpkgListRe = regexp.MustCompile(`^([A-Za-z0-9][\w.+-]*):([A-Za-z0-9_-]+)\s+(\S+)`)
@@ -46,25 +47,47 @@ var (
 	vcpkgPortNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*(?:\[[^\]]*\])?$`)
 )
 
-// parseCTest extracts per-test outcomes from ctest console output. The returned
-// slice is always non-nil (empty when nothing matched) so it serializes to a
-// JSON array.
-func parseCTest(raw string) []testCase {
+// parseCTest retains observed outcomes and establishes completeness only when
+// the summary agrees with distinct test IDs and progress slots.
+func parseCTest(raw string) ([]testCase, bool) {
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
 	raw = strings.ReplaceAll(raw, "\r", "\n")
 	tests := []testCase{}
-	for _, line := range strings.Split(raw, "\n") {
-		m := ctestLineRe.FindStringSubmatch(line)
-		if m == nil {
+	ids := make(map[int]bool)
+	slots := make(map[int]bool)
+	summary, progress := -1, -1
+	consistent := true
+	for line := range strings.SplitSeq(raw, "\n") {
+		if m := ctestLineRe.FindStringSubmatch(line); m != nil {
+			tests = append(tests, testCase{
+				Name:   strings.TrimSpace(m[4]),
+				Status: normalizeCTestStatus(m[5]),
+				WallMs: secToMillis(m[6]),
+			})
+			slot, slotErr := strconv.Atoi(m[1])
+			total, totalErr := strconv.Atoi(m[2])
+			id, idErr := strconv.Atoi(m[3])
+			if slotErr != nil || totalErr != nil || idErr != nil || slot < 1 || slot > total ||
+				id < 1 || ids[id] || slots[slot] || (progress != -1 && progress != total) {
+				consistent = false
+			}
+			ids[id], slots[slot], progress = true, true, total
 			continue
 		}
-		tests = append(tests, testCase{
-			Name:   strings.TrimSpace(m[1]),
-			Status: normalizeCTestStatus(m[2]),
-			WallMs: secToMillis(m[3]),
-		})
+		count := -1
+		if strings.EqualFold(strings.TrimSpace(line), "No tests were found!!!") {
+			count = 0
+		} else if m := ctestSummaryRe.FindStringSubmatch(line); m != nil {
+			if total, err := strconv.Atoi(m[1]); err == nil {
+				count = total
+			}
+		}
+		if count != -1 {
+			consistent = consistent && (summary == -1 || summary == count)
+			summary = count
+		}
 	}
-	return tests
+	return tests, consistent && summary == len(tests) && (summary == 0 || summary == progress)
 }
 
 // normalizeCTestStatus maps a ctest status blob (“   Passed“, “***Failed“,

@@ -179,6 +179,8 @@ func TestSerenaRouter_NotificationCancelled_DetachedFromInboundContext(t *testin
 		t.Fatalf("precondition: no daemon binding after tool call")
 	}
 
+	recordSerenaCancellationTarget(t, s, clientSID, ws, ts.URL)
+
 	// notifications/cancelled with an ALREADY-CANCELLED inbound context.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // client disconnected before/at send time
@@ -257,6 +259,8 @@ func TestSerenaRouter_NotificationCancelledForwardBlocksIdleStop(t *testing.T) {
 	if rr := postSerena(t, s, buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": wsPath + "/src/main.go"}), map[string]string{"Mcp-Session-Id": sid}); rr.Code != http.StatusOK {
 		t.Fatalf("setup tool call status = %d, want 200; body=%s", rr.Code, rr.Body.String())
 	}
+	recordSerenaCancellationTarget(t, s, sid, ws, ts.URL)
+
 	s.recordSerenaActivity(ws.WorkspaceKey, now.Add(-45*time.Minute))
 
 	cancelBody, _ := json.Marshal(map[string]any{
@@ -304,6 +308,8 @@ func TestSerenaRouter_NotificationCancelled202NotBlockedByHeldStopGate(t *testin
 	if rr := postSerena(t, s, buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": wsPath + "/src/main.go"}), map[string]string{"Mcp-Session-Id": sid}); rr.Code != http.StatusOK {
 		t.Fatalf("setup tool call status = %d, want 200; body=%s", rr.Code, rr.Body.String())
 	}
+
+	recordSerenaCancellationTarget(t, s, sid, ws, ts.URL)
 
 	if !s.beginSerenaIdleStop(ws.WorkspaceKey) {
 		t.Fatalf("precondition: could not hold stop gate for %s", ws.WorkspaceKey)

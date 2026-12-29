@@ -824,3 +824,76 @@ func TestComposeChildEnv_RemovesUnsetKeysAndAddsOverrides(t *testing.T) {
 		t.Error("override FOO=bar missing from child env")
 	}
 }
+
+func TestStdioHostFailsStopWhenStdoutFrameExceedsLimit(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	const child = `
+import json
+import sys
+import time
+
+requests = {}
+for line in sys.stdin:
+    request = json.loads(line)
+    requests[request["method"]] = request["id"]
+    if len(requests) == 3:
+        print(json.dumps({"jsonrpc":"2.0","id":requests["fixture/ready"],"result":{"ready":True}}), flush=True)
+        print(json.dumps({"jsonrpc":"2.0","id":requests["fixture/oversize"],"result":"x" * 1048576}), flush=True)
+        time.sleep(60)
+`
+	h, err := NewStdioHost(HostConfig{
+		Command: daemonTestPython(t),
+		Args:    []string{"-E", "-s", "-B", "-u", "-c", child},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer h.Stop()
+	sid := acquireSessionID(t, h)
+
+	type rpcOutcome struct {
+		reply []byte
+		err   error
+	}
+	sendRPC := func(method string) <-chan rpcOutcome {
+		done := make(chan rpcOutcome, 1)
+		go func() {
+			request := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":%q}`, method)
+			reply, err := h.SendRPC(ctx, []byte(request))
+			done <- rpcOutcome{reply, err}
+		}()
+		return done
+	}
+	ready := sendRPC("fixture/ready")
+	waiting := sendRPC("fixture/waiting")
+	httpCtx, cancelHTTP := context.WithTimeout(ctx, 5*time.Second)
+	defer cancelHTTP()
+	request := httptest.NewRequestWithContext(httpCtx, http.MethodPost, "http://127.0.0.1/mcp",
+		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"fixture/oversize"}`))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(mcpSessionIDHeader, sid)
+	recorder := httptest.NewRecorder()
+	h.HTTPHandler().ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusBadGateway || !strings.Contains(recorder.Body.String(), "stdout") {
+		t.Errorf("HTTP caller got %d %s, want 502 with stdout failure", recorder.Code, recorder.Body)
+	}
+	if result := <-ready; result.err != nil || !bytes.Contains(result.reply, []byte(`"ready": true`)) {
+		t.Errorf("already delivered response lost: %s (%v)", result.reply, result.err)
+	}
+	if result := <-waiting; result.err == nil || !strings.Contains(result.err.Error(), "stdout") {
+		t.Errorf("pending RPC got %s (%v), want stdout failure", result.reply, result.err)
+	}
+	select {
+	case <-h.ChildExited():
+	case <-ctx.Done():
+		t.Fatal("owned provider remained live after stdout failed")
+	}
+	if _, err := h.SendRPC(ctx, []byte(`{"jsonrpc":"2.0","id":2,"method":"fixture/late"}`)); err == nil || !strings.Contains(err.Error(), "stdout") {
+		t.Errorf("later RPC got %v, want stdout failure", err)
+	}
+}

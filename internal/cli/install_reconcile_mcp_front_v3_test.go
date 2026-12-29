@@ -203,7 +203,7 @@ func admittedCrossPortJournal(t *testing.T, reportPath string, prior *mcpFrontRe
 	if err != nil || !decision.Admission || decision.Generation != prior.Generation+1 {
 		t.Fatalf("cross-port classification=%+v err=%v", decision, err)
 	}
-	journal, err := newMCPFrontV3Journal(reportPath, prior, mcpFrontReconcileReportVersion, decision.Generation, port, &api.LSPRouterClientPlan{Port: port, Operations: ops})
+	journal, err := newMCPFrontV3Journal(reportPath, prior, mcpFrontReconcileVersion5, decision.Generation, port, &api.LSPRouterClientPlan{Port: port, Operations: ops})
 	if err != nil {
 		t.Fatal(err)
 	}

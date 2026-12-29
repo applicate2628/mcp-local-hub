@@ -734,15 +734,8 @@ func (h *HTTPHost) forwardDeleteUpstream(r *http.Request) {
 		fmt.Fprintln(daemonDiagWriter(), "warn: build upstream DELETE failed (local DELETE response remains 204)")
 		return
 	}
-	// Use the same upstream header allowlist as POST/GET (handlePOST L461,
-	// forwardPassthrough L591, forwardBytes L622) so Authorization reaches an
-	// auth-protected upstream (#5). The DELETE allowlist omits MCP-Protocol-Version,
-	// so set it explicitly afterwards (it identifies the session's negotiated
-	// version a strict upstream binds the teardown against).
+	// Forward the same session, authorization and protocol headers as POST.
 	copyHeadersForUpstream(upstreamReq, r)
-	if pv := r.Header.Get("MCP-Protocol-Version"); pv != "" {
-		upstreamReq.Header.Set("MCP-Protocol-Version", pv)
-	}
 	finishGETDelete := h.fenceGETsForDelete(httpHostGETScopeForRequest(upstreamReq))
 	confirmed := false
 	defer func() { finishGETDelete(confirmed) }()
@@ -1052,10 +1045,11 @@ func copyHeadersForUpstream(dst, src *http.Request) {
 		"Content-Type",
 		"Mcp-Session-Id",
 		"Authorization",
+		mcpProtocolVersionHeader,
 	}
 	// Only GET continues an existing stream. A cursor must never accompany a new POST.
 	if dst.Method == http.MethodGet {
-		names = append(names, lastEventIDHeader, mcpProtocolVersionHeader)
+		names = append(names, lastEventIDHeader)
 	}
 	for _, name := range names {
 		if v := src.Header.Get(name); v != "" {

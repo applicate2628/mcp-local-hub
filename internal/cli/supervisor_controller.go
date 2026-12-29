@@ -44,10 +44,11 @@ import (
 
 // supervisorController is the long-lived runtime owner.
 type supervisorController struct {
-	intentCache *IntentCache
-	eventLoop   *api.EventLoop
-	tracker     *DaemonRuntimeTracker
-	smStates    sync.Map // taskName -> api.SMState
+	daemonCreators *daemonCreatorRecords
+	intentCache    *IntentCache
+	eventLoop      *api.EventLoop
+	tracker        *DaemonRuntimeTracker
+	smStates       sync.Map // taskName -> api.SMState
 	// respawnArmEpoch is a single controller-wide, monotonic, never-reset backoff-arm
 	// epoch. respawnArmGen maps each task -> the LATEST epoch it armed at, for the
 	// fire-time compare. armRespawnBackoffTimer takes the next epoch
@@ -90,6 +91,9 @@ type supervisorController struct {
 	// into SMContext.QueuedAction and writes it back based on the SM's
 	// side-effect string (which encodes set/clear queued_action directives).
 	queuedActions sync.Map // taskName -> string
+	// The loop keeps the exact target of an uncommitted termination failure
+	// until another attempt or the end of the Exiting episode.
+	failedTerminationTargets map[string]terminationExpectedTuple
 	// ownSpawned records every task whose `spawn` closure this controller
 	// fired SUCCESSFULLY during the CURRENT supervisor process lifetime.
 	// It is the discriminator between own-spawned children (which have a
@@ -754,6 +758,7 @@ const (
 	// by reconcile IPC and processes its full transaction on the controller FIFO
 	// before any per-daemon intent transition can interleave.
 	evStopBatch api.SMEvent = "stop-batch"
+	evForceStop api.SMEvent = "force-stop"
 	// evStopSettlementRecovery is the controller-owned retry command. Timers and
 	// observers may only post it; resume/terminate decisions run on this FIFO.
 	evStopSettlementRecovery api.SMEvent = "stop-settlement-recovery"
@@ -2492,6 +2497,7 @@ func (c *supervisorController) clearRemovedTaskRuntime(taskName string) {
 	bareKey := toggleSupervisorTaskNameBackslash(taskName)
 	c.smStates.Delete(taskName)
 	c.queuedActions.Delete(taskName)
+	delete(c.failedTerminationTargets, taskName)
 	// P2-2 (Codex PR-3): a removed/de-registered task must not leave a stale F1
 	// gateCleared bypass that a same-name re-registration would consume to skip the
 	// port probe. Cheap no-op when unset.
@@ -2905,6 +2911,11 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	case evStopBatch:
 		if request, ok := ev.Body[stopBatchRequestBodyKey].(stopBatchLoopRequest); ok {
 			c.handleStopBatchOnLoop(request)
+		}
+		return
+	case evForceStop:
+		if request, ok := ev.Body[forceStopRequestBodyKey].(forceStopLoopRequest); ok {
+			request.reply <- c.forceStopOnLoop(request.ctx, request.command)
 		}
 		return
 	case evStopSettlementRecovery:
@@ -3335,7 +3346,15 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		}
 	}
 
-	sideEffectErr := c.executeSideEffect(side, newState, d, ev)
+	var sideEffectErr error
+	// Ordinary events terminate only when directed by the state machine.
+	// Stop settlement recovery dispatches a separately validated attempt.
+	if newState != api.StExiting || strings.HasPrefix(side, "issue terminate,") {
+		sideEffectErr = c.executeSideEffect(side, newState, d, ev)
+	} else if ev.Kind == api.EvManualRestart && len(ev.Body) == 0 && !gracefulInProgress {
+		// An operator restart may retry an uncommitted failure against the same child.
+		sideEffectErr = c.executeTermination(d, ev, true)
+	}
 	if idleRespawnResultChannel(ev) != nil {
 		if sideEffectErr == nil && !strings.Contains(side, "create-process") {
 			// The SM refused to spawn. When the refusal is specifically
@@ -3385,6 +3404,7 @@ func (c *supervisorController) recordMatchedTransition(taskName string, currentS
 	// Only leaving Exiting consumes the queued action. A Spawning self-loop must preserve it.
 	if currentState == api.StExiting && (newState == api.StIdle || newState == api.StSpawning) {
 		c.queuedActions.Store(taskName, "")
+		delete(c.failedTerminationTargets, canonicalSupervisorTaskName(taskName))
 	}
 	if strings.Contains(side, "reset failures") && c.tracker != nil {
 		c.tracker.ClearCrashes(taskName)
@@ -3759,78 +3779,7 @@ func (c *supervisorController) executeSideEffect(
 		return nil
 
 	case api.StExiting:
-		// "issue terminate, queued_action=*" - fire the terminate
-		// closure. For OWN-spawned children the terminate fn's audit
-		// rows + the cmd.Wait goroutine's real EvChildExit drive the
-		// next transition, so the SM owns retry when the child actually
-		// exits and we do nothing more here.
-		//
-		// For a FOREIGN warm-start PID (one this supervisor never
-		// spawned — typically the live-but-port-stale handoff from a
-		// previous supervisor, supervise_liveness.go:179) there is NO
-		// cmd.Wait goroutine in this process, so a successful terminate
-		// produces no follow-up EvChildExit and the SM would wedge in
-		// StExiting with queued_action=respawn never consumed. Synthesize
-		// the EvChildExit so StExiting -> consume queued respawn ->
-		// StSpawning -> single respawn completes (Codex bot #268 r11 P2).
-		terminateDescriptor := descriptorForTerminateSideEffect(d, ev)
-		expected := terminationExpectedTupleForTask(c.tracker, terminateDescriptor.TaskName)
-		var outcome terminationOutcome
-		switch {
-		case c.terminateOutcome != nil:
-			outcome = c.terminateOutcome(*terminateDescriptor, expected)
-		case c.terminate != nil:
-			outcome = terminationOutcomeFromLegacy(expected, c.terminate(*terminateDescriptor))
-		default:
-			outcome = terminationOutcome{Kind: terminationOutcomeTargetAbsent, Expected: expected, Cause: errors.New("terminate callback unavailable")}
-		}
-		termErr := outcome.legacyError()
-		// Synthesize ONLY when ALL of:
-		//   (a) the task is foreign (not own-spawned, no own cmd.Wait — else
-		//       we double-emit against the real exit event), AND
-		//   (b) no real own reaper is still outstanding for this task — a
-		//       concurrent intent re-registration can drop ownSpawned
-		//       (clearRemovedTaskRuntime) WHILE the previous own child's
-		//       reaper is still live and will post the real EvChildExit;
-		//       synthesizing here would race that real exit and double-spawn
-		//       (Codex deep-sec PR #268 Conc-F3). reaperOutstanding survives
-		//       the ownSpawned drop and is cleared only when the real exit is
-		//       observed, so it closes the re-registration window that the
-		//       ownSpawned boolean alone cannot, AND
-		//   (c) terminate returned nil — the production TerminateFunc returns
-		//       nil only on paths where the targeted PID is GONE (already-
-		//       dead, identity-mismatch/reuse, or confirmed-terminated),
-		//       never while the live daemon is still running. On a terminate
-		//       failure we leave the entry for the next liveness sweep /
-		//       retry rather than respawning over a possibly-live process.
-		// The marker lookups go through loadReapMarkerCanonical so a legacy
-		// bare-key daemon's markers (stored under the canonical key at spawn
-		// time after the r8 handleLoopEvent canonicalization, but possibly under
-		// the bare key on a pre-r8 remnant) are still seen when this guard is
-		// reached via reapRemovedDaemon's terminate, which passes the RAW
-		// captured descriptor (d.TaskName is BARE for a legacy bare-key intent
-		// row). A strict Load(d.TaskName) here would miss the canonical-stored
-		// own-spawned/reaper markers for a bare daemon, read owned=false +
-		// reaperPending=false, and synthesize a spurious EvChildExit that races
-		// the daemon's REAL cmd.Wait reaper exit — double-emit (Conc-F3). This
-		// keeps the synthesize-guard in agreement with reapRemovedDaemon's own
-		// canonical-aware owned/reaperPending check (1839-1840) on the same reap
-		// path for a bare own-spawned daemon (finding 4 sweep, pr302 r9).
-		owned := c.loadReapMarkerCanonical(&c.ownSpawned, d.TaskName)
-		reaperPending := c.loadReapMarkerCanonical(&c.reaperOutstanding, d.TaskName)
-		if outcome.AllowsSynthetic() && !owned && !reaperPending {
-			// The typed foreign-termination event carries the already-verified
-			// terminal identity.  It is the only foreign path allowed to advance
-			// a stop receipt; generic synthetic exits remain evidence-inert.
-			c.synthesizeForeignChildExit(d, ev, outcome.Expected)
-		}
-		// Propagate the terminate result. Existing callers (handleLoopEvent's
-		// operator-stop path) ignore it — the idleRespawn channel is nil there —
-		// but the orphan-reap path (reapRemovedDaemon) reads it to distinguish a
-		// CONFIRMED-dead terminate from a FAILED one so it can preserve the
-		// SM/tracker entry for retry instead of losing the supervisor handle
-		// (finding 2).
-		return termErr
+		return c.executeTermination(d, ev, false)
 
 	case api.StRunning, api.StIdle:
 		// Steady / no-op states. No side effect required.
@@ -3840,6 +3789,50 @@ func (c *supervisorController) executeSideEffect(
 		return nil
 	}
 	return nil
+}
+
+// executeTermination uses the same captured identity for retry admission and
+// dispatch. Stop-settlement recovery admits its own attempt from a receipt.
+func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev api.LoopEvent, retryOnly bool) error {
+	target := descriptorForTerminateSideEffect(d, ev)
+	expected := terminationExpectedTupleForTask(c.tracker, target.TaskName)
+	taskName := expected.CanonicalTaskName
+	if retryOnly {
+		if !expected.Valid || c.failedTerminationTargets[taskName] != expected {
+			return nil
+		}
+		if _, pending := c.tracker.StopSettlementReceipt(taskName); pending {
+			return nil
+		}
+	}
+
+	var outcome terminationOutcome
+	switch {
+	case c.terminateOutcome != nil:
+		outcome = c.terminateOutcome(*target, expected)
+	case c.terminate != nil:
+		outcome = terminationOutcomeFromLegacy(expected, c.terminate(*target))
+	default:
+		outcome = terminationOutcome{Kind: terminationOutcomeTargetAbsent, Expected: expected, Cause: errors.New("terminate callback unavailable")}
+	}
+	if outcome.Kind == terminationOutcomeFailed && expected.Valid {
+		if c.failedTerminationTargets == nil {
+			c.failedTerminationTargets = make(map[string]terminationExpectedTuple)
+		}
+		c.failedTerminationTargets[taskName] = expected
+	} else {
+		delete(c.failedTerminationTargets, taskName)
+	}
+
+	// Owned children still have a reaper. The canonical lookup also sees
+	// that reaper if removal dropped ownSpawned or the descriptor has a bare key.
+	owned := c.loadReapMarkerCanonical(&c.ownSpawned, d.TaskName)
+	reaperPending := c.loadReapMarkerCanonical(&c.reaperOutstanding, d.TaskName)
+	if outcome.AllowsSynthetic() && !owned && !reaperPending {
+		// This event carries the terminal identity that may advance a stop receipt.
+		c.synthesizeForeignChildExit(d, ev, outcome.Expected)
+	}
+	return outcome.legacyError()
 }
 
 // admitCreateProcess is the universal final gate before every controller spawn

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -256,6 +258,26 @@ func (r *Registry) Save() error {
 		return fmt.Errorf("write registry: %w", err)
 	}
 	return nil
+}
+
+// saveUnregisterRows settles the attempted batch while the registry lock is
+// still held. An error alone does not tell whether the atomic save published.
+func (r *Registry) saveUnregisterRows() (committed bool, err error) {
+	if err := r.Save(); err != nil {
+		data, readErr := ReadStateFileInodeAnchoredWithAuditSink(r.path, r.auditSink)
+		if readErr != nil {
+			return false, errors.Join(err, fmt.Errorf("verify registry after unregister save: %w", readErr))
+		}
+		version, rows, decodeErr := decodeRegistryBytes(data, r.path)
+		if decodeErr != nil {
+			return false, errors.Join(err, decodeErr)
+		}
+		matches := len(data) > 0 && version == r.Version && slices.EqualFunc(rows, r.Workspaces, func(a, b WorkspaceEntry) bool {
+			return reflect.DeepEqual(a, b)
+		})
+		return matches, err
+	}
+	return true, nil
 }
 
 // RemoveSerenaRowsAndSave removes the named Serena rows and persists the
@@ -578,13 +600,23 @@ func (r *Registry) BeginSerenaPendingRemoval(wsKey, legacyWSKey, generation stri
 	if generation != "" && !validSerenaRemovalFenceGeneration(generation) {
 		return nil, fmt.Errorf("begin pending serena removal generation: malformed generation")
 	}
+	return r.beginSerenaPendingRemoval(wsKey, legacyWSKey, func(*Registry) (string, error) {
+		return generation, nil
+	})
+}
 
+// prepare runs under the registry lock immediately before marking any row.
+func (r *Registry) beginSerenaPendingRemoval(wsKey, legacyWSKey string, prepare func(*Registry) (string, error)) (rollback func() error, err error) {
 	unlock, err := r.Lock()
 	if err != nil {
 		return nil, err
 	}
 	defer ReleaseAndJoin(&err, unlock, "begin pending serena removal: release registry lock")
 	if err := r.Load(); err != nil {
+		return nil, err
+	}
+	generation, err := prepare(r)
+	if err != nil {
 		return nil, err
 	}
 
@@ -701,10 +733,9 @@ func (r *Registry) PutLastToolsCallAt(workspaceKey, language string, toolsCallAt
 	return r.Save()
 }
 
-// ErrSerenaActivityTargetStale means the workspace generation or its matching
-// supervisor descriptor changed before a route-originated activity commit could
-// acquire the registry lock. The caller must not forward as that activity no
-// longer belongs to the resolved daemon generation.
+// ErrSerenaActivityTargetStale means the resolved generation no longer admits
+// routed calls. A matching pending-removal row stays unavailable until registry
+// deletion, rollback, or repair settles the mark.
 var ErrSerenaActivityTargetStale = errors.New("serena activity target stale")
 
 // CommitSerenaActivity performs the complete Serena activity decision under
@@ -796,7 +827,7 @@ func (r *Registry) CommitSerenaActivity(intentPath string, request SerenaActivit
 }
 
 func serenaActivityTargetMatches(entry WorkspaceEntry, request SerenaActivityCommitRequestV1) bool {
-	return entry.Language == SerenaLanguageSentinel && entry.Backend == SerenaServerName &&
+	return !entry.PendingSerenaRemoval && entry.Language == SerenaLanguageSentinel && entry.Backend == SerenaServerName &&
 		entry.WorkspaceKey == request.WorkspaceKey && entry.WorkspacePath == request.WorkspacePath &&
 		entry.TaskName == request.TaskName && entry.Port == request.ExpectedPort &&
 		((request.LegacyGenerationUnspecified && entry.RegisteredAt.IsZero()) || (!request.LegacyGenerationUnspecified && entry.RegisteredAt.Equal(request.RegisteredAt)))

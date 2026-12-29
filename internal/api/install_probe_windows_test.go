@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/binary"
 	"errors"
 	"os"
 	"os/exec"
@@ -48,72 +49,180 @@ func TestKiCadInstallProbeRecognizesOnlyPublishedLayout(t *testing.T) {
 func TestKiCadInstallProbeProgramFolderCandidates(t *testing.T) {
 	const selector = "[1-9][0-9]*"
 	root := filepath.Join(t.TempDir(), "Programs [Local]")
-	makeMarker := func(product, version string, directory bool) {
+	versions := map[string]string{}
+	readVersion := func(path string) string {
 		t.Helper()
-		marker := filepath.Join(root, product, version, "bin", "kicad-cli.exe")
-		if directory {
-			if err := os.MkdirAll(marker, 0755); err != nil {
-				t.Fatal(err)
-			}
-			return
+		version, ok := versions[path]
+		if !ok {
+			t.Fatalf("unexpected executable version read at %q", path)
 		}
-		if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(marker, []byte("test installation marker"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		return version
 	}
-	if kiCadInstallInProgramFolder(root, selector) != "" {
+	if kiCadInstallInProgramFolder(root, selector, readVersion) != "" {
 		t.Fatal("absent Programs folder satisfied the probe")
 	}
-	makeMarker("KiCad", "9.0", false)
-	makeMarker("KiCad", "10-preview", false)
-	makeMarker("KiCad", "11.0", true)
-	makeMarker("Other", "10.0", false)
-	if kiCadInstallInProgramFolder(root, selector) != "" {
-		t.Fatal("old, malformed, directory-only or unrelated marker satisfied the probe")
+	writeKiCadInstallMarker(t, filepath.Join(root, "KiCad", "9.0"))
+	writeKiCadInstallMarker(t, filepath.Join(root, "KiCad", "10-preview"))
+	// Even a supported version result must not admit a DLL with the expected name.
+	dll := writeKiCadInstallImage(t, filepath.Join(root, "KiCad", "10.0"), true)
+	versions[dll] = "12"
+	directory := filepath.Join(root, "KiCad", "11.0", "bin", kiCadExecutable)
+	if err := os.MkdirAll(directory, 0755); err != nil {
+		t.Fatal(err)
 	}
-	makeMarker("KiCad", "99.0", false)
-	if got := kiCadInstallInProgramFolder(root, selector); got != filepath.Join(root, "KiCad", "99.0", "bin", "kicad-cli.exe") {
-		t.Fatal("a numeric KiCad release with a file marker was missed")
+	writeKiCadInstallMarker(t, filepath.Join(root, "Other", "10.0"))
+	versions[writeKiCadInstallMarker(t, filepath.Join(root, "KiCad", "12.0"))] = "9"
+	versions[writeKiCadInstallMarker(t, filepath.Join(root, "KiCad", "13.0"))] = ""
+	if got := kiCadInstallInProgramFolder(root, selector, readVersion); got != "" {
+		t.Fatalf("an inadmissible candidate satisfied the probe: %q", got)
+	}
+	want := writeKiCadInstallMarker(t, filepath.Join(root, "KiCad", "99.0"))
+	versions[want] = "10"
+	if got := kiCadInstallInProgramFolder(root, selector, readVersion); got != want {
+		t.Fatalf("supported executable with different folder metadata: got %q, want %q", got, want)
 	}
 }
 
 func TestKiCadInstallProbeRegisteredCandidates(t *testing.T) {
 	const selector = "[1-9][0-9]*"
 	root := filepath.Join(t.TempDir(), "Custom [KiCad] root")
-	marker := filepath.Join(root, "bin", "kicad-cli.exe")
-	if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if kiCadRegisteredMarker(selector, "10", "10.0.7", root) != "" {
+	if kiCadRegisteredMarker(selector, "10", "10.0.7", root, func(string) string { return "12" }) != "" {
 		t.Fatal("registration with a missing marker passed")
 	}
-	if err := os.WriteFile(marker, []byte("test installation marker"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	marker := writeKiCadInstallMarker(t, root)
 	for _, tc := range []struct {
-		name, key, version, root string
-		want                     bool
+		name, key, version, root, executableVersion string
+		want                                        bool
 	}{
-		{"custom-root", "KiCad 10.0", "10.0.7", filepath.ToSlash(root) + "/", true},
-		{"old", "KiCad 9.0", "9.0.8", root, false},
-		{"other-product", "Other KiCad 10.0", "10.0.7", root, false},
-		{"wrong-version", "KiCad 11.0", "10.0.7", root, false},
-		{"empty-version", "KiCad 10.0", "", root, false},
-		{"invalid-version", "KiCad 10.0", "10..7", root, false},
-		{"empty-root", "KiCad 10.0", "10.0.7", "", false},
-		{"relative-root", "KiCad 10.0", "10.0.7", `KiCad\10.0`, false},
-		{"unc-root", "KiCad 10.0", "10.0.7", `\\host\share\KiCad`, false},
-		{"traversal", "KiCad 10.0", "10.0.7", root + `\bin\..`, false},
+		{"custom-root", "KiCad 10.0", "10.0.7", filepath.ToSlash(root) + "/", "12", true},
+		{"old-executable", "KiCad 10.0", "10.0.7", root, "9", false},
+		{"nonversioned-executable", "KiCad 10.0", "10.0.7", root, "", false},
+		{"old", "KiCad 9.0", "9.0.8", root, "12", false},
+		{"other-product", "Other KiCad 10.0", "10.0.7", root, "12", false},
+		{"wrong-version", "KiCad 11.0", "10.0.7", root, "12", false},
+		{"empty-version", "KiCad 10.0", "", root, "12", false},
+		{"invalid-version", "KiCad 10.0", "10..7", root, "12", false},
+		{"empty-root", "KiCad 10.0", "10.0.7", "", "12", false},
+		{"relative-root", "KiCad 10.0", "10.0.7", `KiCad\10.0`, "12", false},
+		{"unc-root", "KiCad 10.0", "10.0.7", `\\host\share\KiCad`, "12", false},
+		{"traversal", "KiCad 10.0", "10.0.7", root + `\bin\..`, "12", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := kiCadRegisteredMarker(selector, kiCadUninstallKeyMajor(tc.key), tc.version, tc.root) != ""; got != tc.want {
+			readVersion := func(path string) string {
+				t.Helper()
+				if path != marker {
+					t.Fatalf("unexpected executable version read at %q", path)
+				}
+				return tc.executableVersion
+			}
+			path := kiCadRegisteredMarker(selector, kiCadUninstallKeyMajor(tc.key), tc.version, tc.root, readVersion)
+			if got := path != ""; got != tc.want {
 				t.Errorf("registered KiCad marker = %t, want %t", got, tc.want)
 			}
 		})
 	}
+}
+
+func TestKiCadInstallRejectsNonversionedAutomaticMarker(t *testing.T) {
+	const selector = "[1-9][0-9]*"
+	programs := t.TempDir()
+	installRoot := filepath.Join(programs, "KiCad", "10.0")
+	marker := filepath.Join(installRoot, "bin", kiCadExecutable)
+	if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(marker, []byte("ordinary file, not a versioned executable"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !kiCadUsableMarker(marker) || kiCadExecutableVersion(marker) != "" {
+		t.Fatal("fixture must be an ordinary local marker without a product version")
+	}
+	if got := kiCadInstallInProgramFolder(programs, selector, kiCadExecutableVersion); got != "" {
+		t.Errorf("program-folder probe accepted nonversioned marker %q", got)
+	}
+	if got := kiCadRegisteredMarker(selector, "10", "10.0", installRoot, kiCadExecutableVersion); got != "" {
+		t.Errorf("registry probe accepted nonversioned marker %q", got)
+	}
+	entry := &MarketplaceEntry{Env: map[string]string{kiCadCLIEnvironment: marker}}
+	glob := filepath.Join(programs, "KiCad", selector, "bin", kiCadExecutable)
+	binding, reason := resolveKiCadMarketplaceInstall(entry, glob)
+	if binding.path != "" || !strings.Contains(reason, "override "+kiCadCLIEnvironment) {
+		t.Fatalf("the same nonversioned file as an explicit override: bound %q, reason %q", binding.path, reason)
+	}
+}
+
+func TestKiCadInstallExplicitVersionGateDoesNotFallBack(t *testing.T) {
+	const selector = "[1-9][0-9]*"
+	programs := t.TempDir()
+	auto := writeKiCadInstallMarker(t, filepath.Join(programs, "KiCad", "11.0"))
+	explicit := writeKiCadInstallMarker(t, t.TempDir())
+	glob := filepath.Join(programs, "KiCad", selector, "bin", kiCadExecutable)
+	if got := kiCadInstallInProgramFolder(programs, selector, func(string) string { return "12" }); got != auto {
+		t.Fatalf("fixture lacks a supported automatic candidate: %q", got)
+	}
+	entry := &MarketplaceEntry{Env: map[string]string{kiCadCLIEnvironment: explicit}}
+	for _, tc := range []struct {
+		name, productVersion string
+		want                 bool
+	}{
+		{"older", "9", false},
+		{"nonversioned", "", false},
+		{"supported", "10", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			readVersion := func(path string) string {
+				t.Helper()
+				if path != explicit {
+					t.Fatalf("explicit override attempted automatic discovery at %q", path)
+				}
+				return tc.productVersion
+			}
+			binding, reason := resolveKiCadMarketplaceInstallWithVersion(entry, glob, readVersion)
+			if tc.want {
+				if binding.path != explicit || binding.envKey != kiCadCLIEnvironment || reason != "" {
+					t.Fatalf("supported override was not preserved: %+v, %q", binding, reason)
+				}
+			} else if binding.path != "" || !strings.Contains(reason, "override "+kiCadCLIEnvironment) {
+				t.Fatalf("unsupported override did not refuse: %+v, %q", binding, reason)
+			}
+		})
+	}
+}
+
+func writeKiCadInstallMarker(t *testing.T, root string) string {
+	t.Helper()
+	return writeKiCadInstallImage(t, root, false)
+}
+
+func writeKiCadInstallImage(t *testing.T, root string, dll bool) string {
+	t.Helper()
+	const peOffset, optionalOffset, optionalSize = 0x80, 0x80 + 24, 0xf0
+	// Header-only, inert PE32+ fixture. Tests supply product versions separately.
+	image := make([]byte, optionalOffset+optionalSize)
+	copy(image, "MZ")
+	binary.LittleEndian.PutUint32(image[0x3c:], peOffset)
+	copy(image[peOffset:], "PE\x00\x00")
+	binary.LittleEndian.PutUint16(image[peOffset+4:], 0x8664)
+	binary.LittleEndian.PutUint16(image[peOffset+20:], optionalSize)
+	characteristics := uint16(0x0022)
+	if dll {
+		characteristics |= 0x2000
+	}
+	binary.LittleEndian.PutUint16(image[peOffset+22:], characteristics)
+	binary.LittleEndian.PutUint16(image[optionalOffset:], 0x20b)
+	binary.LittleEndian.PutUint16(image[optionalOffset+68:], 3)
+
+	marker := filepath.Join(root, "bin", kiCadExecutable)
+	if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(marker, image, 0600); err != nil {
+		t.Fatal(err)
+	}
+	return marker
 }
 
 func TestKiCadInstallProbePreservesAvailabilityGateOrder(t *testing.T) {
@@ -215,5 +324,31 @@ func assertKiCadAdmissionReason(t *testing.T, err error, reason string) {
 	var admission *AdmissionError
 	if !errors.As(err, &admission) || !strings.Contains(admission.Error(), reason) {
 		t.Fatalf("got %v, want typed admission error containing %q", err, reason)
+	}
+}
+
+func TestKiCadUninstallSelectionStableWithinView(t *testing.T) {
+	const first = "KiCad 10.0.2"
+	const second = "KiCad 11.0.1"
+	const unreadable = "KiCad 10.0.1"
+	for _, names := range [][]string{
+		{first, unreadable, second},
+		{second, first, unreadable},
+		{unreadable, second, first},
+		{second, unreadable},
+	} {
+		want := first
+		if len(names) == 2 {
+			want = second
+		}
+		got := kiCadInstallInUninstallKey(names, "[1-9][0-9]", func(name, major string) string {
+			if name == unreadable {
+				return ""
+			}
+			return name
+		})
+		if got != want {
+			t.Fatalf("resolved %q from %q, want %q", got, names, want)
+		}
 	}
 }

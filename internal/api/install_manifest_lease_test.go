@@ -203,6 +203,64 @@ func TestInstallManifestLeaseHeldAtAudit(t *testing.T) {
 	}
 }
 
+func TestInstallBindsCreatedManifestRevisionBeforeEffects(t *testing.T) {
+	const name = "revision-binding-fixture"
+	preparePreflightBinaryChecks(t)
+	_, root, _ := setupAdoptTestEnv(t, name, "[mcp_servers]\n")
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const yaml = "name: %s\nkind: global\ntransport: stdio-bridge\ncommand: %q\ndaemons:\n  - name: default\n    port: %d\nclient_bindings: []\nweekly_refresh: false\n"
+	initial := fmt.Sprintf(yaml, name, filepath.ToSlash(exe), 9202)
+	revised := fmt.Sprintf(yaml, name, filepath.ToSlash(exe), 9203)
+
+	a := NewAPI()
+	initialHash, err := a.ManifestCreateWithHash(name, initial)
+	if err != nil || initialHash != ManifestHashContent([]byte(initial)) {
+		t.Fatalf("create revision=%q err=%v", initialHash, err)
+	}
+	oldPort, oldAdmission := preflightPortInUse, frozenStdioBridgeAdmissionFn
+	t.Cleanup(func() { preflightPortInUse, frozenStdioBridgeAdmissionFn = oldPort, oldAdmission })
+	preflightCalls := 0
+	preflightPortInUse = func(int) bool {
+		preflightCalls++
+		return false
+	}
+	stop := errors.New("stop before provisional daemon and install writes")
+	var attempts []FrozenStdioBridgeAdmissionRequest
+	frozenStdioBridgeAdmissionFn = func(_ context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
+		attempts = append(attempts, requests...)
+		return &stdioBridgeAdmissionReapedError{cause: stop}
+	}
+	opts := InstallOpts{Server: name, ExpectedManifestHash: initialHash, SkipClientConfigWrites: true, Writer: io.Discard}
+	if err := a.Install(opts); !errors.Is(err, stop) || len(attempts) != 1 ||
+		attempts[0].ManifestHash != initialHash || attempts[0].Port != 9202 {
+		t.Fatalf("matching revision did not reach a single frozen install: attempts=%+v err=%v", attempts, err)
+	}
+
+	// Pause the continuation after Create and commit another client's edit.
+	revisedHash, err := a.ManifestEditWithHash(name, revised, initialHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	beforeStale := preflightCalls
+	if err := a.Install(opts); !errors.Is(err, ErrManifestHashMismatch) || preflightCalls != beforeStale || len(attempts) != 1 {
+		t.Fatalf("stale install reached preflight or apply: attempts=%+v preflight=%d err=%v", attempts, preflightCalls, err)
+	}
+	raw, err := os.ReadFile(filepath.Join(root, name, "manifest.yaml"))
+	if err != nil || string(raw) != revised || ManifestHashContent(raw) != revisedHash {
+		t.Fatalf("stale install changed the other client's revision: err=%v", err)
+	}
+
+	// An intentional install-by-name still picks the current selected revision.
+	opts.ExpectedManifestHash = ""
+	if err := a.Install(opts); !errors.Is(err, stop) || len(attempts) != 2 ||
+		attempts[1].ManifestHash != revisedHash || attempts[1].Port != 9203 {
+		t.Fatalf("ordinary install did not select the current manifest: attempts=%+v err=%v", attempts, err)
+	}
+}
+
 func TestInstallManifestLeaseDryRunDoesNotContend(t *testing.T) {
 	for _, entry := range installLeaseTestEntries() {
 		t.Run(entry.name, func(t *testing.T) {

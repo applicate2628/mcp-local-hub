@@ -167,6 +167,32 @@ describe("BackupsList", () => {
       },
     );
 
+    it.each([true, false])("classifies a failed Restore response (applied=%s)", async (applied) => {
+      const detail = applied
+        ? "Config restored, but lock release could not be confirmed: inspect the owner. Recovery snapshot: /cc/safety.bak"
+        : "Live config write was rejected. Recovery snapshot: /cc/safety.bak";
+      const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ applied, error: detail, code: "BACKUPS_RESTORE_FAILED" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      try {
+        const view = render(<BackupsList keepN={-1} />);
+        await confirmRestore(view);
+        const notice = await view.findByText((value) => value.includes(detail));
+        expect(notice.getAttribute("role")).toBe(applied ? "status" : "alert");
+        if (applied) {
+          expect(notice.textContent).toBe(detail);
+        } else {
+          expect(notice.textContent).toContain(`Could not restore ${selected.client}`);
+        }
+        expect(send).toHaveBeenCalledTimes(1);
+      } finally {
+        send.mockRestore();
+      }
+    });
+
     it("refreshes and notifies the parent once after a successful Restore", async () => {
       vi.mocked(api.getBackups).mockResolvedValueOnce(fixture).mockResolvedValue(refreshed);
       const restore = vi.spyOn(api, "restoreBackup").mockResolvedValue({

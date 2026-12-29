@@ -29,6 +29,16 @@ func StartOwner() error {
 // StartOwnerForExpectedProduct starts only the native GUI task whose definition
 // matches the already journal-validated product. Normal StartOwner is unchanged.
 func StartOwnerForExpectedProduct(ctx context.Context, product string) error {
+	return requestOwnedStart(ctx, product, OwnerModeGUI, nil)
+}
+
+// RequestOwnerForExpectedOptions submits the same registration inspected by
+// the native scheduler bridge. The caller owns final settings admission.
+func RequestOwnerForExpectedOptions(ctx context.Context, product string, opts Options) error {
+	return requestOwnedStart(ctx, product, opts.OwnerMode, &opts.StrictMode)
+}
+
+func requestOwnedStart(ctx context.Context, product string, role OwnerMode, strict *bool) error {
 	if ctx == nil {
 		return fmt.Errorf("autostart guarded owner start: context required")
 	}
@@ -61,7 +71,7 @@ func StartOwnerForExpectedProduct(ctx context.Context, product string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := owned.RunOwned(ctx, scheduler.OwnedRunRequest{Name: WindowsTaskName, ExpectedCommand: product, ExpectedRole: "gui", ExpectedOwner: current.Uid}); err != nil {
+	if err := owned.RunOwned(ctx, scheduler.OwnedRunRequest{Name: WindowsTaskName, ExpectedCommand: product, ExpectedRole: string(role), ExpectedOwner: current.Uid, ExpectedStrictMode: strict}); err != nil {
 		return fmt.Errorf("autostart guarded owner start: %w", err)
 	}
 	return nil

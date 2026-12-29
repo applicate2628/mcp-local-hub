@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,7 @@ from mcphub_em_mcp.jobs import JobRecord
 from mcphub_em_mcp.provenance import artifact_record, write_json
 
 _JOB = "successful-hfss-fixture"
+_GENERATION = "hfss_sparams_fixture"
 _TWO_PORT = """! Touchstone file exported from HFSS 2021.2.0
 !Data is not renormalized
 # GHz S RI R 48
@@ -26,7 +29,7 @@ _TWO_PORT = """! Touchstone file exported from HFSS 2021.2.0
 
 
 def _export_manifest(root: Path, source: Path, job_id: str = _JOB) -> tuple[Path, str]:
-    manifest = root / "hfss_sparams_manifest.json"
+    manifest = source.parent / "hfss_sparams_manifest.json"
     write_json(
         manifest,
         {
@@ -39,7 +42,8 @@ def _export_manifest(root: Path, source: Path, job_id: str = _JOB) -> tuple[Path
 
 
 def _two_port_export(root: Path) -> tuple[Path, Path, str]:
-    source = root / "hfss_generalized.s2p"
+    source = root / _GENERATION / "hfss_generalized.s2p"
+    source.parent.mkdir(exist_ok=True)
     source.write_text(_TWO_PORT, encoding="utf-8")
     manifest, digest = _export_manifest(root, source)
     return source, manifest, digest
@@ -77,7 +81,10 @@ def _stub_network_export(root: Path, monkeypatch) -> list[str]:
         calls.append(name)
         Path(config["generalized"]).write_text(_TWO_PORT, encoding="utf-8")
         Path(config["renormalized"]).write_text(
-            _TWO_PORT.replace("!Data is not renormalized", "!Data is renormalized"), encoding="utf-8"
+            _TWO_PORT.replace("!Data is not renormalized", "!Data is renormalized").replace(
+                "# GHz S RI R 48", f"# GHz S RI R {config['reference_ohm']}"
+            ),
+            encoding="utf-8",
         )
 
     monkeypatch.setattr(hfss, "find_ansysedt", lambda: "test-aedt")
@@ -125,12 +132,13 @@ def test_pinned_export_keeps_complex_pairs_for_each_frequency(tmp_path: Path, mo
     assert second["frequency_hz"] == 10_000_000_000
     assert second["ports"][1]["gamma"] == {"real": 0, "imag": 541}
     assert second["ports"][1]["port_impedance_ohm"] == {"real": 50, "imag": 0}
-    assert result["generalized"]["path"] == "hfss_generalized.s2p"
+    assert result["generalized"] == exported["generalized"]
 
 
 @pytest.mark.parametrize("port_count", [1, 3, 5])
 def test_port_count_and_wrapped_matrix_come_from_the_export(tmp_path: Path, port_count: int) -> None:
-    source = tmp_path / f"hfss_generalized.s{port_count}p"
+    source = tmp_path / _GENERATION / f"hfss_generalized.s{port_count}p"
+    source.parent.mkdir()
     matrix = ["0"] * (2 * port_count * port_count)
     rows = [" ".join(matrix[i : i + 8]) for i in range(0, len(matrix), 8)]
     gamma = [f"{index} {-index}" for index in range(1, port_count + 1)]
@@ -151,8 +159,10 @@ def test_port_count_and_wrapped_matrix_come_from_the_export(tmp_path: Path, port
         ),
         encoding="utf-8",
     )
-    _, digest = _export_manifest(tmp_path, source)
-    result = read_hfss_port_metadata(_JOB, tmp_path, digest)
+    manifest, digest = _export_manifest(tmp_path, source)
+    result = read_hfss_port_metadata(
+        _JOB, tmp_path, digest, manifest_path=manifest.relative_to(tmp_path).as_posix()
+    )
     assert result["port_count"] == port_count
     assert len(result["points"]) == 1
     point = result["points"][0]
@@ -191,20 +201,34 @@ def test_receiving_rejects_manifest_tampering_and_wrong_job(tmp_path: Path) -> N
     source, manifest, digest = _two_port_export(tmp_path)
     _export_manifest(tmp_path, source, job_id="different-successful-job")
     with pytest.raises(ValueError, match="manifest SHA-256"):
-        read_hfss_port_metadata(_JOB, tmp_path, digest)
+        read_hfss_port_metadata(
+            _JOB, tmp_path, digest, manifest_path=manifest.relative_to(tmp_path).as_posix()
+        )
     new_digest = artifact_record(manifest, tmp_path, media_type="application/json")["sha256"]
     with pytest.raises(ValueError, match="does not identify this successful job"):
-        read_hfss_port_metadata(_JOB, tmp_path, new_digest)
+        read_hfss_port_metadata(
+            _JOB, tmp_path, new_digest, manifest_path=manifest.relative_to(tmp_path).as_posix()
+        )
 
 
 def test_receiving_rejects_even_a_parseable_same_size_artifact_replacement(tmp_path: Path) -> None:
-    source, _, digest = _two_port_export(tmp_path)
+    source, manifest, digest = _two_port_export(tmp_path)
     source.write_text(_TWO_PORT.replace("feed 2", "feed 3"), encoding="utf-8")
     with pytest.raises(ValueError, match="artifact hash or size"):
-        read_hfss_port_metadata(_JOB, tmp_path, digest)
+        read_hfss_port_metadata(
+            _JOB, tmp_path, digest, manifest_path=manifest.relative_to(tmp_path).as_posix()
+        )
 
 
-@pytest.mark.parametrize("artifact", ["../hfss_generalized.s2p", "hfss_renormalized.s2p"])
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        "../hfss_generalized.s2p",
+        f"{_GENERATION}/hfss_renormalized.s2p",
+        "hfss_sparams_other/hfss_generalized.s2p",
+        f"{_GENERATION}/../hfss_generalized.s2p",
+    ],
+)
 def test_receiving_cannot_select_a_foreign_or_renormalized_artifact(tmp_path: Path, artifact: str) -> None:
     source, manifest, _ = _two_port_export(tmp_path)
     raw_record = artifact_record(source, tmp_path, media_type="application/touchstone")
@@ -218,7 +242,9 @@ def test_receiving_cannot_select_a_foreign_or_renormalized_artifact(tmp_path: Pa
     )
     digest = artifact_record(manifest, tmp_path, media_type="application/json")["sha256"]
     with pytest.raises(ValueError, match="invalid generalized HFSS S export artifact path"):
-        read_hfss_port_metadata(_JOB, tmp_path, digest)
+        read_hfss_port_metadata(
+            _JOB, tmp_path, digest, manifest_path=manifest.relative_to(tmp_path).as_posix()
+        )
 
 
 def test_tool_requires_current_successful_job_before_reading_manifest(monkeypatch) -> None:
@@ -240,34 +266,64 @@ def test_port_info_refuses_unpublished_manifest_for_successful_solve(tmp_path: P
 def test_owned_port_info_refuses_rewritten_manifest_after_publication(tmp_path: Path, monkeypatch) -> None:
     _successful_job(tmp_path, monkeypatch)
     _stub_network_export(tmp_path, monkeypatch)
-    issued = hfss.hfss_export_sparams(_JOB)["manifest"]["sha256"]
-    _, _, forged = _two_port_export(tmp_path)
-    assert forged != issued
+    issued = hfss.hfss_export_sparams(_JOB)["manifest"]
+    _, foreign_manifest, forged = _two_port_export(tmp_path)
+    assert forged != issued["sha256"]
     with pytest.raises(ValueError, match="does not match the job's published HFSS S export"):
         hfss.hfss_port_info(_JOB, forged)
+    (tmp_path / issued["path"]).write_bytes(foreign_manifest.read_bytes())
+    with pytest.raises(ValueError, match="manifest SHA-256 does not match"):
+        hfss.hfss_port_info(_JOB, issued["sha256"])
 
 
-def test_reexport_replaces_receipt_and_failed_reexport_revokes_it(tmp_path: Path, monkeypatch) -> None:
+def _verify_export_receipt(root: Path, receipt: dict) -> list[bytes]:
+    manifest_path = root / receipt["manifest"]["path"]
+    manifest = manifest_path.read_bytes()
+    decoded = json.loads(manifest)
+    assert decoded["renormalized_reference_ohm"] == receipt["reference_ohm"]
+    contents = [manifest]
+    for key in ("generalized", "renormalized", "manifest"):
+        entry = receipt[key]
+        path = root / entry["path"]
+        data = path.read_bytes()
+        assert path.parent == manifest_path.parent
+        assert sha256(data).hexdigest() == entry["sha256"]
+        assert len(data) == entry["bytes"]
+        if key != "manifest":
+            assert entry == decoded[key]
+            contents.append(data)
+    return contents
+
+
+def test_reexport_preserves_receipts_and_revokes_port_info_on_failure(tmp_path: Path, monkeypatch) -> None:
     _successful_job(tmp_path, monkeypatch)
     calls = _stub_network_export(tmp_path, monkeypatch)
-    manifest = tmp_path / "hfss_sparams_manifest.json"
-    first = hfss.hfss_export_sparams(_JOB, 50)["manifest"]["sha256"]
-    first_bytes = manifest.read_bytes()
-    second = hfss.hfss_export_sparams(_JOB, 75)["manifest"]["sha256"]
-    second_bytes = manifest.read_bytes()
-    assert first != second
+    first = hfss.hfss_export_sparams(_JOB, 50)
+    first_bytes = _verify_export_receipt(tmp_path, first)
+    second = hfss.hfss_export_sparams(_JOB, 75)
+    assert _verify_export_receipt(tmp_path, first) == first_bytes
+    second_bytes = _verify_export_receipt(tmp_path, second)
+    assert first["manifest"]["path"] != second["manifest"]["path"]
+    assert b"# GHz S RI R 50" in first_bytes[2]
+    assert b"# GHz S RI R 75" in second_bytes[2]
     assert calls == ["export-sparameters", "export-sparameters"]
-    manifest.write_bytes(first_bytes)
     with pytest.raises(ValueError, match="does not match the job's published HFSS S export"):
-        hfss.hfss_port_info(_JOB, first)
-    manifest.write_bytes(second_bytes)
-    assert hfss.hfss_port_info(_JOB, second)["manifest_sha256"] == second
+        hfss.hfss_port_info(_JOB, first["manifest"]["sha256"])
+    second_hash = second["manifest"]["sha256"]
+    assert hfss.hfss_port_info(_JOB, second_hash)["manifest_sha256"] == second_hash
+    job_entries = set(tmp_path.rglob("*"))
 
-    def failed_export(*args, **kwargs):
+    def failed_export(*args, config, **kwargs):
+        Path(config["generalized"]).write_bytes(b"partially exported")
+        assert _verify_export_receipt(tmp_path, first) == first_bytes
+        assert _verify_export_receipt(tmp_path, second) == second_bytes
         raise RuntimeError("stub replacement export failed")
 
     monkeypatch.setattr(hfss, "_run_script", failed_export)
     with pytest.raises(RuntimeError, match="stub replacement export failed"):
         hfss.hfss_export_sparams(_JOB)
+    assert set(tmp_path.rglob("*")) == job_entries
+    assert _verify_export_receipt(tmp_path, first) == first_bytes
+    assert _verify_export_receipt(tmp_path, second) == second_bytes
     with pytest.raises(RuntimeError, match="has not published an HFSS S export"):
-        hfss.hfss_port_info(_JOB, second)
+        hfss.hfss_port_info(_JOB, second_hash)

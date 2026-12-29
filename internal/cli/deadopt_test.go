@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
 )
@@ -40,17 +42,38 @@ func (f *fakeDeAdoptCLIAPI) ExecuteDeAdoptWithOpts(server string, _ io.Writer, o
 
 func runDeAdoptCommandWithFake(t *testing.T, fake *fakeDeAdoptCLIAPI, args ...string) (string, error) {
 	t.Helper()
-	prior := newDeAdoptCLIAPI
-	newDeAdoptCLIAPI = func() deAdoptCLIAPI { return fake }
-	t.Cleanup(func() { newDeAdoptCLIAPI = prior })
+	return executeFactoryTestCommand(newDeAdoptTreeWithFake(fake), args...)
+}
 
-	root := NewRootCmd()
-	var out bytes.Buffer
-	root.SetOut(&out)
-	root.SetErr(&out)
-	root.SetArgs(args)
-	err := root.Execute()
-	return out.String(), err
+func newDeAdoptTreeWithFake(fake *fakeDeAdoptCLIAPI) *cobra.Command {
+	return newFactoryTestCommandTree(newDeAdoptCmdWithAPI(func() deAdoptCLIAPI { return fake }))
+}
+
+func TestDeAdoptCommandTreesKeepIndependentAPIs(t *testing.T) {
+	failure := errors.New("second de-adopt plan failed")
+	first := &fakeDeAdoptCLIAPI{plan: &api.DeAdoptPlan{
+		ManifestName: "first-plan",
+		Routing:      api.DeAdoptRoutingFresh,
+		Manifest:     api.DeAdoptManifestReadiness{HashReady: true},
+	}}
+	good := newDeAdoptTreeWithFake(first)
+	bad := newDeAdoptTreeWithFake(&fakeDeAdoptCLIAPI{planErr: failure})
+
+	checkGood := func() {
+		t.Helper()
+		out, err := executeFactoryTestCommand(good, "de-adopt", "first-plan")
+		if err != nil || !strings.Contains(out, "first-plan") {
+			t.Errorf("first de-adopt tree: error=%v, output=%q", err, out)
+		}
+	}
+	checkGood()
+	if _, err := executeFactoryTestCommand(bad, "deadopt", "second-plan"); !errors.Is(err, failure) {
+		t.Errorf("second de-adopt tree error=%v, want %v", err, failure)
+	}
+	checkGood()
+	if first.executeServer != "" {
+		t.Errorf("dry run unexpectedly executed de-adopt for %q", first.executeServer)
+	}
 }
 
 func TestDeAdoptCmdDryRunByDefaultMutatesNothingAndRedactsSecrets(t *testing.T) {

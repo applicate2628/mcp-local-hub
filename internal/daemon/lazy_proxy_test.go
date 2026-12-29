@@ -138,6 +138,7 @@ type fakeEndpoint struct {
 	// endpoints constructed directly (never Close()d mid-send).
 	closeCh   chan struct{}
 	closeOnce sync.Once
+	closeErr  error
 }
 
 func (e *fakeEndpoint) SendRequest(ctx context.Context, req *JSONRPCRequest) (*JSONRPCResponse, error) {
@@ -172,7 +173,7 @@ func (e *fakeEndpoint) Close() error {
 	if e.closeCh != nil {
 		e.closeOnce.Do(func() { close(e.closeCh) })
 	}
-	return nil
+	return e.closeErr
 }
 
 type reapingRaceLifecycle struct {
@@ -254,7 +255,10 @@ type stopAfterMaterializeLifecycle struct {
 	materializeStarted chan struct{}
 	releaseMaterialize chan struct{}
 	ep                 *fakeEndpoint
+	acquired           atomic.Bool
 	stopCount          atomic.Int32
+	stopErr            error
+	closeErr           error
 	startedOnce        sync.Once
 }
 
@@ -262,6 +266,8 @@ func newStopAfterMaterializeLifecycle() *stopAfterMaterializeLifecycle {
 	return &stopAfterMaterializeLifecycle{
 		materializeStarted: make(chan struct{}),
 		releaseMaterialize: make(chan struct{}),
+		stopErr:            errors.New("fixture late backend settlement unconfirmed"),
+		closeErr:           errors.New("fixture late endpoint close unconfirmed"),
 	}
 }
 
@@ -275,12 +281,16 @@ func (f *stopAfterMaterializeLifecycle) Materialize(ctx context.Context) (MCPEnd
 		return nil, ctx.Err()
 	}
 	parent := &fakeLifecycle{kind: "mcp-language-server"}
-	f.ep = &fakeEndpoint{parent: parent}
+	f.ep = &fakeEndpoint{parent: parent, closeErr: f.closeErr}
+	f.acquired.Store(true)
 	return f.ep, nil
 }
 
 func (f *stopAfterMaterializeLifecycle) Stop() error {
 	f.stopCount.Add(1)
+	if f.acquired.Load() {
+		return f.stopErr
+	}
 	return nil
 }
 
@@ -1008,12 +1018,22 @@ func TestLazyProxy_StopDuringMaterializeFailsClosed(t *testing.T) {
 		ep, _, err := p.ensureMaterialized(context.Background())
 		result <- materializedResult{ep: ep, err: err}
 	}()
-	<-f.materializeStarted
+	select {
+	case <-f.materializeStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("materialization did not reach the pre-acquisition barrier")
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	// The materialization is admitted but has not acquired the backend.
+	// Stop must report an unfinished wait and leave the actual stop to its
+	// retained worker after acquisition finishes.
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	if err := p.Stop(ctx); err != nil {
-		t.Fatalf("Stop during materialize: %v", err)
+	if err := p.Stop(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Stop before acquisition = %v, want deadline", err)
+	}
+	if got := f.stopCount.Load(); got != 0 {
+		t.Errorf("Lifecycle.Stop ran %d times before acquisition finished", got)
 	}
 	close(f.releaseMaterialize)
 
@@ -1023,8 +1043,8 @@ func TestLazyProxy_StopDuringMaterializeFailsClosed(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("ensureMaterialized did not finish after materialize was released")
 	}
-	if got.err == nil {
-		t.Fatalf("ensureMaterialized returned nil error after Stop won; ep=%T", got.ep)
+	if got.ep != nil || !errors.Is(got.err, errLazyProxyUnpublishable) || !errors.Is(got.err, f.closeErr) {
+		t.Fatalf("ensureMaterialized = (%T, %v), want withheld endpoint and close error", got.ep, got.err)
 	}
 	if f.ep == nil {
 		t.Fatal("test lifecycle did not return an endpoint")
@@ -1032,8 +1052,15 @@ func TestLazyProxy_StopDuringMaterializeFailsClosed(t *testing.T) {
 	if !f.ep.closed.Load() {
 		t.Fatal("endpoint returned after Stop was not closed")
 	}
-	if got := f.stopCount.Load(); got < 2 {
-		t.Fatalf("Lifecycle.Stop count = %d, want at least 2 (Stop plus closed-won materialize cleanup)", got)
+	joinedCtx, cancelJoined := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancelJoined()
+	for range 2 {
+		if err := p.Stop(joinedCtx); !errors.Is(err, f.stopErr) || !errors.Is(err, f.closeErr) {
+			t.Errorf("rejoined Stop = %v, want both late cleanup failures", err)
+		}
+	}
+	if got := f.stopCount.Load(); got != 1 {
+		t.Fatalf("Lifecycle.Stop count = %d, want one owning stop", got)
 	}
 	p.mu.Lock()
 	cached := p.endpoint

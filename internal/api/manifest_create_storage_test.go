@@ -83,13 +83,13 @@ func TestManifestCreatePreservesCleanupAndReleaseFailure(t *testing.T) {
 	a := NewAPI()
 	cleanupErr := injectManifestCleanupFailure(t, a)
 	lease := &failingCreateLease{err: errors.New("lease release refused")}
-	err := a.manifestCreateWithLeaseOwner("create-fixture", createFixture, lease)
+	hash, err := a.manifestCreateWithLeaseOwner("create-fixture", createFixture, lease)
 	var published *ManifestCreatedError
 	if !errors.As(err, &published) || !errors.Is(err, cleanupErr) || !errors.Is(err, lease.err) || lease.releases != 1 {
 		t.Fatalf("missing settlement evidence: %v", err)
 	}
-	if raw, err := os.ReadFile(filepath.Join(root, "create-fixture", "manifest.yaml")); err != nil || string(raw) != createFixture {
-		t.Fatalf("publication lost: %v", err)
+	if raw, err := os.ReadFile(filepath.Join(root, "create-fixture", "manifest.yaml")); err != nil || string(raw) != createFixture || hash != ManifestHashContent(raw) {
+		t.Fatalf("publication or revision lost: hash=%q err=%v", hash, err)
 	}
 }
 

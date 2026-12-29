@@ -551,6 +551,29 @@ func BeginOwnedEntrypointTaskTxnForCanonicalEntrySetWithStore(ctx context.Contex
 	return txn, nil
 }
 
+// ObserveOwnedGUIAutorunTaskSet reads the current task digests under the Product
+// lock. It needs no retained XML and grants no task mutation authority.
+func ObserveOwnedGUIAutorunTaskSet(ctx context.Context, lockPath, prior, additionalPrior, runtime, name string) (settled, full string, retErr error) {
+	backend, err := New()
+	if err != nil {
+		return "", "", fmt.Errorf("entrypoint task scheduler: %w", err)
+	}
+	owner, err := currentWindowsTaskOwner()
+	if err != nil {
+		return "", "", err
+	}
+	txn, err := beginOwnedEntrypointTaskTxnWith(ctx, lockPath, prior, runtime, backend, owner)
+	if err != nil {
+		return "", "", err
+	}
+	defer func() { retErr = errors.Join(retErr, txn.Close()) }()
+	txn.additionalPrior = additionalPrior
+	if err := txn.InventoryExport(); err != nil {
+		return "", "", err
+	}
+	return txn.VerifyRuntimeAfterGUIAutorunRemoval(name, false)
+}
+
 func (t *OwnedEntrypointTaskTxn) isPriorCommand(command string) bool {
 	return sameWindowsEntrypointPath(command, t.prior) || (t.additionalPrior != "" && sameWindowsEntrypointPath(command, t.additionalPrior))
 }
@@ -814,23 +837,165 @@ type ownedEntrypointTaskDigestRow struct {
 // VerifyRuntimeSHA256 proves the command-only rewrite and exact live task set,
 // then digests the verified rows from that same export pass.
 func (t *OwnedEntrypointTaskTxn) VerifyRuntimeSHA256() (string, error) {
-	if err := t.requireInventory(); err != nil {
+	rows, err := t.verifyRuntimeRows("")
+	if err != nil {
 		return "", err
 	}
-	rows, err := t.verify(func(shape ownedEntrypointTaskShape, snapshot ownedEntrypointTaskSnapshot, raw []byte) error {
+	return ownedEntrypointTaskDigest(rows)
+}
+
+// VerifyRuntimeAfterGUIAutorunRemoval verifies every live definition and
+// projects the settled digest without the explicitly authorized GUI task.
+// Full is unavailable if an originally captured task has already disappeared.
+func (t *OwnedEntrypointTaskTxn) VerifyRuntimeAfterGUIAutorunRemoval(name string, allowMissing bool) (settled, full string, err error) {
+	settled, full, _, err = t.guiAutorunProjection(t.ctx, name, EntrypointTaskAdmittedRuntime, allowMissing)
+	return settled, full, err
+}
+
+type ownedGUIAutorunTaskBackend interface {
+	observeOwnedGUI(context.Context, string) ([]byte, error)
+	verifyOwnedGUI(context.Context, string, string, []byte) error
+	deleteOwnedGUI(context.Context, string, string, []byte) error
+}
+
+type ownedGUIAutorunDefinition struct {
+	command string
+	xml     []byte
+}
+
+func (t *OwnedEntrypointTaskTxn) guiAutorunProjection(ctx context.Context, name string, target EntrypointTaskTarget, allowMissing bool) (settled, full string, live *ownedGUIAutorunDefinition, err error) {
+	name = canonicalOwnedEntrypointTaskName(name)
+	optional := ""
+	if allowMissing {
+		optional = name
+	}
+	var rows []ownedEntrypointTaskDigestRow
+	switch target {
+	case EntrypointTaskCapturedPrior:
+		rows, err = t.verifyRestoredRows(optional)
+	case EntrypointTaskAdmittedRuntime:
+		rows, err = t.verifyRuntimeRows(optional)
+	default:
+		return "", "", nil, errors.New("GUI autorun task target is unavailable")
+	}
+	if err != nil {
+		return "", "", nil, err
+	}
+	owner, ok := t.backend.(ownedGUIAutorunTaskBackend)
+	if !ok {
+		return "", "", nil, errors.New("guarded GUI autorun task verification unavailable")
+	}
+	snapshot, captured := t.inventory[name]
+	raw, err := owner.observeOwnedGUI(ctx, name)
+	if errors.Is(err, ErrTaskNotFound) {
+		for _, row := range rows {
+			if row.TaskName == name {
+				return "", "", nil, errors.New("GUI autorun task disappeared during verification")
+			}
+		}
+		settled, err = ownedEntrypointTaskDigest(rows)
+		if !captured {
+			full = settled
+		}
+		return settled, full, nil, err
+	}
+	if err != nil {
+		return "", "", nil, err
+	}
+	if !captured {
+		return "", "", nil, errors.New("GUI autorun task was not captured by the Product transaction")
+	}
+	expected := snapshot.xml
+	if target == EntrypointTaskAdmittedRuntime {
+		expected, err = t.expectedRuntimeTaskXML(snapshot)
+	}
+	if err != nil || !bytes.Equal(raw, expected) {
+		return "", "", nil, errors.Join(errors.New("GUI autorun task XML differs from the verified definition"), err)
+	}
+	for i, row := range rows {
+		if row.TaskName != name {
+			continue
+		}
+		shape, err := parseOwnedEntrypointTaskXML(expected)
+		if err != nil {
+			return "", "", nil, err
+		}
+		if err := owner.verifyOwnedGUI(ctx, name, shape.command, expected); err != nil {
+			return "", "", nil, err
+		}
+		full, err = ownedEntrypointTaskDigest(rows)
+		if err != nil {
+			return "", "", nil, err
+		}
+		rows = append(rows[:i], rows[i+1:]...)
+		settled, err = ownedEntrypointTaskDigest(rows)
+		return settled, full, &ownedGUIAutorunDefinition{command: shape.command, xml: expected}, err
+	}
+	return "", "", nil, errors.New("GUI autorun task appeared during verification")
+}
+
+// SettleGUIAutorunRemoval removes only the verified task authorized by the
+// journal's projected digest. A historical full digest preserves its task set.
+func (t *OwnedEntrypointTaskTxn) SettleGUIAutorunRemoval(name, settledSHA256 string) error {
+	return t.settleGUIAutorunRemoval(t.ctx, name, settledSHA256, EntrypointTaskAdmittedRuntime)
+}
+
+// SettleRestoredGUIAutorunRemoval uses the exact captured prior XML under the
+// same task lease, after Product has fully restored and settled the rollback.
+func (t *OwnedEntrypointTaskTxn) SettleRestoredGUIAutorunRemoval(name string) error {
+	// The caller can cancel the upgrade that led to this completed rollback.
+	return t.settleGUIAutorunRemoval(context.WithoutCancel(t.ctx), name, "", EntrypointTaskCapturedPrior)
+}
+
+func (t *OwnedEntrypointTaskTxn) settleGUIAutorunRemoval(ctx context.Context, name, settledSHA256 string, target EntrypointTaskTarget) error {
+	name = canonicalOwnedEntrypointTaskName(name)
+	settled, full, live, err := t.guiAutorunProjection(ctx, name, target, true)
+	if err != nil {
+		return err
+	}
+	if target == EntrypointTaskCapturedPrior {
+		settledSHA256 = settled
+	}
+	if settled != settledSHA256 {
+		if full != "" && full == settledSHA256 {
+			return nil
+		}
+		return errors.New("GUI autorun removal differs from the committed task set")
+	}
+	if live == nil {
+		return nil
+	}
+	owner := t.backend.(ownedGUIAutorunTaskBackend)
+	deleteErr := owner.deleteOwnedGUI(ctx, name, live.command, live.xml)
+	observed, _, remaining, verifyErr := t.guiAutorunProjection(ctx, name, target, true)
+	if verifyErr == nil && (remaining != nil || observed != settledSHA256) {
+		verifyErr = errors.New("task digest or GUI autorun absence differs after removal")
+	}
+	return errors.Join(deleteErr, verifyErr)
+}
+
+func (t *OwnedEntrypointTaskTxn) expectedRuntimeTaskXML(snapshot ownedEntrypointTaskSnapshot) ([]byte, error) {
+	prior, err := parseOwnedEntrypointTaskXML(snapshot.xml)
+	if err != nil {
+		return nil, err
+	}
+	if t.isPriorCommand(prior.command) {
+		return rewriteOwnedEntrypointTaskCommand(snapshot.xml, prior.command, t.runtime)
+	}
+	return snapshot.xml, nil
+}
+
+func (t *OwnedEntrypointTaskTxn) verifyRuntimeRows(optional string) ([]ownedEntrypointTaskDigestRow, error) {
+	if err := t.requireInventory(); err != nil {
+		return nil, err
+	}
+	rows, err := t.verify(optional, func(shape ownedEntrypointTaskShape, snapshot ownedEntrypointTaskSnapshot, raw []byte) error {
 		if !sameWindowsEntrypointPath(shape.command, t.runtime) {
 			return errors.New("runtime command mismatch")
 		}
-		priorShape, err := parseOwnedEntrypointTaskXML(snapshot.xml)
+		expected, err := t.expectedRuntimeTaskXML(snapshot)
 		if err != nil {
 			return err
-		}
-		expected := snapshot.xml
-		if t.isPriorCommand(priorShape.command) {
-			expected, err = rewriteOwnedEntrypointTaskCommand(snapshot.xml, priorShape.command, t.runtime)
-			if err != nil {
-				return err
-			}
 		}
 		if !bytes.Equal(raw, expected) {
 			return errors.New("XML differs outside the Command node")
@@ -838,14 +1003,17 @@ func (t *OwnedEntrypointTaskTxn) VerifyRuntimeSHA256() (string, error) {
 		return nil
 	})
 	if err != nil {
-		return "", &EntrypointTaskPartialProgressError{Cause: fmt.Errorf("entrypoint task runtime verification: %w", err)}
+		return nil, &EntrypointTaskPartialProgressError{Cause: fmt.Errorf("entrypoint task runtime verification: %w", err)}
 	}
+	return rows, nil
+}
+
+func ownedEntrypointTaskDigest(rows []ownedEntrypointTaskDigestRow) (string, error) {
 	raw, err := json.Marshal(rows)
 	if err != nil {
 		return "", fmt.Errorf("entrypoint task digest encoding: %w", err)
 	}
-	digest := sha256.Sum256(raw)
-	return hex.EncodeToString(digest[:]), nil
+	return sha256Hex(raw), nil
 }
 
 // RestoreImport imports every captured raw XML body, then performs the
@@ -862,15 +1030,22 @@ func (t *OwnedEntrypointTaskTxn) RestoreImport() error {
 			errs = append(errs, fmt.Errorf("entrypoint task restore import %q: %w", key, err))
 		}
 	}
-	if _, err := t.verify(func(_ ownedEntrypointTaskShape, snapshot ownedEntrypointTaskSnapshot, raw []byte) error {
+	if _, err := t.verifyRestoredRows(""); err != nil {
+		errs = append(errs, fmt.Errorf("entrypoint task restore verification: %w", err))
+	}
+	return errors.Join(errs...)
+}
+
+func (t *OwnedEntrypointTaskTxn) verifyRestoredRows(optional string) ([]ownedEntrypointTaskDigestRow, error) {
+	if err := t.requireInventory(); err != nil {
+		return nil, err
+	}
+	return t.verify(optional, func(_ ownedEntrypointTaskShape, snapshot ownedEntrypointTaskSnapshot, raw []byte) error {
 		if !bytes.Equal(raw, snapshot.xml) {
 			return errors.New("restored XML is not byte-exact")
 		}
 		return nil
-	}); err != nil {
-		errs = append(errs, fmt.Errorf("entrypoint task restore verification: %w", err))
-	}
-	return errors.Join(errs...)
+	})
 }
 
 // Close releases the cross-process lock. It is idempotent and must be called
@@ -906,7 +1081,7 @@ func (e *EntrypointTaskPartialProgressError) Unwrap() error {
 	return e.Cause
 }
 
-func (t *OwnedEntrypointTaskTxn) verify(check func(ownedEntrypointTaskShape, ownedEntrypointTaskSnapshot, []byte) error) ([]ownedEntrypointTaskDigestRow, error) {
+func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypointTaskShape, ownedEntrypointTaskSnapshot, []byte) error) ([]ownedEntrypointTaskDigestRow, error) {
 	statuses, err := t.backend.List(ownedEntrypointTaskPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("list owned tasks: %w", err)
@@ -945,15 +1120,23 @@ func (t *OwnedEntrypointTaskTxn) verify(check func(ownedEntrypointTaskShape, own
 		}
 		live[name] = liveTask{shape: shape, raw: raw}
 	}
-	if len(live) != len(t.inventory) {
+	if optional == "" && len(live) != len(t.inventory) {
 		return nil, errors.New("task set changed")
+	}
+	for name := range live {
+		if _, captured := t.inventory[name]; !captured {
+			return nil, errors.New("task set changed")
+		}
 	}
 	rows := make([]ownedEntrypointTaskDigestRow, 0, len(t.inventory))
 	for _, key := range t.sortedInventoryNames() {
 		snapshot := t.inventory[key]
 		item, exists := live[key]
 		if !exists {
-			return nil, fmt.Errorf("task %q is missing", key)
+			if key != optional {
+				return nil, fmt.Errorf("task %q is missing", key)
+			}
+			continue
 		}
 		if err := check(item.shape, snapshot, item.raw); err != nil {
 			return nil, fmt.Errorf("task %q: %w", key, err)

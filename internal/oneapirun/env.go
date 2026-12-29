@@ -1,6 +1,7 @@
 package oneapirun
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,8 +69,11 @@ type runEnvSelection struct {
 
 // selectRunEnv keeps the build capture and its supplemental runtime paths
 // together. Only a failed capture may select a different installation.
-func (rs *OneAPIRunServer) selectRunEnv() runEnvSelection {
-	root, env, ok := rs.captureVSEnv()
+func (rs *OneAPIRunServer) selectRunEnv(ctx context.Context) runEnvSelection {
+	root, env, ok := rs.captureVSEnv(ctx)
+	if ctx.Err() != nil {
+		return runEnvSelection{source: envSourcePlain}
+	}
 	var dirs []string
 	if ok {
 		dirs = rs.dllDirsFromRoot(root)
@@ -140,8 +144,8 @@ func prependOneAPIToPath(baseEnv []string, dllDirs []string) []string {
 // computeRunEnv builds the child environment from the same selection used by
 // status. A successful setvars capture gets only same-root DLL directories;
 // an unavailable capture falls back to inherited env and detected DLL dirs.
-func (rs *OneAPIRunServer) computeRunEnv() (env []string, source string) {
-	selected := rs.selectRunEnv()
+func (rs *OneAPIRunServer) computeRunEnv(ctx context.Context) (env []string, source string) {
+	selected := rs.selectRunEnv(ctx)
 	switch selected.source {
 	case envSourceSetvars:
 		env = prependOneAPIToPath(selected.captured, selected.dllDirs)
@@ -186,30 +190,23 @@ func envValue(env []string, key string) (string, bool) {
 // against the child PATH and handing exec an absolute path, exec skips its
 // own LookPath entirely.
 //
-// Behavior:
-//   - If command already contains a path separator (filepath.Separator or
-//     '/'), it is returned unchanged — the caller gave an explicit path.
-//   - Otherwise PATH is read from env (case-insensitively) and each dir in
-//     filepath.SplitList(PATH) is probed for command + each executable
-//     extension (Windows: PATHEXT from the child env, default
-//     ".COM;.EXE;.BAT;.CMD"; non-Windows: the bare name). The first existing
-//     regular file is returned.
-//   - If nothing resolves, command is returned UNCHANGED so exec surfaces a
-//     clear "executable file not found" error rather than this helper
-//     swallowing the failure.
+// An explicit path is left unchanged. A bare command with no match returns
+// an empty path so the caller can report a spawn failure before using os/exec.
+// Only absolute PATH directories are candidates, to avoid implicit lookup
+// from the daemon's working directory.
 func resolveCommandPath(command string, env []string) string {
-	if strings.ContainsRune(command, filepath.Separator) || strings.ContainsRune(command, '/') {
+	if strings.ContainsRune(command, filepath.Separator) || strings.ContainsRune(command, '/') || filepath.VolumeName(command) != "" {
 		return command
 	}
 
 	pathVal, ok := envValue(env, oneapi.PathKey)
 	if !ok || pathVal == "" {
-		return command
+		return ""
 	}
 
 	exts := commandExtensions(command, env)
 	for _, dir := range filepath.SplitList(pathVal) {
-		if dir == "" {
+		if !filepath.IsAbs(dir) {
 			continue
 		}
 		for _, ext := range exts {
@@ -219,7 +216,7 @@ func resolveCommandPath(command string, env []string) string {
 			}
 		}
 	}
-	return command
+	return ""
 }
 
 // isRegularFile reports whether path names an existing regular file (not a

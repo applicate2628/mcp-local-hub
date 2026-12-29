@@ -1,6 +1,7 @@
 package oneapirun
 
 import (
+	"context"
 	"encoding/json"
 	"path/filepath"
 	"reflect"
@@ -12,7 +13,7 @@ import (
 // newStatusTestServer supplies fixed runtime and setvars probes.
 func newStatusTestServer(root string, vsOK bool, dllDirs []string) *OneAPIRunServer {
 	return &OneAPIRunServer{
-		captureVSEnv:    func() (string, []string, bool) { return root, nil, vsOK },
+		captureVSEnv:    func(context.Context) (string, []string, bool) { return root, nil, vsOK },
 		dllDirsFromRoot: func(string) []string { return dllDirs },
 		runtimeDLLs:     func() (string, []string) { return root, dllDirs },
 	}
@@ -115,7 +116,7 @@ func TestOneAPISetvarsCaptureAndFallbackStayBoundToOneRoot(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rs := &OneAPIRunServer{
-				captureVSEnv: func() (string, []string, bool) {
+				captureVSEnv: func(context.Context) (string, []string, bool) {
 					if !tc.captureOK {
 						return "", nil, false
 					}
@@ -143,7 +144,7 @@ func TestOneAPISetvarsCaptureAndFallbackStayBoundToOneRoot(t *testing.T) {
 			if status.EnvSource != tc.wantSource || !status.OneAPIPresent || status.Root != tc.wantRoot || !reflect.DeepEqual(status.Components, tc.wantComponents) {
 				t.Errorf("status=%+v, want source=%q, present, root=%q, components=%v", status, tc.wantSource, tc.wantRoot, tc.wantComponents)
 			}
-			env, source := rs.computeRunEnv()
+			env, source := rs.computeRunEnv(t.Context())
 			if got := pathValueOf(t, env); source != tc.wantSource || got != tc.wantPath {
 				t.Errorf("run source=%q PATH=%q, want source=%q PATH=%q", source, got, tc.wantSource, tc.wantPath)
 			}
@@ -241,7 +242,7 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// A panic from a detection seam must be recovered into a structured,
 	// non-empty statusResult JSON (never a crash / empty result).
 	rs := &OneAPIRunServer{
-		captureVSEnv: func() (string, []string, bool) { return "", nil, false },
+		captureVSEnv: func(context.Context) (string, []string, bool) { return "", nil, false },
 		runtimeDLLs:  func() (string, []string) { panic("simulated detect fault") },
 	}
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))

@@ -4,86 +4,92 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/process"
 )
 
-// TestReapStaleTransients_Windows covers PR #243 bot round-2 P2: the
-// Windows cold-start reaper must clear claim slots + dead PIDs, tree-kill
-// alive maintenance children whose recorded start time matches the live
-// process (recycling-safe), skip-and-clear alive PIDs whose start time
-// disagrees (PID recycled to an unrelated process), and retain entries it
-// cannot verify (conservative). Fully injected deps — no real syscalls.
 func TestReapStaleTransients_Windows(t *testing.T) {
 	base := time.Date(2026, 5, 17, 4, 0, 0, 0, time.UTC)
-	const (
-		pidDead         = 111
-		pidMatch        = 222
-		pidRecycled     = 333
-		pidUnverifiable = 444
-	)
-	seed := &api.SupervisorStateFile{
-		Version: 1,
-		Daemons: map[string]api.SupervisorDaemonState{},
-		TransientPIDs: []api.TransientPID{
-			{PID: 0, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano)},
-			{PID: pidDead, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano)},
-			{PID: pidMatch, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano)},
-			{PID: pidRecycled, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano)},
-			{PID: pidUnverifiable, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano)},
-		},
+	makeRow := func(pid int, exact bool) api.TransientPID {
+		return api.TransientPID{PID: pid, Kind: "workspace-weekly-refresh", StartedAt: base.Format(time.RFC3339Nano), OriginalStartKnown: exact}
 	}
-
-	var written *api.SupervisorStateFile
-	var killed []int
-	deps := ReaperDeps{
-		StateDir:  `C:\fake\state`,
-		ReadState: func(string) (*api.SupervisorStateFile, error) { return seed, nil },
+	legacy := makeRow(3, false)
+	invalid := makeRow(7, true)
+	invalid.StartedAt = "invalid"
+	zero := makeRow(8, true)
+	zero.StartedAt = time.Time{}.Format(time.RFC3339Nano)
+	state := &api.SupervisorStateFile{TransientPIDs: []api.TransientPID{
+		makeRow(0, false), makeRow(1, true), makeRow(2, true), legacy,
+		makeRow(4, true), makeRow(5, true), makeRow(6, true), invalid, zero,
+	}}
+	want := []api.TransientPID{makeRow(2, true), legacy, makeRow(4, true), makeRow(6, true), invalid, zero}
+	wrote := false
+	res, err := ReapStaleTransients(context.Background(), ReaperDeps{
+		ReadState: func(string) (*api.SupervisorStateFile, error) { return state, nil },
 		WriteState: func(_ string, s *api.SupervisorStateFile) error {
-			written = s
+			wrote = true
 			return nil
 		},
-		PIDAlive: func(pid int) bool { return pid != pidDead },
+		ObservePID: func(pid int) (process.PIDState, error) {
+			switch pid {
+			case 1:
+				return process.PIDStateDead, nil
+			case 4:
+				return process.PIDStateUnknown, errors.New("access denied")
+			case 6:
+				return process.PIDStateDead, errors.New("wait failed")
+			default:
+				return process.PIDStateAlive, nil
+			}
+		},
 		ProcessStartTime: func(pid int) (time.Time, bool) {
 			switch pid {
-			case pidMatch:
-				return base, true // within tolerance → our child
-			case pidRecycled:
-				return base.Add(time.Hour), true // far off → recycled
-			default: // pidUnverifiable
+			case 2:
+				return base, true
+			case 3, 5:
+				return base.Add(time.Second), true
+			default:
+				t.Errorf("queried creation time without usable identity or confirmed liveness for PID %d", pid)
 				return time.Time{}, false
 			}
 		},
-		KillProcess: func(pid int) error { killed = append(killed, pid); return nil },
-	}
-
-	res, err := ReapStaleTransients(context.Background(), deps)
+		KillProcess: func(pid int) error { t.Errorf("attempted to kill unowned PID %d", pid); return nil },
+	})
 	if err != nil {
-		t.Fatalf("ReapStaleTransients: %v", err)
+		t.Fatal(err)
 	}
+	if !wrote || !slices.Equal(state.TransientPIDs, want) {
+		t.Fatalf("unexpected state: got %+v want %+v", state.TransientPIDs, want)
+	}
+	if !slices.Equal(res.DeadPIDs, []int{0, 1}) || !slices.Equal(res.DisplacedPIDs, []int{5}) ||
+		!slices.Equal(res.SkippedPIDs, []int{2, 3, 4, 6, 7, 8}) || res.ClearedTransients != 3 || len(res.KilledPIDs) != 0 {
+		t.Fatalf("unexpected reaper result: %+v", res)
+	}
+}
 
-	if len(killed) != 1 || killed[0] != pidMatch {
-		t.Fatalf("only the start-time-matching child must be killed; killed=%v", killed)
+func TestReapStaleTransients_WindowsIdentityMarkerRoundTrip(t *testing.T) {
+	const legacy = `{"pid":42,"kind":"workspace-weekly-refresh","started_at":"2026-05-17T04:00:00Z"}`
+	var row api.TransientPID
+	if err := json.Unmarshal([]byte(legacy), &row); err != nil || row.OriginalStartKnown {
+		t.Fatalf("legacy observation became exact: %+v, err=%v", row, err)
 	}
-	if len(res.KilledPIDs) != 1 || res.KilledPIDs[0] != pidMatch {
-		t.Fatalf("KilledPIDs=%v, want [%d]", res.KilledPIDs, pidMatch)
+	absent, err := json.Marshal(row)
+	if err != nil || string(absent) != legacy {
+		t.Fatalf("legacy wire representation changed: %s, err=%v", absent, err)
 	}
-	if !slices.Contains(res.DeadPIDs, 0) || !slices.Contains(res.DeadPIDs, pidDead) {
-		t.Fatalf("DeadPIDs must contain the claim (0) and the dead PID (%d); got %v", pidDead, res.DeadPIDs)
+	row.OriginalStartKnown = true
+	exact, err := json.Marshal(row)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !slices.Contains(res.SkippedPIDs, pidRecycled) || !slices.Contains(res.SkippedPIDs, pidUnverifiable) {
-		t.Fatalf("SkippedPIDs must contain recycled (%d) + unverifiable (%d); got %v", pidRecycled, pidUnverifiable, res.SkippedPIDs)
-	}
-
-	// Only the unverifiable entry is retained for the next cold start;
-	// everything else (claim, dead, killed, recycled) is cleared.
-	if written == nil {
-		t.Fatal("reaper must write back reconciled state")
-	}
-	if len(written.TransientPIDs) != 1 || written.TransientPIDs[0].PID != pidUnverifiable {
-		t.Fatalf("only the unverifiable entry must be retained; got %+v", written.TransientPIDs)
+	var readback api.TransientPID
+	if err := json.Unmarshal(exact, &readback); err != nil || readback != row {
+		t.Fatalf("exact original observation did not round-trip: %+v, err=%v", readback, err)
 	}
 }

@@ -77,6 +77,10 @@ const (
 	lastEventIDHeader        = "Last-Event-ID"
 	mcpProtocolVersionHeader = "MCP-Protocol-Version"
 
+	// A project stdio cancellation can miss while the MCP session stays live.
+	mcpCancelOutcomeHeader  = "MCPHub-Cancellation-Outcome"
+	mcpCancelUnknownRequest = "unknown-request"
+
 	// Default HTTP timeout matches what Claude Code uses against our
 	// Serena daemon (60 s total). Individual SSE streams are read
 	// without a body-read deadline — only the overall connection
@@ -88,9 +92,7 @@ const (
 	// without rejecting any real MCP payload.
 	maxStdinLineBytes = 1 << 20 // 1 MiB
 
-	// Upper bound on concurrent POST workers spawned from stdinPump after
-	// session establishment. Provides backpressure against untrusted or
-	// buggy stdio clients that can otherwise enqueue unbounded work.
+	// Bound ordinary POST workers; the input owner sends controls independently.
 	maxConcurrentPOSTs = 64
 
 	// Finite responses and each pending SSE event share the HTTP host body envelope.
@@ -229,16 +231,16 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 			continue
 		}
 
+		frame, _ := mcpcompat.InspectRPCAdmissionFrame(line)
 		sid, version := r.getSession()
 		if sid == "" && version == "" {
-			r.handlePOST(ctx, line)
+			r.handlePOSTFrame(ctx, line, frame)
 			continue
 		}
 
-		kind, id, _ := mcpcompat.InspectRPCFrame(line)
-		direct := kind == mcpcompat.RPCReply || kind == mcpcompat.RPCNotification
-		if direct || (sid == "" && kind != mcpcompat.RPCRequest) {
-			r.handlePOST(ctx, line)
+		direct := frame.Kind == mcpcompat.RPCReply || frame.Kind == mcpcompat.RPCNotification
+		if direct || (sid == "" && frame.Kind != mcpcompat.RPCRequest) {
+			r.handlePOSTFrame(ctx, line, frame)
 			continue
 		}
 
@@ -247,8 +249,8 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 		case <-ctx.Done():
 			return ctx.Err()
 		default:
-			if kind == mcpcompat.RPCRequest {
-				r.sendSyntheticError(&jsonrpcMeta{ID: id}, errors.New("request capacity exhausted; message was not forwarded"))
+			if frame.Kind == mcpcompat.RPCRequest {
+				r.sendCapacityRefusal(ctx, frame.ID)
 				continue
 			}
 			select {
@@ -259,11 +261,11 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 		}
 
 		wg.Add(1)
-		go func(body []byte) {
+		go func() {
 			defer wg.Done()
 			defer func() { <-postSem }()
-			r.handlePOST(ctx, body)
-		}(line)
+			r.handlePOSTFrame(ctx, line, frame)
+		}()
 	}
 }
 
@@ -272,17 +274,20 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 // (has id), synthesizes a JSON-RPC error response so the client does
 // not hang awaiting a reply.
 func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
+	frame, _ := mcpcompat.InspectRPCAdmissionFrame(body)
+	r.handlePOSTFrame(ctx, body, frame)
+}
+
+func (r *HTTPToStdioRelay) handlePOSTFrame(ctx context.Context, body []byte, frame mcpcompat.RPCAdmissionFrame) {
 	if ctx.Err() != nil {
 		return
 	}
-	// Read the same request fields as the hub API, which ignores fields it
-	// does not consume. Apply the stricter frame rules to upstream replies.
-	meta, err := decodeJSONRPCMeta(body)
+	cancelNotification := frame.Kind == mcpcompat.RPCNotification && frame.Method == "notifications/cancelled"
+	var meta *jsonrpcMeta
 	var expected json.RawMessage
-	if err != nil || meta.Method == "" || !mcpcompat.HasRPCIDType(meta.ID) {
-		meta = nil
-	} else {
-		expected = meta.ID
+	if frame.Method != "" && mcpcompat.HasRPCIDType(frame.ID) {
+		meta = &jsonrpcMeta{Method: frame.Method, ID: frame.ID}
+		expected = frame.ID
 	}
 	initializes := meta != nil && meta.Method == "initialize"
 	if initializes {
@@ -386,6 +391,15 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 			r.logErr("POST reply output: %v", err)
 		}
 	case http.StatusNotFound:
+		if cancelNotification && sid != "" {
+			outcomes := resp.Header.Values(mcpCancelOutcomeHeader)
+			sessionIDs := resp.Header.Values(mcpSessionIDHeader)
+			if len(outcomes) == 1 && outcomes[0] == mcpCancelUnknownRequest &&
+				len(sessionIDs) == 1 && sessionIDs[0] == sid {
+				r.logErr("POST cancellation: unknown pending request (HTTP 404)")
+				return
+			}
+		}
 		failure := errRelaySessionLost
 		if sid == "" {
 			failure = errors.New("POST endpoint returned HTTP 404")
@@ -805,6 +819,20 @@ func (r *HTTPToStdioRelay) deleteSession(sid, version string) {
 	}
 }
 
+// sendCapacityRefusal uses the validated ID token exactly as it appeared in
+// a bounded stdin request; the fixed envelope fits within the response limit.
+func (r *HTTPToStdioRelay) sendCapacityRefusal(ctx context.Context, id json.RawMessage) {
+	const prefix = `{"error":{"code":-32603,"message":"mcp-local-hub relay: request capacity exhausted; message was not forwarded"},"id":`
+	const suffix = `,"jsonrpc":"2.0"}`
+	reply := make([]byte, 0, len(prefix)+len(id)+len(suffix))
+	reply = append(reply, prefix...)
+	reply = append(reply, id...)
+	reply = append(reply, suffix...)
+	if err := r.writeLineWithContext(ctx, reply); err != nil && err != ctx.Err() {
+		r.logErr("synthetic reply output: %v", err)
+	}
+}
+
 // sendSyntheticError emits a JSON-RPC error response to stdout so a
 // client awaiting a response does not hang indefinitely. Only an original
 // request can receive a synthetic response.
@@ -840,6 +868,10 @@ func (e *relayStdoutError) Unwrap() error { return e.cause }
 // writeLine accepts one bounded UTF-8 JSON frame. A failed frame poisons
 // stdout so a second producer cannot append a successful-looking reply.
 func (r *HTTPToStdioRelay) writeLine(msg []byte) error {
+	return r.writeLineWithContext(context.Background(), msg)
+}
+
+func (r *HTTPToStdioRelay) writeLineWithContext(ctx context.Context, msg []byte) error {
 	r.stdoutMu.Lock()
 	defer r.stdoutMu.Unlock()
 	if r.stdoutErr != nil {
@@ -854,6 +886,10 @@ func (r *HTTPToStdioRelay) writeLine(msg []byte) error {
 		err = errors.New("JSON message is not valid UTF-8")
 	default:
 		err = json.Compact(&frame, msg)
+	}
+	// A cancelled refusal never starts writing its frame or marks stdout failed.
+	if cancelErr := ctx.Err(); cancelErr != nil {
+		return cancelErr
 	}
 	if err == nil {
 		for _, part := range [][]byte{frame.Bytes(), []byte("\n")} {

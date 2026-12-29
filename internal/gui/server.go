@@ -285,13 +285,11 @@ func (realDismisser) ListDismissedUnknown() (map[string]struct{}, error) {
 }
 
 // realManifestCreator is the production adapter for /api/manifest/create.
-// Matches the realDemigrater / realDismisser idiom: empty value receiver,
-// lazy api.NewAPI() per call so tests can swap the interface without
-// needing to stub a constructor.
-type realManifestCreator struct{}
+// Uses the same Server-owned API as the install continuation.
+type realManifestCreator struct{ api *api.API }
 
-func (realManifestCreator) ManifestCreate(name, yaml string) error {
-	return api.NewAPI().ManifestCreate(name, yaml)
+func (r realManifestCreator) ManifestCreateWithHash(name, yaml string) (string, error) {
+	return r.api.ManifestCreateWithHash(name, yaml)
 }
 
 // realManifestValidator is the production adapter for /api/manifest/validate.
@@ -849,7 +847,7 @@ func NewServer(cfg Config) *Server {
 	s.demigrater = realDemigrater{}
 	s.clientEntryRemover = s.api
 	s.dismisser = realDismisser{}
-	s.manifestCreator = realManifestCreator{}
+	s.manifestCreator = realManifestCreator{api: s.api}
 	s.manifestValidator = realManifestValidator{}
 	s.manifestGetter = realManifestGetter{}
 	s.manifestViewer = realManifestViewer{}
@@ -861,10 +859,6 @@ func NewServer(cfg Config) *Server {
 	s.catalogManifestGetter = realCatalogManifestGetter{}
 	s.marketplaceLister = realMarketplaceLister{}
 	s.marketplaceRefresher = realMarketplaceLister{}
-	s.marketplaceInstallLoader = realMarketplaceEntryLoader{}
-	s.marketplacePortPicker = realGlobalPortPicker{}
-	s.marketplaceNamePresence = realServerNamePresence{}
-	s.marketplaceDirectWriter = realDirectClientWriter{}
 	s.installer = realInstaller{api: s.api}
 	s.uninstaller = realUninstaller{}
 	s.installBulk = realInstallBulkAPI{api: s.api}
@@ -874,6 +868,7 @@ func NewServer(cfg Config) *Server {
 	s.logs = realLogs{}
 	s.extractor = realExtractor{}
 	s.events = NewBroadcaster()
+	s.events.SetAPI(s.api)
 	shutdownDrainTimeout := cfg.GUIShutdownDrainTimeout
 	if shutdownDrainTimeout <= 0 {
 		shutdownDrainTimeout = defaultGUIShutdownDrainTimeout
@@ -1163,10 +1158,11 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
 	// taking the current component. startHubMcpListener honors that context through
 	// acquireHubMcpLockContext, so a blocked hub-mcp.lock acquisition unwinds
 	// promptly rather than publishing after parent shutdown.
-	hubEnabled := readHubEndpointGateFromSettings(s.api)
-	if s.hubEndpointGateFn != nil {
-		hubEnabled = s.hubEndpointGateFn(s.api)
+	readHubEndpointGate := s.hubEndpointGateFn
+	if readHubEndpointGate == nil {
+		readHubEndpointGate = readHubEndpointGateFromSettings
 	}
+	hubEnabled := readHubEndpointGate(s.api)
 	if hubEnabled {
 		s.hubHealth.set(HubHealthRecovering, "")
 	}

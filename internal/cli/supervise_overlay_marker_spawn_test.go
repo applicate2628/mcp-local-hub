@@ -23,16 +23,16 @@ const (
 	overlayMarkerHelperDumpPathEnv = "MCPHUB_OVERLAY_MARKER_DUMP_PATH"
 )
 
-// TestSpawnEnvDumpHelper names the child selector owned by TestMain.
+// TestSpawnEnvDumpHelper names the selector intercepted by TestMain.
 func TestSpawnEnvDumpHelper(t *testing.T) {
 	if os.Getenv(overlayMarkerHelperSentinelEnv) == "1" {
-		t.Fatal("overlay marker fixture must be dispatched by TestMain")
+		t.Fatal("env-dump helper must be handled by TestMain")
 	}
 }
 
 func publishOverlayMarkerDump(path string, env []string, stderr io.Writer) int {
 	if err := os.WriteFile(path, []byte(strings.Join(env, "\n")), 0o600); err != nil {
-		_, _ = io.WriteString(stderr, "internal/cli: could not publish overlay marker fixture\n")
+		_, _ = io.WriteString(stderr, "internal/cli: write env-dump result: could not publish overlay marker fixture\n")
 		return 3
 	}
 	return 0
@@ -46,7 +46,7 @@ func TestPublishOverlayMarkerDumpReportsFailureAndAllowsRetry(t *testing.T) {
 	env := []string{"FIXTURE_MODE=local", "FIXTURE_MARKER=owned"}
 	var diagnostic bytes.Buffer
 	if code := publishOverlayMarkerDump(path, env, &diagnostic); code != 3 ||
-		diagnostic.String() != "internal/cli: could not publish overlay marker fixture\n" {
+		diagnostic.String() != "internal/cli: write env-dump result: could not publish overlay marker fixture\n" {
 		t.Errorf("blocked write: code = %d, diagnostic = %q", code, diagnostic.String())
 	}
 	if info, err := os.Stat(path); err != nil || !info.IsDir() {

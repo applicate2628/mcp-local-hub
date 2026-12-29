@@ -38,7 +38,7 @@ func findSetvars() (string, bool) {
 // command fails, or its output has no parseable KEY=VALUE lines.
 func captureSetvarsEnv(setvars string) ([]string, bool) {
 	cmd := exec.Command("bash", "-c", `source "$1" --force >/dev/null 2>&1 && env`, "bash", setvars)
-	out, err := cmd.Output()
+	out, err := captureSetvarsOutput(cmd)
 	if err != nil {
 		return nil, false
 	}

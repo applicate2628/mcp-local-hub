@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/spf13/cobra"
 	"net"
 	"os"
 	"path/filepath"
@@ -13,6 +12,10 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/spf13/cobra"
+
+	"mcp-local-hub/internal/api"
 )
 
 // Tests for the supervisor accept-path stall dump trigger
@@ -399,7 +402,7 @@ func TestSupervisorShutdownRejectsUnsettledStallCapture(t *testing.T) {
 				// A pending worker remains held while the already-expired
 				// shared deadline is observed; no wall clock race.
 				start := time.Now()
-				shutdownErr = finishSupervisorShutdown(reason, tc.cause, cancel, func(string) {},
+				shutdownErr = finishSupervisorShutdown(reason, tc.cause, cancel, func(string) error { return nil },
 					&supervisorStderrSink{file: stderr}, deps.events,
 					supervisorStallCompletions{capture: captureDone, sentinel: sentinelDone},
 					start.Add(-time.Nanosecond))
@@ -484,9 +487,10 @@ func TestSupervisorShutdownRejectsUnsettledStallCapture(t *testing.T) {
 			maintenanceDone := make(chan struct{})
 			finished := make(chan error, 1)
 			go func() {
-				finished <- finishSupervisorShutdown("test-exit", nil, cancel, func(string) {
+				finished <- finishSupervisorShutdown("test-exit", nil, cancel, func(string) error {
 					time.Sleep(maintenanceTime)
 					close(maintenanceDone)
+					return nil
 				}, &supervisorStderrSink{file: stderr}, deps.events,
 					supervisorStallCompletions{capture: captureDone, sentinel: sentinelDone}, start.Add(budget))
 			}()
@@ -913,5 +917,44 @@ func TestSuperviseDumpStacksCmdIsRegistered(t *testing.T) {
 	}
 	if err := found.Args(found, []string{"unexpected"}); err == nil {
 		t.Error("dump-stacks must take no positional arguments")
+	}
+}
+
+func TestFinishSupervisorShutdownWithUnconfirmedMaintenance(t *testing.T) {
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "events.log")
+	events, err := api.OpenSupervisorEventLog(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer events.Close()
+	stderrPath := filepath.Join(dir, "stderr.log")
+	stderr, err := os.Create(stderrPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stderr.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	unconfirmed := errors.New("synthetic unsettled maintenance")
+	err = finishSupervisorShutdown("test-exit", nil, cancel, func(string) error {
+		if ctx.Err() == nil {
+			t.Error("maintenance drain began before acquisition was canceled")
+		}
+		return unconfirmed
+	}, &supervisorStderrSink{file: stderr}, events, supervisorStallCompletions{}, time.Now().Add(time.Second))
+	if !errors.Is(err, unconfirmed) {
+		t.Fatalf("maintenance failure lost on shutdown: %v", err)
+	}
+	log, err := os.ReadFile(logPath)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	banner, err := os.ReadFile(stderrPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(log), `"event":"supervisor-exit"`) || strings.Contains(string(banner), "graceful-exit=") {
+		t.Fatalf("shutdown reported success with unconfirmed maintenance: events=%s stderr=%s", log, banner)
 	}
 }

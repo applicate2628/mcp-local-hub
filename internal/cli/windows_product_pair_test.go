@@ -754,6 +754,82 @@ func TestWindowsProductTxnGUIOwnedInProcessRollbackRetainsJournalUntilFleetProof
 	}
 }
 
+type productRestoredAutorunTaskFake struct {
+	WindowsProductTaskTxn
+	project func() error
+}
+
+func (f *productRestoredAutorunTaskFake) settleRestoredUpgradeAutorun() error {
+	return f.project()
+}
+
+func TestWindowsProductTxnReconcilesOffAfterExactRollback(t *testing.T) {
+	for _, tc := range []string{"verified", "drift", "restore failure"} {
+		t.Run(tc, func(t *testing.T) {
+			txn, paths, order := newProductTxnFixture(t)
+			txn.Opts.Mode = WindowsProductPairModeUpgrade
+			txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+			txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+				Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent},
+				Ports:      []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+				SupervisorLockReleased: true,
+			}
+			trigger := errors.New("upgrade failed")
+			drift := errors.New("restored task XML changed before OFF projection")
+			fence, err := api.AcquireUpgradeFence(t.Context(), paths.stateDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := fence.Release(); err != nil {
+					t.Error(err)
+				}
+			})
+			calls := 0
+			tasks := &productPairTaskFake{order: order}
+			if tc == "restore failure" {
+				tasks.restoreErr = errors.New("task restoration failed")
+			}
+			txn.Opts.Tasks = &productRestoredAutorunTaskFake{
+				WindowsProductTaskTxn: tasks,
+				project: func() error {
+					calls++
+					if !tasks.restored || !tasks.discarded || tasks.closed {
+						t.Fatalf("OFF ran outside the settled rollback task lease: %+v", tasks)
+					}
+					if _, err := os.Stat(filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3)); !errors.Is(err, os.ErrNotExist) {
+						t.Fatalf("OFF ran before rollback journal removal: %v", err)
+					}
+					probe, acquired, err := api.TryAcquireUpgradeFence(t.Context(), paths.stateDir)
+					if acquired {
+						return errors.Join(errors.New("rollback projected OFF after outer fence release"), probe.Release())
+					}
+					if tc == "drift" {
+						return errors.Join(drift, err)
+					}
+					return err
+				},
+			}
+			if err := txn.Prepare(); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := txn.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			err = txn.rollback(trigger)
+			wantCalls := 1
+			if tc == "restore failure" {
+				wantCalls = 0
+			}
+			if !errors.Is(err, trigger) || errors.Is(err, drift) != (tc == "drift") || calls != wantCalls {
+				t.Fatalf("rollback outcome=%v projections=%d want=%d", err, calls, wantCalls)
+			}
+		})
+	}
+}
+
 func TestRunInstallUpgradeGUIOwnedEarlyRollbackBeforeClose(t *testing.T) {
 	for _, failRestore := range []bool{false, true} {
 		t.Run(fmt.Sprintf("restoreFailure=%t", failRestore), func(t *testing.T) {

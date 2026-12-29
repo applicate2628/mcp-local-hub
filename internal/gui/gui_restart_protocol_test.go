@@ -1603,13 +1603,13 @@ func TestRestartV3_ChildStandbyHasNoMutableSideEffectsBeforeFlockAcquisition(t *
 		}
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		mutable.hub++
 		mutable.tray++
 		mutable.browser++
 		mutable.poller++
 		mutable.mutator++
-		return nil
+		return true, nil
 	}
 
 	result, err := child.Run(context.Background(), deps)
@@ -1625,6 +1625,45 @@ func TestRestartV3_ChildStandbyHasNoMutableSideEffectsBeforeFlockAcquisition(t *
 	lease.Release()
 }
 
+func TestRestartV3_FailedActivationSettlesOnlyProtocolOwnedLease(t *testing.T) {
+	activationErr := errors.New("injected activation failure")
+	for _, tc := range []struct {
+		name             string
+		runtimeOwnsLease bool
+		activationErr    error
+		wantReleases     int
+	}{
+		{name: "failure before transfer", activationErr: activationErr, wantReleases: 1},
+		{name: "failure after transfer", runtimeOwnsLease: true, activationErr: activationErr},
+		{name: "invalid success without transfer", wantReleases: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
+			marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
+			lease := &phaseFLease{}
+			standby := &phaseFStandby{}
+			deps := phaseFDependencies(&now, marker, lease, standby, &phaseFEvents{})
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
+				return tc.runtimeOwnsLease, tc.activationErr
+			}
+
+			result, err := phaseFChild(t.TempDir()).Run(t.Context(), deps)
+			if err == nil || result.Activated || (tc.activationErr != nil && !errors.Is(err, tc.activationErr)) {
+				t.Fatalf("Run result=%+v error=%v, want activation failure", result, err)
+			}
+			if releases := lease.releaseCount(); releases != tc.wantReleases {
+				t.Errorf("protocol releases = %d; want %d", releases, tc.wantReleases)
+			}
+			if closes := standby.closeCount(); closes != 1 {
+				t.Errorf("standby closes = %d; want 1", closes)
+			}
+			if _, commits, interrupts := marker.snapshot(); commits != 0 || interrupts != 0 {
+				t.Errorf("marker writes during failed activation = %d commits, %d interrupts; want none", commits, interrupts)
+			}
+		})
+	}
+}
+
 func TestRestartV3_ChildActivatesImmediatelyOnFlockAcquisition(t *testing.T) {
 	now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
 	child := phaseFChild(t.TempDir())
@@ -1638,9 +1677,9 @@ func TestRestartV3_ChildActivatesImmediatelyOnFlockAcquisition(t *testing.T) {
 		order = append(order, "flock")
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		order = append(order, "activate")
-		return nil
+		return true, nil
 	}
 
 	result, err := child.Run(context.Background(), deps)
@@ -1675,7 +1714,7 @@ func TestRestartV3_CommitRetriesThenPublishesCommitted(t *testing.T) {
 	lease := &phaseFLease{}
 	events := &phaseFEvents{}
 	deps := phaseFDependencies(&now, marker, lease, &phaseFStandby{}, events)
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err != nil {
@@ -1701,7 +1740,7 @@ func TestRestartV3_CommitFailureIsBoundedAndPublishesFailure(t *testing.T) {
 	lease := &phaseFLease{}
 	events := &phaseFEvents{}
 	deps := phaseFDependencies(&now, marker, lease, &phaseFStandby{}, events)
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err != nil {
@@ -1735,7 +1774,7 @@ func TestRestartV3_CommitDoesNotRunAfterRuntimeStops(t *testing.T) {
 	marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
 	deps.Runtime.Stop(errors.New("runtime stopped"))
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err == nil || !strings.Contains(err.Error(), "runtime stopped") {
@@ -1752,9 +1791,9 @@ func TestRestartV3_CommitDoesNotRunAfterContextCancellation(t *testing.T) {
 	marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
 	ctx, cancel := context.WithCancel(context.Background())
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		cancel()
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(ctx, deps)
@@ -1779,7 +1818,7 @@ func TestRestartV3_CommitPublicationSerializesWithRuntimeStop(t *testing.T) {
 		},
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	runDone := make(chan error, 1)
 	go func() {
@@ -1824,7 +1863,7 @@ func TestRestartV3_CommitStaleGenerationStopsWithoutTerminalOverwrite(t *testing
 		commitErrs: []error{ErrHandoffMarkerCASMismatch},
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if !errors.Is(err, ErrHandoffMarkerCASMismatch) || !errors.Is(result.CommitErr, ErrHandoffMarkerCASMismatch) {
@@ -1846,7 +1885,7 @@ func TestRestartV3_CommitFailureTerminalizationFailureStopsRuntime(t *testing.T)
 		interruptErr: errors.New("terminal write failed"),
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err == nil || !strings.Contains(err.Error(), "terminal write failed") {
@@ -1873,9 +1912,9 @@ func TestRestartV3_ParentDeathWithoutReservationClosesStandbyAndExits(t *testing
 		lease.Release()
 		return nil, ErrHandoffReserved
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated without a matching reservation")
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
@@ -1966,9 +2005,9 @@ func TestRestartV3_ParentDeathFinalAcquireConvergesAllEdges(t *testing.T) {
 			acquireCalls := 0
 			waitCalls := 0
 			activated := 0
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 			tc.configure(cancel, parentDeath, &deps, &acquireCalls, &waitCalls, lease)
 
@@ -2005,9 +2044,9 @@ func TestRestartV3_CallerCancellationWinsAtAllParentDeathEdges(t *testing.T) {
 			t.Cleanup(cancel)
 			acquireCalls := 0
 			activated := 0
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 
 			switch edge {
@@ -2095,9 +2134,9 @@ func TestRestartV3_ParentDeathFinalAcquireFailuresStayFailClosed(t *testing.T) {
 				<-waitCtx.Done()
 				return waitCtx.Err()
 			}
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				t.Fatal("fail-closed final acquire activated the child")
-				return nil
+				return true, nil
 			}
 
 			_, err := child.Run(context.Background(), deps)
@@ -2166,9 +2205,9 @@ func TestRestartV3_ParentDeathFinalAcquireUsesSharedMarkerRevalidation(t *testin
 				<-waitCtx.Done()
 				return waitCtx.Err()
 			}
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 
 			_, err := child.Run(context.Background(), deps)
@@ -2203,9 +2242,9 @@ func TestRestartV3_ParentDeathWithoutMatchingReservationStaysFailClosed(t *testi
 	}
 	deps.Wait = waitRestartChild
 	deps.RetryInterval = time.Minute
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated after exact parent death")
-		return nil
+		return true, nil
 	}
 
 	done := make(chan error, 1)
@@ -2242,9 +2281,9 @@ func TestRestartV3_StandbyDeadlineExpiryClosesAndExits(t *testing.T) {
 		acquireCalls++
 		return nil, ErrSingleInstanceBusy
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated after standby deadline")
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
@@ -2300,9 +2339,9 @@ func TestRestartV3_LateStandbyChildRejectsChangedMarkerAndReleases(t *testing.T)
 		marker.setRecord(changed)
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		activated++
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -149,7 +150,42 @@ func (d *safeFixtureDiagnostic) String() string {
 	return d.b.String()
 }
 
-func nativeIsolatedStdio(t *testing.T, mode string, slots int) (*IsolatedStdioSessions, string) {
+type isolatedStdioTestWorkers struct {
+	done sync.Map // exact *isolatedStdioSession -> chan struct{}
+}
+
+func (w *isolatedStdioTestWorkers) register(s *isolatedStdioSession) func() {
+	done := make(chan struct{})
+	w.done.Store(s, done)
+	return func() { close(done) }
+}
+
+func (w *isolatedStdioTestWorkers) join(t *testing.T, receipt *IsolatedStdioRetirement) {
+	t.Helper()
+	if receipt == nil {
+		t.Fatal("missing receipt holder for the session worker")
+	}
+	done, exists := w.done.Load(receipt.s)
+	if !exists {
+		t.Fatal("session worker was not registered before admission")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := originalJoin(ctx, done.(chan struct{})); err != nil {
+		t.Fatalf("session worker did not return: %v", err)
+	}
+}
+
+func (w *isolatedStdioTestWorkers) joinAll(ctx context.Context) error {
+	var err error
+	w.done.Range(func(_, done any) bool {
+		err = originalJoin(ctx, done.(chan struct{}))
+		return err == nil
+	})
+	return err
+}
+
+func nativeIsolatedStdio(t *testing.T, mode string, slots int, diagnostics *isolatedStdioDiagnostics) (*IsolatedStdioSessions, string, *isolatedStdioTestWorkers) {
 	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
@@ -183,14 +219,23 @@ func nativeIsolatedStdio(t *testing.T, mode string, slots int) (*IsolatedStdioSe
 	if err != nil {
 		t.Fatal(err)
 	}
+	workers := &isolatedStdioTestWorkers{}
+	p.testRegisterSessionWorker = workers.register
+	if diagnostics == nil {
+		diagnostics = &isolatedStdioDiagnostics{writer: io.Discard}
+	}
+	p.settlementDiagnostics = diagnostics
 	t.Cleanup(func() {
 		closeCtx, release := context.WithTimeout(context.Background(), 5*time.Second)
 		defer release()
 		if err := p.Close(closeCtx); err != nil {
 			t.Error(err)
 		}
+		if err := workers.joinAll(closeCtx); err != nil {
+			t.Errorf("native session worker did not return: %v", err)
+		}
 	})
-	return p, logPath
+	return p, logPath, workers
 }
 
 const privateInitFixture = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`
@@ -257,9 +302,7 @@ func ownedIsolatedRetire(t *testing.T, p *IsolatedStdioSessions, grant, sid stri
 
 func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 	diagnostics := &safeFixtureDiagnostic{}
-	restore := SetDaemonDiagWriterForTest(diagnostics)
-	t.Cleanup(restore)
-	p, logPath := nativeIsolatedStdio(t, "cooperative", 2)
+	p, logPath, workers := nativeIsolatedStdio(t, "cooperative", 2, &isolatedStdioDiagnostics{writer: diagnostics})
 	if w := ownedIsolatedRequest(p, http.MethodPost, "", "", privateInitFixture); w.Code != http.StatusForbidden {
 		t.Fatalf("unqualified initialize: status=%d", w.Code)
 	}
@@ -313,11 +356,15 @@ func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 		!strings.Contains(w.Body.String(), "provider operation failed") {
 		t.Fatalf("provider error not sanitized: status=%d body=%q", w.Code, w.Body.String())
 	}
+	firstHolder := p.Retirement(a)
 	first := ownedIsolatedRetire(t, p, "hub", a)
+	workers.join(t, firstHolder)
 	if w := ownedIsolatedRequest(p, http.MethodGet, "hub", a, ""); w.Code != http.StatusNotFound {
 		t.Fatalf("GET with retired SID: status=%d", w.Code)
 	}
+	secondHolder := p.Retirement(b)
 	second := ownedIsolatedRetire(t, p, "hub", b)
+	workers.join(t, secondHolder)
 	for _, got := range []StdioHostSettlement{first, second} {
 		if got.PrivateStderrBytes != isolatedFixtureStderrBytes || !got.PrivateStderrEOF || got.PrivateStderrReadFailed ||
 			got.RootWait.ExitCode != 0 || got.NativeSettlement.Snapshot().TerminalAction != "not-requested" {
@@ -337,7 +384,7 @@ func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 }
 
 func TestOwnedIsolatedStdioCancelFenceAndForcedSettlement(t *testing.T) {
-	p, _ := nativeIsolatedStdio(t, "ignore-eof", 1)
+	p, _, _ := nativeIsolatedStdio(t, "ignore-eof", 1, nil)
 	sid := ownedIsolatedInit(t, p, "hub")
 	cancel := `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}`
 	if w := ownedIsolatedRequest(p, http.MethodPost, "hub", sid, cancel); w.Code != http.StatusAccepted || w.Body.Len() != 0 {
@@ -453,7 +500,7 @@ func TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF(t *testing.T) {
 		{"member-overdue", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			owner, _ := nativeIsolatedStdio(t, "grace-wrapper", 1)
+			owner, _, _ := nativeIsolatedStdio(t, "grace-wrapper", 1, nil)
 			gate := t.TempDir()
 			owner.cfg.Env[isolatedFixtureGate] = gate
 			owner.limits.EOFGrace = 2 * time.Second

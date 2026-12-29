@@ -340,6 +340,30 @@ func (w *windowsScheduler) Stop(name string) error {
 	return err
 }
 
+func (w *windowsScheduler) StopOwnedWorkspaceTask(ctx context.Context, expected TaskSpec) error {
+	name := strings.TrimPrefix(expected.Name, `\`)
+	if ctx == nil || name == "" || strings.Contains(name, `\`) || !filepath.IsAbs(expected.Command) || !filepath.IsAbs(expected.WorkingDir) || len(expected.Args) == 0 {
+		return fmt.Errorf("%w: incomplete workspace task stop expectation", ErrTaskCorrupt)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	result, err := schedulerCOM(ctx, schedulerCOMRequest{
+		Operation:          "stop_owned_workspace",
+		Name:               `\` + name,
+		ExpectedCommand:    expected.Command,
+		ExpectedArguments:  joinTaskArgs(expected.Args),
+		ExpectedWorkingDir: expected.WorkingDir,
+	})
+	if err != nil {
+		return err
+	}
+	if !result.Stopped {
+		return fmt.Errorf("%w: workspace task owner did not confirm its original instance stopped", ErrUnavailable)
+	}
+	return nil
+}
+
 // statusQueryTimeout bounds the per-task `schtasks /Query`. Measured at ~177ms
 // on a loaded reference host, so 15s never cuts a healthy answer; its job is to
 // stop a wedged schtasks child from blocking the caller forever. Status sits on

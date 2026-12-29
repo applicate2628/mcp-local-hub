@@ -492,12 +492,7 @@ func writeStateSidecarBytes(t *testing.T, path string, raw []byte) {
 // daemon ports unbound — exactly the regression codex-r2-c-p1-8
 // already paid for).
 func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
-	// This gate follows original executing-Product admission and native staging.
-	// Require its qualified test Product explicitly; never skip the intent oracle.
-	if !filepath.IsAbs(os.Getenv("MCPHUB_CANONICAL_ENTRY_FIXTURE")) {
-		t.Fatal("unreadable-intent regression requires the qualified CLI test Product and an absolute MCPHUB_CANONICAL_ENTRY_FIXTURE")
-	}
-	f := newQualifiedUpgradeGUICommandFixture(t)
+	f, verifyPriorUnchanged := newQualifiedUnreadableIntentFixture(t)
 
 	// Seed a corrupt supervisor-intent.json (not valid JSON).
 	intentPath := filepath.Join(f.stateDir, "supervisor-intent.json")
@@ -511,25 +506,34 @@ func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 		return errors.New("unexpected upgrade runner after invalid intent")
 	}
 
+	priorFactory := newWindowsProductTxnFn
+	t.Cleanup(func() { newWindowsProductTxnFn = priorFactory })
+	factoryCalls := 0
+	newWindowsProductTxnFn = func(windowsProductTxnRequest) (*WindowsProductTxn, error) {
+		factoryCalls++
+		return nil, errors.New("unexpected Product transaction after invalid intent")
+	}
+
 	cmd := &cobra.Command{}
-	cmd.SetOut(io.Discard)
+	cmd.SetContext(t.Context())
+	var output bytes.Buffer
+	cmd.SetOut(&output)
 	cmd.SetErr(io.Discard)
 
 	err := runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, f.candidate, f.target, upgradeGUIFencedDepsForCommand(cmd), f.input)
-	if err == nil {
-		t.Fatal("runV5UpgradeWindows must return non-nil error when supervisor-intent.json is unreadable; got nil")
+	var syntaxErr *json.SyntaxError
+	if !errors.As(err, &syntaxErr) || !strings.Contains(err.Error(), intentPath) {
+		t.Fatalf("error must retain the unreadable-intent path and JSON syntax cause; got %v", err)
 	}
-	if !strings.Contains(err.Error(), "supervisor-intent.json present but unreadable") {
-		t.Fatalf("error must name the unreadable-intent cause so operators can diagnose; got %v", err)
+	if factoryCalls != 0 || runnerCalls != 0 || output.Len() != 0 {
+		t.Fatalf("unreadable intent reached transaction (%d), runner (%d), or completion output (%q)", factoryCalls, runnerCalls, output.String())
 	}
-	if runnerCalls != 0 {
-		t.Fatalf("unreadable intent entered upgrade runner %d times", runnerCalls)
-	}
-	if got, readErr := os.ReadFile(f.target); readErr != nil || !bytes.Equal(got, f.priorBytes) {
-		t.Fatalf("unreadable intent changed prior Product: %v", readErr)
-	}
-	if got, readErr := os.ReadFile(intentPath); readErr != nil || !bytes.Equal(got, corruptIntent) {
-		t.Fatalf("unreadable intent changed its original bytes: %v", readErr)
+	verifyPriorUnchanged()
+	assertWindowsProductBackendHoldBytes(t, intentPath, corruptIntent)
+	for _, leaf := range []string{WindowsProductRecoveryFileLeafV3, WindowsProductPairRecoveryFileLeaf, UpgradeReceiptSchemaV2 + ".json", UpgradeReceiptSchemaV3 + ".json"} {
+		if err := v2TxnFixtureAbsent(filepath.Join(f.stateDir, leaf)); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

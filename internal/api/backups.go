@@ -188,29 +188,30 @@ func (a *API) BackupShow(path string) (string, error) {
 // RollbackOriginal restores each client config from its pristine-sentinel
 // backup (if present). Returns per-client result so CLI/GUI can report.
 func (a *API) RollbackOriginal() ([]RollbackResult, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
+	if _, err := os.UserHomeDir(); err != nil {
 		return nil, err
 	}
 	var results []RollbackResult
-	files, _ := clientFiles(home) // Rollback operates on resolved clients only.
-	for _, live := range files {
-		sentinel := live.Path + ".bak-mcp-local-hub-original"
-		client := live.Client
-		if _, err := os.Stat(sentinel); os.IsNotExist(err) {
-			results = append(results, RollbackResult{Client: client, Err: "no original backup"})
-			continue
-		}
-		data, err := os.ReadFile(sentinel)
+	for _, name := range clients.SupportedClientNames() {
+		row := RollbackResult{Client: name}
+		c, err := clients.ClientForName(name)
 		if err != nil {
-			results = append(results, RollbackResult{Client: client, Err: err.Error()})
-			continue
+			row.Err = fmt.Sprintf("resolve client config: %v", err)
+		} else {
+			result, err := clients.RestoreConfigBackup(c, clients.BackupRestoreRequest{Source: clients.RestoreOriginalBackup})
+			switch {
+			case err != nil:
+				row.Err = err.Error()
+				if result.Applied {
+					row.Restored = c.ConfigPath()
+				}
+			case result.BackupPath == "":
+				row.Err = "no original backup"
+			default:
+				row.Restored = c.ConfigPath()
+			}
 		}
-		if err := os.WriteFile(live.Path, data, 0600); err != nil {
-			results = append(results, RollbackResult{Client: client, Err: err.Error()})
-			continue
-		}
-		results = append(results, RollbackResult{Client: client, Restored: live.Path})
+		results = append(results, row)
 	}
 	return results, nil
 }

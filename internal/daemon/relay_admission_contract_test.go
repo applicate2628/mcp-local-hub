@@ -57,12 +57,19 @@ func (b relayAdmissionAckBody) Close() error {
 }
 
 func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
+	longID := `"` + strings.Repeat("<>&", (maxStdinLineBytes-128)/3) + `"`
 	for _, tc := range []struct {
-		name, session string
-		requests      int
+		name, session              string
+		requests                   int
+		overflowFields, overflowID string
+		uppercaseNoticeID          bool
 	}{
-		{"stateless", "", 1},
-		{"saturated_notification", "session", maxConcurrentPOSTs},
+		{"stateless", "", 1, "", "", false},
+		{"saturated_notification", "session", maxConcurrentPOSTs, `"id":999`, "999", false},
+		{"long_literal_id", "session", maxConcurrentPOSTs, `"id":` + longID, longID, false},
+		{"mixed_case_canonical_first", "session", maxConcurrentPOSTs, `"id":65,"ID":1`, "65", false},
+		{"mixed_case_canonical_last", "session", maxConcurrentPOSTs, `"ID":1,"id":65`, "65", false},
+		{"uppercase_only_on_notification", "session", maxConcurrentPOSTs, `"id":999`, "999", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -74,7 +81,10 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 				replied, notificationAck := make(chan struct{}), make(chan struct{})
 				var requests, replies, notifications atomic.Int32
 				const nestedReply = `{"jsonrpc":"2.0","id":"nested","result":{}}`
-				const notification = `{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"owned-nested","progress":1}}`
+				notification := `{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"owned-nested","progress":1}}`
+				if tc.uppercaseNoticeID {
+					notification = `{"ID":1,` + notification[1:]
+				}
 				client := &http.Client{Transport: relayResumeTransport(func(req *http.Request) (*http.Response, error) {
 					if req.Method == http.MethodDelete {
 						return relayExpiryResponse(req, http.StatusNoContent, "", "", ""), nil
@@ -123,11 +133,11 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 						}
 						return relayExpiryResponse(req, http.StatusAccepted, "", "", ""), nil
 					case "tools/call":
-						if requests.Add(1) == int32(tc.requests) {
+						if entered := requests.Add(1); entered == int32(tc.requests) {
 							close(allStarted)
-						}
-						if string(meta.ID) == "999" {
+						} else if entered > int32(tc.requests) {
 							t.Error("over-capacity request reached the effect owner")
+							return relayExpiryResponse(req, http.StatusBadRequest, "", "", ""), nil
 						}
 						prefix := ""
 						if string(meta.ID) == "1" {
@@ -156,6 +166,7 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 				go func() {
 					var lines []string
 					scanner := bufio.NewScanner(output)
+					scanner.Buffer(nil, int(maxRelayResponseBytes)+1)
 					for scanner.Scan() {
 						line := scanner.Text()
 						lines = append(lines, line)
@@ -196,7 +207,18 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 				}
 				control := ""
 				if tc.requests == maxConcurrentPOSTs {
-					control = "{\"jsonrpc\":\"2.0\",\"id\":999,\"method\":\"tools/call\"}\n" + notification + "\n"
+					overflow := `{"jsonrpc":"2.0",` + tc.overflowFields + `,"method":"tools/call"}`
+					if _, err := io.WriteString(inputWriter, overflow+"\n"); err != nil {
+						t.Fatal(err)
+					}
+					synctest.Wait()
+					select {
+					case err := <-done:
+						settled = true
+						t.Fatalf("relay terminated while refusing the over-capacity frame: %v", err)
+					default:
+					}
+					control = notification + "\n"
 				}
 				control += nestedReply + "\n"
 				if _, err := io.WriteString(inputWriter, control); err != nil {
@@ -232,8 +254,17 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 					if err := json.Unmarshal([]byte(line), &reply); err != nil {
 						t.Fatal(err)
 					}
-					if string(reply.ID) == "999" && len(reply.Error) != 0 && strings.Contains(line, "was not forwarded") {
+					if len(reply.Error) != 0 && strings.Contains(line, "was not forwarded") {
 						refusals++
+						if id := string(reply.ID); id != tc.overflowID {
+							if len(id) < 32 && len(tc.overflowID) < 32 {
+								t.Errorf("refusal ID = %q, want %q", id, tc.overflowID)
+							} else {
+								t.Errorf("refusal did not preserve the raw ID (%d bytes, want %d)", len(id), len(tc.overflowID))
+							}
+						}
+					} else if len(reply.Error) != 0 {
+						t.Errorf("unexpected synthetic response with %d-byte ID", len(reply.ID))
 					} else if len(reply.Result) != 0 && string(reply.ID) != `"init"` {
 						id := string(reply.ID)
 						if results[id] {
@@ -255,6 +286,67 @@ func TestRelayAdmissionKeepsNestedResponsesLive(t *testing.T) {
 					t.Fatalf("results=%d refusals=%d notifications=%d; want %d, %d, %d", len(results), refusals, notifications.Load(), tc.requests, wantRefusals, wantRefusals)
 				}
 			})
+		})
+	}
+}
+
+func TestRelayMarkedCancellation404RequiresNotification(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		live       bool
+	}{
+		{"notification", `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}`, true},
+		{"escaped_method_key", `{"jsonrpc":"2.0","\u006dethod":"notifications/cancelled","params":{"requestId":1}}`, true},
+		{"null_id", `{"jsonrpc":"2.0","method":"notifications/cancelled","id":null,"params":{"requestId":1}}`, false},
+		{"object_id", `{"jsonrpc":"2.0","method":"notifications/cancelled","id":{},"params":{"requestId":1}}`, false},
+		{"mixed_envelope", `{"jsonrpc":"2.0","method":"notifications/cancelled","result":{}}`, false},
+		{"method_alias_only", `{"jsonrpc":"2.0","METHOD":"notifications/cancelled","params":{"requestId":1}}`, false},
+		{"invalid_utf8", `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"` + string([]byte{0xff}) + `"}}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const sid = "confirmed-session"
+			var posts atomic.Int32
+			var diagnostic strings.Builder
+			client := &http.Client{Transport: relayResumeTransport(func(req *http.Request) (*http.Response, error) {
+				switch req.Method {
+				case http.MethodGet:
+					return relayExpiryResponse(req, http.StatusMethodNotAllowed, "", "", ""), nil
+				case http.MethodDelete:
+					return relayExpiryResponse(req, http.StatusNoContent, "", "", ""), nil
+				}
+				posts.Add(1)
+				defer req.Body.Close()
+				body, err := io.ReadAll(req.Body)
+				if err != nil {
+					return nil, err
+				}
+				if string(body) != tc.body || req.Header.Get(mcpSessionIDHeader) != sid {
+					t.Error("relay altered the forwarded envelope or session")
+				}
+				response := relayExpiryResponse(req, http.StatusNotFound, "", sid, "")
+				response.Header.Set(mcpCancelOutcomeHeader, mcpCancelUnknownRequest)
+				return response, nil
+			})}
+			r := &HTTPToStdioRelay{
+				URL: "http://relay.fixture/mcp", Stdin: strings.NewReader(tc.body + "\n"),
+				Stdout: io.Discard, Stderr: &diagnostic, HTTPClient: client,
+			}
+			if !r.setSession(sid, "2025-11-25") {
+				t.Fatal("could not set fixture session")
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+			defer cancel()
+			err := r.Run(ctx)
+			if tc.live {
+				if err != nil || !strings.Contains(diagnostic.String(), "unknown pending request") {
+					t.Fatalf("valid target miss: Run=%v diagnostic=%q", err, diagnostic.String())
+				}
+			} else if !errors.Is(err, errRelaySessionLost) || strings.Contains(diagnostic.String(), "unknown pending request") {
+				t.Fatalf("invalid notification suppressed session loss: Run=%v diagnostic=%q", err, diagnostic.String())
+			}
+			if posts.Load() != 1 {
+				t.Fatalf("POST count = %d, want one", posts.Load())
+			}
 		})
 	}
 }

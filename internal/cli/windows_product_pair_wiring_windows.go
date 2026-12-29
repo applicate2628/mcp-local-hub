@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/autostart"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/scheduler"
 )
@@ -249,7 +250,23 @@ func reconcileWindowsProductReceipt(stateDir, sourceProduct, targetProduct strin
 	if err != nil || !evidence.match {
 		return false, err
 	}
-	raw, receipt := evidence.raw, evidence.receipt
+	return publishWindowsProductReceipt(stateDir, evidence.raw, evidence.receipt)
+}
+
+func reconcileSettledWindowsProductReceipt(stateDir, targetProduct string, journal windowsProductRecoveryJournalV3) (bool, error) {
+	evidence, err := inspectWindowsProductReceiptEvidence(stateDir, targetProduct, targetProduct, journal.Mode, binaryadmission.AdmitWindowsRole)
+	if err != nil || !evidence.match {
+		return false, err
+	}
+	receipt := evidence.receipt
+	if receipt.TransactionID != journal.TransactionID || receipt.Mode != journal.Mode ||
+		receipt.Artifact.SHA256 != journal.Product.NewSHA256 || receipt.TaskSetSHA256 != journal.TaskSetSHA256 {
+		return false, fmt.Errorf("%w: settled Product receipt differs from its journal", ErrWindowsProductRecoveryIdentity)
+	}
+	return publishWindowsProductReceipt(stateDir, evidence.raw, receipt)
+}
+
+func publishWindowsProductReceipt(stateDir string, raw []byte, receipt *UpgradeReceiptV3) (bool, error) {
 	digest := fmt.Sprintf("%x", sha256.Sum256(raw))
 	event := WindowsProductCommitEvent{
 		Schema: receipt.Schema, TransactionID: receipt.TransactionID, Mode: receipt.Mode,
@@ -277,7 +294,7 @@ func receiveCanonicalNoopReceipt(stateDir string, tasks WindowsProductTaskTxn, r
 	if err := tasks.InventoryExport(); err != nil {
 		return err
 	}
-	digest, err := tasks.VerifyRuntimeSHA256()
+	digest, err := verifyWindowsProductTaskSet(tasks, receipt.Mode, receipt.TaskSetSHA256, false)
 	if err != nil {
 		return err
 	}
@@ -307,6 +324,9 @@ func receiveCanonicalNoopReceipt(stateDir string, tasks WindowsProductTaskTxn, r
 		TaskSetSHA256: receipt.TaskSetSHA256, Retired: receipt.Retired, ReceiptSHA256: fmt.Sprintf("%x", sha256.Sum256(raw)), InstalledAt: receipt.InstalledAt}
 	if _, err := windowsProductEventPublisher(stateDir)(event); err != nil {
 		return err
+	}
+	if err := settleWindowsProductAutorun(tasks, receipt.Mode, receipt.TaskSetSHA256); err != nil {
+		return fmt.Errorf("settle complete-set no-op GUI autorun projection: %w", err)
 	}
 	return tasks.DiscardRecoveryStore()
 }
@@ -426,6 +446,33 @@ func wireWindowsProductRecoveryRequest(req windowsProductRecoveryRequest) window
 	if req.Deps.PublishCommitted == nil {
 		req.Deps.PublishCommitted = windowsProductEventPublisher(req.StateDir)
 	}
+	if req.SettleCommittedAutorun == nil {
+		req.SettleCommittedAutorun = func(journal windowsProductRecoveryJournalV3) (bool, error) {
+			if journal.Mode != WindowsProductPairModeUpgrade {
+				return false, nil
+			}
+			var off bool
+			err := (&api.API{}).WithGUIOwnerControl(func(control api.GUIOwnerControl) error {
+				off = control.AutorunEnabled != nil && !*control.AutorunEnabled
+				return nil
+			})
+			if err != nil || !off {
+				return off, err
+			}
+			prior, additional := req.LegacyWindowlessPath, ""
+			if hasCanonicalEntryArm(journal) {
+				prior, additional = canonicalJournalEntryPath(journal), req.LegacyWindowlessPath
+			}
+			err = completeSettledWindowsProductAutorun(journal.TaskSetSHA256, func() (string, string, error) {
+				return scheduler.ObserveOwnedGUIAutorunTaskSet(req.Context,
+					filepath.Join(req.StateDir, "windows-product-entrypoint.lock"),
+					prior, additional, req.ProductPath, autostart.WindowsTaskName)
+			}, func() (WindowsProductTaskTxn, error) {
+				return reopenWindowsProductRecoveryTasks(req, req.Deps, journal)
+			})
+			return true, err
+		}
+	}
 	if req.ReconcileCommitted == nil {
 		req.ReconcileCommitted = func(journal windowsProductRecoveryJournalV3) error {
 			if journal.EntryBundle != nil {
@@ -447,9 +494,7 @@ func wireWindowsProductRecoveryRequest(req windowsProductRecoveryRequest) window
 				}
 				return nil
 			}
-			reconciled, err := reconcileWindowsProductReceipt(
-				req.StateDir, req.ProductPath, req.ProductPath, journal.Mode,
-			)
+			reconciled, err := reconcileSettledWindowsProductReceipt(req.StateDir, req.ProductPath, journal)
 			if err != nil {
 				return err
 			}
@@ -540,6 +585,81 @@ func (o *windowsProductPairTaskOwner) VerifyRuntime() error  { return o.txn.Veri
 func (o *windowsProductPairTaskOwner) VerifyRuntimeSHA256() (string, error) {
 	return o.txn.VerifyRuntimeSHA256()
 }
+
+// Current settings and the Product task lease jointly authorize the one
+// permitted disappearance. An absent preference uses the ordinary task set.
+func (o *windowsProductPairTaskOwner) verifyUpgradeRuntimeSHA256(expected string, replay bool) (digest string, retErr error) {
+	retErr = (&api.API{}).WithGUIOwnerControl(func(control api.GUIOwnerControl) error {
+		if control.AutorunEnabled == nil || *control.AutorunEnabled {
+			var err error
+			digest, err = o.VerifyRuntimeSHA256()
+			return err
+		}
+		projected, full, err := o.txn.VerifyRuntimeAfterGUIAutorunRemoval(autostart.WindowsTaskName, replay)
+		if err != nil {
+			return err
+		}
+		digest = projected
+		if expected != "" && expected == full {
+			// A historical journal can bind the original full set while the
+			// original task is still present and independently verified.
+			digest = full
+		}
+		if expected != "" && full == "" && digest != expected {
+			return errors.New("GUI autorun task is absent and the surviving task set does not match the committed digest")
+		}
+		return nil
+	})
+	return digest, retErr
+}
+
+// The settled digest can prove continued absence even if task material has
+// already been discarded. Any pending deletion still needs the original XML.
+func completeSettledWindowsProductAutorun(expected string, observe func() (projected, full string, err error), reopen func() (WindowsProductTaskTxn, error)) (retErr error) {
+	projected, full, err := observe()
+	if err != nil {
+		return err
+	}
+	if expected == full {
+		return nil
+	}
+	if expected != projected {
+		return errors.New("observed task set differs from settled Product digest")
+	}
+	tasks, err := reopen()
+	if err != nil {
+		return err
+	}
+	defer func() { retErr = errors.Join(retErr, tasks.Close()) }()
+	owner, ok := tasks.(windowsProductUpgradeTaskOwner)
+	if !ok {
+		return errors.New("settled GUI autorun task owner is unavailable")
+	}
+	return owner.settleUpgradeAutorun(expected)
+}
+
+func (o *windowsProductPairTaskOwner) settleUpgradeAutorun(expected string) error {
+	return (&api.API{}).WithGUIOwnerControl(func(control api.GUIOwnerControl) error {
+		if control.AutorunEnabled == nil || *control.AutorunEnabled {
+			digest, err := o.VerifyRuntimeSHA256()
+			if err == nil && digest != expected {
+				err = errors.New("current GUI autorun policy differs from the committed task set")
+			}
+			return err
+		}
+		return o.txn.SettleGUIAutorunRemoval(autostart.WindowsTaskName, expected)
+	})
+}
+
+func (o *windowsProductPairTaskOwner) settleRestoredUpgradeAutorun() error {
+	return (&api.API{}).WithGUIOwnerControl(func(control api.GUIOwnerControl) error {
+		if control.AutorunEnabled == nil || *control.AutorunEnabled {
+			return nil
+		}
+		return o.txn.SettleRestoredGUIAutorunRemoval(autostart.WindowsTaskName)
+	})
+}
+
 func (o *windowsProductPairTaskOwner) RestoreImport() error        { return o.txn.RestoreImport() }
 func (o *windowsProductPairTaskOwner) DiscardRecoveryStore() error { return o.store.Close() }
 func (o *windowsProductPairTaskOwner) Close() error                { return o.txn.Close() }

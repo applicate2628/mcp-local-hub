@@ -34,8 +34,10 @@ type HubListener struct {
 	listenerCancel context.CancelFunc
 	restartCancel  context.CancelFunc
 	watchers       sync.WaitGroup
+	serveDone      chan struct{}
 	shutdownOnce   sync.Once
 	shutdownDone   chan struct{}
+	shutdownErr    error // Published by finishShutdown before closing shutdownDone.
 	alive          atomic.Bool
 }
 
@@ -250,6 +252,7 @@ func StartHubListener(ctx context.Context, a *api.API, opts HubListenerOptions) 
 	restartCtx, restartCancel := context.WithCancel(context.WithoutCancel(ctx))
 	listener := &HubListener{
 		srv: srv, store: store, reload: reload, endpoint: ep, listenerCancel: listenerCancel, restartCancel: restartCancel,
+		serveDone: make(chan struct{}),
 	}
 	listener.alive.Store(true)
 
@@ -274,9 +277,12 @@ func (c *HubListener) Endpoint() api.HubEndpoint { return c.endpoint }
 func (c *HubListener) Alive() bool { return c.alive.Load() }
 
 func (c *HubListener) serve(ln net.Listener, onFailure func(error)) {
-	defer c.alive.Store(false)
-	if err := c.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		c.alive.Store(false)
+	err := c.srv.Serve(ln)
+	c.alive.Store(false)
+	// Publish the original Serve terminal before invoking failure diagnostics,
+	// which may observe this listener or initiate shutdown themselves.
+	close(c.serveDone)
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		if onFailure != nil {
 			onFailure(err)
 		}
@@ -312,12 +318,12 @@ func (c *HubListener) shutdown(parentCtx context.Context) error {
 	})
 	select {
 	case <-c.shutdownDone:
-		return nil
+		return c.shutdownErr
 	default:
 	}
 	select {
 	case <-c.shutdownDone:
-		return nil
+		return c.shutdownErr
 	case <-parentCtx.Done():
 		return parentCtx.Err()
 	}
@@ -358,6 +364,12 @@ func (c *HubListener) finishShutdown(parentCtx context.Context) {
 			_ = c.srv.Close()
 		}
 	}
+	// HTTP shutdown can finish once the listener is unregistered, while
+	// the original Serve is still returning from its deferred listener Close.
+	// Keep the original store and reload authority until Serve itself returns.
+	if c.serveDone != nil {
+		<-c.serveDone
+	}
 	var storePending bool
 	if c.store != nil {
 		storePending = c.store.CloseContext(shutCtx) != nil
@@ -371,6 +383,7 @@ func (c *HubListener) finishShutdown(parentCtx context.Context) {
 		// is already cleared, so leaving the on-disk file behind is
 		// harmless — the next hub start regenerates it under flock.
 		if err := c.reload.Shutdown(shutCtx); err != nil {
+			c.shutdownErr = fmt.Errorf("hub-mcp reload token cleanup: %w", err)
 			_ = api.LogHubMcpEvent("warn", "hub-control-token-cleanup-incomplete", map[string]any{
 				"port": c.endpoint.Port,
 				"err":  err.Error(),

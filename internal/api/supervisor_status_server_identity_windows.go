@@ -5,12 +5,13 @@ package api
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"time"
-	"unsafe"
 
+	"github.com/Microsoft/go-winio"
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/process"
 )
 
 // ObserveSupervisorStatusServerIdentityV1 derives the named-pipe server proof
@@ -109,9 +110,9 @@ func observeSupervisorProcessIdentityV1(pid int, checked bool) (identity Supervi
 	if err := windows.ProcessIdToSessionId(uint32(pid), &session); err != nil {
 		return zero, fmt.Errorf("query supervisor session: %w", err)
 	}
-	integrity, err := supervisorStatusTokenIntegrityRID(token)
+	integrity, err := process.QueryWindowsIdentityIntegrityRID(token)
 	if err != nil {
-		return zero, err
+		return zero, fmt.Errorf("supervisor token integrity: %w", err)
 	}
 	return SupervisorProcessIdentityV1{
 		PID:          int(pid),
@@ -144,26 +145,7 @@ func querySupervisorStatusImageWithResult(h windows.Handle, checked bool) (strin
 	return "", fmt.Errorf("query supervisor image path")
 }
 
-func supervisorStatusTokenIntegrityRID(token windows.Token) (uint32, error) {
-	var needed uint32
-	err := windows.GetTokenInformation(token, windows.TokenIntegrityLevel, nil, 0, &needed)
-	if err != windows.ERROR_INSUFFICIENT_BUFFER || needed == 0 {
-		return 0, fmt.Errorf("size supervisor token integrity: %w", err)
-	}
-	buf := make([]byte, needed)
-	if err := windows.GetTokenInformation(token, windows.TokenIntegrityLevel, &buf[0], needed, &needed); err != nil {
-		return 0, fmt.Errorf("query supervisor token integrity: %w", err)
-	}
-	ml := (*windows.Tokenmandatorylabel)(unsafe.Pointer(&buf[0]))
-	sid := ml.Label.Sid
-	count := sid.SubAuthorityCount()
-	if count == 0 {
-		return 0, fmt.Errorf("supervisor integrity SID has no RID")
-	}
-	return sid.SubAuthority(uint32(count - 1)), nil
-}
-
-func aggregateRoutePeerClosed(err error) bool {
-	return errors.Is(err, io.EOF) || errors.Is(err, windows.ERROR_BROKEN_PIPE) ||
+func aggregateRouteNativePeerClosed(err error) bool {
+	return errors.Is(err, winio.ErrFileClosed) || errors.Is(err, windows.ERROR_BROKEN_PIPE) ||
 		errors.Is(err, windows.ERROR_NO_DATA) || errors.Is(err, windows.ERROR_PIPE_NOT_CONNECTED)
 }

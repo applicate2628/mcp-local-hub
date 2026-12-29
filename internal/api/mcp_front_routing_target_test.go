@@ -176,6 +176,83 @@ func TestMCPFrontRoutingLeaseReleasesOnFailureCancellationAndRetry(t *testing.T)
 	}
 }
 
+func TestMCPFrontRoutingEpoch_CancelWhileWaitingForIntent(t *testing.T) {
+	root := hubMcpStateTestHelper(t)
+	path := filepath.Join(root, "settings.yaml")
+	intentPath := filepath.Join(root, "supervisor-intent.json")
+	seedRoutingSettings(t, path, "mcp_front.routing_target: gui\n")
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gui := MCPFrontRoutingTargetSnapshot{State: MCPFrontRoutingTargetGUI}
+	next := MCPFrontRoutingTargetSnapshot{State: MCPFrontRoutingTargetFrontPreparing, Generation: 1, Port: DefaultMCPFrontPort}
+	route := BuildBuiltinRouteDaemon("mcphub.exe", next.Port)
+	if err := WriteSupervisorIntent(intentPath, &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{route}}); err != nil {
+		t.Fatal(err)
+	}
+	held, err := AcquireStateFileObservedLease(context.Background(), intentPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := NewAPI()
+	transition := func(ctx context.Context) error {
+		return a.transitionMCPFrontRoutingEpochInContext(ctx, path, gui, next, intentPath, &route)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func(result chan<- error) { result <- transition(ctx) }(done)
+	defer func() {
+		cancel()
+		if _, err := held.CloseObserved(); err != nil {
+			t.Error(err)
+		}
+		if done != nil {
+			select {
+			case <-done:
+			case <-time.After(3 * time.Second):
+				t.Error("writer failed to exit after release")
+			}
+		}
+	}()
+
+	// A blocked shared reader proves the writer entered its exclusive lease.
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		probe, stop := context.WithTimeout(context.Background(), 30*time.Millisecond)
+		err := withMCPFrontRoutingFileLease(probe, path, false, nil)
+		stop()
+		if errors.Is(err, context.DeadlineExceeded) {
+			break
+		}
+		if err != nil || time.Now().After(deadline) {
+			t.Fatalf("writer did not acquire routing lease: %v", err)
+		}
+	}
+	cancel()
+	select {
+	case err := <-done:
+		done = nil
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("transition returned %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancelled writer still waiting for intent release")
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("cancelled writer changed settings or left them unreadable: %v", err)
+	}
+	if _, err := held.CloseObserved(); err != nil {
+		t.Fatal(err)
+	}
+	retry, stop := context.WithTimeout(context.Background(), 3*time.Second)
+	defer stop()
+	if err := transition(retry); err != nil {
+		t.Fatalf("admission retry after cancellation: %v", err)
+	}
+}
+
 func TestMCPFrontRoutingLeaseRejectsStaleRequestedTarget(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.yaml")
 	a := NewAPI()

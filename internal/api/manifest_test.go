@@ -199,18 +199,18 @@ func TestManifestCreateReportsPublicationOnReleaseFailure(t *testing.T) {
 	const body = "name: release-fixture\nkind: global\ntransport: stdio-bridge\ncommand: echo\ndaemons:\n  - name: default\n    port: 9202\nclient_bindings: []\nweekly_refresh: false\n"
 	lease := &failingCreateLease{err: errors.New("release refused")}
 	a := NewAPI()
-	err := a.manifestCreateWithLeaseOwner(name, body, lease)
+	hash, err := a.manifestCreateWithLeaseOwner(name, body, lease)
 	var created *ManifestCreatedError
 	if !errors.As(err, &created) || !errors.Is(err, lease.err) || lease.releases != 1 {
 		t.Fatalf("publication lost: err=%v releases=%d", err, lease.releases)
 	}
 	// A subsequent collision has a file on disk, but this attempt did not publish it.
-	err = a.manifestCreateWithLeaseOwner(name, body, lease)
-	if errors.As(err, &created) || !errors.Is(err, ErrManifestNameExists) || !errors.Is(err, lease.err) || lease.releases != 2 {
+	failedHash, err := a.manifestCreateWithLeaseOwner(name, body, lease)
+	if failedHash != "" || errors.As(err, &created) || !errors.Is(err, ErrManifestNameExists) || !errors.Is(err, lease.err) || lease.releases != 2 {
 		t.Fatalf("misclassified collision: err=%v releases=%d", err, lease.releases)
 	}
-	if raw, err := os.ReadFile(filepath.Join(root, name, "manifest.yaml")); err != nil || string(raw) != body {
-		t.Fatalf("published bytes changed: %v", err)
+	if raw, err := os.ReadFile(filepath.Join(root, name, "manifest.yaml")); err != nil || string(raw) != body || hash != ManifestHashContent(raw) {
+		t.Fatalf("published bytes or revision changed: hash=%q err=%v", hash, err)
 	}
 }
 

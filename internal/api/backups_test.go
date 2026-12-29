@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/clients"
 )
 
 // TestBackupsListFiltersByKind verifies BackupsList classifies entries as
@@ -145,4 +147,43 @@ func TestBackupsCleanPreviewRejectsNegativeKeepN(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for negative keepN, got nil")
 	}
+}
+
+func TestRollbackOriginalWriterFailurePreservesLiveBytes(t *testing.T) {
+	home := hermeticHome(t)
+	live := filepath.Join(home, ".claude.json")
+	prior := []byte("{\r\n  \"prior\": true\r\n}\r\n")
+	source := []byte("{\r\n  \"original\": true\r\n}\r\n")
+	if err := os.WriteFile(live, prior, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(live+".bak-mcp-local-hub-original", source, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	writer := clients.WriteConfigFile
+	t.Cleanup(func() { clients.WriteConfigFile = writer })
+	injected := errors.New("injected writer failure before replacement")
+	clients.WriteConfigFile = func(path string, data []byte) error {
+		if path != live || string(data) != string(source) {
+			t.Errorf("unexpected write: path=%q data=%q", path, data)
+		}
+		return injected
+	}
+
+	rows, err := NewAPI().RollbackOriginal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row.Client != "claude-code" {
+			continue
+		}
+		got, readErr := os.ReadFile(live)
+		if readErr != nil || string(got) != string(prior) || !strings.Contains(row.Err, injected.Error()) || row.Restored != "" {
+			t.Fatalf("live bytes=%q, read=%v, result=%+v", got, readErr, row)
+		}
+		return
+	}
+	t.Fatal("missing claude-code rollback result")
 }
