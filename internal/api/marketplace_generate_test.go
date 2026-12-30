@@ -23,7 +23,7 @@ func TestGenerateDraftManifest_KiCadWithoutResolvedInstallationIsBlocked(t *test
 func curatedKiCadEntryForTest(t *testing.T) *MarketplaceEntry {
 	t.Helper()
 	entry := v2CatalogByID(t)["kicad"]
-	entry.fromDefaultRegistry = true
+	entry.fromCuratedRegistry = true
 	return entry
 }
 

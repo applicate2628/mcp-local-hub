@@ -20,7 +20,7 @@ const (
 )
 
 // GitHub redirects the former repository URL to the current upstream. Keep it
-// accepted for default-registry catalogs cached before the rename.
+// accepted for curated catalogs cached before the rename.
 func kiCadMarketplaceSourceRepo(repo string) bool {
 	return repo == kiCadMarketplaceRepo || repo == kiCadMarketplaceRepoAlias
 }
@@ -28,7 +28,7 @@ func kiCadMarketplaceSourceRepo(repo string) bool {
 // The fallback is part of the curated KiCad entry's activation. An identical
 // glob in a different entry or manifest keeps its ordinary literal-root meaning.
 func kiCadMarketplaceInstallGlob(e *MarketplaceEntry) string {
-	if e == nil || !e.fromDefaultRegistry || e.ID != "kicad" || e.Transport != "stdio" ||
+	if e == nil || !e.fromCuratedRegistry || e.ID != "kicad" || e.Transport != "stdio" ||
 		e.VendoredSource == nil || !kiCadMarketplaceSourceRepo(e.VendoredSource.Repo) || e.InstallProbe == nil ||
 		(e.Availability != config.AvailabilityWatch && e.Availability != config.AvailabilityDisabledUntilProbe) {
 		return ""
