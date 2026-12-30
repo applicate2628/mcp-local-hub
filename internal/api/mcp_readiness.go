@@ -167,7 +167,26 @@ func ProbeMCPReadinessContext(ctx context.Context, port int) MCPReadinessResult 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	probe := singleHealthProbeContext(ctx, port)
+	return mcpReadinessResultFromProbe(singleHealthProbeContext(ctx, port))
+}
+
+// ProbeMCPStartupReadinessContext runs the same probe for a newly started
+// daemon. It requires the caller's absolute startup deadline.
+func ProbeMCPStartupReadinessContext(ctx context.Context, port int) MCPReadinessResult {
+	if ctx != nil {
+		if _, bounded := ctx.Deadline(); bounded && ctx.Err() == nil {
+			cleanupClient := healthProbeHTTPClient()
+			// Keep the shared client's short timeout for detached cleanup.
+			// The startup exchange is bounded by ctx alone.
+			client := *cleanupClient
+			client.Timeout = 0
+			return mcpReadinessResultFromProbe(exchangeMCPHealthProbe(ctx, port, &client, cleanupClient))
+		}
+	}
+	return mcpReadinessResultFromProbe(nil)
+}
+
+func mcpReadinessResultFromProbe(probe *HealthProbe) MCPReadinessResult {
 	if probe == nil || probe.Readiness.SchemaVersion != "mcp-readiness-v1" {
 		return readinessFromFailure(readinesswire.Failure{
 			FailureID: readinesswire.FailureReadinessHostUnavailable,

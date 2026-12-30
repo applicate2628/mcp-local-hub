@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -243,5 +244,91 @@ func TestProbeMCPReadinessIsTheTypedPublicProjection(t *testing.T) {
 	}
 	if strings.Contains(result.Detail, "raw transport detail") {
 		t.Fatalf("raw transport detail leaked: %q", result.Detail)
+	}
+}
+
+func TestProbeMCPStartupReadinessUsesCallerDeadlineForBothRequests(t *testing.T) {
+	previous := healthProbeHTTPClient
+	t.Cleanup(func() { healthProbeHTTPClient = previous })
+	ctx, cancel := context.WithTimeout(t.Context(), 3*MCPReadinessProbeBudget)
+	defer cancel()
+	wantDeadline, _ := ctx.Deadline()
+	startup := true
+	calls := 0
+	client := &http.Client{Timeout: MCPReadinessProbeBudget}
+	client.Transport = healthProbeRoundTripper(func(req *http.Request) (*http.Response, error) {
+		calls++
+		deadline, bounded := req.Context().Deadline()
+		if !bounded || startup && !deadline.Equal(wantDeadline) ||
+			!startup && (time.Until(deadline) > MCPReadinessProbeBudget || !deadline.Before(wantDeadline)) {
+			t.Fatalf("startup=%v request %d got deadline %v, caller deadline %v", startup, calls, deadline, wantDeadline)
+		}
+		var body struct{ Method string }
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case calls%2 == 1 && body.Method == "initialize":
+			return healthProbeResponse(http.StatusOK, io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","result":{}}`))), nil
+		case calls%2 == 0 && body.Method == "tools/list":
+			return healthProbeResponse(http.StatusOK, io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","result":{"tools":[{"name":"dummy"}]}}`))), nil
+		default:
+			t.Fatalf("unexpected request %d method %q", calls, body.Method)
+			return nil, nil
+		}
+	})
+	healthProbeHTTPClient = func() *http.Client { return client }
+	if got := ProbeMCPStartupReadinessContext(context.Background(), 1); got.State != MCPReadinessUnready || calls != 0 {
+		t.Fatalf("unbounded startup issued a request: result=%#v, calls=%d", got, calls)
+	}
+	if got := ProbeMCPStartupReadinessContext(ctx, 1); got.State != MCPReadinessReady || got.ToolCount != 1 || calls != 2 {
+		t.Fatalf("startup result=%#v, calls=%d", got, calls)
+	}
+	if client.Timeout != MCPReadinessProbeBudget {
+		t.Fatalf("startup mutated shared HTTP client: timeout=%v", client.Timeout)
+	}
+	startup = false
+	if got := ProbeMCPReadinessContext(ctx, 1); got.State != MCPReadinessReady || got.ToolCount != 1 || calls != 4 {
+		t.Fatalf("ordinary result=%#v, calls=%d", got, calls)
+	}
+}
+
+func TestProbeMCPStartupReadinessCancellationSettlesOriginalSession(t *testing.T) {
+	previous := healthProbeHTTPClient
+	t.Cleanup(func() { healthProbeHTTPClient = previous })
+	ctx, cancel := context.WithTimeout(t.Context(), 3*MCPReadinessProbeBudget)
+	defer cancel()
+	calls := 0
+	healthProbeHTTPClient = func() *http.Client {
+		return &http.Client{Timeout: MCPReadinessProbeBudget, Transport: healthProbeRoundTripper(func(req *http.Request) (*http.Response, error) {
+			calls++
+			switch calls {
+			case 1:
+				resp := healthProbeResponse(http.StatusOK, io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","result":{}}`)))
+				resp.Header.Set("Mcp-Session-Id", "startup-session")
+				return resp, nil
+			case 2:
+				cancel()
+				if !errors.Is(req.Context().Err(), context.Canceled) {
+					t.Fatal("the forward request did not receive startup cancellation")
+				}
+				return nil, req.Context().Err()
+			case 3:
+				deadline, bounded := req.Context().Deadline()
+				if req.Method != http.MethodDelete || req.Header.Get("Mcp-Session-Id") != "startup-session" ||
+					req.Context().Err() != nil || !bounded || time.Until(deadline) > healthProbeSessionCleanupTimeout {
+					t.Fatal("canceled startup did not issue detached, bounded cleanup for the original session")
+				}
+				return healthProbeResponse(http.StatusNoContent, http.NoBody), nil
+			default:
+				t.Fatalf("unexpected request %d method %s", calls, req.Method)
+				return nil, nil
+			}
+		})}
+	}
+	got := ProbeMCPStartupReadinessContext(ctx, 1)
+	if got.FailureID != readinesswire.FailureReadinessHostUnavailable || got.Stage != MCPReadinessStageToolsList ||
+		got.SecondaryFailureID != "" || calls != 3 {
+		t.Fatalf("canceled startup result=%#v, calls=%d", got, calls)
 	}
 }

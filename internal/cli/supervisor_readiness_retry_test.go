@@ -30,7 +30,7 @@ func TestObserveSupervisorReadiness_RetryableBudgetExhaustionRecoversSlowlySameG
 	generation := tracker.MarkSpawned(task, 4321, started)
 	now := started
 	var waits []time.Duration
-	probeCalls := 0
+	startupCalls, probeCalls := 0, 0
 	eventPath := filepath.Join(apitest.HardenedTempDir(t), "supervisor-events.log")
 	events, err := api.OpenSupervisorEventLog(eventPath)
 	if err != nil {
@@ -52,12 +52,23 @@ func TestObserveSupervisorReadiness_RetryableBudgetExhaustionRecoversSlowlySameG
 			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
 				return true, true
 			},
-			probe: func(context.Context, int) api.MCPReadinessResult {
+			startupProbe: func(ctx context.Context, _ int) api.MCPReadinessResult {
+				startupCalls++
+				now = started.Add(time.Second + api.MCPReadinessProbeBudget)
+				if deadline, ok := ctx.Deadline(); !ok || !deadline.Equal(now) {
+					t.Fatalf("startup deadline = %v, want %v", deadline, now)
+				}
+				return api.MCPReadinessResult{
+					SchemaVersion: "mcp-readiness-v1", State: api.MCPReadinessUnready,
+					Stage: api.MCPReadinessStageInitialize, FailureID: readinesswire.FailureReadinessHostUnavailable, Retryable: true,
+				}
+			},
+			probe: func(ctx context.Context, _ int) api.MCPReadinessResult {
 				probeCalls++
-				if probeCalls <= 2 {
-					if probeCalls == 1 {
-						now = started.Add(time.Second + api.MCPReadinessProbeBudget)
-					}
+				if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > api.MCPReadinessProbeBudget {
+					t.Fatalf("ongoing health deadline = %v, want short budget", deadline)
+				}
+				if probeCalls == 1 {
 					return api.MCPReadinessResult{
 						SchemaVersion: "mcp-readiness-v1", State: api.MCPReadinessUnready,
 						Stage:     api.MCPReadinessStageInitialize,
@@ -72,9 +83,9 @@ func TestObserveSupervisorReadiness_RetryableBudgetExhaustionRecoversSlowlySameG
 		},
 	)
 
-	if probeCalls != 3 || len(waits) != 2 ||
+	if startupCalls != 1 || probeCalls != 2 || len(waits) != 2 ||
 		waits[0] != supervisorLivenessInterval || waits[1] != supervisorLivenessInterval {
-		t.Fatalf("calls probe=%d waits=%v, want three probes and two slow waits", probeCalls, waits)
+		t.Fatalf("calls startup=%d ordinary=%d waits=%v, want one startup and two health probes with two slow waits", startupCalls, probeCalls, waits)
 	}
 	entry, ok := tracker.Get(task)
 	if !ok || entry.PIDGeneration != generation || entry.ReadinessObservation == nil {

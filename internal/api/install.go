@@ -1887,14 +1887,17 @@ func singleHealthProbe(port int) *HealthProbe {
 	return singleHealthProbeContext(context.Background(), port)
 }
 
-// singleHealthProbeContext keeps the established three-second health budget
-// while allowing a caller-owned cancellation boundary (such as a provisional
-// install admission) to abort the HTTP exchange and reap its process tree.
-func singleHealthProbeContext(parent context.Context, port int) (probe *HealthProbe) {
+// singleHealthProbeContext keeps the established short health budget while
+// allowing the caller's cancellation to stop the HTTP exchange.
+func singleHealthProbeContext(parent context.Context, port int) *HealthProbe {
 	ctx, cancel := context.WithTimeout(parent, MCPReadinessProbeBudget)
 	defer cancel()
-	url := clients.HubLoopbackURL(port, "/mcp")
 	client := healthProbeHTTPClient()
+	return exchangeMCPHealthProbe(ctx, port, client, client)
+}
+
+func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient *http.Client) (probe *HealthProbe) {
+	url := clients.HubLoopbackURL(port, "/mcp")
 
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcphub-health","version":"1"}}}`
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(initBody))
@@ -1913,7 +1916,7 @@ func singleHealthProbeContext(parent context.Context, port int) (probe *HealthPr
 	_ = resp.Body.Close()
 	if sessionID != "" {
 		defer func() {
-			if err := cleanupHealthProbeSession(client, url, sessionID); err != nil {
+			if err := cleanupHealthProbeSession(cleanupClient, url, sessionID); err != nil {
 				cleanup := MCPReadinessResult{
 					SchemaVersion: "mcp-readiness-v1", State: MCPReadinessUnready,
 					Stage:     MCPReadinessStageSessionCleanup,
