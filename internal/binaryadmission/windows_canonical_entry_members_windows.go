@@ -1277,6 +1277,12 @@ func (c *canonicalEntryMembersV2) borrowDirectoryRead(ctx context.Context, relat
 	return c.borrowDirectoryFromParentRead(ctx, relative, d, scope, nil)
 }
 
+func (d *WindowsCanonicalEntryPayloadDirectoryV1) memberDirectoryReady() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.ready
+}
+
 func (c *canonicalEntryMembersV2) borrowDirectoryFromParentRead(ctx context.Context, relative string, d *WindowsCanonicalEntryPayloadDirectoryV1, scope *canonicalEntryRecoveryReadScopeV2, parent *canonicalEntryNativeFile) error {
 	if d == nil || d.memberSnapshot == nil || d.parent == nil || c.parent == nil || d.memberSnapshot.Root != c.parent.path || d.memberSnapshot.RelativePath != relative {
 		return errors.New("original member directory belongs to another root or path")
@@ -1381,10 +1387,10 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 		return d, err
 	}
 	d.memberSnapshot.ParentIdentity = parentID
+	// Publication guards deny delete sharing without requesting DELETE.
 	access := uint32(windows.FILE_TRAVERSE | windows.FILE_LIST_DIRECTORY)
 	disposition := uint32(windows.FILE_OPEN)
 	if create {
-		access |= windows.DELETE
 		disposition = windows.FILE_CREATE
 	}
 	if expected != nil {
@@ -1392,9 +1398,6 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 			err = errors.New("invalid current original directory recovery evidence")
 			d.acquisitionError = err
 			return d, err
-		}
-		if expected.Created {
-			access |= windows.DELETE
 		}
 	}
 	h, err := canonicalEntryOpenNative(windows.Handle(d.parent.file.Fd()), path.Base(relative), true, access, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, disposition)
@@ -1423,7 +1426,13 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 	if err == nil {
 		c.directories.mu.Lock()
 		for name, other := range c.directories.owners {
-			if name != relative && other.ready && other.memberSnapshot != nil && other.memberSnapshot.DirectoryIdentity == d.memberSnapshot.DirectoryIdentity {
+			if name == relative {
+				continue
+			}
+			other.mu.Lock()
+			alias := other.ready && other.memberSnapshot != nil && other.memberSnapshot.DirectoryIdentity == d.memberSnapshot.DirectoryIdentity
+			other.mu.Unlock()
+			if alias {
 				err = errors.New("declared member directories alias one original")
 				break
 			}
@@ -1431,7 +1440,9 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 		c.directories.mu.Unlock()
 		d.acquisitionError = err
 	}
+	d.mu.Lock()
 	d.ready = err == nil
+	d.mu.Unlock()
 	if err == nil {
 		err = c.borrowDirectoryFromParentRead(ctx, relative, d, scope, parent)
 	}
@@ -1533,7 +1544,7 @@ func (s *StagedWindowsCanonicalEntrySetV2) EnsureOriginalMemberDirectories(ctx c
 		c.directories.mu.Lock()
 		d := c.directories.owners[relative]
 		c.directories.mu.Unlock()
-		if d != nil && d.ready {
+		if d != nil && d.memberDirectoryReady() {
 			_, err := c.directory(ctx, relative, false, nil)
 			out = append(out, d)
 			if err != nil {
@@ -1951,7 +1962,7 @@ func (p *WindowsCanonicalEntryPriorSetV2) observationRead(ctx context.Context, s
 	c.directories.mu.Lock()
 	names := make([]string, 0, len(c.directories.owners))
 	for name, d := range c.directories.owners {
-		if d.ready {
+		if d.memberDirectoryReady() {
 			names = append(names, name)
 		}
 	}
