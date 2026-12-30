@@ -1,10 +1,142 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"reflect"
+	"strconv"
+	"strings"
+	"time"
 )
+
+func (opts InstallParsedManifestOpts) planClientSelection() InstallOpts {
+	return InstallOpts{
+		ClientsInclude:         opts.ClientsInclude,
+		IncludeAllClients:      opts.IncludeAllClients,
+		SkipClientConfigWrites: opts.SerenaMaintenanceAppend,
+	}
+}
+
+// ErrSerenaMaintenancePublicationPending reports that the original intent
+// writer entered publication without a qualified postimage.
+var ErrSerenaMaintenancePublicationPending = errors.New("Serena maintenance publication outcome pending")
+
+func serenaMaintenanceTaskKey(task string) string {
+	return strings.ToLower(canonicalIntentTaskKey(task))
+}
+
+func projectSerenaMaintenanceAppend(prior *SupervisorIntentFile, selection []SupervisorDaemon) (*SupervisorIntentFile, []int, error) {
+	if prior == nil || len(selection) == 0 {
+		return nil, nil, errors.New("SERENA_MAINTENANCE_APPEND_SCOPE_MISSING")
+	}
+	tasks := make(map[string]SupervisorDaemon, len(prior.Daemons))
+	workspaces := make(map[string]string, len(prior.Daemons))
+	for _, row := range prior.Daemons {
+		key := serenaMaintenanceTaskKey(row.TaskName)
+		if _, duplicate := tasks[key]; key == "" || duplicate {
+			return nil, nil, fmt.Errorf("serena maintenance has a conflicting task identity %q", row.TaskName)
+		}
+		tasks[key] = row
+		if IsSerenaServer(row.Server) {
+			if row.Workspace == "" {
+				return nil, nil, fmt.Errorf("serena maintenance cannot displace legacy descriptor %q", row.TaskName)
+			}
+			workspace := WorkspaceKey(row.Workspace)
+			if _, duplicate := workspaces[workspace]; duplicate {
+				return nil, nil, fmt.Errorf("serena maintenance has conflicting descriptors for %q", row.Workspace)
+			}
+			workspaces[workspace] = key
+		}
+	}
+
+	var additions []SupervisorDaemon
+	seen := make(map[string]bool, len(selection))
+	for _, row := range selection {
+		key := serenaMaintenanceTaskKey(row.TaskName)
+		spec := row.RuntimeSpec
+		if !IsSerenaServer(row.Server) || row.Workspace == "" || row.TaskName != SerenaTaskNameForWorkspace(row.Workspace) ||
+			spec == nil || spec.PreparedRuntime == nil || spec.ExternalPort != row.Port || seen[key] {
+			return nil, nil, errors.New("SERENA_MAINTENANCE_WORKSPACE_DESCRIPTOR_REQUIRED")
+		}
+		seen[key] = true
+		if existing, exists := tasks[key]; exists {
+			if !reflect.DeepEqual(existing, row) {
+				return nil, nil, fmt.Errorf("serena maintenance descriptor drift for %q", row.TaskName)
+			}
+			continue
+		}
+		if existing, exists := workspaces[WorkspaceKey(row.Workspace)]; exists {
+			return nil, nil, fmt.Errorf("serena maintenance workspace %q is already claimed by %q", row.Workspace, existing)
+		}
+		additions = append(additions, row)
+	}
+	if len(additions) == 0 {
+		return nil, nil, nil
+	}
+
+	claimed, err := captureSupervisorIntentPorts(priorForSerenaMaintenancePorts(prior), resolveManifestDaemonPort, false)
+	if err != nil {
+		return nil, nil, fmt.Errorf("resolve prior supervisor port claims: %w", err)
+	}
+	used := make(map[int]bool, len(claimed)+2*len(additions))
+	for _, row := range claimed {
+		used[row.Port] = true
+	}
+	for _, row := range prior.Daemons {
+		if row.RuntimeSpec != nil {
+			used[row.RuntimeSpec.UpstreamPort] = true
+		}
+	}
+	ports := make([]int, 0, 2*len(additions))
+	for _, row := range additions {
+		for _, port := range []int{row.RuntimeSpec.ExternalPort, row.RuntimeSpec.UpstreamPort} {
+			if port <= 0 || port > 65535 || used[port] {
+				return nil, nil, fmt.Errorf("serena maintenance port %d is invalid or already claimed", port)
+			}
+			used[port] = true
+			ports = append(ports, port)
+		}
+	}
+	desired := cloneSupervisorIntentFile(prior)
+	desired.Daemons = append(desired.Daemons, additions...)
+	desired.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	if err := normalizePreparedSupervisorIntentMerge(prior, desired); err != nil {
+		return nil, nil, err
+	}
+	return desired, ports, nil
+}
+
+func priorForSerenaMaintenancePorts(prior *SupervisorIntentFile) *SupervisorIntentFile {
+	if prior.Daemons != nil {
+		return prior
+	}
+	empty := *prior
+	empty.Daemons = []SupervisorDaemon{}
+	return &empty
+}
+
+func reserveSerenaMaintenancePorts(ctx context.Context, ports []int) (func() error, error) {
+	listeners := make([]net.Listener, 0, len(ports))
+	release := func() error {
+		var err error
+		for _, listener := range listeners {
+			err = errors.Join(err, listener.Close())
+		}
+		return err
+	}
+	for _, port := range ports {
+		listener, err := NewListenerWithSOExclusiveContext(ctx, net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		if err != nil {
+			return release, fmt.Errorf("serena maintenance requires released port %d: %w", port, err)
+		}
+		listeners = append(listeners, listener)
+	}
+	return release, nil
+}
 
 type heldSerenaIntentMutation struct {
 	observation *SupervisorFileMutationObservation
@@ -13,6 +145,10 @@ type heldSerenaIntentMutation struct {
 }
 
 func (s *PreparedSerenaConsumerInvocation) readParsedIntentObserved(ctx context.Context, lease *StateFileObservedLease) (*SupervisorIntentFile, bool, string, error) {
+	return s.readParsedIntentForScopeObserved(ctx, lease, false)
+}
+
+func (s *PreparedSerenaConsumerInvocation) readParsedIntentForScopeObserved(ctx context.Context, lease *StateFileObservedLease, maintenanceAppend bool) (*SupervisorIntentFile, bool, string, error) {
 	if s == nil || lease == nil || s.borrowedIntent != lease || s.intentNamespace == nil {
 		return nil, false, "", errors.New("SERENA_PARSED_INTENT_OWNER_MISSING")
 	}
@@ -22,24 +158,59 @@ func (s *PreparedSerenaConsumerInvocation) readParsedIntentObserved(ctx context.
 	if err := s.intentNamespace.ValidateOperation(ctx, s.request.OperationID, s.requestSHA); err != nil {
 		return nil, false, "", err
 	}
-	cap := stateFileReadCapBytes(s.io.IntentPath)
-	raw, reader, readErr := ReadStateFileInodeAnchoredObserved(ctx, s.io.IntentPath, cap)
+	raw, present, reader, err := readSerenaParsedIntentPreimageObserved(ctx, s.io.IntentPath)
 	s.readers = append(s.readers, reader)
-	if reader == nil {
-		return nil, false, "", errors.Join(readErr, errors.New("SERENA_PARSED_INTENT_READER_MISSING"))
-	}
-	if readErr != nil {
-		if absenceErr := reader.ValidateAbsence(ctx, s.io.IntentPath, StateFileReadLeafNotFound); absenceErr != nil {
-			return nil, false, "", errors.Join(readErr, absenceErr)
-		}
-		return &SupervisorIntentFile{Version: 1}, false, "", nil
-	}
-	sha := preparedSerenaHash(raw)
-	if err := reader.Validate(ctx, s.io.IntentPath, cap, raw, sha); err != nil {
+	if err != nil {
 		return nil, false, "", err
 	}
-	prior, _, err := decodeSupervisorIntentFile(s.io.IntentPath, raw)
-	return prior, true, sha, err
+	if !present {
+		return &SupervisorIntentFile{Version: 1}, false, "", nil
+	}
+	prior, err := decodeSerenaParsedIntentPrior(s.io.IntentPath, raw, maintenanceAppend)
+	return prior, true, preparedSerenaHash(raw), err
+}
+
+func readSerenaParsedIntentPreimageObserved(ctx context.Context, path string) ([]byte, bool, *StateFileReadObservation, error) {
+	cap := stateFileReadCapBytes(path)
+	raw, reader, readErr := ReadStateFileInodeAnchoredObserved(ctx, path, cap)
+	if reader == nil {
+		return nil, false, nil, errors.Join(readErr, errors.New("SERENA_PARSED_INTENT_READER_MISSING"))
+	}
+	if readErr != nil {
+		absenceErr := reader.ValidateAbsence(ctx, path, StateFileReadLeafNotFound)
+		if absenceErr != nil {
+			return nil, false, reader, errors.Join(readErr, absenceErr)
+		}
+		return nil, false, reader, nil
+	}
+	if err := reader.Validate(ctx, path, cap, raw, preparedSerenaHash(raw)); err != nil {
+		return nil, false, reader, err
+	}
+	return raw, true, reader, nil
+}
+
+func decodeSerenaParsedIntentPrior(path string, raw []byte, maintenanceAppend bool) (*SupervisorIntentFile, error) {
+	prior, _, err := decodeSupervisorIntentFile(path, raw)
+	if err == nil && maintenanceAppend {
+		err = validateSerenaMaintenancePrior(raw, prior)
+	}
+	return prior, err
+}
+
+func validateSerenaMaintenancePrior(raw []byte, decoded *SupervisorIntentFile) error {
+	// The ordinary intent reader normalizes stop maps and removes obsolete
+	// one-shot rows. Maintenance cannot publish those changes or erase an
+	// unrecognized field while appending a workspace.
+	var original SupervisorIntentFile
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&original); err != nil {
+		return fmt.Errorf("serena maintenance cannot preserve the original supervisor intent: %w", err)
+	}
+	if !reflect.DeepEqual(&original, decoded) {
+		return errors.New("SERENA_MAINTENANCE_PRIOR_WOULD_BE_NORMALIZED")
+	}
+	return nil
 }
 
 func (s *PreparedSerenaConsumerInvocation) replaceParsedIntentObserved(ctx context.Context, lease *StateFileObservedLease, beforeSHA string, desired *SupervisorIntentFile) (*SupervisorFileMutationObservation, string, error) {

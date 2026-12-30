@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"mcp-local-hub/internal/config"
 )
@@ -14,14 +15,16 @@ import (
 // an unlocked package preparation and a later, exact registry selection. It
 // cannot be reconstructed from a ready record or a caller-supplied binding.
 type PreparedSerenaParsedInstall struct {
-	api         *API
-	owner       *PreparedSerenaRuntimeOwner
-	manifest    *config.ServerManifest
-	manifestSHA string
-	policy      SerenaPreparationPolicyV2
-	request     PreparedSerenaRequest
-	binding     PreparedSerenaRuntimeBinding
-	record      PreparedSerenaRuntimeRecord
+	api               *API
+	owner             *PreparedSerenaRuntimeOwner
+	manifest          *config.ServerManifest
+	manifestSHA       string
+	policy            SerenaPreparationPolicyV2
+	request           PreparedSerenaRequest
+	binding           PreparedSerenaRuntimeBinding
+	record            PreparedSerenaRuntimeRecord
+	recoveredDeadline time.Time
+	recoveredManifest *config.ServerManifest
 }
 
 // PrepareSerenaParsedInstall performs package preparation before a caller
@@ -55,13 +58,16 @@ func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerMa
 		w = io.Discard
 	}
 	live := filterExistingWorkspaceRows(m.Name, opts.Workspaces, w)
+	if opts.SerenaMaintenanceAppend && (len(live) == 0 || len(live) != len(opts.Workspaces)) {
+		return nil, errors.New("SERENA_MAINTENANCE_WORKSPACE_SCOPE_CHANGED")
+	}
 	if len(live) == 0 {
 		return nil, nil
 	}
 	if err := Preflight(m, ""); err != nil {
 		return nil, fmt.Errorf("preflight: %w", err)
 	}
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(InstallOpts{ClientsInclude: opts.ClientsInclude, IncludeAllClients: opts.IncludeAllClients}))
+	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(opts.planClientSelection()))
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +93,12 @@ func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerMa
 	if err = json.Unmarshal(raw, &frozen); err != nil {
 		return nil, err
 	}
+	if opts.SerenaMaintenanceAppend {
+		recovered, err := a.prepareSerenaMaintenanceFromReady(ctx, &frozen, opts, policy)
+		if err != nil || recovered != nil {
+			return recovered, err
+		}
+	}
 	tasks := make([]string, 0, len(live))
 	for _, workspace := range live {
 		tasks = append(tasks, SerenaTaskNameForWorkspace(workspace.WorkspacePath))
@@ -106,6 +118,91 @@ func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerMa
 	return &PreparedSerenaParsedInstall{api: a, owner: owner, manifest: &frozen, manifestSHA: opts.ManifestHash, policy: policy, request: request, binding: binding, record: record}, nil
 }
 
+func (a *API) prepareSerenaMaintenanceFromReady(ctx context.Context, manifest *config.ServerManifest, opts InstallParsedManifestOpts, policy SerenaPreparationPolicyV2) (*PreparedSerenaParsedInstall, error) {
+	work, cancel := context.WithTimeout(ctx, policy.WorkLimit)
+	defer cancel()
+	deadline, _ := work.Deadline()
+	root, observed, err := ResolveDaemonStateDirObserved(work)
+	if err != nil {
+		return nil, err
+	}
+	if err := observed.Validate(work, root); err != nil {
+		return nil, err
+	}
+	intentPath := joinStateFilePath(root, supervisorIntentFileLeaf)
+	raw, present, _, err := readSerenaParsedIntentPreimageObserved(work, intentPath)
+	if err != nil || !present {
+		return nil, err
+	}
+	prior, err := decodeSerenaParsedIntentPrior(intentPath, raw, true)
+	if err != nil {
+		return nil, err
+	}
+	tasks := make(map[string]WorkspaceEntry, len(opts.Workspaces))
+	workspaces := make(map[string]bool, len(opts.Workspaces))
+	for _, row := range opts.Workspaces {
+		tasks[serenaMaintenanceTaskKey(SerenaTaskNameForWorkspace(row.WorkspacePath))] = row
+		workspaces[WorkspaceKey(row.WorkspacePath)] = true
+	}
+
+	var anchor string
+	var binding PreparedSerenaRuntimeBinding
+	for _, descriptor := range prior.Daemons {
+		row, selected := tasks[serenaMaintenanceTaskKey(descriptor.TaskName)]
+		if !selected {
+			if IsSerenaServer(descriptor.Server) && (descriptor.Workspace == "" || workspaces[WorkspaceKey(descriptor.Workspace)]) {
+				return nil, fmt.Errorf("serena maintenance cannot reuse conflicting descriptor %q", descriptor.TaskName)
+			}
+			continue
+		}
+		ref, refErr := preparedSerenaDescriptorBinding(descriptor)
+		if refErr != nil || ref == nil || descriptor.TaskName != SerenaTaskNameForWorkspace(row.WorkspacePath) ||
+			descriptor.Workspace != row.WorkspacePath || descriptor.Port != row.Port || descriptor.ManifestHash != opts.ManifestHash {
+			return nil, errors.Join(refErr, fmt.Errorf("serena maintenance cannot reuse stale descriptor %q", descriptor.TaskName))
+		}
+		if anchor == "" {
+			anchor, binding = descriptor.TaskName, *ref
+		} else if binding != *ref {
+			return nil, errors.New("serena maintenance selected inconsistent prepared runtime identities")
+		}
+	}
+	if anchor == "" {
+		return nil, nil
+	}
+
+	// Bootstrap reuses the original Ready owner without preparing a new
+	// package. The final invocation qualifies all selected descriptors.
+	launch, err := a.ObservePreparedSerenaLaunch(work, anchor)
+	if err != nil {
+		return nil, fmt.Errorf("observe existing Serena maintenance runtime: %w", err)
+	}
+	if launch.binding != binding || launch.rawManifestSHA != opts.ManifestHash || launch.policy != policy {
+		return nil, errors.New("serena maintenance source changed before Ready recovery")
+	}
+	catalog, err := launch.Manifest(work)
+	if err != nil {
+		return nil, fmt.Errorf("read observed Serena maintenance catalog: %w", err)
+	}
+	owner, err := a.PreparedSerenaConsumerOwnerObserved(work, launch)
+	if err != nil {
+		return nil, fmt.Errorf("recover existing Serena maintenance runtime: %w", err)
+	}
+	operationID, err := NewSerenaConsumerOperationID(work)
+	if err != nil {
+		return nil, err
+	}
+	record, err := owner.InspectReady(work, PreparedSerenaConsumerInvocationRequest{
+		OperationID: operationID, Binding: binding, ExpectedDescriptors: []SupervisorDaemon{launch.descriptor}, Environment: launch.environment,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("inspect recovered Serena maintenance Ready: %w", err)
+	}
+	return &PreparedSerenaParsedInstall{
+		api: a, owner: owner, manifest: manifest, manifestSHA: opts.ManifestHash, policy: policy,
+		binding: binding, record: record, recoveredDeadline: deadline, recoveredManifest: catalog,
+	}, nil
+}
+
 // WithConsumerInvocation retains the exact final workspace selection through
 // the install callback and observed closure. Its context stays live until all
 // original mutation observations have received their resource closes. A
@@ -115,7 +212,11 @@ func (prepared *PreparedSerenaParsedInstall) WithConsumerInvocation(ctx context.
 	if prepared == nil || ctx == nil || run == nil {
 		return errors.New("SERENA_PARSED_PREPARATION_MISSING"), nil
 	}
-	work, cancel := context.WithDeadline(ctx, prepared.request.WorkDeadline)
+	deadline := prepared.request.WorkDeadline
+	if prepared.recoveredManifest != nil {
+		deadline = prepared.recoveredDeadline
+	}
+	work, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 	invocation, err := prepared.acquireConsumerInvocation(work, workspaces, bypass)
 	if err != nil {
@@ -152,11 +253,21 @@ func (prepared *PreparedSerenaParsedInstall) acquireConsumerInvocation(work cont
 	if !ok || assembly == nil {
 		return nil, errors.New("SERENA_CONSUMER_ENVIRONMENT_ASSEMBLY_UNAVAILABLE")
 	}
+	environmentManifest := prepared.manifest
+	var recoveredEnvironments []*SerenaConsumerEnvironmentObservation
+	if prepared.recoveredManifest != nil {
+		environmentManifest = prepared.recoveredManifest
+		recoveredEnvironments = make([]*SerenaConsumerEnvironmentObservation, 0, len(live))
+	}
 	for _, workspace := range live {
 		task := SerenaTaskNameForWorkspace(workspace.WorkspacePath)
-		observation, err := assembly.ObserveConsumerEnvironment(work, prepared.manifest, prepared.manifestSHA, task, &prepared.policy)
+		observation, err := assembly.ObserveConsumerEnvironment(work, environmentManifest, prepared.manifestSHA, task, &prepared.policy)
 		if err != nil {
 			return nil, err
+		}
+		if recoveredEnvironments != nil {
+			recoveredEnvironments = append(recoveredEnvironments, observation)
+			continue
 		}
 		if err = observation.Validate(work, prepared.manifestSHA, task, prepared.request.PolicySHA256, prepared.request.BuildEnvironmentSHA256); err != nil {
 			return nil, err
@@ -179,7 +290,14 @@ func (prepared *PreparedSerenaParsedInstall) acquireConsumerInvocation(work cont
 	if err != nil {
 		return nil, err
 	}
-	invocation, err := owner.AcquireConsumerInvocation(work, PreparedSerenaConsumerInvocationRequest{OperationID: operationID, Binding: prepared.binding, ExpectedDescriptors: descriptors, preparation: prepared.request.preparationContext})
+	request := PreparedSerenaConsumerInvocationRequest{
+		OperationID: operationID, Binding: prepared.binding, ExpectedDescriptors: descriptors,
+		preparation: prepared.request.preparationContext,
+	}
+	if recoveredEnvironments != nil {
+		request.maintenanceEnvironments = newSerenaMaintenanceEnvironmentSet(recoveredEnvironments)
+	}
+	invocation, err := owner.AcquireConsumerInvocation(work, request)
 	if err != nil && invocation != nil {
 		proof, closeErr := invocation.CloseObserved()
 		return nil, errors.Join(err, closeErr, proof.Validate(invocation))

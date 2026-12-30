@@ -8,6 +8,7 @@ import (
 	"io"
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/config"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -1117,5 +1118,69 @@ func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *test
 	// The audit log records the verified bypass.
 	if log := readInterlockEventsLog(t, stateDir); !strings.Contains(log, "spec-bearing-write-allowed-under-caller-lock") {
 		t.Errorf("expected the verified-bypass audit event; log=%s", log)
+	}
+}
+
+func TestMigrateSerena_MaintenancePreflightRefusesWithoutStateAccess(t *testing.T) {
+	ctx := context.Background()
+	// Stop at the liveness boundary, before any Known Folder or registry use.
+	for _, test := range []struct {
+		name      string
+		running   bool
+		probeErr  error
+		errorText string
+	}{
+		{"live", true, nil, "requires a stopped supervisor"},
+		{"unknown", false, errors.New("synthetic liveness failure"), "establish a stopped supervisor"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			defer stubSupervisorRunning(t, func() (bool, error) { return test.running, test.probeErr })()
+			deps := migrateSerenaRunDeps{newInstallAPI: func() *api.API {
+				t.Fatal("refused maintenance reached prepared installation")
+				return nil
+			}}
+			cmd := newMigrateSerenaDynamicPoolCmd(deps)
+			cmd.SetArgs([]string{"--no-client-config"})
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+			if err := cmd.ExecuteContext(ctx); err == nil || !strings.Contains(err.Error(), test.errorText) {
+				t.Fatalf("liveness preflight: %v", err)
+			}
+		})
+	}
+	listener, err := api.NewListenerWithSOExclusiveContext(ctx, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := verifySerenaMaintenancePort(ctx, port); err == nil || !strings.Contains(err.Error(), "requires released port") {
+		t.Fatalf("owned occupied port was accepted: %v", err)
+	}
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifySerenaMaintenancePort(ctx, port); err != nil {
+		t.Fatalf("released port refused: %v", err)
+	}
+}
+
+func TestMigrateSerena_MaintenancePublicationClassification(t *testing.T) {
+	writerFailure := errors.New("fixture publication failed")
+	for _, scenario := range []struct {
+		name, path, accepts string
+		cause               error
+		forbids             string
+	}{
+		{"known applied", "supervisor-intent.json", "committed while the supervisor was stopped", writerFailure, "rolled back"},
+		{"pending", "", "publication outcome pending; verify current intent", errors.Join(api.ErrSerenaMaintenancePublicationPending, writerFailure), "committed"},
+		{"preflight refusal", "", "verify or publish", writerFailure, "committed"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			err := serenaMaintenancePublicationError(scenario.path, scenario.cause)
+			if !errors.Is(err, writerFailure) || !strings.Contains(err.Error(), scenario.accepts) || strings.Contains(err.Error(), scenario.forbids) {
+				t.Fatalf("wrong publication outcome: %v", err)
+			}
+		})
 	}
 }

@@ -87,6 +87,10 @@ type InstallParsedManifestOpts struct {
 	// introduce would also replace the legacy serena rows with nothing. Empty = no
 	// requirement (legacy/migrate callers that legitimately install a filtered set).
 	RequireWorkspaceKey string
+	// SerenaMaintenanceAppend admits only new prepared Serena workspace rows
+	// under the caller's observed quiet supervisor lock. Client updates, row
+	// replacement, and pruning are outside this maintenance scope.
+	SerenaMaintenanceAppend bool
 	// SupervisorLockBypass, when carrying a non-nil lock that is STILL HELD and
 	// whose path matches THIS install's gate (filepath.Join(stateDir,
 	// "supervisor.lock")), authorizes the §7.1 spec-bearing write gate below to
@@ -246,9 +250,16 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	if err := preflightWithScope(m, scope); err != nil {
 		return "", fmt.Errorf("preflight: %w", err)
 	}
-	planOpts := a.installBuildPlanOpts(InstallOpts{
-		ClientsInclude: opts.ClientsInclude, IncludeAllClients: opts.IncludeAllClients,
-	})
+	if opts.SerenaMaintenanceAppend {
+		invocation := opts.SerenaPreparedInvocation
+		if !IsSerenaServer(m.Name) || opts.DryRun || len(opts.Workspaces) == 0 || invocation == nil || opts.RequireWorkspaceKey != "" {
+			return "", errors.New("SERENA_MAINTENANCE_PREPARED_SCOPE_REQUIRED")
+		}
+		if err := opts.SupervisorLockBypass.lk.ValidateQuietObservedHeld(ctx, filepath.Join(invocation.io.Root, "supervisor.lock")); err != nil {
+			return "", fmt.Errorf("serena maintenance requires the original quiet supervisor lock: %w", err)
+		}
+	}
+	planOpts := a.installBuildPlanOpts(opts.planClientSelection())
 	planOpts.runtimeProduct = runtimeProduct
 
 	// 1b. Dry-run short-circuit — runs BEFORE the state-dir resolve, the
@@ -338,6 +349,9 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	}
 	if IsSerenaServer(m.Name) && len(opts.Workspaces) > 0 {
 		live := filterExistingWorkspaceRows(m.Name, opts.Workspaces, w)
+		if opts.SerenaMaintenanceAppend && len(live) != len(opts.Workspaces) {
+			return "", errors.New("SERENA_MAINTENANCE_WORKSPACE_SCOPE_CHANGED")
+		}
 		opts.Workspaces = live
 		if len(live) > 0 {
 			if err := selected.admitPrepared(m, plan, selected.opts, false); err != nil {
@@ -418,11 +432,14 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	// authoritative removed set, and any row that appeared after this pre-read
 	// simply has no captured PID and falls back to the port classifier.
 	ownershipScope := supervisorIntentOwnershipScopeForManifest(m, opts.Workspaces, "")
-	preCaptureTargets, err := preliminarySupervisorTargetsForServerScope(intentPath, m.Name, ownershipScope)
-	if err != nil {
-		return "", err
+	var removedSupervisorPIDByTask map[string]int
+	if !opts.SerenaMaintenanceAppend {
+		preCaptureTargets, err := preliminarySupervisorTargetsForServerScope(intentPath, m.Name, ownershipScope)
+		if err != nil {
+			return "", err
+		}
+		removedSupervisorPIDByTask = supervisorOwnedLivePIDsForTargets(ctx, preCaptureTargets)
 	}
-	removedSupervisorPIDByTask := supervisorOwnedLivePIDsForTargets(ctx, preCaptureTargets)
 
 	// FIX 1 — atomic read-merge-write of supervisor-intent.json.
 	//
@@ -486,23 +503,47 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		var desiredIntent, priorIntent *SupervisorIntentFile
 		var priorExisted bool
 		var priorRawSHA string
+		var maintenancePorts []int
 		if invocation != nil {
-			priorIntent, priorExisted, priorRawSHA, err = invocation.readParsedIntentObserved(ctx, heldIntent)
+			priorIntent, priorExisted, priorRawSHA, err = invocation.readParsedIntentForScopeObserved(ctx, heldIntent, opts.SerenaMaintenanceAppend)
 			if err != nil {
 				return "", err
 			}
-			desiredIntent, priorIntent, priorExisted, err = a.buildMergedSupervisorIntentFromPriorWithProjection(m, opts.Workspaces, "", priorIntent, priorExisted, func() ([]SupervisorDaemon, error) {
+			projectSelection := func() ([]SupervisorDaemon, error) {
 				return parsedSerenaConsumerDaemons(m, preparedPlan, opts.ManifestHash, opts.Workspaces, w, invocation)
-			})
+			}
+			if opts.SerenaMaintenanceAppend {
+				selection, selectErr := projectSelection()
+				if selectErr != nil {
+					return "", selectErr
+				}
+				desiredIntent, maintenancePorts, err = projectSerenaMaintenanceAppend(priorIntent, selection)
+				if err != nil || desiredIntent == nil {
+					// Exact existing coverage was verified under the original lock.
+					// There is no new publication path to report.
+					return "", err
+				}
+			} else {
+				desiredIntent, priorIntent, priorExisted, err = a.buildMergedSupervisorIntentFromPriorWithProjection(m, opts.Workspaces, "", priorIntent, priorExisted, projectSelection)
+			}
 		} else {
 			desiredIntent, priorIntent, priorExisted, err = a.buildMergedSupervisorIntent(m, preparedPlan, opts.ManifestHash, intentPath, opts.Workspaces, "", w)
 		}
 		if err != nil {
 			return "", err
 		}
-		removedSupervisorTargetsAfterInstall := removedSupervisorTargetsForServerMergeScope(priorIntent, desiredIntent, m.Name, ownershipScope)
-		desiredIntent.Stops = pruneStopsForRemovedSupervisorTargets(desiredIntent.Stops, removedSupervisorTargetsAfterInstall)
-		desiredIntent.LegacyStopWatermarks = pruneLegacyStopWatermarksForRemovedSupervisorTargets(desiredIntent.LegacyStopWatermarks, removedSupervisorTargetsAfterInstall)
+		var removedSupervisorTargetsAfterInstall []SupervisorDaemon
+		if opts.SerenaMaintenanceAppend {
+			releasePorts, bindErr := reserveSerenaMaintenancePorts(ctx, maintenancePorts)
+			defer func() { err = errors.Join(err, releasePorts()) }()
+			if bindErr != nil {
+				return "", bindErr
+			}
+		} else {
+			removedSupervisorTargetsAfterInstall = removedSupervisorTargetsForServerMergeScope(priorIntent, desiredIntent, m.Name, ownershipScope)
+			desiredIntent.Stops = pruneStopsForRemovedSupervisorTargets(desiredIntent.Stops, removedSupervisorTargetsAfterInstall)
+			desiredIntent.LegacyStopWatermarks = pruneLegacyStopWatermarksForRemovedSupervisorTargets(desiredIntent.LegacyStopWatermarks, removedSupervisorTargetsAfterInstall)
+		}
 
 		// Required-workspace pre-commit guard (bot PR #253 r6 P2). A caller that
 		// auto-registers a SPECIFIC triggering workspace passes opts.RequireWorkspaceKey.
@@ -614,7 +655,16 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 			if invocation != nil {
 				commit, commitSHA, writeErr := invocation.publishParsedIntentObserved(ctx, heldIntent, priorExisted, priorRawSHA, desiredIntent)
 				if writeErr != nil {
+					if opts.SerenaMaintenanceAppend && commit.Snapshot().Publication == "pending" {
+						writeErr = errors.Join(ErrSerenaMaintenancePublicationPending, writeErr)
+					}
 					return nil, fmt.Errorf("write supervisor intent %s: %w", intentPath, writeErr)
+				}
+				if opts.SerenaMaintenanceAppend {
+					// The scoped plan owns no client or scheduler effects to
+					// compensate. The received intent write is its commit point.
+					committed = true
+					return nil, nil
 				}
 				return func() {
 					var restoreErr error
@@ -682,6 +732,9 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 			return "", fmt.Errorf("pre-flight supervisor-intent write: %w", err)
 		}
 		if err := a.installPlan(ctx, m, plan, executionOpts); err != nil {
+			if opts.SerenaMaintenanceAppend && committed {
+				return intentPath, err
+			}
 			return "", err
 		}
 		committed = true
