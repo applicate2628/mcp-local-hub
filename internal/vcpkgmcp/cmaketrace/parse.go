@@ -173,6 +173,18 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 			res.hitByteLimit = true
 			return res, nil
 		}
+		if err != nil && !errors.Is(err, io.EOF) {
+			// A read failure also interrupts an oversized line. On a canceled
+			// refill, buffered bytes within the line limit may establish the
+			// record limit without adding an unterminated record.
+			if refill.refillCanceled && !tooLong && len(res.records) >= lim.MaxParsedRecords {
+				res.consumeLine(raw, lim.MaxParsedRecords, lim.MaxRetainedRecordBytes)
+				if res.hitRecordLimit {
+					return res, nil
+				}
+			}
+			return parseResult{}, err
+		}
 		if tooLong {
 			// The line was skipped without being parsed; it is both a
 			// ceiling trip and, for counting purposes, unusable input.
@@ -184,18 +196,6 @@ func parseTraceStream(ctx context.Context, r io.Reader, lim Limits) (parseResult
 				return res, nil
 			}
 			continue
-		}
-		if err != nil && !errors.Is(err, io.EOF) {
-			// A canceled refill is not EOF. Already returned bytes may
-			// establish the record limit, but never add an unterminated
-			// record to the result. Actual source errors took precedence above.
-			if refill.refillCanceled && len(res.records) >= lim.MaxParsedRecords {
-				res.consumeLine(raw, lim.MaxParsedRecords, lim.MaxRetainedRecordBytes)
-				if res.hitRecordLimit {
-					return res, nil
-				}
-			}
-			return parseResult{}, err
 		}
 
 		if stop := res.consumeLine(raw, lim.MaxParsedRecords, lim.MaxRetainedRecordBytes); stop {
