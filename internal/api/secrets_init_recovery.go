@@ -608,6 +608,7 @@ func (o *secretsInitRecoveryOwner) terminal(r *recoveryReservation, s recoverySt
 	if _, err := encodeRecoveryStage(s); err != nil {
 		return ref, err
 	}
+	published := false
 	err := o.locked(func() error {
 		if r == nil || r.owner != o || r.settled {
 			return errors.New("recovery reservation not live")
@@ -626,9 +627,14 @@ func (o *secretsInitRecoveryOwner) terminal(r *recoveryReservation, s recoverySt
 		if _, err = o.publish(s); err != nil {
 			return err
 		}
+		published = true
 		return nil
 	})
 	if err != nil {
+		// Only verified retirement establishes that initialization succeeded.
+		if published && s.phase == "retired" {
+			err = markAppliedLockReleaseUnconfirmed(err)
+		}
 		return ref, err
 	}
 	ref.Status = "ready"

@@ -34,7 +34,8 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 // secretsInitHandler handles POST /api/secrets/init.
 //
-// Four outcomes per memo §5.1 D2:
+// Outcomes per memo §5.1 D2:
+//   - 200 {vault_state:"ok", warning:"lock_release_unconfirmed"} — verified init with unconfirmed recovery lock release
 //   - 200 {vault_state:"ok"}                    — idempotent or fresh init
 //   - 200 {code:"SECRETS_INIT_FAILED", cleanup_status:"ok", vault_state:"missing"} — init failed, cleanup succeeded
 //   - 500 {code:"SECRETS_INIT_FAILED", cleanup_status:"failed"} — init + cleanup both failed
@@ -57,6 +58,13 @@ func (s *Server) secretsInitHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var persistence *api.SecretsRecoveryPersistenceError
 	if errors.As(err, &persistence) {
+		if res.VaultState == "ok" && persistence.InitError == nil && api.IsAppliedLockReleaseUnconfirmed(persistence.PersistenceCause) {
+			writeJSON(w, http.StatusOK, map[string]string{
+				"vault_state": "ok",
+				"warning":     "lock_release_unconfirmed",
+			})
+			return
+		}
 		body := map[string]any{
 			"error": "Recovery evidence could not be verified. Reload or update the application and contact local support.",
 			"code":  "SECRETS_INIT_FAILED",
