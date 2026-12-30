@@ -150,6 +150,7 @@ type codexNativeReadKind uint8
 const (
 	codexNativeInventory codexNativeReadKind = iota
 	codexNativeMCPGet
+	codexNativeConfiguredRead
 )
 
 // The resolver owns the only admitted native argument sets. Neither source
@@ -174,6 +175,11 @@ func resolveCodexProviderCommandWithLookup(exe string, lookup func(string) (stri
 			return nil, errors.New("configured MCP logical argument is invalid")
 		}
 		args = []string{"mcp", "get", logical, "--json"}
+	case codexNativeConfiguredRead:
+		if logical != "" {
+			return nil, errors.New("configured read logical argument is not supported")
+		}
+		args = []string{"app-server", "--listen", "stdio://"}
 	default:
 		return nil, errors.New("unsupported native read kind")
 	}
