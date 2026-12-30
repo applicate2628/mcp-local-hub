@@ -234,13 +234,10 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 	loop.RegisterHandler(func(ev api.LoopEvent) {
 		switch ev.Kind {
 		case evReapScan:
-			prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-			updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-			stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-			ctrl.handleReapScan(prev, updated, stops)
-			if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-				close(doneCh)
-			}
+			ctrl.consumeReapScan(ev, func(delta api.LoopEvent) {
+				postedCount.Add(1)
+				postedCh <- delta
+			})
 			return
 		case evReapFollowup:
 			generation, _ := ev.Body[reapFollowupGenerationBodyKey].(int)
@@ -1801,13 +1798,7 @@ func TestReconcileApply_CacheRefreshObservableBeforeReturn(t *testing.T) {
 			default:
 			}
 			<-gate
-			prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-			updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-			stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-			ctrl.handleReapScan(prev, updated, stops)
-			if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-				close(doneCh)
-			}
+			ctrl.consumeReapScan(ev, ctrl.handleLoopEvent)
 			return
 		}
 	})
@@ -1956,7 +1947,7 @@ func TestReconcileApply_SyncBarrierBoundedOnFullStoppedLoop(t *testing.T) {
 		// Pre-fix: the blocking Post on a full/stopped loop hangs here forever.
 		// Post-fix: PostCtx returns DeadlineExceeded within ~80ms and the barrier
 		// returns.
-		ctrl.refreshSupervisorIntentSync(updated, stops)
+		ctrl.refreshSupervisorIntentSync(updated, stops, mcpFrontRouteObservation{})
 		close(returned)
 	}()
 

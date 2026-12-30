@@ -197,6 +197,14 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 			return writeFrame(api.IPCResponse{ID: req.ID, Error: &api.IPCErr{Code: "STOP_SETTLEMENT_RECOVERY_REQUIRED", Message: integrityErr.Error()}, Final: true}, integrityErr)
 		}
 	}
+	routeObservation := deps.routeIntake.sample(ctx)
+	if (args.StopBatch != nil || !args.Apply) && deps.controllerProvider != nil {
+		if ctrl := deps.controllerProvider(); ctrl != nil && ctrl.eventLoop != nil {
+			if err := enqueueMCPFrontRouteObservation(ctx, ctrl.eventLoop, deps.routeIntake, routeObservation); err != nil {
+				return writeTimeout(err)
+			}
+		}
+	}
 	if args.StopBatch != nil {
 		return handleReconcileStopBatch(conn, req, ctx, deps, *args.StopBatch)
 	}
@@ -270,13 +278,13 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 	// Keep the repair's bounded intent-lock skip: both apply convergence
 	// steps below reacquire that same lock. Continue ordinary drift from
 	// the fresh disk snapshot and leave intent mutations to a later pass.
+	holdRoute := deps.routeIntake.wouldHold(routeObservation)
 	if args.Apply && !supervisorIntentMissing && serenaRepairResult.Outcome != api.SerenaIntentRepairOutcomeSkippedIntentLock {
-		imageResult, imageErr := api.ConvergeGeneratedSupervisorImage(intentPath)
+		var imageErr error
+		intent, imageErr = prepareSupervisorRouteIntent(deps.stateDir, intent, deps.events, holdRoute)
 		if imageErr != nil {
 			return writeFrame(api.IPCResponse{ID: req.ID, Error: &api.IPCErr{Code: "RECONCILE_RUNTIME_IMAGE_FAILED", Message: imageErr.Error()}, Final: true}, imageErr)
 		}
-		intent = imageResult.Intent
-		intent = ensureBuiltinRouteDaemonAtStartup(deps.stateDir, intent, deps.events)
 	} else if !args.Apply {
 		preview, imageErr := api.PreviewGeneratedSupervisorImage(intent)
 		if imageErr != nil {
@@ -393,6 +401,8 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 		schedByTask[canonicalTaskNameForReconcile(t.Name)] = t
 	}
 
+	holdRoute = holdRoute || deps.routeIntake.wouldHold(routeObservation)
+
 	// (5) Walk intent → compute drift entries per declared daemon.
 	drift := make([]api.DriftEntry, 0, len(intent.Daemons)+len(schedTasks))
 	seenIntentTasks := make(map[string]struct{}, len(intent.Daemons))
@@ -413,6 +423,9 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 	)
 	for _, d := range intent.Daemons {
 		taskName := canonicalTaskNameForReconcile(d.TaskName)
+		if holdRoute && taskName == api.BuiltinRouteTaskName {
+			continue
+		}
 		seenIntentTasks[taskName] = struct{}{}
 
 		intentDesired := computeIntentDesired(taskName, daemonIntentTasks, now)
@@ -491,6 +504,9 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 
 	// (6) Orphan scheduler tasks (not in intent) — manual-review only.
 	for taskName, t := range schedByTask {
+		if holdRoute && taskName == api.BuiltinRouteTaskName {
+			continue
+		}
 		if _, ok := seenIntentTasks[taskName]; ok {
 			continue
 		}
@@ -513,13 +529,13 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 		// always-non-nil synthetic empty files, so applyReconcileDrift's nil guards
 		// preserve the prior controller caches on a missing sole source.
 		if args.SettleTarget == nil {
-			appliedCount = applyReconcileDrift(deps, drift, cacheRefreshSupervisorIntent, cacheRefreshDaemonIntent)
+			appliedCount, _ = applyReconcileDriftWithContextAndObserver(nil, deps, drift, cacheRefreshSupervisorIntent, cacheRefreshDaemonIntent, holdRoute, routeObservation, nil)
 		} else {
 			// A targeted caller needs the same handler deadline to bound event
 			// enqueue as well as controller processing. The target-less path above
 			// remains byte-for-byte on its historical blocking Post behavior.
 			var applyErr error
-			appliedCount, applyErr = applyReconcileDriftForTargetWithObserver(ctx, deps, drift, cacheRefreshSupervisorIntent, cacheRefreshDaemonIntent, nil)
+			appliedCount, applyErr = applyReconcileDriftWithContextAndObserver(ctx, deps, drift, cacheRefreshSupervisorIntent, cacheRefreshDaemonIntent, holdRoute, routeObservation, nil)
 			if applyErr != nil {
 				writeErr := writeFrame(api.IPCResponse{ID: req.ID, Error: &api.IPCErr{Code: "RECONCILE_APPLY_FAILED", Message: fmt.Errorf("apply targeted reconcile drift: %w", applyErr).Error()}, Final: true}, applyErr)
 				// Preserve the failed handler result: the dispatcher must not
@@ -527,6 +543,24 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 				return errors.Join(serenaRepairCause, applyErr, preparedCloseCause, writeErr)
 			}
 		}
+	}
+
+	if holdRoute || deps.routeIntake.routeHeld() {
+		// A held row is explicit even if the incoming snapshot omits Route.
+		for i := range drift {
+			if drift[i].TaskName == api.BuiltinRouteTaskName {
+				drift = append(drift[:i], drift[i+1:]...)
+				break
+			}
+		}
+		state, _ := lookupSchedulerState(schedByTask, api.BuiltinRouteTaskName)
+		drift = append(drift, api.DriftEntry{
+			TaskName:       api.BuiltinRouteTaskName,
+			SchedulerState: state,
+			IntentDesired:  api.ReconcileIntentDesiredUnknown,
+			SMState:        lookupControllerSMState(deps, api.BuiltinRouteTaskName),
+			Action:         api.ReconcileActionNeedsManualReview,
+		})
 	}
 
 	var targetSettlement *api.ReconcileTargetSettlement
@@ -542,16 +576,20 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 	// honored); the event log itself surfaces emit errors via its own
 	// degraded-write path.
 	if deps.events != nil {
+		body := map[string]any{
+			"dry_run":               !args.Apply,
+			"drift_count":           len(drift),
+			"applied_count":         appliedCount,
+			"serena_repair_outcome": string(serenaRepairResult.Outcome),
+		}
+		if refusal := deps.routeIntake.nextDecision(mcpFrontRouteObservation{}).refusal; refusal != "" {
+			body["route_refusal_reason"] = refusal
+		}
 		_ = deps.events.Emit(api.SupervisorEvent{
 			Severity: "info",
 			Source:   "ipc",
 			Event:    "mcphub-reconcile-invoked",
-			Body: map[string]any{
-				"dry_run":               !args.Apply,
-				"drift_count":           len(drift),
-				"applied_count":         appliedCount,
-				"serena_repair_outcome": string(serenaRepairResult.Outcome),
-			},
+			Body:     body,
 		})
 	}
 
@@ -1258,7 +1296,7 @@ func applyReconcileDriftForTargetWithObserver(
 	daemonIntentCacheRefresh *api.DaemonIntentFile,
 	onPosted func(api.LoopEvent) error,
 ) (int, error) {
-	return applyReconcileDriftWithContextAndObserver(ctx, deps, drift, updatedIntent, daemonIntentCacheRefresh, onPosted)
+	return applyReconcileDriftWithContextAndObserver(ctx, deps, drift, updatedIntent, daemonIntentCacheRefresh, false, mcpFrontRouteObservation{}, onPosted)
 }
 
 func applyReconcileDriftWithContext(
@@ -1268,7 +1306,7 @@ func applyReconcileDriftWithContext(
 	updatedIntent *api.SupervisorIntentFile,
 	daemonIntentCacheRefresh *api.DaemonIntentFile,
 ) (int, error) {
-	return applyReconcileDriftWithContextAndObserver(postCtx, deps, drift, updatedIntent, daemonIntentCacheRefresh, nil)
+	return applyReconcileDriftWithContextAndObserver(postCtx, deps, drift, updatedIntent, daemonIntentCacheRefresh, false, mcpFrontRouteObservation{}, nil)
 }
 
 func applyReconcileDriftWithContextAndObserver(
@@ -1277,6 +1315,8 @@ func applyReconcileDriftWithContextAndObserver(
 	drift []api.DriftEntry,
 	updatedIntent *api.SupervisorIntentFile,
 	daemonIntentCacheRefresh *api.DaemonIntentFile,
+	holdRoute bool,
+	routeObservation mcpFrontRouteObservation,
 	onPosted func(api.LoopEvent) error,
 ) (int, error) {
 	if deps.controllerProvider == nil {
@@ -1323,8 +1363,20 @@ func applyReconcileDriftWithContextAndObserver(
 	// keeps the scan ahead of the drift events posted below. A nil updatedIntent
 	// makes it a no-op, preserving the prior caches; daemonIntentCacheRefresh==nil
 	// means "no fresh stops source" and the stops cache is preserved.
+	var routeScanErr error
 	if updatedIntent != nil {
-		ctrl.refreshSupervisorIntentSync(updatedIntent, daemonIntentCacheRefresh)
+		routeScanErr = ctrl.refreshSupervisorIntentSync(updatedIntent, daemonIntentCacheRefresh, routeObservation)
+	} else if ctrl.eventLoop != nil && deps.routeIntake.wouldHold(routeObservation) {
+		parent := postCtx
+		if parent == nil {
+			parent = baseReconcileContext(deps)
+		}
+		enqueueCtx, cancel := context.WithTimeout(parent, reapScanBarrierTimeout)
+		err := enqueueMCPFrontRouteObservation(enqueueCtx, ctrl.eventLoop, deps.routeIntake, routeObservation)
+		cancel()
+		if err != nil {
+			return 0, err
+		}
 	} else if daemonIntentCacheRefresh != nil {
 		// Descriptor source physically absent but a fresh stops source was read:
 		// refreshSupervisorIntent's nil-intent guard would skip the stops swap, so
@@ -1336,7 +1388,12 @@ func applyReconcileDriftWithContextAndObserver(
 		return 0, nil
 	}
 	applied := 0
-	for _, entry := range drift {
+	for i := range drift {
+		entry := &drift[i]
+		isRoute := canonicalSupervisorTaskName(entry.TaskName) == api.BuiltinRouteTaskName
+		if isRoute && (holdRoute || deps.routeIntake.routeHeld()) {
+			continue
+		}
 		var kind api.SMEvent
 		switch entry.Action {
 		case api.ReconcileActionPostEvIntentUpdate:
@@ -1345,6 +1402,10 @@ func applyReconcileDriftWithContextAndObserver(
 			kind = api.EvManualRestart
 		default:
 			// no_op / needs_manual_review never dispatch SM events.
+			continue
+		}
+		if isRoute && routeScanErr != nil {
+			entry.Action = api.ReconcileActionNeedsManualReview
 			continue
 		}
 		body := map[string]any(nil)

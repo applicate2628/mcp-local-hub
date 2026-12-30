@@ -173,6 +173,28 @@ func (c *supervisorController) admitStopBatchOnLoop(command api.StopBatchCommand
 	if err := c.preflightStopBatch(command); err != nil {
 		return stopBatchLoopResult{err: err}
 	}
+	if c.routeIntake.routeHeld() {
+		accepted, _ := c.intentCache.LookupCanonical(api.BuiltinRouteTaskName)
+		stop := c.daemonIntent.Lookup(api.BuiltinRouteTaskName)
+		for _, target := range command.Targets {
+			if target.TaskName != api.BuiltinRouteTaskName {
+				continue
+			}
+			if accepted == nil {
+				return stopBatchLoopResult{err: errMCPFrontRouteIntakeHeld}
+			}
+			port, _ := api.EffectiveDaemonPort(*accepted)
+			if port != target.ExpectedPort {
+				return stopBatchLoopResult{err: errMCPFrontRouteIntakeHeld}
+			}
+			// The original stop-batch admission already validated this
+			// operator stop. Its target still uses the accepted descriptor.
+			stop = command.UnifiedStops.Tasks[target.TaskName]
+			break
+		}
+		command.SupervisorIntent = keepAcceptedMCPFrontRoute(command.SupervisorIntent, accepted, stop)
+		command.UnifiedStops = keepAcceptedMCPFrontRouteStops(command.UnifiedStops, stop)
+	}
 	joined, err := c.joinPendingStopBatch(command)
 	if err != nil {
 		return stopBatchLoopResult{err: err}
