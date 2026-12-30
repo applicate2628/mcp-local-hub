@@ -1,11 +1,14 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/preact";
+import { fireEvent, render, screen, cleanup, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
+import { ToastContainer } from "../components/Toast";
+import { clearAllToasts } from "../lib/toast-store";
 import { AddServerScreen, parseAddServerQuery } from "./AddServer";
 
 const mockFetch = vi.fn();
 beforeEach(() => {
   cleanup();
+  clearAllToasts();
   mockFetch.mockReset();
   globalThis.fetch = mockFetch as unknown as typeof fetch;
   if (!HTMLDialogElement.prototype.showModal) {
@@ -13,7 +16,7 @@ beforeEach(() => {
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
   }
 });
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); clearAllToasts(); });
 
 function mockSecretsResponse(envelope: { vault_state: string; secrets: any[]; manifest_errors: any[] }) {
   mockFetch.mockImplementation((url: string) => {
@@ -257,22 +260,41 @@ describe("AddServerScreen — readiness inline secrets", () => {
     expect(requests.filter((r) => r.url === "/api/secrets" && r.method === "POST")).toHaveLength(0);
   });
 
-  it("writes an inline secret when live readiness says missing even if the local snapshot is stale-present", async () => {
+  it.each([
+    { name: "an initialized vault", initializeWithWarning: false, refreshFails: false },
+    { name: "an init warning and a successful refresh", initializeWithWarning: true, refreshFails: false },
+    { name: "an init warning and a failed refresh", initializeWithWarning: true, refreshFails: true },
+  ])("writes the live-missing inline secret once despite a stale-present snapshot with $name", async ({ initializeWithWarning, refreshFails }) => {
     const requests: Array<{ url: string; method: string; body?: string }> = [];
     let servedStalePresentSnapshot = false;
+    let vaultInitialized = !initializeWithWarning;
     let stored = false;
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       const method = init?.method ?? "GET";
       requests.push({ url, method, body: init?.body as string | undefined });
       if (url === "/api/secrets" && method === "GET") {
-        const present = !servedStalePresentSnapshot || stored;
+        if (stored && refreshFails) {
+          return Promise.resolve(jsonResponse({ error: "Fixture refresh failed" }, 500));
+        }
+        const stalePresent = !servedStalePresentSnapshot;
         servedStalePresentSnapshot = true;
         return Promise.resolve(jsonResponse({
-          vault_state: "ok",
-          secrets: present ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
+          vault_state: stalePresent || vaultInitialized ? "ok" : "missing",
+          secrets: stalePresent || stored ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
           manifest_errors: [],
         }));
+      }
+      if (url === "/api/secrets/init-capabilities" && method === "GET") {
+        return Promise.resolve(jsonResponse({
+          schema_version: 1,
+          workflow: "cli_support_readonly",
+          path_free_errors: true,
+        }));
+      }
+      if (url === "/api/secrets/init" && method === "POST") {
+        vaultInitialized = true;
+        return Promise.resolve(jsonResponse({ vault_state: "ok", warning: "lock_release_unconfirmed" }));
       }
       if (url === "/api/secrets" && method === "POST") {
         stored = true;
@@ -309,7 +331,7 @@ describe("AddServerScreen — readiness inline secrets", () => {
     });
 
     const user = userEvent.setup();
-    render(<AddServerScreen />);
+    render(<><AddServerScreen /><ToastContainer /></>);
 
     const nameInput = document.querySelector<HTMLInputElement>("#field-name");
     expect(nameInput).toBeTruthy();
@@ -331,14 +353,37 @@ describe("AddServerScreen — readiness inline secrets", () => {
     await user.click(document.querySelector<HTMLButtonElement>('[data-action="save-and-install"]')!);
     await waitFor(() => {
       expect(requests.filter((r) => r.url.startsWith("/api/install"))).toHaveLength(1);
+      expect(screen.getByTestId("banner").textContent).toBe("Installed demo.");
     });
 
+    const initPosts = requests.filter((r) => r.url === "/api/secrets/init" && r.method === "POST");
+    expect(initPosts).toHaveLength(initializeWithWarning ? 1 : 0);
     const secretPosts = requests.filter((r) => r.url === "/api/secrets" && r.method === "POST");
     expect(secretPosts).toHaveLength(1);
+    const secretWriteIndex = requests.indexOf(secretPosts[0]);
+    if (initializeWithWarning) {
+      expect(requests.indexOf(initPosts[0])).toBeLessThan(secretWriteIndex);
+    }
+    const refreshIndex = requests.findIndex((r, i) => i > secretWriteIndex && r.url === "/api/secrets" && r.method === "GET");
+    expect(refreshIndex).toBeGreaterThan(secretWriteIndex);
+    expect(refreshIndex).toBeLessThan(requests.findIndex((r) => r.url.startsWith("/api/install")));
     expect(JSON.parse(secretPosts[0].body ?? "{}")).toEqual({
       name: "API_KEY",
       value: "fresh-secret-value",
     });
+
+    const alerts = screen.getAllByRole("alert");
+    const notices = alerts.filter((alert) => alert.getAttribute("data-toast-variant") === "warning");
+    expect(notices).toHaveLength(initializeWithWarning ? 1 : 0);
+    expect(alerts.some((alert) => alert.getAttribute("data-toast-variant") === "danger")).toBe(false);
+    const warning = "Secrets vault initialized, but recovery lock release could not be confirmed.";
+    if (initializeWithWarning) {
+      expect(within(notices[0]).getByText(warning)).toBeTruthy();
+      const dismiss = within(notices[0]).getByRole("button", { name: "Close" });
+      dismiss.focus();
+      await user.keyboard("{Enter}");
+    }
+    expect(screen.queryByText(warning)).toBeNull();
   });
 });
 

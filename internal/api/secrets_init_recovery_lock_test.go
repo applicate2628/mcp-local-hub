@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gofrs/flock"
@@ -97,6 +98,105 @@ func TestSecretsInitRecoveryLockSettlement(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestSecretsInitRecoveryProducerReleaseOutcome(t *testing.T) {
+	primary := errors.New("fixture initialization failure")
+	release := errors.New("fixture terminal lock release failure")
+	for _, tt := range []struct {
+		name                 string
+		releaseAt            int
+		initErr              error
+		wantInit             int
+		wantOK               bool
+		unverifiedRetirement bool
+	}{
+		{"settled", 0, nil, 1, true, false},
+		{"verified_retirement", 2, nil, 1, true, false},
+		{"primary_and_release", 2, primary, 1, false, false},
+		{"reserve_release_unknown", 1, nil, 0, false, false},
+		{"retired_readback_missing_and_release_unknown", 2, nil, 1, false, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			owner, _ := recoveryFixture(t)
+			lockPath := filepath.Join(owner.root, "secrets-init-recovery.lock")
+			retirementWrites := 0
+			if tt.unverifiedRetirement {
+				write := owner.write
+				owner.write = func(path string, data []byte) error {
+					if strings.HasSuffix(path, ".retired.json") {
+						retirementWrites++
+						return nil // simulate a write acknowledgement without a readable record
+					}
+					return write(path, data)
+				}
+			}
+			priorInit, priorUnlock := initVaultFn, flockUnlockFn
+			var retained *flock.Flock
+			initCalls, releaseCalls, removeCalls := 0, 0, 0
+			initVaultFn = func(string, string) error {
+				initCalls++
+				return tt.initErr
+			}
+			flockUnlockFn = func(lock *flock.Flock) error {
+				if lock.Path() == lockPath {
+					releaseCalls++
+					if releaseCalls == tt.releaseAt {
+						retained = lock
+						return release
+					}
+				}
+				return priorUnlock(lock)
+			}
+			t.Cleanup(func() {
+				initVaultFn, flockUnlockFn = priorInit, priorUnlock
+				if retained != nil {
+					if err := retained.Unlock(); err != nil {
+						t.Errorf("release retained fixture lock: %v", err)
+					}
+				}
+				unconfirmedLockReleasesMu.Lock()
+				delete(unconfirmedLockReleases, lockPath)
+				unconfirmedLockReleasesMu.Unlock()
+			})
+
+			res, err := (&API{}).secretsInitWithRecovery(func(string) error {
+				removeCalls++
+				return os.ErrNotExist
+			}, func() (*secretsInitRecoveryOwner, error) { return owner, nil })
+			wantRemoves := 0
+			if tt.initErr != nil {
+				wantRemoves = 2
+			}
+			if initCalls != tt.wantInit || removeCalls != wantRemoves {
+				t.Fatalf("init calls=%d, removes=%d; want %d, %d", initCalls, removeCalls, tt.wantInit, wantRemoves)
+			}
+			if (res.VaultState == "ok") != tt.wantOK || !tt.wantOK && res != (SecretsInitResult{}) {
+				t.Fatalf("initialization result=%+v, err=%v", res, err)
+			}
+			if tt.releaseAt == 0 {
+				if err != nil || releaseCalls != 2 {
+					t.Fatalf("settled initialization: releases=%d, err=%v", releaseCalls, err)
+				}
+				return
+			}
+			var routed *SecretsRecoveryPersistenceError
+			if !errors.As(err, &routed) || !errors.Is(err, release) || !errors.Is(err, ErrLockReleaseUnconfirmed) ||
+				errors.Is(err, primary) != (tt.initErr != nil) || IsAppliedLockReleaseUnconfirmed(err) != tt.wantOK ||
+				releaseCalls != tt.releaseAt {
+				t.Fatalf("recovery result lost its disposition: releases=%d, err=%v", releaseCalls, err)
+			}
+			if tt.unverifiedRetirement && (retirementWrites != 1 || routed.RecoveryReference().Status != "incomplete" ||
+				routed.InitError != nil || !errors.Is(routed.PersistenceCause, os.ErrNotExist)) {
+				t.Fatalf("unverified retirement changed its disposition: writes=%d, err=%v", retirementWrites, err)
+			}
+			if tt.wantOK {
+				if _, _, err := owner.readStage(routed.RecoveryReference().ID, "retired"); err != nil {
+					t.Fatalf("verified retirement is not readable: %v", err)
+				}
+			}
+		})
 	}
 }
 

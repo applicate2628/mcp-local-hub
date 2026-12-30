@@ -277,15 +277,18 @@ func (a *API) secretsInitWithRecovery(remove func(string) error, ownerFactory fu
 		}
 		ref, persistenceErr := owner.retire(reservation)
 		if persistenceErr != nil {
+			if isAppliedLockReleaseUnconfirmed(persistenceErr) {
+				result = SecretsInitResult{VaultState: "ok"}
+			}
 			return recoveryPersistenceFailure(persistenceErr, nil, ref)
 		}
 		result = SecretsInitResult{VaultState: "ok"}
 		return nil
 	})
-	if lockErr != nil {
+	if lockErr != nil && !isAppliedLockReleaseUnconfirmed(lockErr) {
 		return SecretsInitResult{}, lockErr
 	}
-	return result, nil
+	return result, lockErr
 }
 
 // SecretsInitBlocked is the typed error for D2 cases 3 and 4 (pre-existing

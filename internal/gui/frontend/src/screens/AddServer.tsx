@@ -25,7 +25,7 @@ import { AddSecretModal } from "../components/AddSecretModal";
 import { SecretPicker } from "../components/SecretPicker";
 import { BrokenRefsSummary } from "../components/BrokenRefsSummary";
 import { ReadinessPanel } from "../components/ReadinessPanel";
-import { addSecret, getSecrets, secretsInit } from "../lib/secrets-api";
+import { addSecret, getSecrets, secretsInit, secretsInitWarningMessage } from "../lib/secrets-api";
 import { inlineSecretsToWrite, secretRefKeys } from "../lib/inline-secrets";
 import { hasSecretKey, isSecretRef } from "../lib/secret-ref";
 import { ALL_CLIENTS, CORE_CLIENTS, NON_CORE_CLIENTS } from "../lib/routing";
@@ -288,7 +288,9 @@ export function AddServerScreen(props: {
     // A fresh profile has no vault yet — initialize it before the first write, or
     // addSecret fails on the uninitialized vault (Codex #378 r2).
     if (vaultState !== "ok") {
-      await secretsInit();
+      const { warning } = await secretsInit();
+      const message = secretsInitWarningMessage(warning);
+      if (message) pushToast("warning", message, { timeoutMs: 0 });
     }
     for (const [key, value] of entries) {
       if (confirmedPresentKeys.has(key)) {

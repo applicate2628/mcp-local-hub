@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { RouterState } from "../hooks/useRouter";
 import { useSecretsSnapshot } from "../lib/use-secrets-snapshot";
-import { secretsInit, restartSecret, checkSecretsInitCapability, secretsInitErrorMessage } from "../lib/secrets-api";
+import { secretsInit, restartSecret, checkSecretsInitCapability, secretsInitErrorMessage, secretsInitWarningMessage } from "../lib/secrets-api";
+import { pushToast } from "../lib/toast-store";
 import type { SecretsEnvelope, SecretRow, SecretsRotateResult, UsageRef } from "../lib/secrets-api";
 import { AddSecretModal } from "../components/AddSecretModal";
 import { PersistentRotateCTA, RotateResultBanner, RotateSecretModal } from "../components/RotateSecretModal";
@@ -136,7 +137,9 @@ function NotInitView(props: { refresh: () => Promise<void> }) {
           if (working || capability !== "ready" || err !== null) return;
           setWorking(true);
           try {
-            await secretsInit();
+            const { warning } = await secretsInit();
+            const message = secretsInitWarningMessage(warning);
+            if (message) pushToast("warning", message, { timeoutMs: 0 });
             await props.refresh();
           } catch (e) {
             setErr(secretsInitErrorMessage(e));
