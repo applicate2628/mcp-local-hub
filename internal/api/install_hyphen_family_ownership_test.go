@@ -23,6 +23,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -310,10 +311,8 @@ func TestStop_ServerDaemon_DoesNotKillSiblingPort(t *testing.T) {
 // FIX 3 (Restart) — `restart --server demo --daemon beta` must kill ONLY demo's
 // beta, never sibling demo-alpha-beta.
 //
-// The Restart legacy loop calls killDaemonByPort directly (not killByPortFn);
-// killDaemonByPort calls lookupProcess(port). We record every port lookupProcess
-// is asked about and assert 9402 is never queried, and that sch.Run/sch.Stop
-// never touch the sibling task name.
+// Record the legacy Restart flow's port observations and check that
+// it observes the target port and never observes the sibling port.
 func TestRestart_ServerDaemon_DoesNotKillSiblingPort(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
 	ownPort, siblingPort := freeDistinctLoopbackPortsForHyphenFamilyTest(t)
@@ -334,17 +333,18 @@ func TestRestart_ServerDaemon_DoesNotKillSiblingPort(t *testing.T) {
 	t.Cleanup(func() { restartSchedulerFactory = origRestart })
 
 	var queriedPorts []int
-	origLookup := lookupProcess
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(port int) (int, bool, error) {
 		queriedPorts = append(queriedPorts, port)
-		return 0, 0, 0, false // no listener → killDaemonByPort is a no-op
-	}
-	t.Cleanup(func() { lookupProcess = origLookup })
+		return 0, false, nil
+	})
 
 	if _, err := NewAPI().Restart("demo", "beta"); err != nil {
 		t.Fatalf("Restart(demo, beta): %v", err)
 	}
 
+	if !slices.Contains(queriedPorts, ownPort) {
+		t.Fatalf("Restart did not observe target port %d; probed=%v", ownPort, queriedPorts)
+	}
 	for _, p := range queriedPorts {
 		if p == siblingPort {
 			t.Fatalf("Restart(demo,beta) probed sibling demo-alpha's beta port %d; probed=%v (FIX 3 falsified)", siblingPort, queriedPorts)
@@ -386,17 +386,18 @@ func TestRestart_Server_DoesNotKillSiblingDaemon(t *testing.T) {
 	t.Cleanup(func() { restartSchedulerFactory = origRestart })
 
 	var queriedPorts []int
-	origLookup := lookupProcess
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(port int) (int, bool, error) {
 		queriedPorts = append(queriedPorts, port)
-		return 0, 0, 0, false
-	}
-	t.Cleanup(func() { lookupProcess = origLookup })
+		return 0, false, nil
+	})
 
 	if _, err := NewAPI().Restart("demo", ""); err != nil {
 		t.Fatalf("Restart(demo): %v", err)
 	}
 
+	if !slices.Contains(queriedPorts, ownPort) {
+		t.Fatalf("Restart did not observe target port %d; probed=%v", ownPort, queriedPorts)
+	}
 	for _, p := range queriedPorts {
 		if p == siblingPort {
 			t.Fatalf("Restart(demo) probed sibling demo-alpha's port %d; probed=%v (FIX 4 falsified)", siblingPort, queriedPorts)

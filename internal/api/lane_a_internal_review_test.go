@@ -349,21 +349,19 @@ func TestStopForcePortKillRejectsIdentityLookupFailure(t *testing.T) {
 	const port = 33008
 	const ownerPID = 65001
 
-	origLookup := lookupProcess
 	origIdent := processIdentityByPID
 	origTaskkill := taskkillProcessTreeByPIDFn
 	t.Cleanup(func() {
-		lookupProcess = origLookup
 		processIdentityByPID = origIdent
 		taskkillProcessTreeByPIDFn = origTaskkill
 	})
 
-	lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(gotPort int) (int, bool, error) {
 		if gotPort != port {
-			t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
+			t.Fatalf("observation port = %d, want %d", gotPort, port)
 		}
-		return ownerPID, 0, 0, true
-	}
+		return ownerPID, true, nil
+	})
 	processIdentityByPID = func(pid int) (string, string, bool) {
 		if pid != ownerPID {
 			t.Fatalf("processIdentityByPID pid = %d, want %d", pid, ownerPID)
