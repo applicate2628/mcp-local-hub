@@ -324,6 +324,14 @@ func (l *lockingClient) withSharedStdioReplay(ctx context.Context, sourceName, t
 					return err
 				}
 			}
+			// Restoring the original token keeps the original replay proof.
+			if desired == CodexSharedStdioApplied {
+				for _, p := range sources {
+					if err := validateCodexSharedStdioProjectTransport(p.before.projectEntry, target); err != nil {
+						return err
+					}
+				}
+			}
 			entered := false
 			var err error
 			result, err = scope(func(snapshot *ConfigWriteSnapshot, publish func(ConfigWriteRequest) error) (CodexSharedStdioMutationResult, error) {
