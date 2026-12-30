@@ -3765,6 +3765,7 @@ type daemonCreatorOperation struct {
 	complete                 bool
 
 	routeAggregateStarted chan struct{}
+	routeOwnerLaunch      *routeOwnerLaunch
 }
 
 func (r *daemonCreatorRecords) begin(task string) (*daemonCreatorOperation, error) {
