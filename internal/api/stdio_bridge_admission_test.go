@@ -137,6 +137,15 @@ func TestFrozenStdioBridgeAdmissionHelper(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch request.Method {
 		case "initialize":
+			if mode == "slow-initialize" {
+				timer := time.NewTimer(MCPReadinessProbeBudget + 200*time.Millisecond)
+				defer timer.Stop()
+				select {
+				case <-timer.C:
+				case <-r.Context().Done():
+					return
+				}
+			}
 			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}}}}`)
 		case "tools/list":
 			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}`)
@@ -246,6 +255,25 @@ func TestFrozenStdioBridgeAdmissionProbeReapsSuccessfulProvisionalTree(t *testin
 	}
 }
 
+func TestFrozenStdioBridgeAdmissionAllowsColdInitializeAndReaps(t *testing.T) {
+	port := reserveAdmissionPort(t)
+	t.Setenv(stdioBridgeAdmissionHelperEnv, "slow-initialize")
+	t.Setenv(stdioBridgeAdmissionHelperPortEnv, strconv.Itoa(port))
+	t.Cleanup(SetDaemonStateRootForTest(t.TempDir()))
+
+	request := FrozenStdioBridgeAdmissionRequest{
+		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
+		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
+		Port: port, StartDeadline: 3 * MCPReadinessProbeBudget,
+	}
+	if err := admitFrozenStdioBridgeRequest(t, t.Context(), request); err != nil {
+		t.Fatalf("admit cold helper within startup deadline: %v", err)
+	}
+	if portInUse(port) {
+		t.Fatalf("cold provisional admission left port %d in use", port)
+	}
+}
+
 func TestFrozenStdioBridgeAdmissionProbeReturnsTypedLegacyProtocolFailureAndReaps(t *testing.T) {
 	port := reserveAdmissionPort(t)
 	t.Setenv(stdioBridgeAdmissionHelperEnv, "legacy")
@@ -280,8 +308,9 @@ func TestFrozenStdioBridgeAdmissionCancellationReapsProvisionalTree(t *testing.T
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
 	})
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("admit canceled = %v, want deadline exceeded", err)
+	var reaped *stdioBridgeAdmissionReapedError
+	if !errors.Is(err, context.DeadlineExceeded) || !errors.As(err, &reaped) {
+		t.Fatalf("admit canceled = %v, want deadline exceeded with provisional owner reaped", err)
 	}
 	if elapsed := time.Since(started); elapsed > time.Second {
 		t.Fatalf("canceled admission returned after %s, want bounded cleanup", elapsed)

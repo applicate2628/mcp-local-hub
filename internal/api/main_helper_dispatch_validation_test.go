@@ -59,7 +59,7 @@ func TestClassifyAPITestHelperDispatch(t *testing.T) {
 			want: want,
 		})
 	}
-	for _, mode := range []string{"ready", "legacy", "hang"} {
+	for _, mode := range []string{"ready", "legacy", "hang", "slow-initialize"} {
 		tests = append(tests, testCase{
 			name: "stdio " + mode, selector: "^TestFrozenStdioBridgeAdmissionHelper$",
 			env:  map[string]string{stdioBridgeAdmissionHelperEnv: mode, stdioBridgeAdmissionHelperPortEnv: "12345", apiTestChildTempParentEnv: root},
