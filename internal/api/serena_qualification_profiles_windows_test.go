@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -70,12 +71,13 @@ func TestPreparedSerenaQualificationProfilesUseOwnedRoot(t *testing.T) {
 	if err != nil || reservation.Validate(profiles) != nil {
 		t.Fatal("original reservation release failed", err)
 	}
-	host, err := profiles.HostInputs(work, PreparedSerenaQualificationRequest{
+	qualification := PreparedSerenaQualificationRequest{
 		QualificationID: "qualification-profiles", Request: r,
 		Inputs: SerenaPreparationInputs{Request: r, EnvironmentProjectionSHA256: r.BuildEnvironmentSHA256},
 		Roots:  roots, Installation: installed, WorkDeadline: r.WorkDeadline,
 		CleanupDeadline: r.AbsoluteCleanupDeadline, Resources: profiles,
-	})
+	}
+	host, err := profiles.HostInputs(work, qualification)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,5 +126,11 @@ func TestPreparedSerenaQualificationProfilesUseOwnedRoot(t *testing.T) {
 	}
 	if _, err := os.Stat(ownedRoot); !os.IsNotExist(err) {
 		t.Fatal("profile tree still present", err)
+	}
+	if err := work.Err(); err != nil {
+		t.Fatal("original work context ended before checking stale host inputs", err)
+	}
+	if stale, err := profiles.HostInputs(work, qualification); err == nil || !reflect.DeepEqual(stale, PreparedSerenaQualificationHostInputs{}) {
+		t.Fatal("HostInputs must reject with empty inputs after the owned profile directory was removed", err)
 	}
 }

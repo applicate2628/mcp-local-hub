@@ -81,7 +81,7 @@ func AcquireUnpublishedSerenaQualificationResources(ctx context.Context, r Prepa
 		return nil, errors.New("SERENA_QUALIFICATION_RESOURCE_DEADLINE_INVALID")
 	}
 	resource = &PreparedSerenaQualificationResources{request: r, installation: installed, qualificationID: qualificationID, key: key}
-	resource.tree, err = AcquireSerenaOwnedTree(ctx, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "qualification", QualificationID: qualificationID, Limits: r.OwnedTreeLimits})
+	resource.tree, err = AcquireSerenaOwnedTree(ctx, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "qualification", QualificationID: qualificationID, Limits: r.OwnedTreeLimits, AbsoluteCleanupDeadline: r.AbsoluteCleanupDeadline})
 	if err != nil {
 		return resource, err
 	}
@@ -145,6 +145,11 @@ func (r *PreparedSerenaQualificationResources) HostInputs(ctx context.Context, r
 	r.mu.Unlock()
 	if port <= 0 || port > 65535 || reservation == nil || reservation.Validate(r) != nil {
 		return PreparedSerenaQualificationHostInputs{}, errors.New("SERENA_QUALIFICATION_ORIGINAL_RESERVATION_NOT_RELEASED")
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cleanupAttempted {
+		return PreparedSerenaQualificationHostInputs{}, errors.New("SERENA_QUALIFICATION_RESOURCE_CLEANUP_STARTED")
 	}
 	root := filepath.Join(r.request.Namespace, r.key, "qualifications", r.qualificationID)
 	// Python resolves Path.home() during import even when SERENA_HOME is set.
