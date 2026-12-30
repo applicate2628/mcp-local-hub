@@ -1849,7 +1849,7 @@ func assertCanonicalPrepareHeldDirectory(t *testing.T, txn *WindowsProductTxn) {
 
 func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRecovery(t *testing.T) {
 	f := newQualifiedUpgradeGUICommandFixture(t)
-	actors := startQualifiedUpgradeGUIActors(t, f)
+	actors := startQualifiedUpgradeGUIActors(t, f, f.target)
 	held := actors.held
 	cmd := newUpgradeCmdReal()
 	cmd.SetContext(t.Context())
@@ -1981,14 +1981,36 @@ func (f *upgradeGUIProjectedTaskFake) settleRestoredUpgradeAutorun() error {
 }
 
 func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff(t *testing.T) {
-	t.Run("success", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, false) })
-	t.Run("failed-gui-proof", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, true) })
+	t.Run("success", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, false, false) })
+	t.Run("failed-gui-proof", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, false, true) })
 }
 
-func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
-	f := newQualifiedUpgradeGUICommandFixture(t)
+func TestUpgradeGUIOwnedCurrentPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff(t *testing.T) {
+	t.Run("success", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, true, false) })
+	t.Run("failed-gui-proof", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, true, true) })
+}
+
+func testUpgradeGUIOwnedTaskProjection(t *testing.T, current, failGUIProof bool) {
+	t.Helper()
+	var f *qualifiedUpgradeGUICommandFixture
+	var targets binaryadmission.WindowsCanonicalEntrySetTargetsV2
+	if current {
+		f, _ = newQualifiedCurrentUpgradeCommandFixture(t)
+		var err error
+		targets, err = binaryadmission.CanonicalEntryTargetsV2(f.target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		useQualifiedUpgradeCommandTransaction(t, f, targets.ProductPath, targets.IdentityPath, true)
+	} else {
+		f = newQualifiedUpgradeGUICommandFixture(t)
+	}
+	priorPath := f.target
+	if current {
+		priorPath = targets.ProductPath
+	}
 	useQualifiedUpgradeCommandSuccessorBackend(t, f)
-	actors := startQualifiedUpgradeGUIActors(t, f)
+	actors := startQualifiedUpgradeGUIActors(t, f, priorPath)
 	held := actors.held
 	cmd := newUpgradeCmdReal()
 	cmd.SetContext(t.Context())
@@ -2012,6 +2034,10 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 	autostartBackendFactoryFn = func() (autostart.Backend, error) { return legacyBackend, nil }
 	t.Cleanup(func() { autostartBackendFactoryFn = priorBackend })
 	failedProof := errors.New("injected failure before GUI readiness")
+	journalPath := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+	receiptPath := filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")
+	var committedJournal windowsProductRecoveryJournalV3
+	var journalAtHandoff, receiptAtHandoff []byte
 	projectedDigest := strings.Repeat("d", 64)
 	taskPresent := true
 	projections := 0
@@ -2040,13 +2066,12 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 				if err != nil {
 					return err
 				}
-				raw, err := os.ReadFile(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json"))
+				raw, err := os.ReadFile(receiptPath)
 				if err != nil {
 					return err
 				}
-				decoded, err := DecodeUpgradeReceipt(raw)
-				if err != nil || decoded.V3 == nil || decoded.V3.TaskSetSHA256 != projectedDigest {
-					t.Fatalf("published receipt does not bind settled task set: %+v %v", decoded, err)
+				if !bytes.Equal(raw, receiptAtHandoff) {
+					t.Fatal("receipt changed between GUI handoff and OFF projection")
 				}
 				taskPresent = false
 				projections++
@@ -2069,12 +2094,31 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 			return nil, nil
 		},
 		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
-		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		ObservePair: func(_ context.Context, stateDir, target string) (*upgradeGUIHeldTopology, error) {
+			if stateDir != f.stateDir || target != priorPath {
+				t.Fatalf("observed a different prior Product: state=%s target=%s", stateDir, target)
+			}
+			return held, nil
+		},
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn || txn.prepared == nil || txn.prepared.journal.Phase != WindowsProductRecoveryGUIOwnedStopPending {
-				t.Fatal("stop before V3 pending readback")
+				t.Fatal("stop before GUI-owned pending readback")
 			}
-			assertCanonicalPrepareHeldDirectory(t, txn)
+			if current {
+				pending, err := v2TxnReadFixtureJournal(journalPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				e := pending.EntryBundle
+				if pending.Phase != WindowsProductRecoveryGUIOwnedStopPending ||
+					e.Bundle.BeforeKind != binaryadmission.WindowsCanonicalEntryBeforeBundleV2 || len(e.Moves) != 0 ||
+					e.PriorRuntime == nil || e.PriorRuntime.Path != priorPath ||
+					e.PriorRuntime.SHA256 != held.PriorRuntime.Artifact().SHA256 || e.Expected.Product.SHA256 != f.candidateDigest {
+					t.Fatal("stop preceded durable binding of the original and staged Product")
+				}
+			} else {
+				assertCanonicalPrepareHeldDirectory(t, txn)
+			}
 			if err := verifyUpgradePriorRuntimeTopology(ctx, held.PriorRuntime, held); err != nil {
 				t.Fatal(err)
 			}
@@ -2091,29 +2135,41 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 			return lease, nil
 		},
 		ObserveAfterPair: func(ctx context.Context, stateDir, target string, ports []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error) {
-			if stops != 1 || stateDir != f.stateDir || target != f.target || len(ports) != 0 {
-				t.Fatalf("post-stop observation order/ports: stops=%d ports=%v", stops, ports)
+			if stops != 1 || stateDir != f.stateDir || target != priorPath || len(ports) != 0 || f.successorStarts != 0 {
+				t.Fatalf("post-stop observation order/ports: stops=%d target=%s ports=%v successor starts=%d", stops, target, ports, f.successorStarts)
 			}
 			return observeWindowsProductPairQuiescence(ctx, stateDir, target, ports)
 		},
 		AfterCommitPair: func(journal windowsProductRecoveryJournalV3, release func() error) error {
 			forward++
-			if !taskPresent {
-				t.Fatal("OFF removed Task before required RUNNING handoff")
+			if !taskPresent || f.successorStarts != 1 || f.successorReady != 1 || lease.released != 0 {
+				t.Fatal("GUI handoff requires the ready successor, enabled Task and held reservation")
 			}
-			if journal.Phase != WindowsProductRecoveryCommitDecided || journal.Quiescence == nil || !journal.PriorFleetReaped || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent {
-				t.Fatalf("forward before settled V3: %+v", journal)
+			if journal.Phase != WindowsProductRecoveryCommitDecided || journal.Quiescence == nil || !journal.PriorFleetReaped ||
+				journal.PreSettlement == nil || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent {
+				t.Fatalf("forward before settled fleet: %+v", journal)
 			}
-			if _, err := os.Stat(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")); err != nil {
-				t.Fatalf("receipt not read back before GUI return: %v", err)
+			receiptAtHandoff = mustReadFile(t, receiptPath)
+			receipt, err := DecodeUpgradeReceipt(receiptAtHandoff)
+			if err != nil || receipt.V3 == nil || receipt.V3.TransactionID != journal.TransactionID ||
+				receipt.V3.TaskSetSHA256 != projectedDigest || receipt.V3.Artifact.SHA256 != f.candidateDigest {
+				t.Fatalf("GUI handoff lacks the published transaction receipt: %v", err)
 			}
-			raw, err := os.ReadFile(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3))
-			if err != nil {
-				t.Fatal("committed journal removed before GUI handoff", err)
-			}
-			persisted, err := decodeWindowsProductRecoveryJournalV3(raw)
-			if err != nil || persisted.Phase != WindowsProductRecoveryCommitDecided || persisted.EntrySet == nil {
+			journalAtHandoff = mustReadFile(t, journalPath)
+			committedJournal, err = decodeWindowsProductRecoveryJournalV3(journalAtHandoff)
+			if err != nil || committedJournal.Phase != WindowsProductRecoveryCommitDecided || committedJournal.TransactionID != journal.TransactionID {
 				t.Fatalf("GUI handoff lacks the durable complete-set commit decision: %v", err)
+			}
+			if current {
+				bundle := receipt.V3.EntryBundle
+				if committedJournal.EntryBundle == nil || committedJournal.EntrySet != nil || bundle == nil ||
+					bundle.TransactionID != journal.TransactionID || bundle.CanonicalEntryPath != f.target ||
+					bundle.ProductPath != targets.ProductPath || bundle.IdentityPath != targets.IdentityPath ||
+					bundle.IdentitySHA256 != committedJournal.EntryBundle.Expected.Identity.SHA256 {
+					t.Fatal("GUI handoff receipt and recovery do not bind the installed V2 entry bundle")
+				}
+			} else if committedJournal.EntrySet == nil {
+				t.Fatal("GUI handoff lacks the legacy entry-set commit decision")
 			}
 			if err := release(); err != nil {
 				return err
@@ -2128,10 +2184,27 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 	if legacyBackend.disableCalls != 0 || !legacyBackend.installed {
 		t.Fatalf("GUI readiness path made an unguarded task delete: calls=%d taskPresent=%v", legacyBackend.disableCalls, legacyBackend.installed)
 	}
+	if stops != 1 || forward != 1 || lease.released != 1 || f.successorStarts != 1 || f.successorReady != 1 || !f.tasks.closed {
+		t.Fatalf("command did not settle the expected owners: err=%v stops=%d forward=%d release=%d", err, stops, forward, lease.released)
+	}
+	if current {
+		installed, acquireErr := binaryadmission.AcquireWindowsCanonicalEntrySetV2(t.Context(), targets, committedJournal.EntryBundle.Expected)
+		if installed != nil {
+			acquireErr = errors.Join(acquireErr, installed.Close())
+		}
+		if acquireErr != nil || installed == nil {
+			t.Fatalf("installed Product and identity do not match the committed bundle: %v", acquireErr)
+		}
+		v2TxnAssertFixtureRoot(t, filepath.Dir(f.target), targets)
+	}
 	if failGUIProof {
-		if !errors.Is(err, failedProof) || projections != 0 || !taskPresent ||
-			f.txn.prepared.journal.Phase != WindowsProductRecoveryCommitDecided {
+		if !errors.Is(err, failedProof) || !errors.Is(err, ErrWindowsProductRecoveryPending) ||
+			projections != 0 || !taskPresent || f.tasks.discarded || f.txn.prepared.journal.Phase != WindowsProductRecoveryCommitDecided {
 			t.Fatalf("failed GUI proof: err=%v projections=%d taskPresent=%v phase=%s", err, projections, taskPresent, f.txn.prepared.journal.Phase)
+		}
+		if !bytes.Equal(mustReadFile(t, journalPath), journalAtHandoff) ||
+			!bytes.Equal(mustReadFile(t, receiptPath), receiptAtHandoff) {
+			t.Fatal("failed GUI proof changed the durable commit decision or receipt")
 		}
 		return
 	}
@@ -2141,10 +2214,10 @@ func testUpgradeGUIOwnedTaskProjection(t *testing.T, failGUIProof bool) {
 	if projections != 1 || taskPresent {
 		t.Fatalf("OFF projection count=%d, task present=%v", projections, taskPresent)
 	}
-	if stops != 1 || forward != 1 || lease.released != 1 || f.successorStarts != 1 || f.successorReady != 1 || f.txn.prepared.journal.Phase != WindowsProductRecoverySettledCommit {
-		t.Fatalf("settlement stops=%d forward=%d release=%d phase=%s", stops, forward, lease.released, f.txn.prepared.journal.Phase)
+	if !f.tasks.discarded || f.txn.prepared.journal.Phase != WindowsProductRecoverySettledCommit {
+		t.Fatalf("successful GUI handoff left unsettled recovery: phase=%s", f.txn.prepared.journal.Phase)
 	}
-	if _, err := os.Stat(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(journalPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("settled journal remains: %v", err)
 	}
 }
