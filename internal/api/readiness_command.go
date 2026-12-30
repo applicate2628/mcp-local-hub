@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -109,13 +110,21 @@ func (p apiCommandMutationAdapter) Install(ctx context.Context, opts InstallOpts
 	return p.api.installCommandMutation(ctx, opts)
 }
 
+func (p apiCommandMutationAdapter) installWithAttempt(ctx context.Context, opts InstallOpts, attempt *installAttemptMutation) (InstallMutationReceiptV1, error) {
+	return p.api.installCommandMutationAttempt(ctx, opts, attempt)
+}
+
 func (p apiCommandMutationAdapter) Restart(ctx context.Context, req RestartCommandRequestV1) (RestartMutationReceiptV1, error) {
 	return p.api.restartCommandMutation(ctx, req)
 }
 
 func (a *API) installCommandMutation(ctx context.Context, opts InstallOpts) (InstallMutationReceiptV1, error) {
+	return a.installCommandMutationAttempt(ctx, opts, nil)
+}
+
+func (a *API) installCommandMutationAttempt(ctx context.Context, opts InstallOpts, attempt *installAttemptMutation) (InstallMutationReceiptV1, error) {
 	var receipt InstallMutationReceiptV1
-	err := a.installWithFrozenPlan(ctx, opts, func(frozen InstallMutationReceiptV1) { receipt = frozen })
+	err := a.installWithFrozenPlanAttempt(ctx, opts, func(frozen InstallMutationReceiptV1) { receipt = frozen }, attempt)
 	// A nil error cannot substitute for the mutation owner's commit receipt.
 	return receipt, err
 }
@@ -249,6 +258,88 @@ func (c CommandCoordinator) Install(ctx context.Context, opts InstallOpts) (Comm
 		return commandSettlementV1(CommandOperationInstall, "not_committed", nil, ReadinessSnapshotV1{}), fmt.Errorf("command install mutation port is unavailable")
 	}
 	receipt, err := c.Mutation.Install(ctx, opts)
+	return c.settleInstallMutation(ctx, opts, receipt, err)
+}
+
+// installAttemptMutation transfers a single reservation from the manifest-locked
+// mutation to the coordinator. The manifest lease is released before readiness.
+type installAttemptMutation struct {
+	request               *InstallAttemptRequest
+	reservation           *installAttemptReservation
+	state                 InstallAttemptState
+	effectsMayHaveStarted bool
+	manifestReleased      bool
+}
+
+func admitInstallAttemptLeaseHeld(ctx context.Context, name, expectedHash, selectedHash string, mutation *installAttemptMutation) error {
+	var request *InstallAttemptRequest
+	if mutation != nil {
+		request = mutation.request
+	}
+	if request != nil && expectedHash == "" {
+		// Install by name still binds the revision selected under this lease.
+		expectedHash = selectedHash
+	}
+	reservation, state, err := beginInstallAttemptLeaseHeld(ctx, name, expectedHash, selectedHash, request)
+	if mutation != nil {
+		mutation.reservation, mutation.state = reservation, state
+	}
+	if request != nil && reservation == nil && err == nil {
+		return fmt.Errorf("install attempt admission returned without a reservation")
+	}
+	return err
+}
+
+// InstallWithAttempt applies an explicitly keyed install and settles the same
+// reservation after readiness. A nil request keeps the legacy command contract.
+func (c CommandCoordinator) InstallWithAttempt(ctx context.Context, opts InstallOpts, request *InstallAttemptRequest) (settlement CommandSettlementV1, state InstallAttemptState, result *InstallAttemptReceipt, err error) {
+	if request == nil {
+		settlement, err = c.Install(ctx, opts)
+		return settlement, state, nil, err
+	}
+	settlement = commandSettlementV1(CommandOperationInstall, "not_committed", nil, ReadinessSnapshotV1{})
+	if err := ctx.Err(); err != nil {
+		return settlement, state, nil, err
+	}
+	if opts.DryRun || opts.ProjectClientRollback != nil {
+		return settlement, state, nil, fmt.Errorf("install attempts require an applied install")
+	}
+	port, ok := c.Mutation.(interface {
+		installWithAttempt(context.Context, InstallOpts, *installAttemptMutation) (InstallMutationReceiptV1, error)
+	})
+	if !ok {
+		return settlement, state, nil, fmt.Errorf("command install attempt mutation port is unavailable")
+	}
+	attempt := installAttemptMutation{request: request}
+	completion := installAttemptCompletion{result: InstallAttemptResultUnknown}
+	defer func() {
+		if attempt.reservation == nil {
+			return
+		}
+		var finishErr error
+		state, result, finishErr = attempt.reservation.finish(ctx, completion)
+		if finishErr != nil {
+			// Keep the receiving settlement alongside the closure error.
+			err = errors.Join(err, finishErr)
+		}
+	}()
+	receipt, mutationErr := port.installWithAttempt(ctx, opts, &attempt)
+	settlement, err = c.settleInstallMutation(ctx, opts, receipt, mutationErr)
+	switch {
+	case !attempt.effectsMayHaveStarted && attempt.manifestReleased:
+		completion = installAttemptCompletion{result: InstallAttemptResultPreEffect, resourcesSettled: true}
+	case receipt.Committed:
+		completion = installAttemptCompletion{
+			result: InstallAttemptResultCommittedUnverified, resourcesSettled: attempt.manifestReleased && mutationErr == nil,
+		}
+		if completion.resourcesSettled && err == nil && settlement.CommitState == "settled" && settlement.Snapshot.Settled {
+			completion.result = InstallAttemptResultVerified
+		}
+	}
+	return settlement, attempt.state, nil, err
+}
+
+func (c CommandCoordinator) settleInstallMutation(ctx context.Context, opts InstallOpts, receipt InstallMutationReceiptV1, err error) (CommandSettlementV1, error) {
 	if err != nil {
 		commitState := "not_committed"
 		if receipt.Committed {

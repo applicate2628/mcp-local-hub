@@ -8,6 +8,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, cleanup, fireEvent, screen } from "@testing-library/preact";
 import { CatalogScreen } from "./Catalog";
 import type { DaemonStatus } from "../types";
+import { withInstallAttempts } from "../../testdata/install-attempts";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -24,7 +25,7 @@ function noContentResponse(): Response {
 // fetchRouter dispatches each fetch call to the matching response based
 // on the request URL prefix (same helper shape as Servers.test.tsx).
 function fetchRouter(routes: Record<string, (init?: RequestInit) => Response | Promise<Response>>) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  return withInstallAttempts(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     for (const prefix of Object.keys(routes)) {
       if (url.startsWith(prefix)) {
@@ -171,9 +172,9 @@ describe("CatalogScreen", () => {
     expect(screen.queryByTestId("catalog-installed-time")).toBeNull();
   });
 
-  it("clicking Install POSTs /api/install?name=X and reflects success", async () => {
+  it("clicking Install POSTs a keyed attempt and reflects success", async () => {
     let statusCallCount = 0;
-    const installCalls: string[] = [];
+    const installCalls: unknown[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(
       fetchRouter({
         "/api/catalog": () => jsonResponse(200, { catalog: [entry("time")] }),
@@ -190,9 +191,7 @@ describe("CatalogScreen", () => {
         // Install gate opens on click and fetches readiness BEFORE the POST.
         "/api/server/readiness": () => readyReadiness("time"),
         "/api/install": (init) => {
-          // The URL prefix matched; capture nothing from init (the name is
-          // on the query string), record the call, and return 204.
-          installCalls.push(init?.method ?? "");
+          installCalls.push(JSON.parse(String(init?.body)));
           return noContentResponse();
         },
         "/api/marketplace": emptyMarketplace,
@@ -215,12 +214,13 @@ describe("CatalogScreen", () => {
       expect(screen.queryByTestId("catalog-installed-time")).toBeTruthy();
     });
 
-    // The POST carried the server name on the query string.
+    // The POST binds the server name and the observed generation in its body.
     const calls = fetchSpy.mock.calls.map((c) =>
       typeof c[0] === "string" ? c[0] : c[0]?.toString(),
     );
-    expect(calls).toContain("/api/install?name=time");
-    expect(installCalls).toEqual(["POST"]);
+    expect(calls).toContain("/api/install");
+    expect(calls).toContain("/api/install/attempt/ack");
+    expect(installCalls).toEqual([{ name: "time", attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } }]);
   });
 
   it("treats a 200 {warning} install as success and surfaces the warning (bot PR #494 P2)", async () => {
@@ -384,7 +384,7 @@ describe("CatalogScreen", () => {
     )) as HTMLButtonElement;
     // Blocker present → Confirm disabled, blocker count + guided Fix shown.
     await waitFor(() => expect(confirm.disabled).toBe(true));
-    expect(confirm.textContent).toContain("blocker");
+    await waitFor(() => expect(confirm.textContent).toContain("blocker"));
     expect(screen.getByText("Install gdb")).toBeTruthy();
   });
 

@@ -4,6 +4,7 @@ package install
 
 import (
 	"context"
+	"errors"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/daemon_env_overlay"
@@ -22,6 +23,25 @@ func ServerOptions(name, expectedHash string, guiPort int) api.InstallOpts {
 // Server runs an install through the retained API and its readiness coordinator.
 func Server(ctx context.Context, a *api.API, opts api.InstallOpts) (api.CommandSettlementV1, error) {
 	return api.NewCommandCoordinator(a).Install(ctx, opts)
+}
+
+// ServerWithAttempt runs a keyed install through the retained command owner.
+func ServerWithAttempt(ctx context.Context, a *api.API, opts api.InstallOpts, request *api.InstallAttemptRequest) (api.CommandSettlementV1, api.InstallAttemptState, *api.InstallAttemptReceipt, error) {
+	return api.NewCommandCoordinator(a).InstallWithAttempt(ctx, opts, request)
+}
+
+// VerifiedAttemptFinalizationError preserves the verified readiness observation
+// when the attempt owner fails to finalize. The underlying error stays private.
+func VerifiedAttemptFinalizationError(settlement api.CommandSettlementV1, err error) error {
+	if err == nil || !settlement.Snapshot.Settled {
+		return nil
+	}
+	switch settlement.CommitState {
+	case "settled", api.CommandCommitStateCommittedUnverified:
+		return errors.New("Installation and readiness were verified, but the attempt could not be finalized. Read the install attempt status before taking further action.")
+	default:
+		return nil
+	}
 }
 
 // Marketplace is the production entry point for both graphical and headless

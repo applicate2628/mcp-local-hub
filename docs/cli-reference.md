@@ -18,11 +18,35 @@ For install / per-client behaviour / troubleshooting see
 | `mcphub install --server <name> --all-clients` | Install every client binding declared by the manifest |
 | `mcphub install --all` | Bulk install every manifest under `servers/` into default clients |
 | `mcphub install --server <n> --dry-run` | Print plan without applying |
+| `mcphub install --server <name> --json --attempt-generation <generation> --attempt-key <key> --expected-hash <sha256>` | Apply a keyed install for one server and return the original receipt as JSON on verified success |
+| `mcphub install attempt status --server <name>` | Read the current attempt state as JSON, without the receipt token |
+| `mcphub install attempt ack --server <name>` | Read acknowledgment JSON from stdin and return the resulting attempt state |
 | `mcphub uninstall --server <name>` | Remove managed daemon intent and client entries (backups retained) |
 | `mcphub status` | Read the supervisor-owned fleet view with lifecycle state, PID, RAM, uptime, and health details |
 | `mcphub restart --server <n>` / `--all` | Request supervisor-owned restart/reconcile for one or all daemons |
 | `mcphub stop --server <n>` / `--all` | Persist stopped intent and settle the selected managed daemons |
 | `mcphub version` | Print version, commit, build metadata |
+
+A keyed install requires an existing setup. Read the server's attempt status.
+Use the generation from a `free` status, a fresh 32-character lowercase hex
+key, and the exact 64-character lowercase SHA-256 of the manifest to install.
+For previews, checks, bulk installs, upgrades, reconciliation, and project
+attachments, use their ordinary commands.
+
+Keep the receipt private and pass its JSON to `install attempt ack` on stdin.
+The token appears only in the original verified install's receipt. If the
+output is lost or the install is interrupted, read status first. Once the
+attempt is recorded, submitting the same install request again cannot repeat
+the installation or recover the receipt.
+
+If the receipt is unavailable, inspect the recorded outcome. When
+`reviewable` is `true`, acknowledge a deliberate review by sending the exact
+`generation`, `key`, `manifest_hash`, `status`, and `result` from status,
+plus `"review": true`. Omit the token in review mode. Acknowledgment frees
+the attempt and retains its recorded result. An exact retry of a successful
+acknowledgment returns the recorded state while that generation is current.
+Ordinary installs issue no attempt receipt and cannot bypass a protected
+attempt for the same server.
 
 On Windows, `mcphub status --workspace-scoped --json` distinguishes three Task Scheduler outcomes.
 
