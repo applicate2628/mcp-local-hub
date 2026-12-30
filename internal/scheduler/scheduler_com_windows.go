@@ -53,6 +53,37 @@ type schedulerCOMResponse struct {
 // The script is fixed code. Request values arrive solely through JSON stdin;
 // task names are never interpolated into PowerShell source.
 const schedulerCOMScript = `$r=[Console]::In.ReadToEnd()|ConvertFrom-Json;try{
+$readOperation=$r.operation -in @('list','status','export','observe_gui_task','verify_owned_gui')
+function Get-TaskProperty($object,[string]$name){
+ if(!$readOperation -or $null -eq $object){return ,$object.$name}
+ # Invoke the getter as a method. PowerShell property syntax can suppress
+ # getter failures and return null, losing the native HRESULT.
+ $property=$object.PSObject.Properties[$name]
+ if($null -ne $property){return ,($property.get_Value())}
+}
+function Get-TaskOwner($task){
+ $definition=Get-TaskProperty $task 'Definition'
+ $principal=Get-TaskProperty $definition 'Principal'
+ Get-TaskProperty $principal 'UserId'
+}
+function Get-TaskRow($task){
+ [pscustomobject]@{
+  name=Get-TaskProperty $task 'Name'
+  state=[int](Get-TaskProperty $task 'State')
+  xml=[string](Get-TaskProperty $task 'Xml')
+  owner=[string](Get-TaskOwner $task)
+ }
+}
+function Get-NativeHRESULT($exception){
+ $native=$null;$last=$exception
+ while($null -ne $exception){
+  $last=$exception
+  if($exception -is [System.Runtime.InteropServices.COMException]){$native=$exception.HResult}
+  $exception=$exception.InnerException
+ }
+ if($null -eq $native){$native=$last.HResult}
+ return [uint32]([int64]$native -band 0xffffffffL)
+}
 function Get-OwnerSID([string]$owner){
  if([string]::IsNullOrWhiteSpace($owner)){return ''}
  if($owner.StartsWith('S-1-')){return ([System.Security.Principal.SecurityIdentifier]::new($owner)).Value}
@@ -93,9 +124,9 @@ function Test-OwnedDefinition($task,[string]$snapshot,$request){
   }
   foreach($node in @($uri,$owner,$cmd,$args)){if($node.SelectNodes('*').Count -ne 0){return $false}}
   if($exec.SelectNodes('*').Count -gt 3 -or $exec.SelectNodes('*[not(self::t:Command or self::t:Arguments or self::t:WorkingDirectory)]',$ns).Count -ne 0 -or $exec.SelectNodes('t:WorkingDirectory',$ns).Count -gt 1){return $false}
-  if($uri.InnerText -cne [string]$request.name -or ('\'+[string]$task.Name) -cne [string]$request.name -or $cmd.InnerText -ine $command){return $false}
+  if($uri.InnerText -cne [string]$request.name -or ('\'+[string](Get-TaskProperty $task 'Name')) -cne [string]$request.name -or $cmd.InnerText -ine $command){return $false}
   if([string]::IsNullOrWhiteSpace($principal.GetAttribute('id')) -or $actions.GetAttribute('Context') -cne $principal.GetAttribute('id')){return $false}
-  if((Get-OwnerSID $owner.InnerText) -cne [string]$request.expected_owner -or (Get-OwnerSID ([string]$task.Definition.Principal.UserId)) -cne [string]$request.expected_owner){return $false}
+  if((Get-OwnerSID $owner.InnerText) -cne [string]$request.expected_owner -or (Get-OwnerSID ([string](Get-TaskOwner $task))) -cne [string]$request.expected_owner){return $false}
   if(!$run -and ($doc.SelectNodes('/t:Task/t:Triggers/*',$ns).Count -ne 1 -or $doc.SelectNodes('/t:Task/t:Triggers/t:LogonTrigger',$ns).Count -ne 1)){return $false}
   $expectedArgs=if($role -ceq 'gui'){'^gui\s+--no-browser(?:\s+--strict-mode)?$'}else{'^supervise(?:\s+--strict-mode)?$'}
   if($args.InnerText -cnotmatch $expectedArgs){return $false}
@@ -105,6 +136,9 @@ function Test-OwnedDefinition($task,[string]$snapshot,$request){
    if($null -ne $strict -and ($strict -isnot [bool] -or $strict -ne $args.InnerText.EndsWith('--strict-mode',[System.StringComparison]::Ordinal))){return $false}
   }
   return $true
+ }catch [System.Management.Automation.GetValueException]{
+  if($readOperation){throw}
+  return $false
  }catch{return $false}
 }
 function Test-OwnedWorkspaceAction($task,$request){
@@ -118,20 +152,20 @@ $s=New-Object -ComObject 'Schedule.Service';$s.Connect();$f=$s.GetFolder('\');
 # Include hidden tasks in named lookups so hidden does not mean absent; preserve List's visible-only scope.
 $flags=1;if($r.operation -eq 'list'){$flags=0};$all=@($f.GetTasks($flags));$n=([string]$r.name).TrimStart('\');
 if($r.operation -in @('observe_gui_task','verify_owned_gui','delete_owned_gui')){
- $matches=@($all|Where-Object {$_.Name -ieq $n});
- if($matches.Count -gt 1 -or ($matches.Count -eq 1 -and $matches[0].Name -cne $n)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
-}else{$matches=@($all|Where-Object {$_.Name -ceq $n})}
+ $matches=@($all|Where-Object {(Get-TaskProperty $_ 'Name') -ieq $n});
+ if($matches.Count -gt 1 -or ($matches.Count -eq 1 -and (Get-TaskProperty $matches[0] 'Name') -cne $n)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
+}else{$matches=@($all|Where-Object {(Get-TaskProperty $_ 'Name') -ceq $n})}
 $t=$matches[0];
-if($r.operation -eq 'list'){$rows=@($all|Where-Object {$_.Name.StartsWith([string]$r.prefix)}|ForEach-Object{[pscustomobject]@{name=$_.Name;state=[int]$_.State;xml=[string]$_.Xml;owner=[string]$_.Definition.Principal.UserId}});[pscustomobject]@{ok=$true;tasks=$rows}|ConvertTo-Json -Compress -Depth 4;exit};
+if($r.operation -eq 'list'){$rows=@($all|Where-Object {(Get-TaskProperty $_ 'Name').StartsWith([string]$r.prefix)}|ForEach-Object{Get-TaskRow $_});[pscustomobject]@{ok=$true;tasks=$rows}|ConvertTo-Json -Compress -Depth 4;exit};
 if($null -eq $t){[pscustomobject]@{ok=$false;kind='task_absent'}|ConvertTo-Json -Compress;exit};
 if($r.operation -in @('run_owned','verify_owned_gui','delete_owned_gui')){
- $snapshot=[string]$t.Xml
+ $snapshot=[string](Get-TaskProperty $t 'Xml')
  if($r.operation -cne 'run_owned' -and $snapshot -cne [string]$r.expected_xml){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
  if($matches.Count -ne 1 -or !(Test-OwnedDefinition $t $snapshot $r)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
  # The recovery caller owns the cooperative lease. These reads detect observed
  # drift; Task Scheduler exposes no atomic compare-and-mutate for external writers.
  $current=$f.GetTask($n)
- if([string]$t.Xml -cne $snapshot -or [string]$current.Xml -cne $snapshot -or !(Test-OwnedDefinition $current $snapshot $r)){
+ if([string](Get-TaskProperty $t 'Xml') -cne $snapshot -or [string](Get-TaskProperty $current 'Xml') -cne $snapshot -or !(Test-OwnedDefinition $current $snapshot $r)){
   [pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit
  }
  if($r.operation -ceq 'verify_owned_gui'){[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit}
@@ -176,8 +210,15 @@ if($r.operation -eq 'stop_owned_workspace'){
 if($r.operation -eq 'delete'){$f.DeleteTask($t.Name,0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit};
 if($r.operation -eq 'stop'){if([int]$t.State -ne 4){[pscustomobject]@{ok=$false;kind='task_not_running'}|ConvertTo-Json -Compress;exit};$t.Stop(0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit};
 if($r.operation -notin @('status','export','observe_gui_task')){[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='operation'}|ConvertTo-Json -Compress;exit};
-[pscustomobject]@{ok=$true;task=[pscustomobject]@{name=$t.Name;state=[int]$t.State;xml=[string]$t.Xml;owner=[string]$t.Definition.Principal.UserId}}|ConvertTo-Json -Compress -Depth 4
-}catch{[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='com';hresult=[uint32]([int64]$_.Exception.HResult -band 0xffffffffL)}|ConvertTo-Json -Compress}`
+[pscustomobject]@{ok=$true;task=(Get-TaskRow $t)}|ConvertTo-Json -Compress -Depth 4
+}catch{
+ $h=[uint32]([int64]$_.Exception.HResult -band 0xffffffffL);$kind='scheduler_unavailable'
+ if($readOperation){
+  $native=Get-NativeHRESULT $_.Exception
+  if(('{0:X8}' -f $native) -eq '80070005'){$h=$native;$kind='permission_denied'}
+ }
+ [pscustomobject]@{ok=$false;kind=$kind;phase='com';hresult=$h}|ConvertTo-Json -Compress
+}`
 
 var schedulerCOMRun = func(ctx context.Context, request schedulerCOMRequest) (schedulerCOMResponse, error) {
 	raw, err := json.Marshal(request)
