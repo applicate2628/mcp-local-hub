@@ -4,13 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { ToastContainer } from "../components/Toast";
 import { clearAllToasts } from "../lib/toast-store";
 import { AddServerScreen, parseAddServerQuery } from "./AddServer";
+import { CREATE_HASH, EDIT_HASH, withInstallAttempts } from "../../testdata/install-attempts";
 
 const mockFetch = vi.fn();
 beforeEach(() => {
   cleanup();
   clearAllToasts();
   mockFetch.mockReset();
-  globalThis.fetch = mockFetch as unknown as typeof fetch;
+  globalThis.fetch = withInstallAttempts(mockFetch as unknown as typeof fetch);
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
@@ -208,16 +209,16 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
@@ -316,16 +317,16 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
@@ -444,7 +445,7 @@ describe("AddServerScreen — committed create recovery", () => {
         code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
         error: 'manifest "demo" was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again',
         retryable: false,
-        hash: "hash-after-create",
+        hash: CREATE_HASH,
       }, 500);
     });
     const user = await renderDemoDraft();
@@ -573,12 +574,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
       if (url.startsWith("/api/install")) {
@@ -620,12 +621,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-created" }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
       }
       if (url === "/api/install") {
         installs.push(JSON.parse(String(init?.body)));
         if (installs.length === 1) {
-          return Promise.resolve(jsonResponse({ error: "temporary failure" }, 503));
+          return Promise.resolve(jsonResponse({ code: "INSTALL_FAILED", error: "temporary failure" }, 503));
         }
         return Promise.resolve(jsonResponse({ code: "MANIFEST_HASH_MISMATCH" }, 409));
       }
@@ -646,12 +647,14 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await screen.findByRole("button", { name: "Reload" });
     expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
     expect(installs).toEqual([
-      { name: "demo", expected_hash: "hash-created" },
-      { name: "demo", expected_hash: "hash-created" },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
     ]);
+    const keys = installs.map((install) => (install as { attempt: { key: string } }).attempt.key);
+    expect(new Set(keys).size).toBe(2);
   });
 
-  it("holds a committed-unverified install until the saved revision changes", async () => {
+  it("holds a committed-unverified install until the operator acknowledges the result", async () => {
     const installs: Array<{ name: string; expected_hash: string }> = [];
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       switch (input.toString()) {
@@ -662,10 +665,10 @@ describe("AddServerScreen — create save follow-up edits", () => {
         case "/api/manifest/validate":
           return Promise.resolve(jsonResponse({ warnings: [] }));
         case "/api/manifest/create":
-          return Promise.resolve(jsonResponse({ hash: "hash-a" }));
+          return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
         case "/api/manifest/edit": {
           const { yaml } = JSON.parse(String(init?.body));
-          return Promise.resolve(jsonResponse({ hash: yaml.includes("node-new") ? "hash-b" : "hash-a" }));
+          return Promise.resolve(jsonResponse({ hash: yaml.includes("node-new") ? EDIT_HASH : CREATE_HASH }));
         }
         case "/api/install":
           installs.push(JSON.parse(String(init?.body)));
@@ -687,7 +690,7 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await user.type(screen.getByLabelText("Command"), "node");
     const saveAndInstall = screen.getByRole("button", { name: "Save & Install", exact: true }) as HTMLButtonElement;
     await user.click(saveAndInstall);
-    await screen.findByText(/Configuration was applied/);
+    await screen.findByText(/configuration was applied/i);
     expect(screen.queryByRole("link", { name: "Review server status" })?.getAttribute("href")).toBe("#/servers");
     expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
     expect(saveAndInstall.disabled).toBe(true);
@@ -700,15 +703,19 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await screen.findByText(/Saved servers\/demo\/manifest.yaml/);
     expect(screen.queryByRole("button", { name: "Reinstall" })).toBeNull();
     expect(saveAndInstall.disabled).toBe(true);
-    expect(installs).toEqual([{ name: "demo", expected_hash: "hash-a" }]);
+    expect(installs).toHaveLength(1);
 
     await user.clear(screen.getByLabelText("Command"));
     await user.type(screen.getByLabelText("Command"), "node-new");
+    expect(saveAndInstall.disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Acknowledge reviewed result" }));
+    await screen.findByText("Installation result acknowledged.");
+    expect(installs).toHaveLength(1);
     await user.click(saveAndInstall);
     await screen.findByText("Installed demo.");
     expect(installs).toEqual([
-      { name: "demo", expected_hash: "hash-a" },
-      { name: "demo", expected_hash: "hash-b" },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: EDIT_HASH, attempt: { generation: "1".padStart(32, "0"), key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
     ]);
   });
 

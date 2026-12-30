@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,6 +25,10 @@ type installer interface {
 	Install(ctx context.Context, name, expectedHash string, guiPort int) (api.CommandSettlementV1, error)
 }
 
+type attemptInstaller interface {
+	InstallWithAttempt(context.Context, string, string, int, *api.InstallAttemptRequest) (api.CommandSettlementV1, api.InstallAttemptState, *api.InstallAttemptReceipt, error)
+}
+
 // realInstaller is the production adapter for /api/install. Follows the
 // Server's long-lived API owns every original provisional child, including
 // cleanup refusal across requests. api.API.Install takes InstallOpts; we
@@ -38,9 +43,17 @@ func (r realInstaller) Install(ctx context.Context, name, expectedHash string, g
 	return realInstallerInstall(ctx, r.api, appinstall.ServerOptions(name, expectedHash, guiPort))
 }
 
+func (r realInstaller) InstallWithAttempt(ctx context.Context, name, expectedHash string, guiPort int, request *api.InstallAttemptRequest) (api.CommandSettlementV1, api.InstallAttemptState, *api.InstallAttemptReceipt, error) {
+	if r.api == nil {
+		return api.CommandSettlementV1{}, api.InstallAttemptState{}, nil, errors.New("install: missing GUI API lifetime owner")
+	}
+	return realInstallerInstallWithAttempt(ctx, r.api, appinstall.ServerOptions(name, expectedHash, guiPort), request)
+}
+
 // Package-local seams keep the production adapters testable without letting
 // route tests touch the live API state. Production uses the retained Server API.
 var realInstallerInstall = appinstall.Server
+var realInstallerInstallWithAttempt = appinstall.ServerWithAttempt
 
 // uninstaller is the narrow interface the DELETE /api/install/:server
 // handler needs. It returns the structured *api.UninstallReport so the
@@ -90,6 +103,108 @@ var realInstallBulkBatch = func(ctx context.Context, a *api.API, servers []strin
 type installRequest struct {
 	Name         string          `json:"name"`
 	ExpectedHash json.RawMessage `json:"expected_hash"`
+	Attempt      json.RawMessage `json:"attempt"`
+	Generation   json.RawMessage `json:"generation"`
+	Key          json.RawMessage `json:"key"`
+	Token        json.RawMessage `json:"token"`
+}
+
+const installAttemptReceiptHeader = "X-MCPHub-Install-Receipt"
+
+func writeInstallAttemptError(w http.ResponseWriter, err error) bool {
+	var code string
+	var safeError error
+	status := http.StatusConflict
+	switch {
+	case errors.Is(err, api.ErrInstallAttemptInvalid):
+		code, status, safeError = "INSTALL_ATTEMPT_INVALID", http.StatusBadRequest, api.ErrInstallAttemptInvalid
+	case errors.Is(err, api.ErrInstallAttemptStale):
+		code, safeError = "INSTALL_ATTEMPT_STALE", api.ErrInstallAttemptStale
+	case errors.Is(err, api.ErrInstallAttemptProtected):
+		code, safeError = "INSTALL_ATTEMPT_PROTECTED", api.ErrInstallAttemptProtected
+	case errors.Is(err, api.ErrInstallAttemptBusy):
+		code, safeError = "INSTALL_ATTEMPT_BUSY", api.ErrInstallAttemptBusy
+	case errors.Is(err, api.ErrInstallAttemptUnsettled):
+		code, safeError = "INSTALL_ATTEMPT_UNSETTLED", api.ErrInstallAttemptUnsettled
+	case errors.Is(err, api.ErrInstallAttemptUnavailable):
+		code, status, safeError = "INSTALL_ATTEMPT_UNAVAILABLE", http.StatusInternalServerError, api.ErrInstallAttemptUnavailable
+	default:
+		return false
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, status, map[string]any{"code": code, "error": safeError.Error(), "retryable": false})
+	return true
+}
+
+func installAttemptLeaseBusy(err error) bool {
+	var failure *api.LeaseFailure
+	return errors.As(err, &failure) && failure != nil && failure.Retryable
+}
+
+func writeInstallAttemptControlFailure(w http.ResponseWriter, err error) {
+	if writeInstallAttemptError(w, err) {
+		return
+	}
+	if installAttemptLeaseBusy(err) {
+		writeInstallAttemptError(w, api.ErrInstallAttemptBusy)
+		return
+	}
+	writeInstallAttemptError(w, api.ErrInstallAttemptUnavailable)
+}
+
+func registerInstallAttemptRoutes(s *Server) {
+	// These patterns leave DELETE /api/install/attempt to the uninstall
+	// handler when "attempt" is a manifest name.
+	s.mux.HandleFunc("GET /api/install/attempt", s.requireSameOrigin(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		query := r.URL.Query()
+		if query.Has("token") {
+			writeInstallAttemptError(w, api.ErrInstallAttemptInvalid)
+			return
+		}
+		name := strings.TrimSpace(query.Get("name"))
+		if name == "" {
+			writeAPIError(w, errors.New("name required"), http.StatusBadRequest, "BAD_REQUEST")
+			return
+		}
+		state, err := api.ReadInstallAttempt(r.Context(), name)
+		if err != nil {
+			writeInstallAttemptControlFailure(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, state)
+	}))
+	s.mux.HandleFunc("POST /api/install/attempt/ack", s.requireSameOrigin(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if r.URL.Query().Has("token") {
+			writeInstallAttemptError(w, api.ErrInstallAttemptInvalid)
+			return
+		}
+		var req struct {
+			Name string `json:"name"`
+			api.InstallAttemptAcknowledgment
+		}
+		if err := decodeJSONBodyLimited(w, r, &req, maxControlBodyBytes); err != nil {
+			writeDecodeBodyError(w, err, "BAD_REQUEST")
+			return
+		}
+		name := strings.TrimSpace(req.Name)
+		if name == "" {
+			writeAPIError(w, errors.New("name required"), http.StatusBadRequest, "BAD_REQUEST")
+			return
+		}
+		state, err := api.AcknowledgeInstallAttempt(r.Context(), name, req.InstallAttemptAcknowledgment)
+		if err != nil {
+			writeInstallAttemptControlFailure(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, state)
+	}))
 }
 
 // installShadowWarnFn resolves the pre-existing embed-vs-disk collision warning
@@ -167,6 +282,10 @@ func registerInstallRoutes(s *Server) {
 			writeAPIError(w, errors.New("expected_hash must be supplied in the JSON body"), http.StatusBadRequest, "BAD_REQUEST")
 			return
 		}
+		if query.Has("attempt") || query.Has("generation") || query.Has("key") || query.Has("token") {
+			writeAPIError(w, errors.New("install attempt controls must be supplied in the JSON body"), http.StatusBadRequest, "BAD_REQUEST")
+			return
+		}
 		name := strings.TrimSpace(query.Get("name"))
 		var req installRequest
 		if name == "" || (r.Body != nil && r.Body != http.NoBody) {
@@ -177,6 +296,10 @@ func registerInstallRoutes(s *Server) {
 			if name == "" {
 				name = strings.TrimSpace(req.Name)
 			}
+		}
+		if req.Generation != nil || req.Key != nil || req.Token != nil {
+			writeInstallAttemptError(w, api.ErrInstallAttemptInvalid)
+			return
 		}
 		var expectedHash string
 		if req.ExpectedHash != nil {
@@ -189,21 +312,67 @@ func registerInstallRoutes(s *Server) {
 			writeAPIError(w, fmt.Errorf("name required"), http.StatusBadRequest, "BAD_REQUEST")
 			return
 		}
-		settlement, err := s.installer.Install(r.Context(), name, expectedHash, s.Port())
+		var settlement api.CommandSettlementV1
+		var receipt *api.InstallAttemptReceipt
+		var err error
+		if req.Attempt == nil {
+			settlement, err = s.installer.Install(r.Context(), name, expectedHash, s.Port())
+		} else {
+			w.Header().Set("Cache-Control", "no-store")
+			var attempt *api.InstallAttemptRequest
+			decoder := json.NewDecoder(bytes.NewReader(req.Attempt))
+			decoder.DisallowUnknownFields()
+			bodyName := strings.TrimSpace(req.Name)
+			// Catalog installs name the manifest without pinning a hash. The
+			// coordinator binds the selected revision under the manifest lease.
+			if decoder.Decode(&attempt) != nil || attempt == nil ||
+				(expectedHash == "" && bodyName == "") || (bodyName != "" && bodyName != name) {
+				writeInstallAttemptError(w, api.ErrInstallAttemptInvalid)
+				return
+			}
+			backend, ok := s.installer.(attemptInstaller)
+			if !ok {
+				writeInstallAttemptControlFailure(w, api.ErrInstallAttemptUnavailable)
+				return
+			}
+			settlement, _, receipt, err = backend.InstallWithAttempt(r.Context(), name, expectedHash, s.Port(), attempt)
+		}
 		if err != nil {
-			if settlement.CommitState == api.CommandCommitStateCommittedUnverified {
+			var finalizationErr error
+			if req.Attempt != nil {
+				finalizationErr = appinstall.VerifiedAttemptFinalizationError(settlement, err)
+			}
+			if finalizationErr != nil || settlement.CommitState == api.CommandCommitStateCommittedUnverified {
 				s.events.PublishOperatorAction("install", api.CurrentOSUser(), map[string]any{
 					"server": name, "commit_state": settlement.CommitState,
 				})
-				log.Printf("/api/install name=%q: %v", name, err)
+				guidance := committedInstallGuidance
+				if req.Attempt == nil {
+					log.Printf("/api/install name=%q: %v", name, err)
+				} else if finalizationErr != nil {
+					guidance = finalizationErr.Error()
+				}
 				writeJSON(w, http.StatusInternalServerError, map[string]any{
-					"code": "INSTALL_FAILED", "error": committedInstallGuidance,
+					"code": "INSTALL_FAILED", "error": guidance,
 					"commit_state": settlement.CommitState, "retryable": false,
 				})
 				return
 			}
 			if errors.Is(err, api.ErrManifestHashMismatch) {
 				writeAPIError(w, api.ErrManifestHashMismatch, http.StatusConflict, "MANIFEST_HASH_MISMATCH")
+				return
+			}
+			if writeInstallAttemptError(w, err) {
+				return
+			}
+			if req.Attempt != nil {
+				if installAttemptLeaseBusy(err) {
+					writeInstallAttemptError(w, api.ErrInstallAttemptBusy)
+					return
+				}
+				writeJSON(w, http.StatusInternalServerError, map[string]any{
+					"code": "INSTALL_FAILED", "error": "install did not return a verified result; read the attempt status before trying again", "retryable": false,
+				})
 				return
 			}
 			if writeRetryableManifestLeaseConflict(w, err) {
@@ -218,6 +387,18 @@ func registerInstallRoutes(s *Server) {
 		s.events.PublishOperatorAction("install", api.CurrentOSUser(), map[string]any{
 			"server": name,
 		})
+		if req.Attempt != nil {
+			if receipt == nil {
+				writeInstallAttemptControlFailure(w, api.ErrInstallAttemptUnavailable)
+				return
+			}
+			data, err := json.Marshal(receipt)
+			if err != nil {
+				writeInstallAttemptControlFailure(w, api.ErrInstallAttemptUnavailable)
+				return
+			}
+			w.Header().Set(installAttemptReceiptHeader, string(data))
+		}
 		// Surface a pre-existing embed-vs-disk collision to the operator (bot PR
 		// #494 P2): the shipped manifest installed, but a shadowing disk copy was
 		// ignored. Only then does the route return a body — the common no-collision
@@ -230,6 +411,8 @@ func registerInstallRoutes(s *Server) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
+
+	registerInstallAttemptRoutes(s)
 
 	// DELETE /api/install/:server — uninstall one server (delete its
 	// scheduler tasks / supervisor-intent rows, remove its hub-managed

@@ -520,6 +520,10 @@ func (a *API) Install(opts InstallOpts) error {
 // wrapper and the command adapter. The optional receipt callback observes the
 // one plan instance that is subsequently applied; it must not re-plan.
 func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1)) error {
+	return a.installWithFrozenPlanAttempt(ctx, opts, receipt, nil)
+}
+
+func (a *API) installWithFrozenPlanAttempt(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), attempt *installAttemptMutation) error {
 	if opts.ProjectClientRollback != nil {
 		if opts.ExpectedManifestHash != "" {
 			return errors.New("install: manifest revision is unsupported for project client rollback")
@@ -538,9 +542,12 @@ func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, recei
 	if err := validateInstallProjectClientCreate(opts); err != nil {
 		return err
 	}
-	return withInstallManifestLease(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
-		return a.installWithAdoptLeaseHeld(ctx, opts, receipt, borrow)
-	})
+	if attempt == nil && !opts.DryRun {
+		attempt = &installAttemptMutation{}
+	}
+	return withInstallManifestLeaseObserved(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
+		return a.installWithAdoptLeaseHeld(ctx, opts, receipt, borrow, attempt)
+	}, manifestMutationLeaseOwner{}, attempt)
 }
 
 // installManifestLeaseBorrow names the real lease already owned by the
@@ -574,7 +581,11 @@ func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts, *install
 	return withInstallManifestLeaseUsing(opts, apply, manifestMutationLeaseOwner{})
 }
 
-func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner) (err error) {
+func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner) error {
+	return withInstallManifestLeaseObserved(opts, apply, owner, nil)
+}
+
+func withInstallManifestLeaseObserved(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner, attempt *installAttemptMutation) (err error) {
 	if err := checkManifestName(opts.Server); err != nil {
 		return err
 	}
@@ -606,6 +617,8 @@ func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *in
 		}
 		if unlockErr := lease.Unlock(); unlockErr != nil {
 			err = errors.Join(err, fmt.Errorf("install: release per-manifest lease for %q: %w", opts.Server, unlockErr))
+		} else if attempt != nil {
+			attempt.manifestReleased = true
 		}
 		if err == nil && terminal.complete {
 			printInstallCompletion(w, terminal.withWarnings)
@@ -633,9 +646,10 @@ func printInstallCompletion(w io.Writer, withWarnings bool) {
 	}
 }
 
-// installWithAdoptLeaseHeld loads and applies one plan while its caller owns
-// the canonical manifest lease (or is performing a read-only dry run).
-func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow) error {
+// installWithAdoptLeaseHeld loads and applies one plan under the manifest lease.
+// Ordinary installs supply admission for the selected bytes. Adopt has already
+// checked admission under its own lease, and dry runs have no effects.
+func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow, attempt *installAttemptMutation) error {
 	w := opts.Writer
 	if w == nil {
 		w = os.Stderr
@@ -657,8 +671,14 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 	//    18 manifests the daemon sees — previously install opened disk
 	//    and failed or saw a stale subset.
 	data, err := loadManifestYAMLEmbedFirstFromDir(opts.Server, manifestDir)
-	if err := verifyInstallManifestRevision(data, opts.ExpectedManifestHash, err); err != nil {
+	selectedHash, err := selectedInstallManifestRevision(data, opts.ExpectedManifestHash, err)
+	if err != nil {
 		return fmt.Errorf("load manifest %s: %w", opts.Server, err)
+	}
+	if attempt != nil {
+		if err := admitInstallAttemptLeaseHeld(ctx, opts.Server, opts.ExpectedManifestHash, selectedHash, attempt); err != nil {
+			return err
+		}
 	}
 	m, err := parseManifestForName(opts.Server, data)
 	if err != nil {
@@ -685,6 +705,12 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 	plan, err := borrow.buildPlan(m, a.installBuildPlanOpts(opts), data)
 	if err != nil {
 		return err
+	}
+	if attempt != nil && attempt.request != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		attempt.effectsMayHaveStarted = true
 	}
 	return a.installFrozenPlanCore(ctx, m, plan, opts, authorityRequest, w, receipt)
 }
@@ -985,8 +1011,14 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 	}
 	manifestPath := filepath.Join(manifestDir, opts.Server, "manifest.yaml")
 	data, err := os.ReadFile(manifestPath)
-	if err := verifyInstallManifestRevision(data, opts.ExpectedManifestHash, err); err != nil {
+	selectedHash, err := selectedInstallManifestRevision(data, opts.ExpectedManifestHash, err)
+	if err != nil {
 		return fmt.Errorf("open %s: %w", manifestPath, err)
+	}
+	if !opts.DryRun {
+		if err := admitInstallAttemptLeaseHeld(context.Background(), opts.Server, opts.ExpectedManifestHash, selectedHash, nil); err != nil {
+			return err
+		}
 	}
 	m, err := parseManifestForName(opts.Server, data)
 	if err != nil {
@@ -1012,13 +1044,18 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 
 // Check the selected bytes under the install lease, before parsing, preflight,
 // or running the frozen plan. The same bytes then feed planning and execution.
-func verifyInstallManifestRevision(raw []byte, expectedHash string, readErr error) error {
-	if expectedHash != "" {
-		if errors.Is(readErr, os.ErrNotExist) || (readErr == nil && ManifestHashContent(raw) != expectedHash) {
-			return ErrManifestHashMismatch
+func selectedInstallManifestRevision(raw []byte, expectedHash string, readErr error) (string, error) {
+	if readErr != nil {
+		if expectedHash != "" && errors.Is(readErr, os.ErrNotExist) {
+			return "", ErrManifestHashMismatch
 		}
+		return "", readErr
 	}
-	return readErr
+	selectedHash := ManifestHashContent(raw)
+	if expectedHash != "" && selectedHash != expectedHash {
+		return "", ErrManifestHashMismatch
+	}
+	return selectedHash, nil
 }
 
 // Called after parsing the same raw manifest and passing preflight. A semantic

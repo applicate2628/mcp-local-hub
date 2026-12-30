@@ -71,6 +71,8 @@ type MarketplaceInstallHooks struct {
 	LoadDocsOnly   func(context.Context, string) (*DocsOnlyEntry, bool, error)
 	ServerExists   func(string) (bool, error)
 	PickGlobalPort func(int) (int, error)
+	// CreateManifest substitutes publication under the API's manifest lease.
+	// It must not reacquire that lease. Nil uses canonical manifest storage.
 	CreateManifest func(string, string) (string, error)
 	Install        func(context.Context, string, string, int) (CommandSettlementV1, error)
 	WriteDirect    func(*MarketplaceEntry, []string) ([]string, []MarketplaceDirectFailure)
@@ -182,11 +184,11 @@ func (a *API) installMarketplaceHub(ctx context.Context, req MarketplaceInstallR
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
-	if hooks.CreateManifest == nil {
-		hooks.CreateManifest = a.ManifestCreateWithHash
-	}
-	result.ManifestHash, err = hooks.CreateManifest(result.Name, manifest)
+	result.ManifestHash, err = a.createMarketplaceInstallManifest(ctx, result.Name, manifest, hooks.CreateManifest)
 	if err != nil {
+		if err == ctx.Err() {
+			return result, err
+		}
 		var created *ManifestCreatedError
 		if errors.As(err, &created) {
 			result.PendingStage = "manifest_release"
@@ -203,6 +205,16 @@ func (a *API) installMarketplaceHub(ctx context.Context, req MarketplaceInstallR
 		result.PendingStage = "install"
 	}
 	return result, err
+}
+
+func (a *API) createMarketplaceInstallManifest(ctx context.Context, name, manifest string, create func(string, string) (string, error)) (string, error) {
+	admit := func() error {
+		if err := admitInstallAttemptLeaseHeld(ctx, name, "", "", nil); err != nil {
+			return err
+		}
+		return ctx.Err()
+	}
+	return a.manifestCreateWithAdmission(name, manifest, manifestMutationLeaseOwner{}, admit, create)
 }
 
 func installMarketplaceDirect(req MarketplaceInstallRequest, entry *MarketplaceEntry, write func(*MarketplaceEntry, []string) ([]string, []MarketplaceDirectFailure)) (MarketplaceInstallResult, error) {
