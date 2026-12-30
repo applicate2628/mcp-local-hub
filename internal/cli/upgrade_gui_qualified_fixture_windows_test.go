@@ -598,11 +598,11 @@ type qualifiedUpgradeGUIActors struct {
 	supervisor process.HeldPIDObservation
 }
 
-func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture) *qualifiedUpgradeGUIActors {
+func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture, productPath string) *qualifiedUpgradeGUIActors {
 	t.Helper()
 	root := t.TempDir()
 	inputPath := filepath.Join(root, "actor.json")
-	raw, err := json.Marshal(qualifiedUpgradeGUIActorInput{Image: f.target, Deadline: time.Now().Add(90 * time.Second)})
+	raw, err := json.Marshal(qualifiedUpgradeGUIActorInput{Image: productPath, Deadline: time.Now().Add(90 * time.Second)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -613,7 +613,7 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 	if err != nil {
 		t.Fatal(err)
 	}
-	child := exec.Command(f.target, "gui")
+	child := exec.Command(productPath, "gui")
 	child.Env = append(os.Environ(), qualifiedUpgradeGUIActorEnv+"="+inputPath)
 	child.Dir = root
 	if _, err := process.StartWithJob(job, child); err != nil {
@@ -692,10 +692,10 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 		t.Fatal("native supervisor observation lacks Job membership evidence")
 	}
 	a.held.Identity = upgradeGUIIdentitySnapshot{
-		Target:     f.target,
-		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, f.target, "gui"),
-		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, f.target, "tray"),
-		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
+		Target:     productPath,
+		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, productPath, "gui"),
+		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, productPath, "tray"),
+		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, productPath, "supervise"),
 	}
 	a.held.Identity.SupervisorInAnyJob, err = a.held.Supervisor.InAnyJob()
 	if err != nil {
