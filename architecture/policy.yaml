@@ -19,6 +19,7 @@ import_rules:
       - internal/daemon/**
       - internal/process/**
       - internal/scheduler/**
+      - internal/winvolume/**
     deny:
       - internal/app/**
       - internal/cli/**
