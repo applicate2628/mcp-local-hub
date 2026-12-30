@@ -146,6 +146,11 @@ func (r *PreparedSerenaQualificationResources) HostInputs(ctx context.Context, r
 	if port <= 0 || port > 65535 || reservation == nil || reservation.Validate(r) != nil {
 		return PreparedSerenaQualificationHostInputs{}, errors.New("SERENA_QUALIFICATION_ORIGINAL_RESERVATION_NOT_RELEASED")
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cleanupAttempted {
+		return PreparedSerenaQualificationHostInputs{}, errors.New("SERENA_QUALIFICATION_RESOURCE_CLEANUP_STARTED")
+	}
 	root := filepath.Join(r.request.Namespace, r.key, "qualifications", r.qualificationID)
 	// Python resolves Path.home() during import even when SERENA_HOME is set.
 	// Keep Windows home lookup within the same retained qualification directory.
