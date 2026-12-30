@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -2481,16 +2482,17 @@ func TestEnsureAlive_HeadlessFleet_LiveHandoffSuppresses_EvenWithRestartV3GateOf
 }
 
 type ensureAliveGUIRecoveryMarkerFake struct {
-	mu                    sync.Mutex
-	record                *gui.HandoffMarkerRecord
-	readErr               error
-	readEntered           chan struct{}
-	readContinue          chan struct{}
-	interruptErr          error
-	interruptCalls        int
-	interruptEntered      chan struct{}
-	interruptContinue     chan struct{}
-	interruptBeforeCommit func()
+	mu                      sync.Mutex
+	record                  *gui.HandoffMarkerRecord
+	readErr                 error
+	readEntered             chan struct{}
+	readContinue            chan struct{}
+	interruptErr            error
+	interruptAfterCommitErr error
+	interruptCalls          int
+	interruptEntered        chan struct{}
+	interruptContinue       chan struct{}
+	interruptBeforeCommit   func()
 }
 
 func (s *ensureAliveGUIRecoveryMarkerFake) Read() (*gui.HandoffMarkerRecord, error) {
@@ -2550,7 +2552,7 @@ func (s *ensureAliveGUIRecoveryMarkerFake) InterruptFromOwnedFreeProbe(generatio
 	s.record.Phase = gui.HandoffPhaseInterrupted
 	s.record.ReasonCode = reasonCode
 	s.record.OperatorAction = operatorAction
-	return cloneEnsureAliveGUIRecoveryRecord(s.record), nil
+	return cloneEnsureAliveGUIRecoveryRecord(s.record), s.interruptAfterCommitErr
 }
 
 func (s *ensureAliveGUIRecoveryMarkerFake) snapshot() (*gui.HandoffMarkerRecord, int) {
@@ -2570,6 +2572,8 @@ func cloneEnsureAliveGUIRecoveryRecord(record *gui.HandoffMarkerRecord) *gui.Han
 type phaseGEnsureAliveLease struct{ releases int }
 
 func (l *phaseGEnsureAliveLease) Release() { l.releases++ }
+
+func (l *phaseGEnsureAliveLease) ReleaseErr() error { l.releases++; return nil }
 
 type phaseGEnsureAliveChild struct {
 	terminates int
@@ -2643,8 +2647,10 @@ func TestRestartV3_ProvedRollbackClearsMarkerAndEnsureAliveTickDoesNothing(t *te
 		Confirm: func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error {
 			return errors.New("standby confirmation timeout")
 		},
-		CloseHub: func(context.Context) {},
-		Exit:     func() {},
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -3776,6 +3782,77 @@ func TestEnsureAliveGUIRecovery_UnconfirmedLeaseReleaseDegradesToUnknown(t *test
 			// Operator-visible in the durable log, not just on the discarded
 			// scheduled-task stdout.
 			assertSupervisorEvent(t, stateDir, "gui-restart-owner-unknown")
+		})
+	}
+}
+
+func TestEnsureAliveGUIRecovery_ProjectsMarkerAndOwnedLeaseOutcomesWithoutPaths(t *testing.T) {
+	const leaf = "synthetic-ensure-recovery.lock"
+	pathErr := fmt.Errorf("synthetic operation at R:\\private\\%s: %w", leaf, os.ErrPermission)
+	for _, tc := range []struct {
+		name              string
+		recordReadFault   bool
+		ownerReleaseFault bool
+		wantOperation     string
+		wantOutcome       string
+		wantPhase         string
+	}{
+		{name: "read", recordReadFault: true, wantOperation: "read", wantOutcome: "unconfirmed", wantPhase: "unknown"},
+		{name: "proof after interrupt writer error", wantOperation: "interrupt-from-owned-free-probe", wantOutcome: "applied", wantPhase: "interrupted"},
+		{name: "proof with owner release unconfirmed", ownerReleaseFault: true, wantOperation: "release-owned-probe-lease", wantOutcome: "unconfirmed", wantPhase: "interrupted"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 13, 0, 0, 0, time.UTC)
+			stateDir := ensureAliveTestStateDir(t)
+			holdEnsureAliveSupervisorLock(t, stateDir)
+			store := &ensureAliveGUIRecoveryMarkerFake{record: expiredEnsureAliveGUIRecoveryRecord(now, gui.HandoffPhaseReserved)}
+			lease := &ensureAliveGUIRecoveryLeaseFake{}
+			if tc.recordReadFault {
+				store.readErr = &gui.HandoffMarkerError{Operation: "read", FailureID: gui.HandoffMarkerFailureRead, Cause: pathErr}
+			} else if tc.ownerReleaseFault {
+				lease.releaseErr = pathErr
+			} else {
+				store.interruptAfterCommitErr = &gui.HandoffMarkerError{Operation: "interrupt-from-owned-free-probe", FailureID: gui.HandoffMarkerFailureWrite, Cause: pathErr}
+			}
+			installEnsureAliveGUIRecoveryTestDependencies(t, ensureAliveGUIRecoveryTestDeadlines(now), store,
+				func(context.Context, gui.GUIOwnerLeaseProbeRequest) gui.GUIOwnerLeaseProbeResult {
+					return gui.GUIOwnerLeaseProbeResult{State: gui.GUIOwnerLeaseStateFree, Lease: lease, Record: cloneEnsureAliveGUIRecoveryRecord(store.record)}
+				})
+			var out bytes.Buffer
+			result := runEnsureAliveGUIRecoveryForTick(stateDir, &out)
+			if result.markerSettlementUnconfirmed != tc.recordReadFault || len(result.events) != 1 || !errors.Is(result.events[0].cause, pathErr) {
+				t.Fatalf("wrong marker hold or lost private cause: %+v", result)
+			}
+			result.emitLivenessEvents(stateDir)
+			raw, err := os.ReadFile(filepath.Join(stateDir, api.SupervisorEventLogFileLeaf))
+			if err != nil {
+				t.Fatal(err)
+			}
+			audit := string(raw)
+			for _, field := range []string{`"operation":"` + tc.wantOperation + `"`, `"outcome":"` + tc.wantOutcome + `"`, `"phase":"` + tc.wantPhase + `"`} {
+				if !strings.Contains(audit, field) {
+					t.Errorf("diagnostic missing %s: %s", field, audit)
+				}
+			}
+			if strings.Contains(audit, leaf) || strings.Contains(out.String(), leaf) ||
+				(tc.ownerReleaseFault && (strings.Contains(out.String(), "run `mcphub gui`") || strings.Contains(audit, "operator_action"))) ||
+				(!tc.recordReadFault && !tc.ownerReleaseFault && strings.Contains(audit, "interrupted-marker-write-failed")) {
+				t.Errorf("unsafe or incorrect diagnostic: output=%q audit=%s", out.String(), audit)
+			}
+			if tc.recordReadFault {
+				ownerProbes, relaunches := 0, 0
+				t.Cleanup(setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) {
+					ownerProbes++
+					return guiOwnerStateConfirmedDead, 1111, 9125
+				}))
+				t.Cleanup(setLivenessRelaunchFnForTest(func() error { relaunches++; return nil }))
+				out.Reset()
+				if err := runEnsureAlive(stateDir, &out); err != nil || ownerProbes != 0 || relaunches != 0 ||
+					!strings.Contains(out.String(), ensureAliveGUIUnknownMessage) {
+					t.Fatalf("unconfirmed marker entered later owner recovery: err=%v probes=%d relaunches=%d output=%q",
+						err, ownerProbes, relaunches, out.String())
+				}
+			}
 		})
 	}
 }

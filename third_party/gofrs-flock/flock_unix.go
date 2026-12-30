@@ -101,12 +101,12 @@ func (f *Flock) Unlock() error {
 	return f.unlockLegacyLocked()
 }
 
-func (f *Flock) unlockLocked() error {
+func (f *Flock) unlockLocked() (unlockErr, closeErr error) {
 
 	// If we aren't locked or if the lockfile instance is nil
 	// just return a nil error because we are unlocked.
 	if (!f.l && !f.r) || f.fh == nil {
-		return nil
+		return nil, nil
 	}
 
 	// Mark the file as unlocked.
@@ -117,12 +117,10 @@ func (f *Flock) unlockLocked() error {
 		err = unix.Flock(int(f.fh.Fd()), unix.LOCK_UN)
 	}
 	if err != nil {
-		return err
+		return err, nil
 	}
 
-	f.reset()
-
-	return nil
+	return nil, f.reset()
 }
 
 // TryLock is the preferred function for taking an exclusive file lock.

@@ -112,7 +112,10 @@ func TestRequestSelfRestartExit_EmitsSynchronouslyBeforeExit(t *testing.T) {
 		order = append(order, "emit")
 		gotReason = reason
 	}
-	selfRestartExitFn = func() {
+	selfRestartExitFn = func(code int) {
+		if code != 0 {
+			t.Errorf("ordinary restart exit code=%d, want 0", code)
+		}
 		order = append(order, "exit")
 	}
 
@@ -170,13 +173,15 @@ func TestRestartV3_API202FlushesBeforeCoordinatorCanExit(t *testing.T) {
 		Context: context.Background(), StateDir: apitest.HardenedTempDir(t),
 		OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil }, ParentPID: 1111,
 		Lease: lease, Listener: &phaseGListener{order: order}, FullHandler: http.NotFoundHandler(), MarkerStore: &phaseGMarkerStore{},
-		Deadlines: phaseGDeadlines(&now),
-		NewID:     func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
-		NewNonce:  func() ([]byte, error) { return bytes.Repeat([]byte{0x6e}, 32), nil },
-		Spawn:     func(SelfRestartHandoff) (RestartParentChild, error) { return child, nil },
-		Confirm:   func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub:  func(context.Context) {},
-		WaitGrace: func(context.Context, time.Duration) error { return nil },
+		Deadlines:            phaseGDeadlines(&now),
+		NewID:                func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
+		NewNonce:             func() ([]byte, error) { return bytes.Repeat([]byte{0x6e}, 32), nil },
+		Spawn:                func(SelfRestartHandoff) (RestartParentChild, error) { return child, nil },
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		WaitGrace:            func(context.Context, time.Duration) error { return nil },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
 		Exit: func() {
 			select {
 			case <-writer.flushed:
@@ -277,9 +282,11 @@ func TestRestartV3_ConcurrentRestartReturnsActive202(t *testing.T) {
 			<-allowConfirm
 			return nil
 		},
-		CloseHub:  func(context.Context) {},
-		WaitGrace: func(context.Context, time.Duration) error { return nil },
-		Exit:      func() {},
+		CloseHub:             func(context.Context) {},
+		WaitGrace:            func(context.Context, time.Duration) error { return nil },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -363,14 +370,16 @@ func TestRestartV3_ConcurrentRestartReportsReservedActivePhase(t *testing.T) {
 		Context: context.Background(), StateDir: apitest.HardenedTempDir(t),
 		OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil }, ParentPID: 1111,
 		Lease: lease, Listener: &phaseGListener{order: order}, FullHandler: http.NotFoundHandler(), MarkerStore: marker,
-		Deadlines: phaseGDeadlines(&now),
-		NewID:     func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
-		NewNonce:  func() ([]byte, error) { return bytes.Repeat([]byte{0x76}, authenticatedReadinessNonceBytes), nil },
-		Spawn:     func(SelfRestartHandoff) (RestartParentChild, error) { return child, nil },
-		Confirm:   func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub:  func(context.Context) {},
-		WaitGrace: func(context.Context, time.Duration) error { return nil },
-		Exit:      func() {},
+		Deadlines:            phaseGDeadlines(&now),
+		NewID:                func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
+		NewNonce:             func() ([]byte, error) { return bytes.Repeat([]byte{0x76}, authenticatedReadinessNonceBytes), nil },
+		Spawn:                func(SelfRestartHandoff) (RestartParentChild, error) { return child, nil },
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		WaitGrace:            func(context.Context, time.Duration) error { return nil },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
