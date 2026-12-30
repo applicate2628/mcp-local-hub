@@ -60,6 +60,11 @@ func (v CodexSharedStdioSourceEvidenceV1) GoString() string { return v.String() 
 
 var ErrCodexSharedStdioReplaySourceChanged = errors.New("CODEX_SHARED_STDIO_REPLAY_SOURCE_CHANGED")
 
+var (
+	errCodexSharedStdioProjectCommandIncompatible = errors.New("CODEX_SHARED_STDIO_PROJECT_COMMAND_INCOMPATIBLE_WITH_TARGET")
+	errCodexSharedStdioProjectArgsIncompatible    = errors.New("CODEX_SHARED_STDIO_PROJECT_ARGS_INCOMPATIBLE_WITH_TARGET")
+)
+
 func (CodexConfiguredStdioLaunch) String() string     { return "configured STDIO observation (private)" }
 func (v CodexConfiguredStdioLaunch) GoString() string { return v.String() }
 
@@ -446,15 +451,22 @@ func (p *CodexConfiguredProjectProfile) ValidateSharedStdioContributors(shared *
 	if target.Name != p.logical || target.RelayExePath != "mcphub" || target.RelayURL == "" {
 		return ErrProjectClientInvalid
 	}
-	args := []string{"relay", "--url", target.RelayURL}
-	if raw, present := p.before.projectEntry["args"]; present {
-		contributed, err := providerStringSlice(raw)
-		if err != nil {
+	return validateCodexSharedStdioProjectTransport(p.before.projectEntry, target)
+}
+
+// A retained project field overrides the global transport. An absent field
+// inherits the global value. Source admission remains the configured reader's job.
+func validateCodexSharedStdioProjectTransport(projectEntry map[string]any, target MCPEntry) error {
+	if raw, present := projectEntry["command"]; present {
+		if command, ok := raw.(string); !ok || command != target.RelayExePath {
+			return errCodexSharedStdioProjectCommandIncompatible
+		}
+	}
+	if raw, present := projectEntry["args"]; present && !reflect.DeepEqual(raw, codexSharedStdioTransportFields(target)["args"]) {
+		if _, err := providerStringSlice(raw); err != nil {
 			return err
 		}
-		if !reflect.DeepEqual(contributed, args) {
-			return errors.New("CODEX_SHARED_STDIO_PROJECT_ARGS_INCOMPATIBLE_WITH_TARGET")
-		}
+		return errCodexSharedStdioProjectArgsIncompatible
 	}
 	return nil
 }
