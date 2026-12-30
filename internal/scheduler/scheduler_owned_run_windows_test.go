@@ -156,6 +156,7 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 		{"empty-expected-target", valid, "S-1-5-21-1", 3, false, false},
 		{"disabled", valid, "S-1-5-21-1", 1, false, false},
 		{"definition-drift", valid, "S-1-5-21-1", 3, true, false},
+		{"reread-definition-drift", valid, "S-1-5-21-1", 3, false, false},
 		{"delete-matching", creatorXML, "S-1-5-21-1", 3, false, true},
 		{"delete-disabled", strings.Replace(creatorXML, "<Enabled>true</Enabled>", "<Enabled>false</Enabled>", 1), "S-1-5-21-1", 1, false, true},
 		{"delete-headless-role", strings.Replace(creatorXML, "gui --no-browser", "supervise", 1), "S-1-5-21-1", 3, false, false},
@@ -171,16 +172,57 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 				name = "Fixture"
 			}
 			fixtureJSON, _ := json.Marshal(map[string]any{"scenario": tc.name, "name": name, "xml": tc.xml, "owner": tc.owner, "state": tc.state, "drift": tc.drift, "enabled": tc.name != "native-disabled", "hidden": strings.HasPrefix(tc.name, "hidden-")})
-			// Definition/Xml reads and Run share the same retained object. A
-			// second Xml read deterministically exposes publication drift.
-			fixture := `$fixture='` + strings.ReplaceAll(string(fixtureJSON), "'", "''") + `'|ConvertFrom-Json;$script:reads=0;$script:runs=0;$task=[pscustomobject]@{Name=[string]$fixture.name;State=[int]$fixture.state;Enabled=[bool]$fixture.enabled;Hidden=[bool]$fixture.hidden;Definition=[pscustomobject]@{Principal=[pscustomobject]@{UserId=$fixture.owner}}};$task|Add-Member ScriptProperty Xml {$script:reads++;if($fixture.drift -and $script:reads -gt 1){return '<changed/>'};return [string]$fixture.xml};$task|Add-Member ScriptMethod Run {param($args);$script:runs++;[Console]::Error.WriteLine('fixture-run');return [pscustomobject]@{InstanceGuid='fixture'}};$task|Add-Member ScriptMethod GetInstances {
- if($fixture.scenario -ceq 'active-state-became-unknown'){$task.State=0}
- if($fixture.scenario -in @('active-instance-while-ready','active-foreign-instance')){
-  $path='\fixture'
-  if($fixture.scenario -ceq 'active-foreign-instance'){$path='\foreign'}
-  return [pscustomobject]@{Path=$path;State=4;InstanceGuid='f8835174-2f51-4208-b788-605bfa782f14'}
+			// GetTasks and GetTask return distinct registrations, even when
+			// their XML matches. Record which registration receives Run.
+			fixture := `$fixture='` + strings.ReplaceAll(string(fixtureJSON), "'", "''") + `'|ConvertFrom-Json
+$script:listedReads=0
+function New-FixtureTask($source,$xml){
+ $task=[pscustomobject]@{
+  Source=$source;DefinitionXml=$xml;Name=[string]$fixture.name;State=[int]$fixture.state;
+  Enabled=[bool]$fixture.enabled;Hidden=[bool]$fixture.hidden;
+  Definition=[pscustomobject]@{Principal=[pscustomobject]@{UserId=$fixture.owner}}
  }
-};$folder=[pscustomobject]@{};$folder|Add-Member ScriptMethod GetTasks {param($flags);if(!$task.Hidden -or ($flags -band 1) -ne 0){return @($task)};return @()};$folder|Add-Member ScriptMethod GetTask {param($name);return $task};$folder|Add-Member ScriptMethod DeleteTask {param($name,$flags);if($name -cne $fixture.name){throw 'unexpected deletion target'};[Console]::Error.WriteLine('fixture-delete')};$s=[pscustomobject]@{};$s|Add-Member ScriptMethod GetFolder {param($name);return $folder};`
+ $task|Add-Member ScriptProperty Xml {
+  if($this.Source -ceq 'listed'){
+   $script:listedReads++
+   if($fixture.drift -and $script:listedReads -gt 1){return '<changed/>'}
+  }
+  return [string]$this.DefinitionXml
+ }
+ $task|Add-Member ScriptMethod Run {
+  param($args)
+  [Console]::Error.WriteLine('fixture-run-'+$this.Source)
+  return [pscustomobject]@{InstanceGuid='fixture'}
+ }
+ $task|Add-Member ScriptMethod GetInstances {
+  if($fixture.scenario -ceq 'active-state-became-unknown'){$this.State=0}
+  if($fixture.scenario -in @('active-instance-while-ready','active-foreign-instance')){
+   $path='\fixture'
+   if($fixture.scenario -ceq 'active-foreign-instance'){$path='\foreign'}
+   return [pscustomobject]@{Path=$path;State=4;InstanceGuid='f8835174-2f51-4208-b788-605bfa782f14'}
+  }
+ }
+ return $task
+}
+$listed=New-FixtureTask 'listed' $fixture.xml
+$currentXML=$fixture.xml
+if($fixture.scenario -ceq 'reread-definition-drift'){$currentXML='<changed/>'}
+$currentTask=New-FixtureTask 'reread' $currentXML
+$folder=[pscustomobject]@{}
+$folder|Add-Member ScriptMethod GetTasks {
+ param($flags)
+ if(!$listed.Hidden -or ($flags -band 1) -ne 0){return @($listed)}
+ return @()
+}
+$folder|Add-Member ScriptMethod GetTask {param($name);return $currentTask}
+$folder|Add-Member ScriptMethod DeleteTask {
+ param($name,$flags)
+ if($name -cne $fixture.name){throw 'unexpected deletion target'}
+ [Console]::Error.WriteLine('fixture-delete')
+}
+$s=[pscustomobject]@{}
+$s|Add-Member ScriptMethod GetFolder {param($name);return $folder}
+`
 			code := strings.Replace(schedulerCOMUTF8Preamble+schedulerCOMScript, serviceConnection, fixture, 1)
 			request := schedulerCOMRequest{Operation: "run_owned", Name: `\fixture`, ExpectedCommand: `C:\private\mcphub.exe`, ExpectedRole: "gui", ExpectedOwner: "S-1-5-21-1"}
 			deleteCase := strings.HasPrefix(tc.name, "delete-")
@@ -227,6 +269,9 @@ func TestSchedulerCOMGuardedGUIDefinition(t *testing.T) {
 			wantDelete := tc.started && deleteCase
 			if got := strings.Count(runEvidence.String(), "fixture-run"); got != map[bool]int{false: 0, true: 1}[wantStart] {
 				t.Fatalf("fixture Run count=%d stderr=%q", got, runEvidence.String())
+			}
+			if wantStart && !strings.Contains(runEvidence.String(), "fixture-run-reread") {
+				t.Fatalf("fixture Run must use only the revalidated registration, stderr=%q", runEvidence.String())
 			}
 			if got := strings.Count(runEvidence.String(), "fixture-delete"); got != map[bool]int{false: 0, true: 1}[wantDelete] {
 				t.Fatalf("fixture Delete count=%d stderr=%q", got, runEvidence.String())
