@@ -36,6 +36,9 @@ func (e *MarketplaceEntry) ManagedRecipeGenericManifestError() error {
 // Returns (yaml, warnings, error). Warnings are operator-facing
 // stderr lines; the YAML is operator-facing stdout content.
 func GenerateDraftManifest(e *MarketplaceEntry, opts GenerateOpts) (string, []string, error) {
+	if e.Kind == MarketplaceProjectProviderKind {
+		return "", nil, fmt.Errorf("entry %q describes a project provider and cannot generate a server manifest", e.ID)
+	}
 	if err := e.ManagedRecipeGenericManifestError(); err != nil {
 		return "", nil, err
 	}
