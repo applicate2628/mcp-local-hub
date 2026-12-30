@@ -109,7 +109,7 @@ type buildResult struct {
 // testCase is one ctest test outcome.
 type testCase struct {
 	Name       string `json:"name"`
-	Status     string `json:"status"` // passed | failed | not_run | timeout | skipped | exception | ...
+	Status     string `json:"status"` // passed | failed | not_run | timeout | skipped | disabled | exception | ...
 	WallMs     int64  `json:"wall_ms"`
 	OutputTail string `json:"output_tail,omitempty"`
 }
@@ -485,7 +485,7 @@ func (b *builder) cmakeTest() mcp.Tool {
 	return &funcTool{
 		name:        "cmake_test",
 		title:       "CMake test (ctest)",
-		description: "Run `ctest --preset <preset>` (optionally filtered by regex, parallelized, JUnit-exported). Returns per-test outcomes with pass/fail counts and a bounded raw_tail. results_partial marks incomplete observations (including capture truncation); counts then describe only retained tests. success reports the command exit status.",
+		description: "Run `ctest --preset <preset>` (optionally filtered by regex, parallelized, JUnit-exported). Returns per-test outcomes with pass/fail counts and a bounded raw_tail. Skipped and disabled tests count toward total only. results_partial marks incomplete observations (including capture truncation); counts then describe only retained tests. success reports the command exit status.",
 		schema:      schema,
 		handler: func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var a testArgs
@@ -531,27 +531,16 @@ func (b *builder) cmakeTest() mcp.Tool {
 			if err != nil {
 				return nil, err
 			}
-			tests, complete := parseCTest(res.Combined)
-			passed, failed := 0, 0
-			for _, tc := range tests {
-				switch tc.Status {
-				case "passed":
-					passed++
-				case "skipped":
-					// counted in total only, neither pass nor fail
-				default:
-					failed++
-				}
-			}
+			observed := parseCTest(res.Combined)
 			result := testResult{
-				ResultsPartial:  !complete || res.OutputTruncated || res.TimedOut || res.Canceled || res.startErr != nil,
+				ResultsPartial:  !observed.complete || res.OutputTruncated || res.TimedOut || res.Canceled || res.startErr != nil,
 				OutputTruncated: res.OutputTruncated,
 				Success:         execOK(res),
 				ExitCode:        res.ExitCode,
-				Total:           len(tests),
-				Passed:          passed,
-				Failed:          failed,
-				Tests:           tests,
+				Total:           len(observed.tests),
+				Passed:          observed.passed,
+				Failed:          observed.failed,
+				Tests:           observed.tests,
 				WallMs:          res.WallMs,
 				TimedOut:        res.TimedOut,
 				RawTail:         rawTail(res.Combined),
