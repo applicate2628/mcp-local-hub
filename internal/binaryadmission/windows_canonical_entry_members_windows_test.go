@@ -317,3 +317,50 @@ func TestCanonicalEntryMemberDirectoryDisposalRejectsHandoffSubstitution(t *test
 		t.Fatalf("original directory was lost during handoff refusal: %v", err)
 	}
 }
+
+func TestCanonicalEntryMovedMemberRejectsCreationTimeDrift(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	bank := newCanonicalEntryMembersV2()
+	t.Cleanup(func() {
+		if err := bank.close(); err != nil {
+			t.Error(err)
+		}
+	})
+	var err error
+	bank.parent, err = bank.root.openAbsolute(base, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "unpublished.bin"
+	const final = "runtime.bin"
+	if err := os.WriteFile(filepath.Join(base, source), []byte("synthetic stage bytes"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Allow metadata mutation on this fixture handle to simulate creation
+	// time drift in the interval between native rename and V2 readback.
+	member, absent, err := bank.openMemberWithAccess(ctx, final, source,
+		windows.FILE_READ_DATA|windows.DELETE|windows.FILE_WRITE_ATTRIBUTES, nil)
+	if err != nil || absent != nil {
+		t.Fatalf("fixture stage could not be held: %v", err)
+	}
+	before := member.evidence
+	result, err := canonicalEntryMoveOriginal(ctx, bank.root, bank.parent, member.original, final, final, before.File.SHA256)
+	if err != nil || !result.Applied || !result.Readback {
+		t.Fatalf("fixture native rename did not apply: %+v, %v", result, err)
+	}
+	if accepted, err := bank.receiveMovedMember(final, final, member); err != nil || accepted.File.Path != final || accepted.NativeIdentity != before.NativeIdentity {
+		t.Fatalf("normal readback failed: %v", err)
+	}
+	changedTime := before.NativeIdentity.CreationTime ^ (1 << 28)
+	stamp := windows.Filetime{LowDateTime: uint32(changedTime), HighDateTime: uint32(changedTime >> 32)}
+	if err := windows.SetFileTime(windows.Handle(member.original.file.Fd()), &stamp, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bank.receiveMovedMember(final, final, member); err == nil || !strings.Contains(err.Error(), "readback differs") {
+		t.Fatalf("unexpected creation time did not hold V2 readback: %v", err)
+	}
+	if member.evidence != before {
+		t.Fatal("refused readback changed held pre-move evidence")
+	}
+}

@@ -191,6 +191,63 @@ func v2TxnSeedPrior(t *testing.T, src, dst binaryadmission.WindowsCanonicalEntry
 	return originals
 }
 
+func v2TxnSetDistinctCreationTime(t *testing.T, pathname string) binaryadmission.WindowsCanonicalEntryFileIdentityV2 {
+	t.Helper()
+	name, err := windows.UTF16PtrFromString(pathname)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := windows.CreateFile(name, windows.FILE_WRITE_ATTRIBUTES,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING,
+		windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A fixed prior time detects missing preparation even without tunneling.
+	stamp := windows.NsecToFiletime(time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC).UnixNano())
+	if err := errors.Join(windows.SetFileTime(h, &stamp, nil, nil), windows.CloseHandle(h)); err != nil {
+		t.Fatal(err)
+	}
+	observed := v2TxnFixtureIdentity(t, pathname)
+	if observed.CreationTime != uint64(stamp.HighDateTime)<<32|uint64(stamp.LowDateTime) {
+		t.Fatal("fixture could not establish its distinctive prior creation time")
+	}
+	return observed
+}
+
+func v2TxnDenyStageMetadataWrite(t *testing.T, pathname string) {
+	t.Helper()
+	const info = windows.DACL_SECURITY_INFORMATION
+	sd, err := windows.GetNamedSecurityInfo(pathname, windows.SE_FILE_OBJECT, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dacl, _, err := sd.DACL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	world, err := windows.CreateWellKnownSid(windows.WinWorldSid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	denied := windows.EXPLICIT_ACCESS{
+		AccessPermissions: windows.FILE_WRITE_ATTRIBUTES,
+		AccessMode:        windows.DENY_ACCESS,
+		Trustee: windows.TRUSTEE{
+			TrusteeForm:  windows.TRUSTEE_IS_SID,
+			TrusteeType:  windows.TRUSTEE_IS_WELL_KNOWN_GROUP,
+			TrusteeValue: windows.TrusteeValueFromSID(world),
+		},
+	}
+	dacl, err = windows.ACLFromEntries([]windows.EXPLICIT_ACCESS{denied}, dacl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := windows.SetNamedSecurityInfo(pathname, windows.SE_FILE_OBJECT, info, nil, nil, dacl, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func v2TxnFixtureIdentity(t *testing.T, path string) binaryadmission.WindowsCanonicalEntryFileIdentityV2 {
 	t.Helper()
 	f, err := os.Open(path)
@@ -270,6 +327,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 		"wrong_or_missing_admission_has_no_effects",
 		"upgrade_full_selector_first_write_absent",
 		"launcher_last_predecision_inverse",
+		"stage_metadata_write_refused",
 		"retained_runtime_requires_native_witness",
 		"commit_decided_cold_forward_and_repeat",
 	} {
@@ -354,8 +412,12 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 
 			retainedRuntime := phase == "retained_runtime_requires_native_witness"
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
-			if phase == "launcher_last_predecision_inverse" || retainedRuntime {
+			plainReplacement := phase == "launcher_last_predecision_inverse" || phase == "stage_metadata_write_refused"
+			if plainReplacement || retainedRuntime {
 				prior = v2TxnSeedPrior(t, input, dst, seed)
+			}
+			if plainReplacement {
+				prior[dst.ProductPath] = v2TxnSetDistinctCreationTime(t, dst.ProductPath)
 			}
 			if phase == "launcher_last_predecision_inverse" {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
@@ -400,8 +462,29 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					txn.Opts.StagedProduct = filepath.Join(target, filepath.FromSlash(member.File.Path))
 				}
 			}
-			if _, recorded := stagedFiles[stagedSnapshot.ProductRelativePath]; !recorded {
+			productStage, recorded := stagedFiles[stagedSnapshot.ProductRelativePath]
+			if !recorded {
 				t.Fatal("Product stage member unavailable")
+			}
+			if plainReplacement && productStage.NativeIdentity.CreationTime == prior[dst.ProductPath].CreationTime {
+				t.Fatal("plain Stage applied the publication timestamp before prior handoff")
+			}
+			if phase == "stage_metadata_write_refused" {
+				v2TxnDenyStageMetadataWrite(t, txn.Opts.StagedProduct)
+				err := txn.Prepare()
+				if !errors.Is(err, windows.STATUS_ACCESS_DENIED) || !strings.Contains(err.Error(), "finalize original member") {
+					t.Fatalf("expected explicit native refusal of the metadata write: %v", err)
+				}
+				if err := v2TxnFixtureAbsent(journalPath); err != nil {
+					t.Fatal(err)
+				}
+				v2TxnAssertFixtureRoot(t, target, dst)
+				for pathname, identity := range prior {
+					if v2TxnFixtureIdentity(t, pathname) != identity {
+						t.Fatal("refused metadata preparation changed a prior file")
+					}
+				}
+				return
 			}
 
 			if firstWriteAbsent {
@@ -513,6 +596,16 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			if err != nil || prepared.Phase != WindowsProductRecoveryPrepared || len(prepared.EntryBundle.Moves) != 0 ||
 				tasks.exports != 1 || tasks.rewrites != 0 {
 				t.Fatal("native V2 Prepare did not persist the exact pre-move journal", err)
+			}
+			if plainReplacement {
+				row := currentEntryMember(prepared.EntryBundle, stagedSnapshot.ProductRelativePath)
+				expected := productStage
+				expected.NativeIdentity.CreationTime = prior[dst.ProductPath].CreationTime
+				received, err := stage.ObserveOriginalMember(ctx, stagedSnapshot.ProductRelativePath)
+				if err != nil || row == nil || row.Prior == nil || row.Staged == nil || row.Prior.NativeIdentity != prior[dst.ProductPath] ||
+					*row.Staged != expected || received != expected {
+					t.Fatalf("plain stage must record only the exact prior creation time before its first journal: %v", err)
+				}
 			}
 			txnID = prepared.TransactionID
 			_, runErr := txn.Run(ctx)
@@ -722,6 +815,7 @@ func TestWindowsV2ProductTxnSelectivePlan(t *testing.T) {
 				if err := os.WriteFile(dst.ProductPath, oldProduct, 0600); err != nil {
 					t.Fatal(err)
 				}
+				priorIDs[dst.ProductPath] = v2TxnSetDistinctCreationTime(t, dst.ProductPath)
 				identity.SHA256 = v2TxnFixtureDigest(oldProduct)
 				oldIdentity, err = json.Marshal(identity)
 				if err != nil {
@@ -824,12 +918,19 @@ func TestWindowsV2ProductTxnSelectivePlan(t *testing.T) {
 				arm.PriorRuntime == nil || !arm.PriorRuntime.Present || arm.PriorRuntime.Path != dst.ProductPath {
 				t.Fatal("selective plan fabricated a retained core file stage or lost the exact prior")
 			}
-			for _, issued := range members {
+			for i, issued := range members {
 				row := currentEntryMember(arm, issued.Member)
-				if row == nil || row.Staged == nil || *row.Staged != issued || row.Prior == nil ||
+				if row == nil || row.Staged == nil || row.Prior == nil ||
 					row.PriorAsideRelative == nil || row.SuccessorAsideRelative == nil {
-					t.Fatal("changed row is not the exact issued stage and prior")
+					t.Fatal("changed row is missing an original stage and prior binding")
 				}
+				expected := issued
+				expected.NativeIdentity.CreationTime = row.Prior.NativeIdentity.CreationTime
+				received, err := carrier.original.ObserveOriginalMember(ctx, issued.Member)
+				if err != nil || *row.Staged != expected || received != expected {
+					t.Fatalf("changed row differs beyond the exact prior creation time: %v", err)
+				}
+				members[i] = received
 				switch issued.Member {
 				case seed.IdentityRelativePath:
 					if row.Staged.File.SHA256 != seed.Identity.SHA256 || row.Prior.File.SHA256 != v2TxnFixtureDigest(oldIdentity) ||
@@ -837,6 +938,12 @@ func TestWindowsV2ProductTxnSelectivePlan(t *testing.T) {
 						t.Fatal("identity byte or attribute change did not preserve native evidence")
 					}
 				case seed.ProductRelativePath:
+					prior, staged := row.Prior.NativeIdentity, row.Staged.NativeIdentity
+					if prior != priorIDs[dst.ProductPath] || staged.VolumeSerialNumber != prior.VolumeSerialNumber ||
+						staged.FileIndexHigh == prior.FileIndexHigh && staged.FileIndexLow == prior.FileIndexLow ||
+						staged.CreationTime != prior.CreationTime {
+						t.Fatal("private Product replacement lacks the original final leaf creation time on a distinct file")
+					}
 					if !tc.changedProduct || row.Staged.File.SHA256 != seed.Product.SHA256 ||
 						row.Prior.File.SHA256 != v2TxnFixtureDigest(oldProduct) ||
 						!sameWindowsProductPath(opts.StagedProduct, filepath.Join(target, filepath.FromSlash(row.Staged.File.Path))) {

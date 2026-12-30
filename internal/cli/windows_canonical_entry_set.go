@@ -658,11 +658,14 @@ func prepareCanonicalEntryBundle(o WindowsProductTxnOpts, id string) (*windowsCa
 	if !sameWindowsProductPath(targets.CanonicalEntryPath, o.CanonicalEntryPath) || !sameWindowsProductPath(targets.ProductPath, o.ProductPath) || !sameWindowsProductPath(targets.IdentityPath, o.IdentityPath) {
 		return nil, nil, errors.New("current stage disagrees with registry-derived transaction targets")
 	}
-	members, err := source.original.Members()
+	prior, err := source.acquirePrior(o.Context)
 	if err != nil {
 		return nil, nil, err
 	}
-	prior, err := source.acquirePrior(o.Context)
+	if err := source.original.FinalizeOriginalMemberCreationTimes(o.Context, prior); err != nil {
+		return nil, nil, errors.Join(err, source.Close())
+	}
+	members, err := source.original.Members()
 	if err != nil {
 		return nil, nil, err
 	}
