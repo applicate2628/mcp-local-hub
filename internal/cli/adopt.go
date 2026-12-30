@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/clients"
 
 	"github.com/spf13/cobra"
 )
@@ -57,8 +58,15 @@ func newAdoptCmdWithDepsAndPlanBuilder(newAPI func() *api.API, leaseOwner api.Ad
 				}
 			}
 			common := cmd.Flags().Changed("project-service") || cmd.Flags().Changed("project-service-intent")
-			if common && (cmd.Flags().Changed("name") || cmd.Flags().Changed("clients") || cmd.Flags().Changed("provider-plugin")) {
-				return fmt.Errorf("project-service mode does not accept legacy name/client-fanout/provider selectors")
+			if common {
+				if cmd.Flags().Changed("name") || cmd.Flags().Changed("clients") || cmd.Flags().Changed("provider-plugin") {
+					return fmt.Errorf("project-service mode does not accept legacy name/client-fanout/provider selectors")
+				}
+				defer func() {
+					if guidance := clients.CodexConfiguredSourceRefusalGuidance(err).String(); guidance != "" {
+						fmt.Fprintln(cmd.ErrOrStderr(), guidance)
+					}
+				}()
 			}
 			include, err := parseInstallClientsFlag(clientsFlag, false)
 			if err != nil {

@@ -476,6 +476,12 @@ func TestCodexConfiguredSourceRefusesChangedInputsAndIncompleteOutcomes(t *testi
 			if (name == "auth clock" || name == "unsupported version" || name == "native package mismatch" || name == "global acquisition" || name == "early logical" || name == "original shim close") && calls != 0 {
 				t.Fatal("pre-admission refusal still executed native read")
 			}
+			if name == "unsupported version" || name == "native package mismatch" {
+				const want = "Hub could not verify the Codex release or confirm that its package versions match for project settings."
+				if hint := CodexConfiguredSourceRefusalGuidance(err); hint != CodexSourceReleaseUnqualified || hint.String() != want {
+					t.Fatalf("unexpected release refusal guidance: %q", hint)
+				}
+			}
 			var observation *codexConfiguredSourceFailure
 			if !errors.As(err, &observation) {
 				t.Fatal("original source observations absent")
@@ -605,6 +611,60 @@ func TestCodexConfiguredSourceCancellationDuringRelease(t *testing.T) {
 			}
 			if tc.failRelease && (failure.projectRead.CleanupError == nil || !errors.Is(err, failure.projectRead.CleanupError)) {
 				t.Fatal("cancellation hid the project release error")
+			}
+		})
+	}
+}
+
+func TestCodexConfiguredSourcePrerequisiteRefusals(t *testing.T) {
+	const canary = "synthetic-private-token"
+	for _, test := range []struct {
+		name string
+		want CodexConfiguredSourceGuidance
+	}{
+		{"lookup", CodexSourceExecutableUnresolved},
+		{"layout", CodexSourceInstallLayoutUnsupported},
+		{"release", CodexSourceReleaseUnqualified},
+		{"other refusal", 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, readIO, runner, _, _ := configuredSourceFixture(t)
+			private := &os.PathError{Op: canary, Path: filepath.Join(t.TempDir(), "codex.exe"), Err: os.ErrNotExist}
+			switch test.name {
+			case "lookup":
+				readIO.lookup = func(string) (string, error) { return "", private }
+			case "layout":
+				if err := os.WriteFile(private.Path, []byte("inert standalone executable"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				readIO.lookup = func(string) (string, error) { return private.Path, nil }
+			case "release":
+				configuredFixtureVersion(t, readIO, "9.999.0")
+			case "other refusal":
+				readIO.sourceClose = func(file *os.File) error {
+					return errors.Join(file.Close(), errors.New("native executable package association unavailable"))
+				}
+			}
+			readIO.run = func(context.Context, process.StrictRunInvocation) (process.StrictRunResult, error) {
+				t.Fatal("refused prerequisite reached the native getter")
+				return process.StrictRunResult{}, nil
+			}
+			profile, err := client.readConfiguredProjectProfile(context.Background(), "graphify", readIO)
+			if profile != nil || err == nil || runner.reads != 1 {
+				t.Fatalf("configured source returned a profile or missed the source check: reads=%d err=%v", runner.reads, err)
+			}
+			for _, format := range []string{"%s", "%v", "%+v", "%#v"} {
+				if got := fmt.Sprintf(format, err); got != "PROJECT_CLIENT_SOURCE_PROFILE_UNAVAILABLE" {
+					t.Fatalf("unexpected source failure rendering for %s: %s", format, got)
+				}
+			}
+			if test.name == "lookup" && !errors.Is(err, private) {
+				t.Fatal("lookup failure lost its original cause")
+			}
+			wrapped := fmt.Errorf("operation: %w", errors.Join(errors.New("fixture cleanup"), err))
+			hint := CodexConfiguredSourceRefusalGuidance(wrapped)
+			if hint != test.want || strings.Contains(hint.String(), canary) || strings.Contains(hint.String(), private.Path) {
+				t.Fatalf("unexpected configured source guidance: %q", hint)
 			}
 		})
 	}

@@ -32,7 +32,7 @@ func codexConfiguredProducerDefinition(version string) (codexConfiguredDefinitio
 	case "0.162.1":
 		commit = "092d3acd6bec3e3a14bdc7e7a2810ab628ab759d"
 	default:
-		return codexConfiguredDefinition{}, errors.New("native package definition version unsupported")
+		return codexConfiguredDefinition{}, &codexConfiguredPrerequisiteFailure{CodexSourceReleaseUnqualified, errors.New("native package definition version unsupported")}
 	}
 	return codexConfiguredDefinition{version: version, commit: commit,
 		defaultsURI: "https://raw.githubusercontent.com/openai/codex/" + commit + "/codex-rs/config/defaults.toml"}, nil
@@ -115,6 +115,48 @@ type codexConfiguredSourceBinding struct {
 	ConfiguredPolicySHA256  string `json:"configured_policy_sha256"`
 	RawPolicySHA256         string `json:"raw_policy_sha256"`
 }
+
+// CodexConfiguredSourceGuidance is a fixed, non-sensitive prerequisite hint.
+// The zero value has no guidance.
+type CodexConfiguredSourceGuidance uint8
+
+const (
+	CodexSourceExecutableUnresolved CodexConfiguredSourceGuidance = iota + 1
+	CodexSourceInstallLayoutUnsupported
+	CodexSourceReleaseUnqualified
+)
+
+func (g CodexConfiguredSourceGuidance) String() string {
+	switch g {
+	case CodexSourceExecutableUnresolved:
+		return "Hub could not resolve the Codex executable for project settings."
+	case CodexSourceInstallLayoutUnsupported:
+		return "Hub could not verify the installation layout of the selected Codex executable."
+	case CodexSourceReleaseUnqualified:
+		return "Hub could not verify the Codex release or confirm that its package versions match for project settings."
+	default:
+		return ""
+	}
+}
+
+// CodexConfiguredSourceRefusalGuidance projects only explicitly classified
+// failures from the configured-source owner. It never formats the cause.
+func CodexConfiguredSourceRefusalGuidance(err error) CodexConfiguredSourceGuidance {
+	var source *codexConfiguredSourceFailure
+	var prerequisite *codexConfiguredPrerequisiteFailure
+	if errors.As(err, &source) && errors.As(source, &prerequisite) {
+		return prerequisite.guidance
+	}
+	return 0
+}
+
+type codexConfiguredPrerequisiteFailure struct {
+	guidance CodexConfiguredSourceGuidance
+	cause    error
+}
+
+func (e *codexConfiguredPrerequisiteFailure) Error() string { return e.cause.Error() }
+func (e *codexConfiguredPrerequisiteFailure) Unwrap() error { return e.cause }
 
 type codexConfiguredSourceFailure struct {
 	cause                       error
