@@ -72,6 +72,7 @@ type CodexConfiguredProjectProfile struct {
 	binding                  codexConfiguredSourceBinding
 	fingerprint              string
 	configured               codexConfiguredMCP
+	readKind                 codexNativeReadKind
 	global, project, payload []byte
 	result                   process.StrictRunResult
 	globalRead               configLockExecution
@@ -409,15 +410,23 @@ type codexConfiguredReadIO struct {
 }
 
 func (l *lockingClient) ReadConfiguredProjectProfile(ctx context.Context, logical string) (*CodexConfiguredProjectProfile, error) {
-	return l.readConfiguredProjectProfile(ctx, logical, codexConfiguredReadIO{
+	return l.readConfiguredProjectProfile(ctx, logical, defaultCodexConfiguredReadIO())
+}
+
+func defaultCodexConfiguredReadIO() codexConfiguredReadIO {
+	return codexConfiguredReadIO{
 		now: time.Now, environ: os.Environ, lookup: exec.LookPath,
 		knownFolders: codexConfiguredKnownFolders, run: process.RunStrictlyContained,
-	})
+	}
 }
 
 // A private per-operation fixture seam exercises the same acquisition and issuing
 // boundary; it grants no exported caller runner, environment or seal constructor.
-func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logical string, readIO codexConfiguredReadIO) (profile *CodexConfiguredProjectProfile, resultErr error) {
+func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logical string, readIO codexConfiguredReadIO) (*CodexConfiguredProjectProfile, error) {
+	return l.readConfiguredProjectProfileWithKind(ctx, logical, readIO, nil)
+}
+
+func (l *lockingClient) readConfiguredProjectProfileWithKind(ctx context.Context, logical string, readIO codexConfiguredReadIO, requiredKind *codexNativeReadKind) (profile *CodexConfiguredProjectProfile, resultErr error) {
 	var native process.StrictRunResult
 	var globalRead configLockExecution
 	var projectRead ProjectConfigLockExecution
@@ -469,6 +478,21 @@ func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logica
 			if err != nil {
 				return err
 			}
+			if requiredKind != nil && before.readKind != *requiredKind {
+				return ErrProjectClientPlanStale
+			}
+			var sequence *codexConfiguredReadSequence
+			invocation := process.StrictRunInvocation{
+				Command: before.command, Input: []byte{}, InputLimit: 1,
+				StdoutLimit: codexProviderInventoryStdoutLimit, StderrLimit: codexProviderInventoryStderrLimit,
+			}
+			if before.readKind == codexNativeConfiguredRead {
+				sequence, err = newCodexConfiguredReadSequence(root)
+				if err != nil {
+					return err
+				}
+				invocation.Input, invocation.Sequence, invocation.InputLimit = nil, sequence, sequence.inputLimit
+			}
 			// The clock is acquired immediately before native admission, after route
 			// and contributing-source reads. The same deadline bounds startup/run.
 			clock := readIO.now()
@@ -478,17 +502,27 @@ func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logica
 			deadline := clock.Add(codexProviderInventoryTimeout)
 			getterCtx, cancel := context.WithDeadline(ctx, deadline)
 			defer cancel()
-			native, err = readIO.run(getterCtx, process.StrictRunInvocation{
-				Command: before.command, Input: []byte{}, InputLimit: 1,
-				StdoutLimit: codexProviderInventoryStdoutLimit, StderrLimit: codexProviderInventoryStderrLimit,
-			})
+			observation, err := readIO.run(getterCtx, invocation)
+			native = observation
+			if sequence != nil {
+				// The complete app-server stream includes unrelated settings.
+				// Preserve settlement and counts without retaining those bytes.
+				native.Stdout.Prefix, native.Stderr.Prefix = nil, nil
+			}
 			if err != nil {
 				return err
 			}
-			if getterCtx.Err() != nil || readIO.now().After(deadline) || native.SettledExit == nil || native.SettledExit.ExitCode != 0 || native.SettledExit.TimedOut || native.Stdout.Truncated || native.Stderr.Truncated || native.Stdout.Bytes != len(native.Stdout.Prefix) || native.Stderr.Bytes != len(native.Stderr.Prefix) {
+			if getterCtx.Err() != nil || readIO.now().After(deadline) || observation.SettledExit == nil || observation.SettledExit.ExitCode != 0 || observation.SettledExit.TimedOut || observation.Stdout.Truncated || observation.Stderr.Truncated || observation.Stdout.Bytes != len(observation.Stdout.Prefix) || observation.Stderr.Bytes != len(observation.Stderr.Prefix) {
 				return errors.New("configured native read incomplete")
 			}
-			configured, err := decodeCodexConfiguredMCP(native.Stdout.Prefix, logical)
+			var configured codexConfiguredMCP
+			var payload []byte
+			if sequence == nil {
+				configured, err = decodeCodexConfiguredMCP(observation.Stdout.Prefix, logical)
+				payload = observation.Stdout.Prefix
+			} else {
+				err = sequence.validateCapture(observation.Stdout)
+			}
 			if err != nil {
 				return err
 			}
@@ -502,8 +536,26 @@ func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logica
 			if err := after.nonrefreshing(readIO.now(), 0); err != nil {
 				return err
 			}
-			if !before.equal(after) {
+			if sequence == nil && !before.equal(after) {
 				return ErrProjectClientPlanStale
+			}
+			schema := "codex-configured-project-profile-v1"
+			layerSHA, payloadSHA := before.layerSHA, codexAttachmentSHA(payload)
+			if sequence != nil {
+				var fields map[string]json.RawMessage
+				fields, layerSHA, err = decodeCodexConfiguredMergedContributors(sequence.response, logical, c.path, before, after)
+				if err != nil {
+					return err
+				}
+				configured, err = decodeCodexConfiguredMergedStdio(fields, logical)
+				if err != nil {
+					return err
+				}
+				payloadSHA, err = providerFingerprint(fields)
+				if err != nil {
+					return err
+				}
+				schema = "codex-configured-project-merged-v1"
 			}
 			policy := make(map[string]json.RawMessage)
 			for _, key := range []string{"enabled", "disabled_reason", "enabled_tools", "disabled_tools", "startup_timeout_sec", "tool_timeout_sec"} {
@@ -514,28 +566,38 @@ func (l *lockingClient) readConfiguredProjectProfile(ctx context.Context, logica
 				return err
 			}
 			binding := codexConfiguredSourceBinding{
-				Schema: "codex-configured-project-profile-v1", Client: "codex-cli",
+				Schema: schema, Client: "codex-cli",
 				ProjectIdentitySHA256: c.projectIdentitySHA256, LogicalKeySHA256: codexAttachmentSHA([]byte(logical)),
 				QueryCWDSHA256:    codexAttachmentSHA([]byte(CanonicalProjectKey(root))),
 				NativeRouteSHA256: before.routeSHA, LoaderContextSHA256: before.contextSHA,
-				LayerSetSHA256: before.layerSHA, ConfiguredPayloadSHA256: codexAttachmentSHA(native.Stdout.Prefix),
+				LayerSetSHA256: layerSHA, ConfiguredPayloadSHA256: payloadSHA,
 				ConfiguredEnabled: configured.enabled, ConfiguredPolicySHA256: policySHA, RawPolicySHA256: before.policySHA,
 			}
 			fingerprint, err := providerFingerprint(binding)
 			if err != nil {
 				return err
 			}
-			profile = &CodexConfiguredProjectProfile{owner: l, logical: logical, binding: binding, fingerprint: fingerprint, configured: configured,
-				global: append([]byte(nil), before.global...), project: append([]byte(nil), before.project...), payload: append([]byte(nil), native.Stdout.Prefix...), result: native, before: before, after: after}
+			if err := getterCtx.Err(); err != nil {
+				return err
+			}
+			if readIO.now().After(deadline) {
+				return errors.New("configured native read budget elapsed")
+			}
+			profile = &CodexConfiguredProjectProfile{owner: l, logical: logical, binding: binding, fingerprint: fingerprint, configured: configured, readKind: before.readKind,
+				global: append([]byte(nil), before.global...), project: append([]byte(nil), before.project...), payload: bytes.Clone(payload), result: native, before: before, after: after}
 			return nil
 		})
 		return projectErr
 	}, false, true)
+	cancelErr := ctx.Err()
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, cancelErr)
 	}
 	if !globalRead.releaseDefined || !globalRead.releaseConfirmed || !projectRead.BodyEntered || !projectRead.ReleaseDefined || projectRead.ReleaseSucceeded == nil || !*projectRead.ReleaseSucceeded || projectRead.PrimaryError != nil || projectRead.CleanupError != nil || profile == nil {
-		return nil, errors.Join(ErrCodexProjectConfigLockReleaseUnconfirmed, projectRead.PrimaryError, projectRead.CleanupError)
+		return nil, errors.Join(ErrCodexProjectConfigLockReleaseUnconfirmed, projectRead.PrimaryError, projectRead.CleanupError, cancelErr)
+	}
+	if cancelErr != nil {
+		return nil, cancelErr
 	}
 	return profile, nil
 }
@@ -546,7 +608,7 @@ func (l *lockingClient) VerifyConfiguredProjectProfile(ctx context.Context, prof
 	if profile == nil || profile.owner != l {
 		return ErrProjectClientInvalid
 	}
-	current, err := l.ReadConfiguredProjectProfile(ctx, profile.logical)
+	current, err := l.readConfiguredProjectProfileWithKind(ctx, profile.logical, defaultCodexConfiguredReadIO(), &profile.readKind)
 	if err != nil {
 		var failure *codexConfiguredSourceFailure
 		if errors.As(err, &failure) {

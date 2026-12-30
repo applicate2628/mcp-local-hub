@@ -23,6 +23,7 @@ type configuredFixtureReadRunner struct {
 	reads            int
 	failRelease      bool
 	undefinedRelease bool
+	beforeRelease    func()
 }
 
 func (r *configuredFixtureReadRunner) RunRead(fn func() error) error { return fn() }
@@ -35,6 +36,9 @@ func (r *configuredFixtureReadRunner) RunReadContext(ctx context.Context, fn fun
 		return ProjectConfigLockExecution{PrimaryError: err}, err
 	}
 	err := fn()
+	if r.beforeRelease != nil {
+		r.beforeRelease()
+	}
 	released := !r.failRelease
 	observed := ProjectConfigLockExecution{BodyEntered: true, ReleaseDefined: true, ReleaseSucceeded: &released, PrimaryError: err}
 	if r.failRelease {
@@ -574,4 +578,34 @@ func TestCodexConfiguredSourceRefusesChangedInputsAndIncompleteOutcomes(t *testi
 			t.Fatal("parser and original Close causes were not both received")
 		}
 	})
+}
+
+func TestCodexConfiguredSourceCancellationDuringRelease(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		failRelease bool
+	}{
+		{name: "settled"},
+		{name: "release-error", failRelease: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, readIO, runner, _, _ := configuredSourceFixture(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			runner.beforeRelease, runner.failRelease = cancel, tc.failRelease
+			profile, err := client.readConfiguredProjectProfile(ctx, "graphify", readIO)
+			if profile != nil || !errors.Is(err, context.Canceled) {
+				t.Fatalf("cancelled configured profile escaped release: profile=%v err=%v", profile, errors.Unwrap(err))
+			}
+			var failure *codexConfiguredSourceFailure
+			if !errors.As(err, &failure) || !failure.globalRead.releaseConfirmed || !failure.projectRead.BodyEntered ||
+				!failure.projectRead.ReleaseDefined || failure.projectRead.ReleaseSucceeded == nil ||
+				*failure.projectRead.ReleaseSucceeded == tc.failRelease {
+				t.Fatal("cancellation lost observed lock settlement")
+			}
+			if tc.failRelease && (failure.projectRead.CleanupError == nil || !errors.Is(err, failure.projectRead.CleanupError)) {
+				t.Fatal("cancellation hid the project release error")
+			}
+		})
+	}
 }
