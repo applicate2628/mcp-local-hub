@@ -33,9 +33,31 @@ For install / per-client behaviour / troubleshooting see
 | `mcphub manifest list` | List every manifest under `servers/*/manifest.yaml` |
 | `mcphub manifest show <name>` | Print a manifest's contents |
 
-`--clients` limits only the ordinary client-entry rewrite. The separate Serena
-migration (`mcphub migrate serena legacy-to-dynamic-pool`) does not support
-skipping individual clients.
+`--clients` selects clients for the ordinary client-entry rewrite. The Serena
+dynamic-pool cutover (`mcphub migrate serena legacy-to-dynamic-pool`) reconciles
+Serena clients together and cold-starts the supervisor after committing the
+workspace intent.
+
+### Serena maintenance without client configuration changes
+
+```sh
+mcphub migrate serena legacy-to-dynamic-pool --no-client-config
+```
+
+Use this mode with the supervisor stopped, complete Serena workspace
+registrations with assigned ports, and existing client endpoints compatible
+with the intended setup. Settle any legacy Serena listeners first. The command leaves every client configuration and the
+workspace registry intact. It verifies exact prepared descriptors in the
+supervisor's desired-state file and appends only missing ones whose ports are
+free. An exact rerun verifies the existing intent without rewriting it.
+Conflicting descriptors cause a refusal.
+
+A successful maintenance operation leaves activation pending. If the command
+reports that publication is pending, verify the persisted intent before
+retrying or starting the supervisor. Start the supervisor separately through
+the normal controlled launch procedure, then check `mcphub status` and confirm
+a Serena request succeeds through the clients' existing endpoint. Normal
+startup may reallocate a port that became unavailable after maintenance.
 
 ### Adopt an existing enabled stdio entry
 

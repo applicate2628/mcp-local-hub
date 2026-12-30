@@ -445,12 +445,23 @@ daemon_template form, fanning out one supervisor-intent daemon per registered
 serena workspace. The on-disk manifest is NOT rewritten — the dynamic-pool
 manifest is built in memory and materialized via the supervisor intent.
 
-Idempotent: re-running against an already-migrated serena is a no-op
-(exit 0, no writes).
+The ordinary cutover reconciles Serena clients and cold-starts the supervisor
+after committing workspace runtime intent. It refuses a required cutover if
+the prior supervisor cannot be stopped. A rerun with current workspace intent
+and a healthy supervisor has nothing to do.
 
-After a spec-bearing migrate, the supervisor is cold-restarted (the existing
-upgrade flow) so the binary that next reads the new runtime_spec intent is the
-new one; if the prior supervisor cannot be exited, the migrate fails loud.`,
+Use --no-client-config to publish or verify supervisor intent during maintenance
+with the supervisor stopped. Workspaces must already have assigned ports and
+clients must already use compatible endpoints. Settle any legacy Serena
+listeners first. This mode preserves all client configurations and appends
+only missing prepared descriptors. An exact rerun verifies the existing intent
+without rewriting it.
+
+Activation is pending after a successful maintenance operation. If publication
+itself is pending, verify the persisted intent before retrying or activating.
+Start the supervisor separately through its normal launch procedure, then check
+mcphub status and Serena readiness. Normal startup may reallocate a port that
+became unavailable.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if noClientConfig {
