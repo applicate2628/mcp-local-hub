@@ -435,6 +435,7 @@ type ipcDispatchDeps struct {
 	aggregateConn  net.Conn
 	daemonCreators *daemonCreatorRecords
 	stateDir       string
+	routeIntake    *mcpFrontRouteIntake
 	events         *api.SupervisorEventLog
 	// Per-invocation test barrier at the accept-result boundary. Production
 	// leaves this nil; it has no effect on the IPC wire or event policy.
@@ -1101,25 +1102,11 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		return startupErr
 	}
 
-	// Increment 1b (work-items/decisions/2026-07-25-supervisor-builtin-
-	// singleton-daemon.md): ensure the built-in `mcphub route` front daemon's
-	// reserved row exists in supervisor-intent.json BEFORE the initial
-	// reconcile plan is built, so this cold start's own reconcile pass spawns
-	// it like any other daemon — not just the NEXT restart. The reassignment
-	// is load-bearing, not cosmetic: on a genuinely fresh host `intent` is nil
-	// here (loadIntentFiles found no supervisor-intent.json yet), and the
-	// initial-reconcile call further below is itself gated on `intent !=
-	// nil` — so this MUST replace `intent` with the (possibly
-	// newly-allocated) returned value, not just call the seeder for its
-	// side effect and keep using the old (possibly nil) local variable.
-	if intent != nil {
-		imageResult, imageErr := api.ConvergeGeneratedSupervisorImage(filepath.Join(stateDir, "supervisor-intent.json"))
-		if imageErr != nil {
-			return fmt.Errorf("converge generated runtime image at startup: %w", imageErr)
-		}
-		intent = imageResult.Intent
+	routeIntake := &mcpFrontRouteIntake{reportPath: filepath.Join(stateDir, mcpFrontReconcileSerenaReportLeaf)}
+	intent, err = prepareSupervisorRouteIntent(stateDir, intent, events, routeIntake.acceptObservation(routeIntake.sample(loopCtx)))
+	if err != nil {
+		return fmt.Errorf("converge generated runtime image at startup: %w", err)
 	}
-	intent = ensureBuiltinRouteDaemonAtStartup(stateDir, intent, events)
 
 	statePath := filepath.Join(stateDir, "supervisor-state.json")
 	maintenanceProcSpawner := newMaintenanceSpawner(events, &gracefulInProgress)
@@ -1167,6 +1154,11 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 
 	recoveryOps := newMCPFrontRouteActivationRecoveryOps(api.NewAPI(), stateDir, events)
 	mcpFrontRecoveryDriver := startMCPFrontRouteActivationRecoveryDriver(loopCtx, events, func(recoveryCtx context.Context) {
+		observation := routeIntake.sample(recoveryCtx)
+		if routeIntake.wouldHold(observation) {
+			_ = enqueueMCPFrontRouteObservation(recoveryCtx, loop, routeIntake, observation)
+			return
+		}
 		_ = recoverMCPFrontRouteActivation(recoveryCtx, stateDir, recoveryOps)
 	})
 	defer mcpFrontRecoveryDriver.Stop()
@@ -1261,6 +1253,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			respawnLate:                     respawnLate,
 			controllerProvider:              func() *supervisorController { return ctrl },
 			mcpFrontRouteActivationRecovery: mcpFrontRecoveryDriver,
+			routeIntake:                     routeIntake,
 		}
 
 		// Spawn the accept goroutine. The session closes the listener
@@ -1366,6 +1359,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// intent CHANGE, so without this the confirming refresh might never
 		// arrive). reapAfterFunc stays nil so armReapFollowup uses time.AfterFunc.
 		reapFollowupDelay: reapFollowupDefaultDelay,
+		routeIntake:       routeIntake,
 		// reapIntentReader gives the on-loop follow-up handler a FRESH on-disk read
 		// of supervisor-intent.json (Codex pr302 r3 finding A). The intentCache only
 		// refreshes on the 60s IntentWatcher poll, so a cache-only follow-up could
@@ -1577,31 +1571,10 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// supErr!=nil already nilled updatedSupervisor above; a sub-block read
 		// failure now keeps `previous` unconditionally (the sub-block is the
 		// sole source).
-		updatedDaemonIntent := resolveWatcherDaemonIntent(updatedSupervisor, rawDaemonIntent, readFailed, supErr != nil, previousDaemonIntent)
-
-		// pr302 r4 root fix: route BOTH cache swaps through the single on-loop
-		// snapshot-application event. refreshSupervisorIntent no longer mutates a
-		// cache off the loop — it posts ONE evReapScan carrying the fresh descriptor
-		// snapshot AND the resolved stops, and handleReapScan swaps both caches
-		// atomically (shadow-before-swap) on the loop goroutine. The separate off-loop
-		// daemonIntent.Refresh is GONE: a stops swap racing ahead of the on-loop reap
-		// scan was part of the orphan-drop root. A nil updatedSupervisor (read failed)
-		// makes refreshSupervisorIntent a no-op, so the prior caches are preserved.
-		ctrl.refreshSupervisorIntent(updatedSupervisor, updatedDaemonIntent)
-
-		// Delta-only EvIntentUpdate posting. On a typical mtime
-		// bump where only one daemon's Desired flips, delta == 1;
-		// the rest of the intent file stays unchanged and no
-		// events post (closes the v6 sonnet "per-task storm"
-		// IMPORTANT finding). These post AFTER refreshSupervisorIntent, so the
-		// evReapScan (which swaps the stops cache) is ahead of them in the FIFO —
-		// the delta EvIntentUpdate sees the freshly-swapped stops cache.
-		delta := diffIntentSnapshots(previousDaemonIntent, updatedDaemonIntent)
-		for _, taskName := range delta {
-			loop.Post(api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: taskName})
-		}
-		previousDaemonIntent = updatedDaemonIntent
-		return supErr == nil && !readFailed
+		var enqueued bool
+		previousDaemonIntent, enqueued = applyWatcherIntentSnapshot(ctrl, loop, updatedSupervisor, rawDaemonIntent,
+			readFailed, supErr != nil, previousDaemonIntent, routeIntake.sample(loopCtx))
+		return enqueued && supErr == nil && !readFailed
 	})
 	watcher.last = watchBaseline
 	watcher.primed = true

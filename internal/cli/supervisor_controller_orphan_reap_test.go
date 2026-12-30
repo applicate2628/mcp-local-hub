@@ -205,7 +205,7 @@ func (h *reapTestHarness) refresh(updated *api.SupervisorIntentFile) {
 // root fix). Used by the re-add-with-Desired=stopped test (the stops cache must
 // reflect the re-add so a replayed event treats it as stopped, not default-running).
 func (h *reapTestHarness) refreshWithStops(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile) {
-	h.ctrl.refreshSupervisorIntent(updated, stops)
+	h.ctrl.refreshSupervisorIntent(updated, stops, mcpFrontRouteObservation{}, false)
 	h.sync()
 }
 
@@ -227,7 +227,7 @@ func (h *reapTestHarness) postNoSync(ev api.LoopEvent) {
 // refreshNoSync drives an intent refresh through the production off-loop entry
 // (posts evReapScan) WITHOUT syncing, so the caller controls the drain point.
 func (h *reapTestHarness) refreshNoSync(updated *api.SupervisorIntentFile) {
-	h.ctrl.refreshSupervisorIntent(updated, nil)
+	h.ctrl.refreshSupervisorIntent(updated, nil, mcpFrontRouteObservation{}, false)
 }
 
 // setReapIntentReadErr toggles the fake fresh-on-disk-read failure mode (#856): a
