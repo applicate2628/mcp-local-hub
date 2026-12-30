@@ -164,6 +164,57 @@ func TestRepositoryArchitectureContracts(t *testing.T) {
 		if err != nil {
 			t.Fatalf("load architecture owners: %v", err)
 		}
+		t.Run("runtime-package-boundaries", func(t *testing.T) {
+			const lifecycleOwner, lifecycleWorkPackage = "lifecycle-runtime", "WP-11C"
+			importPrefix := policy.Module + "/internal/"
+			wantDenied := []string{importPrefix + "app", importPrefix + "cli", importPrefix + "gui"}
+			for _, test := range []struct {
+				pkg         string
+				owner       string
+				workPackage string
+			}{
+				{"binaryadmission", lifecycleOwner, lifecycleWorkPackage},
+				{"mcproute", "mcp-runtime", "WP-11E"},
+				{"winvolume", lifecycleOwner, lifecycleWorkPackage},
+			} {
+				t.Run(test.pkg, func(t *testing.T) {
+					var source strings.Builder
+					fmt.Fprintf(&source, "package %s\n\nimport (\n\t_ %q\n", test.pkg, importPrefix+"api")
+					for _, target := range wantDenied {
+						fmt.Fprintf(&source, "\t_ %q\n", target)
+					}
+					source.WriteString(")\n")
+					fixture := newFixtureRepo(t, map[string]string{
+						"internal/" + test.pkg + "/architecture_probe.go": source.String(),
+					})
+					for _, sourceRoot := range policy.SourceRoots {
+						if err := os.MkdirAll(filepath.Join(fixture, sourceRoot), 0o700); err != nil {
+							t.Fatal(err)
+						}
+					}
+					report := mustScan(t, fixture, policy)
+					report.Violations = violationsOfKind(report, KindImport)
+					var gotDenied []string
+					for _, finding := range report.Violations {
+						gotDenied = append(gotDenied, finding.Evidence)
+					}
+					sort.Strings(gotDenied)
+					if !slices.Equal(gotDenied, wantDenied) {
+						t.Fatalf("denied imports = %q, want %q", gotDenied, wantDenied)
+					}
+					baseline, err := ApplyOwners(report, owners)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for _, entry := range baseline.Entries {
+						if entry.Owner != test.owner || entry.WorkPackage != test.workPackage {
+							t.Errorf("%s assigned to %s/%s, want %s/%s", entry.Evidence,
+								entry.Owner, entry.WorkPackage, test.owner, test.workPackage)
+						}
+					}
+				})
+			}
+		})
 		t.Run("source-owners", func(t *testing.T) {
 			files, err := collectFiles(t.Context(), root, policy)
 			if err != nil {
