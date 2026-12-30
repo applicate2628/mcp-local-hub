@@ -12,6 +12,7 @@
 package gui
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"sync"
@@ -80,7 +81,21 @@ func EmitExitReasonEventObserved(reason GUIExitReason, extra map[string]any) err
 	return exitReasonError
 }
 
-func emitExitReasonEventOnce(reason GUIExitReason, extra map[string]any) (err error) {
+func emitExitReasonEventOnce(reason GUIExitReason, extra map[string]any) error {
+	body := extra
+	if body == nil {
+		body = map[string]any{}
+	}
+	body["reason"] = string(reason)
+	return emitGUIExitLifecycleEvent(api.SupervisorEvent{
+		Severity: api.SupervisorEventSeverityInfo,
+		Source:   api.SupervisorEventSourceLifecycle,
+		Event:    "gui-exit-reason",
+		Body:     body,
+	}, time.Now().Add(guiExitReasonEmitTimeout))
+}
+
+func emitGUIExitLifecycleEvent(event api.SupervisorEvent, deadline time.Time) (err error) {
 	stateDir, err := api.DaemonStateDirReadOnly()
 	if err != nil {
 		return err
@@ -90,17 +105,17 @@ func emitExitReasonEventOnce(reason GUIExitReason, extra map[string]any) (err er
 		return err
 	}
 	defer func() { err = errors.Join(err, logger.Close()) }()
-	body := extra
-	if body == nil {
-		body = map[string]any{}
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return context.DeadlineExceeded
 	}
-	body["reason"] = string(reason)
-	return logger.EmitWithTimeout(api.SupervisorEvent{
-		Severity: api.SupervisorEventSeverityInfo,
-		Source:   api.SupervisorEventSourceLifecycle,
-		Event:    "gui-exit-reason",
-		Body:     body,
-	}, guiExitReasonEmitTimeout)
+	pending, err := logger.EmitWithTimeoutTracked(event, remaining)
+	if pending != nil {
+		// Observe a completion that has already arrived while preserving time
+		// for the caller's settlement notice. Never start a second append.
+		return pending.Wait(0)
+	}
+	return err
 }
 
 // ResetExitReasonDedupForTest clears the process-wide first-trigger-wins

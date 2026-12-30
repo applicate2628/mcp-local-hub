@@ -57,6 +57,77 @@ func TestRestartDeadlines_DefaultPolicy(t *testing.T) {
 	}
 }
 
+func TestHandoffMarkerStore_ReconcilesClearAfterRemovalError(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		remove      func(string) error
+		wantCleared bool
+		wantHold    bool
+	}{
+		{name: "proved absence", remove: os.Remove, wantCleared: true},
+		{name: "proved preimage", remove: func(string) error { return nil }},
+		{name: "unreadable end state", remove: func(path string) error {
+			return api.WriteStateFileBytesLockHeld(path, []byte(`{"version":`))
+		}, wantHold: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+			store := NewHandoffMarkerStore(apitest.HardenedTempDir(t), restartTestDeadlines(&now))
+			before, err := store.Begin(HandoffBegin{Generation: "generation-a", Route: HandoffRouteSamePort,
+				OldPort: 9125, NewPort: 9125, OldPID: 1111})
+			if err != nil {
+				t.Fatal(err)
+			}
+			removeErr := errors.New("synthetic remove error")
+			removals := 0
+			store.removeStateFileLockHeld = func(path string) error {
+				removals++
+				if err := tc.remove(path); err != nil {
+					return err
+				}
+				return removeErr
+			}
+			cleared, err := store.ClearAfterProvedPreReleaseRollback(before.Generation)
+			if cleared != tc.wantCleared || !errors.Is(err, removeErr) || HandoffMarkerSettlementUnconfirmed(err) != tc.wantHold || removals != 1 {
+				t.Fatalf("cleared=%t error=%v removals=%d", cleared, err, removals)
+			}
+			if held := store.CheckRestartAdmission(); (held != nil) != tc.wantHold {
+				t.Fatalf("next restart admission=%v want held=%t", held, tc.wantHold)
+			}
+		})
+	}
+}
+
+func TestHandoffMarkerStore_ProvesExactBeginReserveAndInterruptAfterWriterErrors(t *testing.T) {
+	now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+	stateDir := apitest.HardenedTempDir(t)
+	deadlines := restartTestDeadlines(&now)
+	store := NewHandoffMarkerStore(stateDir, deadlines)
+	writerErr := errors.New("injected error after writing exact marker image")
+	writes := 0
+	store.writeStateFileLockHeld = func(path string, raw []byte) error {
+		writes++
+		if err := api.WriteStateFileBytesLockHeld(path, raw); err != nil {
+			return err
+		}
+		return writerErr
+	}
+	begin, err := store.Begin(HandoffBegin{Generation: "generation-a", Route: HandoffRoutePortChange,
+		OldPort: 9125, NewPort: 19125, OldPID: 1111})
+	if !errors.Is(err, writerErr) || begin == nil || begin.Phase != HandoffPhaseInProgress || begin.Sequence != 1 {
+		t.Fatalf("Begin record=%+v cause=%v", begin, err)
+	}
+	reserved, err := store.Reserve(begin.Generation, begin.Sequence, now.Add(time.Second), "synthetic-child-hash", 2222)
+	if !errors.Is(err, writerErr) || reserved == nil || reserved.Phase != HandoffPhaseReserved || reserved.Sequence != 2 {
+		t.Fatalf("Reserve record=%+v cause=%v", reserved, err)
+	}
+	interrupted, err := store.Interrupt(reserved.Generation, "synthetic-fault", "mcphub gui")
+	if !errors.Is(err, writerErr) || interrupted == nil || interrupted.Phase != HandoffPhaseInterrupted || interrupted.Sequence != 3 || writes != 3 {
+		t.Fatalf("Interrupt record=%+v cause=%v total writer calls=%d", interrupted, err, writes)
+	}
+	assertHandoffMarkerReadEquals(t, NewHandoffMarkerStore(stateDir, deadlines), interrupted)
+}
+
 func TestHandoffMarkerStore_ReserveAndOwnedFreeInterruptCAS(t *testing.T) {
 	now := time.Date(2026, 7, 17, 10, 0, 0, 0, time.UTC)
 	store := NewHandoffMarkerStore(apitest.HardenedTempDir(t), restartTestDeadlines(&now))
@@ -213,7 +284,7 @@ func TestHandoffMarkerStore_FourPhasesRoundTripV31FieldsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Begin clearable generation: %v", err)
 	}
-	if err := store.ClearAfterProvedPreReleaseRollback(clearable.Generation); err != nil {
+	if cleared, err := store.ClearAfterProvedPreReleaseRollback(clearable.Generation); err != nil || !cleared {
 		t.Fatalf("ClearAfterProvedPreReleaseRollback: %v", err)
 	}
 	got, err := store.Read()
