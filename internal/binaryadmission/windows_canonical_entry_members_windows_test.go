@@ -154,3 +154,213 @@ func TestCanonicalEntryMemberVerifyParentsRefreshAndFence(t *testing.T) {
 		t.Fatal("a later verification accepted changed ancestor metadata")
 	}
 }
+
+func TestCanonicalEntryMemberDirectoryDisposalWithPublicationLender(t *testing.T) {
+	for _, name := range []string{"empty", "nonempty"} {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			base := t.TempDir()
+			c := newCanonicalEntryMembersV2()
+			t.Cleanup(func() {
+				if err := c.close(); err != nil {
+					t.Error(err)
+				}
+				for _, owner := range c.directoryOwners() {
+					if err := owner.Close(); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+			var err error
+			c.parent, err = c.root.openAbsolute(base, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, err := c.directory(ctx, "runtime", true, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			original := owner.directory
+			if owner.borrowers != 1 {
+				t.Fatalf("publication lender must have one outstanding borrower, got %d", owner.borrowers)
+			}
+			// A second reader can keep denying DELETE sharing only when the
+			// published directory handle itself did not request DELETE.
+			reader, err := canonicalEntryOpenNative(windows.Handle(c.parent.file.Fd()), "runtime", true,
+				windows.FILE_LIST_DIRECTORY, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, windows.FILE_OPEN)
+			if err != nil {
+				t.Fatalf("publication requested DELETE access: %v", err)
+			}
+			if err := windows.CloseHandle(reader); err != nil {
+				t.Fatal(err)
+			}
+			publication, err := canonicalEntryOpenNative(windows.Handle(c.parent.file.Fd()), "runtime", true,
+				windows.DELETE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
+			if !errors.Is(err, windows.STATUS_SHARING_VIOLATION) || publication != 0 {
+				if publication != 0 {
+					err = errors.Join(err, windows.CloseHandle(publication))
+				}
+				t.Fatalf("publication lost its delete-sharing guard: %v", err)
+			}
+			refused, err := owner.DisposeOriginalIfEmpty(ctx)
+			if err == nil || refused.Attempted || refused.Applied || !refused.OriginalOwnerPending || owner.directory != original || original.file == nil {
+				t.Fatalf("borrowed original was not preserved before native effect: %+v, %v", refused, err)
+			}
+			if err := c.close(); err != nil {
+				t.Fatal(err)
+			}
+			child := filepath.Join(original.path, "preserve.txt")
+			const data = "synthetic directory member"
+			if name == "nonempty" {
+				if err := os.WriteFile(child, []byte(data), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			result, err := owner.DisposeOriginalIfEmpty(ctx)
+			if owner.directory != original || original.file != nil || owner.ready {
+				t.Fatal("publication handle consumption must retain an unavailable indexed directory")
+			}
+			if name == "empty" {
+				if err != nil || !result.Attempted || !result.Applied || !result.Readback || result.OriginalOwnerPending {
+					t.Fatalf("unpublished exact original was not disposed: %+v, %v", result, err)
+				}
+				if _, err := os.Lstat(original.path); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("removed original name remains: %v", err)
+				}
+				return
+			}
+			if !errors.Is(err, windows.STATUS_DIRECTORY_NOT_EMPTY) || !result.Attempted || result.Applied || result.Readback || !result.OriginalOwnerPending || result.CloseError != nil {
+				t.Fatalf("native nonempty refusal or pending ownership lost: %+v, %v", result, err)
+			}
+			if _, err := owner.SnapshotForEntryMembersV2(); err == nil {
+				t.Fatal("consumed publication pin still yields ready evidence")
+			}
+			if got, err := os.ReadFile(child); err != nil || string(got) != data {
+				t.Fatalf("nonempty refusal changed the original child: %q, %v", got, err)
+			}
+			if err := owner.Close(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestCanonicalEntryMemberDirectoryDisposalRejectsHandoffSubstitution(t *testing.T) {
+	base := t.TempDir()
+	root := &WindowsCanonicalEntrySetV1{}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	parent, err := root.openAbsolute(base, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentHandle := windows.Handle(parent.file.Fd())
+	const leaf = "runtime"
+	const denyDelete = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE
+	name, moved := filepath.Join(base, leaf), filepath.Join(base, "retained-original")
+	if err := os.Mkdir(name, 0700); err != nil {
+		t.Fatal(err)
+	}
+	publication, err := canonicalEntryOpenNative(parentHandle, leaf, true, windows.FILE_TRAVERSE|windows.FILE_LIST_DIRECTORY, denyDelete, windows.FILE_OPEN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original, err := root.retain(publication, name, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected, err := canonicalPayloadDirectoryIdentity(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge, closeErr, err := openExactMemberDirectory(parentHandle, leaf, 0, denyDelete|windows.FILE_SHARE_DELETE, expected)
+	if err := errors.Join(closeErr, err); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := windows.CloseHandle(bridge); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := canonicalEntryCloseOriginalMember(root, original); err != nil {
+		t.Fatal(err)
+	}
+	// Deterministically substitute the name in the interval in which only
+	// the original object's metadata bridge remains open.
+	if err := os.Rename(name, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(name, 0700); err != nil {
+		t.Fatal(err)
+	}
+	foreign, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	operation, closeErr, err := openExactMemberDirectory(parentHandle, leaf, windows.DELETE, denyDelete, expected)
+	if operation != 0 {
+		closeErr = errors.Join(closeErr, windows.CloseHandle(operation))
+	}
+	if operation != 0 || closeErr != nil || err == nil || !strings.Contains(err.Error(), "no longer selects its created object") {
+		t.Fatalf("foreign operation handle was not refused by identity: %v, close: %v", err, closeErr)
+	}
+	if actual, err := canonicalPayloadDirectoryHandleIdentity(bridge); err != nil || actual != expected {
+		t.Fatalf("bridge lost the original directory identity: %+v, %v", actual, err)
+	}
+	if after, err := os.Stat(name); err != nil || !os.SameFile(foreign, after) {
+		t.Fatalf("foreign directory changed during handoff refusal: %v", err)
+	}
+	if original, err := os.Stat(moved); err != nil || !original.IsDir() {
+		t.Fatalf("original directory was lost during handoff refusal: %v", err)
+	}
+}
+
+func TestCanonicalEntryMovedMemberRejectsCreationTimeDrift(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	bank := newCanonicalEntryMembersV2()
+	t.Cleanup(func() {
+		if err := bank.close(); err != nil {
+			t.Error(err)
+		}
+	})
+	var err error
+	bank.parent, err = bank.root.openAbsolute(base, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "unpublished.bin"
+	const final = "runtime.bin"
+	if err := os.WriteFile(filepath.Join(base, source), []byte("synthetic stage bytes"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Allow metadata mutation on this fixture handle to simulate creation
+	// time drift in the interval between native rename and V2 readback.
+	member, absent, err := bank.openMemberWithAccess(ctx, final, source,
+		windows.FILE_READ_DATA|windows.DELETE|windows.FILE_WRITE_ATTRIBUTES, nil)
+	if err != nil || absent != nil {
+		t.Fatalf("fixture stage could not be held: %v", err)
+	}
+	before := member.evidence
+	result, err := canonicalEntryMoveOriginal(ctx, bank.root, bank.parent, member.original, final, final, before.File.SHA256)
+	if err != nil || !result.Applied || !result.Readback {
+		t.Fatalf("fixture native rename did not apply: %+v, %v", result, err)
+	}
+	if accepted, err := bank.receiveMovedMember(final, final, member); err != nil || accepted.File.Path != final || accepted.NativeIdentity != before.NativeIdentity {
+		t.Fatalf("normal readback failed: %v", err)
+	}
+	changedTime := before.NativeIdentity.CreationTime ^ (1 << 28)
+	stamp := windows.Filetime{LowDateTime: uint32(changedTime), HighDateTime: uint32(changedTime >> 32)}
+	if err := windows.SetFileTime(windows.Handle(member.original.file.Fd()), &stamp, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bank.receiveMovedMember(final, final, member); err == nil || !strings.Contains(err.Error(), "readback differs") {
+		t.Fatalf("unexpected creation time did not hold V2 readback: %v", err)
+	}
+	if member.evidence != before {
+		t.Fatal("refused readback changed held pre-move evidence")
+	}
+}

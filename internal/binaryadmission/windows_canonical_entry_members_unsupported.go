@@ -34,6 +34,9 @@ func (*StagedWindowsCanonicalEntrySetV2) AcquireOriginalPriorSet(context.Context
 func (*StagedWindowsCanonicalEntrySetV2) EnsureOriginalMemberDirectories(context.Context) ([]*WindowsCanonicalEntryPayloadDirectoryV1, error) {
 	return nil, errWindowsCanonicalEntryUnsupported
 }
+func (*StagedWindowsCanonicalEntrySetV2) FinalizeOriginalMemberCreationTimes(context.Context, *WindowsCanonicalEntryPriorSetV2) error {
+	return errWindowsCanonicalEntryUnsupported
+}
 func (*StagedWindowsCanonicalEntrySetV2) VerifyUnchanged(context.Context) error {
 	return errWindowsCanonicalEntryUnsupported
 }

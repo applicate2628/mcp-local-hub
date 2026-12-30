@@ -820,6 +820,96 @@ func (s *StagedWindowsCanonicalEntrySetV2) Members() ([]WindowsCanonicalEntryMem
 	}
 	return out, nil
 }
+
+// FinalizeOriginalMemberCreationTimes prepares sealed private replacements for
+// publication. NTFS can preserve the prior leaf's creation time during rename;
+// receive that verified time before the caller records journal evidence.
+func (s *StagedWindowsCanonicalEntrySetV2) FinalizeOriginalMemberCreationTimes(ctx context.Context, prior *WindowsCanonicalEntryPriorSetV2) (retErr error) {
+	if s == nil || ctx == nil || prior == nil {
+		return errors.New("original stage, prior and context required for publication preparation")
+	}
+	c := &s.original
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.ready || c.closed || c.transferred || prior != s.prior || s.priorError != nil {
+		return errors.Join(c.acquisitionError, s.priorError, errors.New("publication requires the private stage and its admitted prior"))
+	}
+	pc := &prior.original
+	pc.mu.Lock()
+	defer pc.mu.Unlock()
+	if !pc.ready || pc.closed {
+		return errors.Join(pc.acquisitionError, errors.New("publication prior is not ready/open"))
+	}
+	defer func() {
+		if retErr != nil {
+			// Close still owns every original stage file, including any that
+			// already received a timestamp. This bank can no longer transfer.
+			c.ready = false
+			c.acquisitionError = retErr
+		}
+	}()
+	for _, key := range c.keys {
+		if _, absent := prior.observation.Absences[key]; absent {
+			continue
+		}
+		preimage, err := pc.observeOriginalMember(ctx, key)
+		if err != nil {
+			return err
+		}
+		staged, err := c.observeOriginalMember(ctx, key)
+		if err != nil {
+			return err
+		}
+		member := c.members[key]
+		if preimage.File.Path != key || staged.File.Path == key || path.Dir(staged.File.Path) != "." || member.original.readOnlyGuard == nil {
+			return errors.New("publication creation time requires an exact final leaf and its sealed private replacement")
+		}
+		expected, original := staged.NativeIdentity, preimage.NativeIdentity
+		if original.CreationTime == 0 || expected.VolumeSerialNumber != original.VolumeSerialNumber ||
+			expected.FileIndexHigh == original.FileIndexHigh && expected.FileIndexLow == original.FileIndexLow {
+			return errors.New("publication creation time requires distinct known objects on one volume")
+		}
+		if expected.CreationTime != original.CreationTime {
+			expected.CreationTime = original.CreationTime
+			if err := c.setReplacementCreationTime(ctx, member, expected); err != nil {
+				return fmt.Errorf("finalize original member %q creation time: %w", key, err)
+			}
+		}
+	}
+	return ctx.Err()
+}
+
+func (c *canonicalEntryMembersV2) setReplacementCreationTime(ctx context.Context, member *canonicalEntryOwnedMemberV2, expected WindowsCanonicalEntryFileIdentityV2) error {
+	h, err := canonicalEntryOpenNative(windows.Handle(c.parent.file.Fd()), member.evidence.File.Path, false,
+		windows.FILE_WRITE_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
+	if err != nil {
+		if h != 0 {
+			err = errors.Join(err, windows.CloseHandle(h))
+		}
+		return err
+	}
+	id, err := canonicalEntryNativeID(h, false)
+	if err != nil || id != member.original.identity {
+		return errors.Join(err, errors.New("metadata handle differs from the sealed replacement"), windows.CloseHandle(h))
+	}
+	if err = ctx.Err(); err == nil {
+		creation := windows.Filetime{LowDateTime: uint32(expected.CreationTime), HighDateTime: uint32(expected.CreationTime >> 32)}
+		err = windows.SetFileTime(h, &creation, nil, nil)
+	}
+	if err = errors.Join(err, windows.CloseHandle(h)); err != nil {
+		return err
+	}
+	observed, _, _, err := canonicalMemberFileIdentityV2(member.original)
+	if err != nil {
+		return err
+	}
+	if observed != expected {
+		return errors.New("sealed replacement creation identity differs after metadata handle close")
+	}
+	member.evidence.NativeIdentity = observed
+	return nil
+}
+
 func (s *StagedWindowsCanonicalEntrySetV2) VerifyUnchanged(ctx context.Context) error {
 	if s == nil {
 		return errors.New("staged member owner required")
@@ -1015,7 +1105,7 @@ func (c *canonicalEntryMembersV2) move(ctx context.Context, key, destination str
 	}
 	r, err := canonicalEntryMoveOriginal(ctx, c.root, c.parent, m.original, key, destination, m.evidence.File.SHA256)
 	if r.Applied {
-		actual, e := c.receiveMember(context.Background(), key, m.original, m.evidence.File.SHA256)
+		actual, e := c.receiveMovedMember(key, destination, m)
 		if e == nil {
 			m.evidence = actual
 		}
@@ -1028,6 +1118,23 @@ func (c *canonicalEntryMembersV2) move(ctx context.Context, key, destination str
 	c.moves = append(c.moves, r)
 	return r, err
 }
+
+// receiveMovedMember permits only the verified namespace change. An applied
+// move with drift remains pending with its pre-move evidence intact.
+func (c *canonicalEntryMembersV2) receiveMovedMember(key, destination string, m *canonicalEntryOwnedMemberV2) (WindowsCanonicalEntryMemberEvidenceV2, error) {
+	actual, err := c.receiveMember(context.Background(), key, m.original, m.evidence.File.SHA256)
+	if err != nil {
+		return WindowsCanonicalEntryMemberEvidenceV2{}, err
+	}
+	expected := m.evidence
+	expected.File.Path = destination
+	expected.ParentIdentity = actual.ParentIdentity
+	if actual != expected {
+		return WindowsCanonicalEntryMemberEvidenceV2{}, errors.New("moved member readback differs from the original beyond its destination")
+	}
+	return actual, nil
+}
+
 func (c *canonicalEntryMembersV2) discard(ctx context.Context, key, relative string) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
 	defer func() { result.Error = errors.Join(retErr, result.CloseError); retErr = result.Error }()
 	if _, retained := c.recoveryRetained[key]; retained {
@@ -1277,6 +1384,12 @@ func (c *canonicalEntryMembersV2) borrowDirectoryRead(ctx context.Context, relat
 	return c.borrowDirectoryFromParentRead(ctx, relative, d, scope, nil)
 }
 
+func (d *WindowsCanonicalEntryPayloadDirectoryV1) memberDirectoryReady() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.ready
+}
+
 func (c *canonicalEntryMembersV2) borrowDirectoryFromParentRead(ctx context.Context, relative string, d *WindowsCanonicalEntryPayloadDirectoryV1, scope *canonicalEntryRecoveryReadScopeV2, parent *canonicalEntryNativeFile) error {
 	if d == nil || d.memberSnapshot == nil || d.parent == nil || c.parent == nil || d.memberSnapshot.Root != c.parent.path || d.memberSnapshot.RelativePath != relative {
 		return errors.New("original member directory belongs to another root or path")
@@ -1381,10 +1494,10 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 		return d, err
 	}
 	d.memberSnapshot.ParentIdentity = parentID
+	// Publication guards deny delete sharing without requesting DELETE.
 	access := uint32(windows.FILE_TRAVERSE | windows.FILE_LIST_DIRECTORY)
 	disposition := uint32(windows.FILE_OPEN)
 	if create {
-		access |= windows.DELETE
 		disposition = windows.FILE_CREATE
 	}
 	if expected != nil {
@@ -1392,9 +1505,6 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 			err = errors.New("invalid current original directory recovery evidence")
 			d.acquisitionError = err
 			return d, err
-		}
-		if expected.Created {
-			access |= windows.DELETE
 		}
 	}
 	h, err := canonicalEntryOpenNative(windows.Handle(d.parent.file.Fd()), path.Base(relative), true, access, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, disposition)
@@ -1423,7 +1533,13 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 	if err == nil {
 		c.directories.mu.Lock()
 		for name, other := range c.directories.owners {
-			if name != relative && other.ready && other.memberSnapshot != nil && other.memberSnapshot.DirectoryIdentity == d.memberSnapshot.DirectoryIdentity {
+			if name == relative {
+				continue
+			}
+			other.mu.Lock()
+			alias := other.ready && other.memberSnapshot != nil && other.memberSnapshot.DirectoryIdentity == d.memberSnapshot.DirectoryIdentity
+			other.mu.Unlock()
+			if alias {
 				err = errors.New("declared member directories alias one original")
 				break
 			}
@@ -1431,7 +1547,9 @@ func (c *canonicalEntryMembersV2) directoryRead(ctx context.Context, relative st
 		c.directories.mu.Unlock()
 		d.acquisitionError = err
 	}
+	d.mu.Lock()
 	d.ready = err == nil
+	d.mu.Unlock()
 	if err == nil {
 		err = c.borrowDirectoryFromParentRead(ctx, relative, d, scope, parent)
 	}
@@ -1533,7 +1651,7 @@ func (s *StagedWindowsCanonicalEntrySetV2) EnsureOriginalMemberDirectories(ctx c
 		c.directories.mu.Lock()
 		d := c.directories.owners[relative]
 		c.directories.mu.Unlock()
-		if d != nil && d.ready {
+		if d != nil && d.memberDirectoryReady() {
 			_, err := c.directory(ctx, relative, false, nil)
 			out = append(out, d)
 			if err != nil {
@@ -1951,7 +2069,7 @@ func (p *WindowsCanonicalEntryPriorSetV2) observationRead(ctx context.Context, s
 	c.directories.mu.Lock()
 	names := make([]string, 0, len(c.directories.owners))
 	for name, d := range c.directories.owners {
-		if d.ready {
+		if d.memberDirectoryReady() {
 			names = append(names, name)
 		}
 	}

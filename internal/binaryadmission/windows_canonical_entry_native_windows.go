@@ -16,6 +16,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
 
 // Files are acquired using the pinned x/sys/windows NtCreateFile primitive.
@@ -119,13 +121,46 @@ func canonicalEntryOpenAbsoluteWithOpen(name string, directory bool, leafShare, 
 	retain func(windows.Handle, string, bool) (*canonicalEntryNativeFile, error),
 	borrow func(*canonicalEntryNativeFile, string) (*canonicalEntryNativeFile, bool, error),
 	open func(windows.Handle, string, bool, uint32, uint32, uint32) (windows.Handle, error)) (*canonicalEntryNativeFile, error) {
+	return canonicalEntryOpenAbsoluteWithRootResolver(name, directory, leafShare, directoryDisposition, retain, borrow, open, canonicalEntryResolveLocalDriveRoot)
+}
+
+type canonicalEntryLocalDriveRoot interface {
+	NativePath() string
+	VerifyHeld(windows.Handle) error
+}
+
+func canonicalEntryResolveLocalDriveRoot(volume string) (canonicalEntryLocalDriveRoot, error) {
+	if !winvolume.NeedsLocalDriveRoot() {
+		return nil, nil
+	}
+	root, err := winvolume.ResolveLocalDriveRoot(volume)
+	if err != nil {
+		return nil, err
+	}
+	return root, nil
+}
+
+func canonicalEntryOpenAbsoluteWithRootResolver(name string, directory bool, leafShare, directoryDisposition uint32,
+	retain func(windows.Handle, string, bool) (*canonicalEntryNativeFile, error),
+	borrow func(*canonicalEntryNativeFile, string) (*canonicalEntryNativeFile, bool, error),
+	open func(windows.Handle, string, bool, uint32, uint32, uint32) (windows.Handle, error),
+	resolveDriveRoot func(string) (canonicalEntryLocalDriveRoot, error)) (*canonicalEntryNativeFile, error) {
 	volume, parts, err := nativeCanonicalEntryPathParts(name)
 	if err != nil {
 		return nil, err
 	}
 	anchor := `\??\` + volume + `\`
+	var root canonicalEntryLocalDriveRoot
 	if strings.HasPrefix(volume, `\\`) {
 		anchor = `\??\UNC\` + strings.TrimPrefix(volume, `\\`) + `\`
+	} else {
+		root, err = resolveDriveRoot(volume)
+		if err != nil {
+			return nil, fmt.Errorf("resolve canonical entry drive root %q: %w", volume, err)
+		}
+		if root != nil {
+			anchor = root.NativePath()
+		}
 	}
 	h, err := open(0, anchor, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, windows.FILE_OPEN)
 	if err != nil {
@@ -134,6 +169,12 @@ func canonicalEntryOpenAbsoluteWithOpen(name string, directory bool, leafShare, 
 	parent, err := retain(h, volume+`\`, true)
 	if err != nil {
 		return nil, err
+	}
+	// The acquisition owner now holds the root even if its binding is rejected.
+	if root != nil {
+		if err := root.VerifyHeld(h); err != nil {
+			return nil, fmt.Errorf("verify held canonical entry drive root %q: %w", volume, err)
+		}
 	}
 	path := volume + `\`
 	for i, part := range parts {

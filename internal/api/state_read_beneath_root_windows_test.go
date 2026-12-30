@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 func TestReadStateFileBeneathRootNoFollowWindowsReadsVerifiedFinalHandle(t *testing.T) {
@@ -33,6 +35,32 @@ func TestReadStateFileBeneathRootNoFollowWindowsReadsVerifiedFinalHandle(t *test
 	}
 }
 
+func TestNTStateReadRootModePreservesFinalShare(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "nested", "state")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	h, err := ntOpenStateReadRootMode(root, windows.FILE_LIST_DIRECTORY|windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE)
+	if err != nil {
+		t.Fatalf("open retained root: %v", err)
+	}
+	defer func() {
+		if err := windows.CloseHandle(h); err != nil {
+			t.Errorf("close retained root: %v", err)
+		}
+	}()
+
+	competing, err := ntOpenStateReadRootMode(root, windows.DELETE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE)
+	if err == nil {
+		closeErr := windows.CloseHandle(competing)
+		t.Fatalf("retained root allowed a competing delete handle (close error: %v)", closeErr)
+	}
+	if !errors.Is(err, windows.STATUS_SHARING_VIOLATION) {
+		t.Fatalf("competing delete open = %v, want sharing violation", err)
+	}
+}
+
 func TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix(t *testing.T) {
 	t.Run("root-reparse", func(t *testing.T) {
 		outside := t.TempDir()
@@ -46,6 +74,24 @@ func TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix(t *testing.T) {
 		windowsStateReadSymlink(t, outside, root)
 		_, err := ReadStateFileBeneathRootNoFollow(context.Background(), root, []string{"pins", "baseline.json"}, stateReadDigest([]byte(`{}`)))
 		requireStateReadCategory(t, err, StateFileReadErrorUnsafeObjectOrIO)
+	})
+
+	t.Run("root-prefix-reparse", func(t *testing.T) {
+		outside := t.TempDir()
+		if err := os.Mkdir(filepath.Join(outside, "state"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		want := []byte("{}")
+		if err := os.WriteFile(filepath.Join(outside, "state", "baseline.json"), want, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		link := filepath.Join(t.TempDir(), "root-prefix-link")
+		windowsStateReadSymlink(t, outside, link)
+		got, err := ReadStateFileBeneathRootNoFollow(context.Background(), filepath.Join(link, "state"), []string{"baseline.json"}, stateReadDigest(want))
+		requireStateReadCategory(t, err, StateFileReadErrorUnsafeObjectOrIO)
+		if got != nil {
+			t.Fatalf("read bytes through a reparse point inside the state root: %q", got)
+		}
 	})
 
 	t.Run("intermediate-reparse", func(t *testing.T) {
