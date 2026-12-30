@@ -108,7 +108,8 @@ func readStateFileBeneathRootNoFollowWithClose(
 	}); err != nil {
 		return nil, err
 	}
-	finalFD, err := unix.Openat(currentFD, finalComponent, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	// A FIFO must not wait for a writer before Fstat can reject its type.
+	finalFD, err := unix.Openat(currentFD, finalComponent, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
 	}
@@ -124,6 +125,10 @@ func readStateFileBeneathRootNoFollowWithClose(
 	}
 	if st.Size > int64(policy.maxBytes) {
 		return nil, newStateFileReadError(StateFileReadErrorTooLarge, "stat-final", finalComponent, nil)
+	}
+	// Restore blocking reads on the same verified regular file descriptor.
+	if err := unix.SetNonblock(finalFD, false); err != nil {
+		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "set-blocking-final", finalComponent, err)
 	}
 	buf := make([]byte, 0, minStateReadCapacity(st.Size, policy.maxBytes))
 	chunk := make([]byte, stateReadChunkSize)
