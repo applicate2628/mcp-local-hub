@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 type SerenaTreeLimits struct {
@@ -29,6 +30,8 @@ type SerenaOwnedTreeRequest struct {
 	OperationID, GenerationID, Kind string
 	QualificationID                 string
 	Limits                          SerenaTreeLimits
+	// Captured at acquisition from the operation's existing cleanup window.
+	AbsoluteCleanupDeadline time.Time
 	// Only same-attempt opaque generation capabilities qualify surviving links.
 	survivors []*SerenaOwnedTree
 }
@@ -103,8 +106,48 @@ func AcquireSerenaOwnedTree(ctx context.Context, r SerenaOwnedTreeRequest) (*Ser
 	if ctx == nil || !preparedSerenaDigest(r.PackageIdentitySHA256) || !preparedSerenaID(r.OperationID) || !preparedSerenaID(r.GenerationID) || !r.Limits.valid() || (r.Kind != "generation" && r.Kind != "attempt" && r.Kind != "qualification") || (r.Kind == "qualification" && !preparedSerenaID(r.QualificationID)) || (r.Kind != "qualification" && r.QualificationID != "") {
 		return nil, errors.New("SERENA_TREE_REQUEST_INVALID")
 	}
+	if err := validateSerenaTreeCleanupContext(ctx, r.AbsoluteCleanupDeadline); err != nil {
+		return nil, err
+	}
 	return acquireSerenaTreePlatform(ctx, r)
 }
+func validateSerenaTreeCleanupContext(ctx context.Context, bound time.Time) error {
+	_, err := serenaTreeCleanupDeadline(ctx, bound)
+	return err
+}
+
+func serenaTreeCleanupDeadline(ctx context.Context, bound time.Time) (time.Time, error) {
+	if ctx == nil || bound.IsZero() {
+		return time.Time{}, errors.New("SERENA_TREE_CLEANUP_DEADLINE_REQUIRED")
+	}
+	if err := ctx.Err(); err != nil {
+		return time.Time{}, err
+	}
+	deadline, finite := ctx.Deadline()
+	if !finite || deadline.After(bound) {
+		return time.Time{}, errors.New("SERENA_TREE_CLEANUP_DEADLINE_RENEWED")
+	}
+	return deadline, nil
+}
+
+func validateSerenaTreeCleanupWindow(ctx context.Context, bound time.Time, now func() time.Time) error {
+	deadline, err := serenaTreeCleanupDeadline(ctx, bound)
+	if err == nil && !now().Before(deadline) {
+		return context.DeadlineExceeded
+	}
+	return err
+}
+
+// finishCleanup checks the original window once after the last close, then
+// samples the clock. Later cancellation does not change this saved outcome.
+func (r *SerenaTreeCleanupReceipt) finishCleanup(ctx context.Context, bound time.Time, now func() time.Time, err error) error {
+	if err == nil {
+		err = validateSerenaTreeCleanupWindow(ctx, bound, now)
+	}
+	r.Error = err
+	return err
+}
+
 func (t *SerenaOwnedTree) Inventory(ctx context.Context) (SerenaTreeInventory, error) {
 	if t == nil || t.platform == nil {
 		return SerenaTreeInventory{}, errors.New("SERENA_TREE_CAPABILITY_MISSING")
