@@ -137,11 +137,10 @@ if($r.operation -in @('run_owned','verify_owned_gui','delete_owned_gui')){
  if($r.operation -ceq 'verify_owned_gui'){[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit}
  if($r.operation -ceq 'delete_owned_gui'){$f.DeleteTask($current.Name,0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit}
  if($r.start_unless_active){
-  # Run against the revalidated task. StopExisting can interrupt an active
-  # owner even when RegisteredTask.State still reports Ready.
-  $t=$current
-  $instances=@($t.GetInstances(0))
-  $state=[int]$t.State
+  # StopExisting can interrupt an active owner even when
+  # RegisteredTask.State still reports Ready.
+  $instances=@($current.GetInstances(0))
+  $state=[int]$current.State
   if($state -notin @(2,3,4)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
   foreach($instance in $instances){
    if([string]$instance.Path -cne [string]$r.name -or [guid]$instance.InstanceGuid -eq [guid]::Empty -or [int]$instance.State -notin @(2,4)){
@@ -150,7 +149,7 @@ if($r.operation -in @('run_owned','verify_owned_gui','delete_owned_gui')){
   }
   if($state -in @(2,4) -or $instances.Count -gt 0){[pscustomobject]@{ok=$true;already_starting=$true}|ConvertTo-Json -Compress;exit}
  }
- $running=$t.Run($null)
+ $running=$current.Run($null)
  if($null -eq $running){[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='run_unconfirmed'}|ConvertTo-Json -Compress;exit}
  [pscustomobject]@{ok=$true;started=$true}|ConvertTo-Json -Compress;exit
 };
