@@ -31,6 +31,9 @@ async def test_r1_solve_schema_is_closed_and_advertises_exact_actions(server, na
         "preflight",
     ]
     assert "start, status, result, cancel, or preflight" in tool.description
+    timeout = schema["properties"]["timeout_s"]
+    assert timeout["minimum"] == 1
+    assert timeout["maximum"] == 604800
     maximum_passes = schema["properties"]["maximum_passes"]
     assert maximum_passes["minimum"] == 1
     assert maximum_passes["maximum"] == 100

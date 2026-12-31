@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -45,6 +46,7 @@ func TestSerenaOwnedTreeObserveStreamsNative(t *testing.T) {
 		named     bool
 	}{
 		{name: "empty-directory", directory: true},
+		{name: "directory-with-ordinary-child", directory: true, payload: "ordinary child"},
 		{name: "empty-file"},
 		{name: "nonempty-file", payload: "owned default data"},
 		{name: "directory-named-stream", directory: true, named: true},
@@ -55,6 +57,11 @@ func TestSerenaOwnedTreeObserveStreamsNative(t *testing.T) {
 			if test.directory {
 				if err := os.Mkdir(path, 0o700); err != nil {
 					t.Fatal(err)
+				}
+				if test.payload != "" {
+					if err := os.WriteFile(filepath.Join(path, "child"), []byte(test.payload), 0o600); err != nil {
+						t.Fatal(err)
+					}
 				}
 			} else if err := os.WriteFile(path, []byte(test.payload), 0o600); err != nil {
 				t.Fatal(err)
@@ -80,8 +87,21 @@ func TestSerenaOwnedTreeObserveStreamsNative(t *testing.T) {
 				t.Fatalf("ordinary stream query: %v; ERROR_HANDLE_EOF=%t", err, errors.Is(err, windows.ERROR_HANDLE_EOF))
 			}
 			if test.directory {
-				if len(streams) != 0 {
-					t.Fatalf("empty directory streams=%+v; want no streams", streams)
+				object.Streams = streams
+				raw, err := json.Marshal(SerenaTreeInventory{RootIdentity: object})
+				if err != nil {
+					t.Fatal(err)
+				}
+				var encoded struct {
+					RootIdentity struct {
+						Streams json.RawMessage `json:"streams"`
+					} `json:"root_identity"`
+				}
+				if err := json.Unmarshal(raw, &encoded); err != nil {
+					t.Fatal(err)
+				}
+				if streams != nil || string(encoded.RootIdentity.Streams) != "null" {
+					t.Fatalf("streamless directory: streams nil=%t, inventory streams=%s; want nil and null", streams == nil, encoded.RootIdentity.Streams)
 				}
 				return
 			}

@@ -3,42 +3,69 @@
 package binary_discovery
 
 import (
+	"cmp"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+
+	"mcp-local-hub/internal/toolchain"
 )
 
-// DefaultHints returns the ordered list of directories the discoverer
-// probes on Windows. The shipped list covers:
-//
-//   - MSYS2 toolchain bin directories (ucrt64, mingw64, clang64);
-//   - LLVM and Go install prefixes under "Program Files";
-//   - Visual Studio Build Tools' bundled clang/LLD layout;
-//   - per-user toolchain caches (cargo, go/bin, .local/bin, npm prefix);
-//   - Node version manager layouts (fnm, nvm-for-windows);
-//   - dynamically enumerated %LOCALAPPDATA%\Programs\Python\Python3*\ and
-//     the matching \Scripts subdirectory.
-//
-// The Python entries are enumerated rather than hard-coded because
-// official python.org installers ship a versioned directory whose name
-// (e.g. Python311, Python312) changes with each minor release; relying
-// on a fixed literal would silently break on every Python upgrade
-// (M-V4-1: glob, not version-locked literals).
-// Hints use `${VAR}` syntax (NOT `%VAR%`) because `Discover` expands
-// them through `os.ExpandEnv`, which only understands `$VAR` and
-// `${VAR}` forms. The Windows-style `%VAR%` literal is left
-// unexpanded by `os.ExpandEnv`, so a hint like `%USERPROFILE%\go\bin`
-// would attempt to Stat the literal path "%USERPROFILE%\go\bin" and
-// silently miss every per-user toolchain install (cargo, go, npm,
-// fnm, nvm). Bot review PR #222 P1 finding (hints_windows.go:37).
+// DefaultHints returns Windows hint templates for Discover. Resolve roots
+// before reading directories, but let Discover expand each template just once.
 func DefaultHints() []string {
-	base := []string{
-		`C:\msys64\ucrt64\bin`,
-		`C:\msys64\mingw64\bin`,
-		`C:\msys64\clang64\bin`,
-		`C:\Program Files\LLVM\bin`,
-		`C:\Program Files\Go\bin`,
-		`C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\x64\bin`,
+	hints, _ := CompleteDefaultHints()
+	return hints
+}
+
+// ResolvedDefaultHints resolves the ordered default catalogue before any
+// dynamic directory inspection. The resolver supplies literal directories.
+// An empty result omits that hint and prevents inspecting that root.
+func ResolvedDefaultHints(resolve func(string) string) []string {
+	if resolve == nil {
+		return nil
+	}
+	hints, _ := windowsDefaultHints(resolve, os.ReadDir)
+	return hints
+}
+
+// CompleteDefaultHints reports an incomplete Windows installation inventory.
+// Callers that replace previously discovered paths must check the error.
+func CompleteDefaultHints() ([]string, error) {
+	return windowsDefaultHints(nil, os.ReadDir)
+}
+
+func windowsDefaultHints(resolve func(string) string, readDir func(string) ([]os.DirEntry, error)) ([]string, error) {
+	hints := toolchain.MSYS2BinHints(resolve)
+	legacy := resolve == nil
+	if legacy {
+		resolve = toolchain.ExpandWindowsHint
+	}
+	emit := func(template, dir string) {
+		if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir {
+			return
+		}
+		if legacy {
+			dir = template
+		}
+		hints = append(hints, dir)
+	}
+
+	add := func(template string) { emit(template, resolve(template)) }
+
+	add(`${ProgramFiles}\LLVM\bin`)
+	add(`${ProgramFiles}\Go\bin`)
+	const studio = `${ProgramFiles}\Microsoft Visual Studio`
+	studioRoot := resolve(studio)
+	releases, studioErr := windowsInstallDirs(studioRoot, "", readDir)
+	for _, release := range releases {
+		suffix := filepath.Join(release, `BuildTools\VC\Tools\Llvm\x64\bin`)
+		emit(filepath.Join(studio, suffix), filepath.Join(studioRoot, suffix))
+	}
+
+	for _, template := range []string{
 		`${USERPROFILE}\.cargo\bin`,
 		`${USERPROFILE}\go\bin`,
 		`${USERPROFILE}\.local\bin`,
@@ -46,38 +73,67 @@ func DefaultHints() []string {
 		`${LOCALAPPDATA}\Programs\fnm`,
 		`${LOCALAPPDATA}\nvm`,
 		`${APPDATA}\npm`,
+	} {
+		add(template)
 	}
-	return append(base, pythonProgramsHints()...)
+
+	const python = `${LOCALAPPDATA}\Programs\Python`
+	pythonRoot := resolve(python)
+	pythons, pythonErr := windowsInstallDirs(pythonRoot, "Python3", readDir)
+	for _, name := range pythons {
+		template, dir := filepath.Join(python, name), filepath.Join(pythonRoot, name)
+		emit(template, dir)
+		emit(filepath.Join(template, "Scripts"), filepath.Join(dir, "Scripts"))
+	}
+	return hints, errors.Join(studioErr, pythonErr)
 }
 
-// pythonProgramsHints enumerates %LOCALAPPDATA%\Programs\Python\ for
-// any entry whose name starts with "Python3" (e.g. Python311, Python312)
-// and returns the install directory plus its \Scripts subdirectory for
-// each match. The enumeration is best-effort: a missing or unreadable
-// %LOCALAPPDATA%\Programs\Python\ yields the empty list.
-//
-// The HasPrefix check is bounded by Go's strings.HasPrefix length
-// guard, so short directory names (e.g. "Py") cannot panic the walk.
-func pythonProgramsHints() []string {
-	root := os.ExpandEnv(`${LOCALAPPDATA}\Programs\Python`)
-	if root == "" {
-		return nil
+// windowsInstallDirs inspects one level only. Prefer the highest numeric
+// release, retaining Python3 suffix layouts after the plain installations.
+func windowsInstallDirs(root, prefix string, readDir func(string) ([]os.DirEntry, error)) ([]string, error) {
+	if !filepath.IsAbs(root) || filepath.Clean(root) != root {
+		return nil, nil
 	}
-	entries, err := os.ReadDir(root)
+	entries, err := readDir(root)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	var out []string
-	for _, e := range entries {
-		if !e.IsDir() {
+	var names []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() || len(name) < len(prefix) || !strings.EqualFold(name[:len(prefix)], prefix) {
 			continue
 		}
-		name := e.Name()
-		if !strings.HasPrefix(name, "Python3") {
+		// Names become template components. Never interpret a directory
+		// entry as another environment variable.
+		if strings.Contains(name, "$") {
 			continue
 		}
-		dir := filepath.Join(root, name)
-		out = append(out, dir, filepath.Join(dir, "Scripts"))
+		if prefix == "" && strings.Trim(name, "0123456789") != "" {
+			continue
+		}
+		names = append(names, name)
 	}
-	return out
+	slices.SortFunc(names, func(a, b string) int {
+		x, y := a[len(prefix):], b[len(prefix):]
+		xDigits := len(strings.Trim(x, "0123456789")) == 0
+		yDigits := len(strings.Trim(y, "0123456789")) == 0
+		if xDigits && yDigits {
+			if n := cmp.Compare(len(y), len(x)); n != 0 {
+				return n
+			}
+			return strings.Compare(b, a)
+		}
+		if xDigits {
+			return -1
+		}
+		if yDigits {
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	return names, nil
 }

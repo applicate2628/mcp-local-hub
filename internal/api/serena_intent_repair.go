@@ -374,11 +374,36 @@ func (a *API) PreviewSerenaIntentRepairFromRegistry(stateDir string) (SerenaInte
 	return validateSerenaIntentRepairResult(result, err)
 }
 
+// serenaRepairCaptureOperations is fixed by the public entry for each call.
+// Unit workflow tests can bind their own root and real private-file reads
+// without manufacturing native observations or publication authority.
+type serenaRepairCaptureOperations struct {
+	resolveRoot  func(context.Context) (string, error)
+	readIntent   func(*serenaSupervisorRepair, string, int64) (serenaRepairIntentCapture, error)
+	readManifest func(*serenaSupervisorRepair, string, int64) ([]byte, error)
+}
+
+// readErr is handled after the common preimage check; the separate operation
+// error preserves refusals that must return before that check.
+type serenaRepairIntentCapture struct {
+	raw     []byte
+	defined bool
+	readErr error
+}
+
 // ReconcileSerenaIntentForSupervisor prepares only an explicitly applied, exact
 // missing target. The caller receives the original invocation and owns its
 // CloseObserved after target settlement, including partial failure returns.
 func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
-	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target}
+	return a.reconcileSerenaIntentForSupervisorWithCapture(ctx, stateDir, supervisor, target, apply, serenaRepairCaptureOperations{
+		resolveRoot:  resolveOriginalSerenaRepairRoot,
+		readIntent:   readOriginalSerenaRepairIntent,
+		readManifest: readOriginalSerenaRepairManifest,
+	})
+}
+
+func (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool, capture serenaRepairCaptureOperations) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
+	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target, capture: capture}
 	defer func() {
 		if err != nil {
 			result.Outcome = SerenaIntentRepairOutcomeError
@@ -458,10 +483,6 @@ func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir s
 	}
 	selection.invocation = invocation
 	selection.descriptors = descriptors
-	selection.ctx, err = invocation.privateEffectContext(ctx)
-	if err != nil {
-		return result, invocation, err
-	}
 	result, err = repairSerenaIntentFromRegistry(stateDir, true, selection)
 	return result, invocation, err
 }
@@ -470,6 +491,7 @@ func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir s
 // store. Only the original invocation authorizes the prepared publication.
 type serenaSupervisorRepair struct {
 	ctx                    context.Context
+	capture                serenaRepairCaptureOperations
 	supervisor             *SupervisorLock
 	target                 ReconcileTarget
 	row                    WorkspaceEntry
@@ -500,17 +522,25 @@ func (s *serenaSupervisorRepair) validateOwner(stateDir string) error {
 	if !known || parseErr != nil || !started.Equal(declared) {
 		return errors.New("SERENA_REPAIR_SUPERVISOR_GENERATION_UNVERIFIED")
 	}
-	root, observation, err := ResolveDaemonStateDirObserved(s.ctx)
+	root, err := s.capture.resolveRoot(s.ctx)
 	if err != nil {
-		return err
-	}
-	if err = observation.Validate(s.ctx, root); err != nil {
 		return err
 	}
 	if root != stateDir {
 		return errors.New("SERENA_REPAIR_STATE_ROOT_DRIFT")
 	}
 	return nil
+}
+
+func resolveOriginalSerenaRepairRoot(ctx context.Context) (string, error) {
+	root, observation, err := ResolveDaemonStateDirObserved(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err = observation.Validate(ctx, root); err != nil {
+		return "", err
+	}
+	return root, nil
 }
 
 // Publication rechecks only the mutable original lock state; native self/root
@@ -547,17 +577,39 @@ func (s *serenaSupervisorRepair) readManifest() ([]byte, string, error) {
 		if cap < 1 {
 			cap = 1
 		}
-		data, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, selected, cap)
-		s.readers = append(s.readers, reader)
-		if reader == nil {
-			return data, errors.Join(readErr, errors.New("SERENA_REPAIR_MANIFEST_READER_MISSING"))
-		}
-		if readErr != nil {
-			return data, readErr
-		}
-		return data, reader.Validate(s.ctx, selected, cap, data, preparedSerenaHash(data))
+		return s.capture.readManifest(s, selected, cap)
 	})
 	return raw, path, err
+}
+
+func readOriginalSerenaRepairManifest(s *serenaSupervisorRepair, path string, cap int64) ([]byte, error) {
+	data, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)
+	s.readers = append(s.readers, reader)
+	if reader == nil {
+		return data, errors.Join(readErr, errors.New("SERENA_REPAIR_MANIFEST_READER_MISSING"))
+	}
+	if readErr != nil {
+		return data, readErr
+	}
+	return data, reader.Validate(s.ctx, path, cap, data, preparedSerenaHash(data))
+}
+
+func readOriginalSerenaRepairIntent(s *serenaSupervisorRepair, path string, cap int64) (serenaRepairIntentCapture, error) {
+	raw, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)
+	s.readers = append(s.readers, reader)
+	if reader == nil {
+		return serenaRepairIntentCapture{}, errors.Join(readErr, errors.New("SERENA_REPAIR_INTENT_READER_MISSING"))
+	}
+	capture := serenaRepairIntentCapture{raw: raw, defined: readErr == nil}
+	if readErr != nil {
+		if absentErr := reader.ValidateAbsence(s.ctx, path, StateFileReadLeafNotFound); absentErr != nil {
+			return serenaRepairIntentCapture{}, errors.Join(readErr, absentErr)
+		}
+		capture.readErr = os.ErrNotExist
+	} else {
+		capture.readErr = reader.Validate(s.ctx, path, cap, raw, preparedSerenaHash(raw))
+	}
+	return capture, nil
 }
 
 func (s *serenaSupervisorRepair) publish(lease *StateFileObservedLease, prior *SupervisorIntentFile, commit bool) (result SerenaIntentRepairResult, err error) {
@@ -584,14 +636,14 @@ func (s *serenaSupervisorRepair) publish(lease *StateFileObservedLease, prior *S
 		return failedSerenaIntentRepairResult(err)
 	}
 	result = completedSerenaIntentRepairResult(0, nil, nil)
-	err = s.invocation.withIntentLockHeldContext(s.ctx, lease, func(work context.Context) error {
+	err = s.invocation.WithIntentLockHeld(s.ctx, lease, func() error {
 		if err := s.validateHeldSupervisor(filepath.Dir(s.invocation.io.IntentPath)); err != nil {
 			return err
 		}
-		if err := s.invocation.preflightParsedIntentObserved(work, lease, s.beforeDefined, s.beforeSHA(), desired); err != nil {
+		if err := s.invocation.preflightParsedIntentObserved(s.ctx, lease, s.beforeDefined, s.beforeSHA(), desired); err != nil {
 			return err
 		}
-		publication, _, publishErr := s.invocation.publishParsedIntentObserved(work, lease, s.beforeDefined, s.beforeSHA(), desired)
+		publication, _, publishErr := s.invocation.publishParsedIntentObserved(s.ctx, lease, s.beforeDefined, s.beforeSHA(), desired)
 		if publication != nil {
 			if publication.writer != nil && publication.writer.readbackQualified {
 				result.Repaired = 1
@@ -792,21 +844,13 @@ func repairSerenaIntentFromRegistry(stateDir string, commit bool, selected ...*s
 	if selection == nil {
 		intent, rerr = ReadSupervisorIntent(intentPath)
 	} else {
-		var raw []byte
-		var reader *StateFileReadObservation
-		cap := stateFileReadCapBytes(intentPath)
-		raw, reader, rerr = ReadStateFileInodeAnchoredObserved(selection.ctx, intentPath, cap)
-		selection.readers = append(selection.readers, reader)
-		if reader == nil {
-			return failedSerenaIntentRepairResult(errors.Join(rerr, errors.New("SERENA_REPAIR_INTENT_READER_MISSING")))
+		capture, captureErr := selection.capture.readIntent(selection, intentPath, stateFileReadCapBytes(intentPath))
+		if captureErr != nil {
+			return failedSerenaIntentRepairResult(captureErr)
 		}
-		defined := rerr == nil
-		if rerr != nil {
-			if absentErr := reader.ValidateAbsence(selection.ctx, intentPath, StateFileReadLeafNotFound); absentErr != nil {
-				return failedSerenaIntentRepairResult(errors.Join(rerr, absentErr))
-			}
-			rerr = os.ErrNotExist
-		} else if rerr = reader.Validate(selection.ctx, intentPath, cap, raw, preparedSerenaHash(raw)); rerr == nil {
+		raw, defined := capture.raw, capture.defined
+		rerr = capture.readErr
+		if rerr == nil {
 			intent, rerr = decodeOriginalSupervisorIntentFile(intentPath, raw)
 		}
 		if selection.invocation == nil {

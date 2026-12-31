@@ -113,6 +113,7 @@ const (
 // copy (its Port is the EffectiveDaemonPort the loop observed) plus the 1-based
 // attempt number the interception recorded. Immutable value across the boundary.
 type reallocReq struct {
+	ticket  *reallocTicket
 	d       api.SupervisorDaemon
 	attempt int
 }
@@ -273,7 +274,7 @@ func (c *supervisorController) dispatchDynamicPoolRealloc(d *api.SupervisorDaemo
 	attempt := reallocInWindow + 1
 	c.startReallocDwell(taskName)
 	c.holdInBackoffNoTimer(taskName)
-	c.tryDispatchRealloc(reallocReq{d: *d, attempt: attempt})
+
 	// ALWAYS arm the backstop, even on a delivered dispatch (P2-1). The worker's
 	// registry Lock() + MutateSupervisorIntentIfChanged flock are BLOCKING with no
 	// deadline: a co-process wedged holding workspaces.yaml.lock (or the in-flight
@@ -287,6 +288,15 @@ func (c *supervisorController) dispatchDynamicPoolRealloc(d *api.SupervisorDaemo
 	// self-heals again, or falls through to the crash/park path once the cap is spent)
 	// so the daemon is NEVER stranded.
 	c.armRespawnBackoffTimer(*d, taskName, squatterForeignHoldDelay)
+	req := reallocReq{d: *d, attempt: attempt}
+	if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+		req.ticket = c.newReallocTicket(*d)
+		if req.ticket == nil {
+			return true
+		}
+		req.d = req.ticket.origin
+	}
+	c.tryDispatchRealloc(req)
 	return true
 }
 
@@ -326,6 +336,14 @@ func (c *supervisorController) handlePreSpawnRealloc(ev api.LoopEvent) {
 	// gate-OFF client URLs). The worker only posts this event for dynamic-pool proxies,
 	// but re-verify the argv predicate on the loop in case the descriptor was
 	// re-registered as fixed-global in the worker→loop window.
+	if reqTicket, tagged := ev.Body[reallocResultHeldBodyKey]; tagged {
+		ticket, ok := reqTicket.(*reallocTicket)
+		if !ok || ticket == nil || ticket.origin.TaskName != task || !ticket.claimCollision(c) {
+			return
+		}
+	} else if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+		return
+	}
 	if !isDynamicPoolProxyDescriptor(*d) {
 		return
 	}
@@ -368,14 +386,18 @@ func (c *supervisorController) tryDispatchRealloc(req reallocReq) bool {
 		return false
 	}
 	task := canonicalSupervisorTaskName(req.d.TaskName)
-	if _, loaded := c.reallocInFlight.LoadOrStore(task, struct{}{}); loaded {
+	var owner any = struct{}{}
+	if req.ticket != nil {
+		owner = req.ticket
+	}
+	if _, loaded := c.reallocInFlight.LoadOrStore(task, owner); loaded {
 		return true // an in-flight worker will post an outcome that covers this task
 	}
 	select {
 	case c.reallocCh <- req:
 		return true
 	default:
-		c.reallocInFlight.Delete(task)
+		c.reallocInFlight.CompareAndDelete(task, owner)
 		if c.events != nil {
 			_ = c.events.Emit(api.SupervisorEvent{
 				Severity: api.SupervisorEventSeverityWarn,
@@ -415,7 +437,15 @@ func (c *supervisorController) handleReallocReq(ctx context.Context, req realloc
 		return
 	}
 	task := canonicalSupervisorTaskName(req.d.TaskName)
-	defer c.reallocInFlight.Delete(task)
+	if req.ticket != nil {
+		defer c.reallocInFlight.CompareAndDelete(task, req.ticket)
+		c.handleHeldLSPRealloc(ctx, req)
+		return
+	}
+	defer c.reallocInFlight.CompareAndDelete(task, struct{}{})
+	if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(req.d) {
+		return
+	}
 
 	oldPort, _ := api.EffectiveDaemonPort(req.d)
 
@@ -512,6 +542,40 @@ func (c *supervisorController) handleReallocApplied(ev api.LoopEvent) {
 	if c == nil || ev.Body == nil {
 		return
 	}
+	if _, ok := ev.Body[reallocResultHeldBodyKey]; ok {
+		c.consumeHeldLSPRealloc(ev)
+		return
+	}
+	if c.reallocHeldFn != nil {
+		if d, ok := c.lookupDescriptorWithShadow(canonicalSupervisorTaskName(ev.TaskName)); ok && d != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+			return
+		}
+	}
+	c.applyReallocOutcome(ev)
+}
+
+func (c *supervisorController) recordCompletedReallocation(task string) {
+	// FIX-6: record the reallocation cap slot HERE — a reallocation counts against
+	// the cap ONLY when the worker actually COMPLETED a port move. A dropped or
+	// in-flight-deduped dispatch and a transient Failed outcome never reach this
+	// branch, so a wedged worker's repeated backstop retries can no longer burn cap
+	// slots without a replacement allocation and march a merely-stuck daemon to a
+	// false quarantine. This records into the SEPARATE reallocation window only;
+	// the crash `failures` window that drives quarantine stays untouched.
+	if c.tracker != nil {
+		c.tracker.RecordReallocationAndCountInWindow(task, time.Now().UTC(), c.failureWindow)
+	}
+	// F2: a COMPLETED reallocation cleared whatever allocator error was
+	// accumulating, so reset the consecutive-Failed escalation counter (same
+	// lifecycle as the reallocation cap — reset on success / stabilize-dwell /
+	// quarantine-leave).
+	c.reallocFailCount.Delete(task)
+}
+
+func (c *supervisorController) applyReallocOutcome(ev api.LoopEvent) {
+	if c == nil || ev.Body == nil {
+		return
+	}
 	outcome, _ := ev.Body[reallocResultOutcomeBodyKey].(reallocOutcome)
 	task := canonicalSupervisorTaskName(ev.TaskName)
 
@@ -519,21 +583,7 @@ func (c *supervisorController) handleReallocApplied(ev api.LoopEvent) {
 	case reallocOutcomeReallocated:
 		newPort, _ := ev.Body[reallocResultNewPortBodyKey].(int)
 
-		// FIX-6: record the reallocation cap slot HERE — a reallocation counts against
-		// the cap ONLY when the worker actually COMPLETED a port move. A dropped or
-		// in-flight-deduped dispatch and a transient Failed outcome never reach this
-		// branch, so a wedged worker's repeated backstop retries can no longer burn cap
-		// slots without a replacement allocation and march a merely-stuck daemon to a
-		// false quarantine. This records into the SEPARATE reallocation window only;
-		// the crash `failures` window that drives quarantine stays untouched.
-		if c.tracker != nil {
-			c.tracker.RecordReallocationAndCountInWindow(task, time.Now().UTC(), c.failureWindow)
-		}
-		// F2: a COMPLETED reallocation cleared whatever allocator error was
-		// accumulating, so reset the consecutive-Failed escalation counter (same
-		// lifecycle as the reallocation cap — reset on success / stabilize-dwell /
-		// quarantine-leave).
-		c.reallocFailCount.Delete(task)
+		c.recordCompletedReallocation(task)
 
 		// Move the descriptor cache onto the reallocated port so the respawn below
 		// resolves argv=newPort. INVARIANT: the port MUST always land on newPort (the

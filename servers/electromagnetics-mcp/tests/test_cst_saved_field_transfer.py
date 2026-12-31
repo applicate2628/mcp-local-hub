@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 from pathlib import Path
 
@@ -11,6 +12,58 @@ def _transfer():
     name = "mcphub_em_mcp.cst_saved_field_transfer"
     assert importlib.util.find_spec(name) is not None, "manifest-v2 transfer owner is missing"
     return __import__(name, fromlist=["*"])
+
+
+def test_workspace_policy_keeps_quarantined_root_capability_after_failed_close() -> None:
+    module = _transfer()
+    from mcphub_em_mcp.cst_saved_field_policy import HeldDirectoryCapability
+    from mcphub_em_mcp.windows_path_identity import WindowsPathIdentityV1
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure
+
+    path = Path(r"C:\synthetic")
+    evidence = WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    attempts: list[int] = []
+    held = HeldDirectoryCapability(path, evidence, True, 29, lambda handle: attempts.append(handle) or False)
+    policy = module.TrustedWorkspacePolicy(path, evidence, root_capability=held)
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        policy.close()
+    assert raised.value.reason == "cleanup_failed"
+    assert policy.root_capability is held
+    with pytest.raises(PrivateDirectoryFailure):
+        policy.close()
+    assert attempts == [29]
+
+
+def test_workspace_lease_never_settles_after_failed_tree_delete_and_closed_root(monkeypatch) -> None:
+    module = _transfer()
+    from mcphub_em_mcp import cst_saved_field_policy as policy
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure, _UncertainClose
+
+    path = Path(r"C:\synthetic")
+    evidence = policy.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    closes: list[int] = []
+    deletes: list[int] = []
+    held = policy.HeldDirectoryCapability(
+        path, evidence, True, 29, lambda handle: closes.append(handle) or True
+    )
+    nested = PrivateDirectoryFailure(
+        "cleanup_failed",
+        uncertain_closes=(_UncertainClose("tree_child", 31, OSError("nested close fault")),),
+    )
+
+    def fail_delete(handle: int) -> None:
+        deletes.append(handle)
+        raise nested
+
+    monkeypatch.setattr(policy, "_delete_tree_from_handle", fail_delete)
+    lease = module.WorkspaceLease(path, held, policy.WindowsPolicyPlatform().delete_restricted_tree)
+    for _attempt in range(2):
+        with pytest.raises(PrivateDirectoryFailure) as refused:
+            lease.settle()
+        assert refused.value.delete_error is nested
+        assert lease.settled is False
+    assert closes == [29]
+    assert deletes == [29]
 
 
 def _bundle(root: Path) -> Path:
@@ -25,6 +78,83 @@ def _bundle(root: Path) -> Path:
     saved.mkdir()
     (saved / "e1.sct").write_bytes(b"field")
     return project
+
+
+@pytest.mark.asyncio
+async def test_failed_cst_settlement_keeps_public_failure_id_and_stage(tmp_path: Path, monkeypatch) -> None:
+    module = _transfer()
+    from mcphub_em_mcp import cst
+    from mcphub_em_mcp import cst_saved_field_policy as policy
+    from mcphub_em_mcp.cst_saved_field_daemon_client_windows import DaemonClientFailure
+    from mcphub_em_mcp.strict_fastmcp import strict_fastmcp
+
+    project = _bundle(tmp_path / "source")
+    expected = module.inventory_manifest_v2(project)
+    workspace = tmp_path / "workspace"
+    evidence = policy.WindowsPathIdentityV1(
+        workspace.as_posix(), 1, "1" * 32, 1, False, (), True, False
+    )
+    closes: list[int] = []
+    held = policy.HeldDirectoryCapability(
+        workspace, evidence, True, 29, lambda handle: closes.append(handle) or True
+    )
+    delete_cause = OSError("PRIVATE_PATH=C:\\synthetic; ACL=S-1-5-21; HANDLE=29")
+
+    def fail_delete(_handle: int) -> None:
+        raise delete_cause
+
+    def fail_at_enumerate(stage: str, _relative: str | None) -> None:
+        raise module.TransferFailure("cst_saved_field.source_changed", stage)
+
+    monkeypatch.setattr(policy, "_delete_tree_from_handle", fail_delete)
+    lease = module.WorkspaceLease(workspace, held, policy.WindowsPolicyPlatform().delete_restricted_tree)
+    with pytest.raises(module.TransferFailure) as raised:
+        module.AuthorizedBundleTransfer(expected, boundary_hook=fail_at_enumerate).execute(
+            project, workspace, workspace_lease=lease
+        )
+    assert raised.value.failure_id == "cst_saved_field.workspace_settle_failed"
+    assert raised.value.stage == "enumerate"
+    assert raised.value.workspace_settlement.child_removed is False
+    assert lease.settled is False
+    assert closes == [29]
+
+    class Snapshot:
+        def authorize(self, project_bundle: str):
+            assert project_bundle == str(project)
+            return {"entry_id": "synthetic", "project_bundle": project_bundle}
+
+    def failed_daemon(_request, _descriptor):
+        raise DaemonClientFailure(raised.value.failure_id) from raised.value
+
+    server = strict_fastmcp("cst-settlement-public-test")
+    cst._register_saved_field_tool(server, Snapshot(), failed_daemon)
+    response = await server.call_tool(
+        "cst_sample_saved_field",
+        {
+            "project_bundle": str(project),
+            "expected_project_sha256": None,
+            "field": "E",
+            "result": {
+                "port": 1,
+                "mode": 1,
+                "frequency_hz": 3e9,
+                "frequency_tolerance_hz": 0.0,
+                "frame_selector": "frame-e1",
+                "expected_field_sha256": None,
+                "expected_mesh_sha256": None,
+                "adaptive_pass": None,
+            },
+            "points": [{"id": "p1", "xyz": [1.0, 2.0, 3.0]}],
+            "coordinate_unit": "mm",
+            "allow_solve": False,
+            "max_points": 1,
+        },
+    )
+    assert response.isError is True
+    assert response.structuredContent is None
+    assert len(response.content) == 1
+    assert response.content[0].text == "cst_saved_field.workspace_settle_failed"
+    assert "PRIVATE_PATH" not in json.dumps(response.model_dump(mode="json"))
 
 
 def test_manifest_v2_is_complete_canonical_and_order_independent(tmp_path: Path) -> None:

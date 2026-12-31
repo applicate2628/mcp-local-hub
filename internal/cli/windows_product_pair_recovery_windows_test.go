@@ -125,18 +125,7 @@ func TestWindowsProductRecoveryCompletesCommitDecisionForward(t *testing.T) {
 	req.WaitSupervisorReady = func(context.Context, string, string) error {
 		return errors.New("ready successor must not wait")
 	}
-	req.Deps.AdmitProduct = func(input binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
-		digest, err := hashRecoveryFile(input.Path)
-		if err != nil {
-			return binaryadmission.WindowsArtifact{}, err
-		}
-		return binaryadmission.WindowsArtifact{
-			Path: input.Path, Role: binaryadmission.WindowsArtifactRoleProduct,
-			Machine: 34404, Subsystem: binaryadmission.WindowsGUISubsystem,
-			Version: "0.4.38", Commit: strings.Repeat("a", 40),
-			BuildDate: "2026-09-11T00:00:00Z", SHA256: digest,
-		}, nil
-	}
+	req.Deps.AdmitProduct = admitRecoveryFixtureProduct
 	published := 0
 	req.Deps.PublishCommitted = func(WindowsProductCommitEvent) (string, error) {
 		published++
@@ -163,6 +152,293 @@ func TestWindowsProductRecoveryCompletesCommitDecisionForward(t *testing.T) {
 	decoded, err := DecodeUpgradeReceipt(raw)
 	if err != nil || decoded.V3 == nil || decoded.V3.TransactionID != fixture.journal.TransactionID {
 		t.Fatalf("receipt=%+v err=%v", decoded, err)
+	}
+}
+
+func admitRecoveryFixtureProduct(input binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
+	digest, err := hashRecoveryFile(input.Path)
+	if err != nil {
+		return binaryadmission.WindowsArtifact{}, err
+	}
+	return binaryadmission.WindowsArtifact{
+		Path: input.Path, Role: binaryadmission.WindowsArtifactRoleProduct,
+		Machine: 34404, Subsystem: binaryadmission.WindowsGUISubsystem,
+		Version: "0.4.38", Commit: strings.Repeat("a", 40),
+		BuildDate: "2026-09-11T00:00:00Z", SHA256: digest,
+	}, nil
+}
+
+func TestWindowsProductRecoveryAdoptedRepairOrdering(t *testing.T) {
+	refusal := errors.New("repair refused")
+	for _, name := range []string{"healthy", "gui-lost", "repair-error", "not-ready", "task-drift", "journal-drift", "missing-digest", "settled", "canonicalize"} {
+		t.Run(name, func(t *testing.T) {
+			f, _, deps := committedRecoveryFixture(t)
+			if name == "settled" {
+				f.journal.Phase = WindowsProductRecoverySettledCommit
+				writeCommittedRecoveryJournal(t, f)
+			}
+			if name == "canonicalize" {
+				f = newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
+			}
+			path := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+			before := mustReadFile(t, path)
+			tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}
+			req := f.request(tasks)
+			req.Deps.AdmitProduct = deps.AdmitProduct
+			req.ExpectedJournalSHA256 = fmt.Sprintf("%x", sha256.Sum256(before))
+			switch name {
+			case "task-drift":
+				tasks.digest = strings.Repeat("0", 64)
+			case "journal-drift":
+				req.ExpectedJournalSHA256 = strings.Repeat("0", 64)
+			case "missing-digest":
+				req.ExpectedJournalSHA256 = ""
+			}
+			var order []string
+			req.RepairAdoptedSupervisor = func(_ context.Context, journal windowsProductRecoveryJournalV3, held WindowsProductTaskTxn) error {
+				if held != tasks || tasks.verifyCalls != 1 || tasks.closeCalls != 0 || journal.TransactionID != f.journal.TransactionID {
+					t.Fatal("repair outside verified task transaction")
+				}
+				order = append(order, "repair")
+				if name == "repair-error" {
+					return refusal
+				}
+				return nil
+			}
+			req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) {
+				order = append(order, "observe")
+				return name != "not-ready", nil
+			}
+			req.StartSupervisor = func(string) (SupervisorLaunch, error) { t.Fatal("duplicate launch"); return nil, nil }
+			req.WaitSupervisorReady = func(context.Context, string, string) error { t.Fatal("unexpected standalone wait"); return nil }
+			bindWindowsProductGUIRecoveryObservation(&req, func(event WindowsProductCommitEvent) (string, error) {
+				if event.TransactionID != f.journal.TransactionID || event.TaskSetSHA256 != f.journal.TaskSetSHA256 {
+					t.Fatal("committed publication lost transaction or task identity")
+				}
+				order = append(order, "publish")
+				return strings.Repeat("f", 64), nil
+			}, func(_ context.Context, current windowsProductRecoveryJournalV3) error {
+				order = append(order, "health")
+				if current.TransactionID != f.journal.TransactionID || current.Phase != WindowsProductRecoveryCommitDecided {
+					t.Fatal("final GUI observation lost the committed journal")
+				}
+				if name == "gui-lost" {
+					return refusal
+				}
+				return nil
+			})
+			settled, err := reconcileWindowsProductRecovery(req)
+			got := strings.Join(order, " ")
+			if tasks.restoreCalls != 0 {
+				t.Fatal("committed transaction rolled back")
+			}
+			if name == "healthy" {
+				if got != "repair observe publish health" || err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit {
+					t.Fatalf("order=%s settled=%+v err=%v", got, settled, err)
+				}
+				return
+			}
+			want := ""
+			cause := ErrWindowsProductRecoveryIdentity
+			switch name {
+			case "gui-lost":
+				want = "repair observe publish health"
+				cause = ErrWindowsProductPairCommittedObservabilityFailed
+				if !errors.Is(err, refusal) {
+					t.Fatalf("lost GUI failure: %v", err)
+				}
+			case "task-drift":
+				cause = ErrWindowsProductCleanupPending
+			case "repair-error":
+				want = "repair"
+				cause = ErrWindowsProductCleanupPending
+				if !errors.Is(err, refusal) {
+					t.Fatalf("repair cause lost: %v", err)
+				}
+			case "not-ready":
+				want = "repair observe"
+				cause = ErrWindowsProductCleanupPending
+			}
+			if got != want || settled != nil || !errors.Is(err, cause) {
+				t.Fatalf("order=%s settled=%+v err=%v", got, settled, err)
+			}
+			assertPairFile(t, path, before)
+			assertPairFile(t, f.product, f.newProduct)
+		})
+	}
+}
+
+func TestWindowsProductRecoveryCommittedSuccessorAdmission(t *testing.T) {
+	jobErr := errors.New("supervisor belongs to a Windows Job")
+	abortErr := errors.New("settlement failed")
+	waitErr := errors.New("not ready")
+	for _, tc := range []struct {
+		name                              string
+		ready, missingProof, canonicalize bool
+		waitErr, proofErr, abortErr       error
+		want                              string
+	}{
+		{name: "independent", want: "start bind-launch wait verify handoff-launch publish"},
+		{name: "job", proofErr: jobErr, want: "start bind-launch wait verify abort-launch"},
+		{name: "job and abort failure", proofErr: jobErr, abortErr: abortErr, want: "start bind-launch wait verify abort-launch"},
+		{name: "missing proof", missingProof: true, want: "start bind-launch wait abort-launch"},
+		{name: "not ready", waitErr: waitErr, want: "start bind-launch wait abort-launch"},
+		{name: "existing owner", ready: true, want: "publish"},
+		{name: "canonicalize", canonicalize: true, want: "start bind-launch wait handoff-launch publish"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var f productRecoveryV3Fixture
+			var admit func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error)
+			if tc.canonicalize {
+				f = newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
+				admit = admitRecoveryFixtureProduct
+			} else {
+				var deps upgradeCommittedRecoveryDeps
+				f, _, deps = committedRecoveryFixture(t)
+				admit = deps.AdmitProduct
+			}
+			path := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+			before := mustReadFile(t, path)
+			tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}
+			req := f.request(tasks)
+			req.Deps.AdmitProduct = admit
+			var order []string
+			launch := &fixtureSupervisorLaunch{order: &order, abortErr: tc.abortErr}
+			if !tc.missingProof {
+				launch.verifyIndependent = func(context.Context) error {
+					order = append(order, "verify")
+					return tc.proofErr
+				}
+			}
+			req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) { return tc.ready, nil }
+			req.StartSupervisor = func(string) (SupervisorLaunch, error) {
+				order = append(order, "start")
+				return launch, nil
+			}
+			req.WaitSupervisorReady = func(context.Context, string, string) error {
+				order = append(order, "wait")
+				return tc.waitErr
+			}
+			req.Deps.PublishCommitted = func(WindowsProductCommitEvent) (string, error) {
+				order = append(order, "publish")
+				return strings.Repeat("f", 64), nil
+			}
+			settled, err := reconcileWindowsProductRecovery(req)
+			if strings.Join(order, " ") != tc.want || tasks.restoreCalls != 0 {
+				t.Fatalf("order=%v restores=%d err=%v", order, tasks.restoreCalls, err)
+			}
+			cause := tc.waitErr
+			if tc.proofErr != nil {
+				cause = tc.proofErr
+			}
+			if tc.missingProof {
+				cause = errSupervisorControlBinding
+			}
+			if cause == nil {
+				if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit {
+					t.Fatalf("settled=%+v err=%v", settled, err)
+				}
+				return
+			}
+			if settled != nil || !errors.Is(err, ErrWindowsProductCleanupPending) || !errors.Is(err, cause) {
+				t.Fatalf("settled=%+v err=%v", settled, err)
+			}
+			if tc.abortErr != nil && (!errors.Is(err, tc.abortErr) || !errors.Is(err, errSupervisorLaunchSettlement)) {
+				t.Fatalf("lost abort error: %v", err)
+			}
+			assertPairFile(t, path, before)
+			assertPairFile(t, f.product, f.newProduct)
+			assertPairFile(t, f.productAside, f.priorProduct)
+		})
+	}
+}
+
+func TestWindowsProductRecoveryReusesPublishedReceipt(t *testing.T) {
+	for _, stop := range []string{"after-event", "before-settled", "mismatched-receipt"} {
+		t.Run(stop, func(t *testing.T) {
+			f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
+			tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}
+			req := f.request(tasks)
+			req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) { return true, nil }
+			req.StartSupervisor = func(string) (SupervisorLaunch, error) {
+				t.Fatal("ready successor restarted")
+				return nil, nil
+			}
+			req.WaitSupervisorReady = func(context.Context, string, string) error {
+				t.Fatal("ready successor waited")
+				return nil
+			}
+			req.Deps.AdmitProduct = func(input binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
+				digest, err := hashRecoveryFile(input.Path)
+				if err != nil || digest != input.SHA256 {
+					return binaryadmission.WindowsArtifact{}, errors.New("canonical successor differs")
+				}
+				input.Machine = 34404
+				input.Subsystem = binaryadmission.WindowsGUISubsystem
+				input.Version, input.Commit, input.BuildDate = "0.4.38", strings.Repeat("a", 40), "2026-09-29T00:00:00Z"
+				return input, nil
+			}
+			publish := windowsProductEventPublisher(f.stateDir)
+			interrupted := errors.New("injected interruption")
+			var firstEvent WindowsProductCommitEvent
+			events := 0
+			req.Deps.PublishCommitted = func(event WindowsProductCommitEvent) (string, error) {
+				events++
+				if events == 1 {
+					firstEvent = event
+				} else if event != firstEvent {
+					t.Errorf("commit event changed: first=%+v replay=%+v", firstEvent, event)
+				}
+				digest, err := publish(event)
+				if events == 1 && stop != "before-settled" {
+					return digest, errors.Join(err, interrupted)
+				}
+				return digest, err
+			}
+			if stop == "before-settled" {
+				req.Deps.WriteJournal = func(string, []byte) error { return interrupted }
+			}
+			now := time.Date(2026, 9, 11, 0, 0, 1, 0, time.UTC)
+			req.Deps.Now = func() time.Time { return now }
+			if settled, err := reconcileWindowsProductRecovery(req); settled != nil || err == nil || events != 1 {
+				t.Fatalf("interruption result=%+v event attempts=%d error=%v", settled, events, err)
+			}
+			original, err := os.ReadFile(f.receiptV3)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := fmt.Sprintf("%x", sha256.Sum256(original)); got != firstEvent.ReceiptSHA256 {
+				t.Fatalf("original receipt digest=%s event=%s", got, firstEvent.ReceiptSHA256)
+			}
+			if stop == "mismatched-receipt" {
+				original = bytes.Replace(original, []byte(f.journal.TaskSetSHA256), []byte(strings.Repeat("b", 64)), 1)
+				if err := os.WriteFile(f.receiptV3, original, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			now = now.Add(time.Hour)
+			req.Deps.WriteJournal = nil
+			settled, err := reconcileWindowsProductRecovery(req)
+			if stop == "mismatched-receipt" {
+				if settled != nil || !errors.Is(err, ErrWindowsProductCleanupPending) || events != 1 {
+					t.Fatalf("mismatched receipt result=%+v event attempts=%d error=%v", settled, events, err)
+				}
+			} else if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit || events != 2 {
+				t.Fatalf("forward replay result=%+v event attempts=%d error=%v", settled, events, err)
+			}
+			log, err := os.ReadFile(filepath.Join(f.stateDir, api.SupervisorEventLogFileLeaf))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if count := bytes.Count(log, []byte("windows-product-committed")); count != 1 {
+				t.Fatalf("durable commit event count=%d (want 1)", count)
+			}
+			assertPairFile(t, f.receiptV3, original)
+			assertPairFile(t, f.product, f.newProduct)
+			if tasks.restoreCalls != 0 {
+				t.Fatalf("postdecision task rollback: %d", tasks.restoreCalls)
+			}
+		})
 	}
 }
 
@@ -397,6 +673,11 @@ func newProductRecoveryV3Fixture(t *testing.T, phase WindowsProductRecoveryPhase
 		f.receiptV2: []byte("partial-v2"),
 	} {
 		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if phase == WindowsProductRecoveryCommitDecided {
+		if err := os.Remove(f.receiptV3); err != nil {
 			t.Fatal(err)
 		}
 	}

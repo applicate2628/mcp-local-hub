@@ -619,26 +619,36 @@ func cstRunFakeB0(t *testing.T, mode string, f4 *f4TestHost) (got cstFakeB0Outco
 					t.Errorf("post-token stop-deadline silence changed: result=%d err=%v", result, err)
 				}
 			}
-		case "continue_failed":
+		case "continue_failed", "detach_failed":
 			if err := windows.SetEvent(ack); err != nil { // exact owner requests one held-event Continue
 				t.Fatal(err)
 			}
 			remaining = time.Until(stopAt)
 			if remaining <= 0 {
-				t.Fatal("post-token Continue fault deadline expired")
+				t.Fatal("post-token stop fault deadline expired")
 			}
 			result, waitErr := windows.WaitForMultipleObjects([]windows.Handle{original, ready}, false, uint32(remaining/time.Millisecond))
 			if waitErr != nil || result != windows.WAIT_OBJECT_0+1 {
-				t.Fatalf("post-token Continue failure phase-four absent: result=%d err=%v", result, waitErr)
+				t.Fatalf("post-token stop failure phase-four absent: result=%d err=%v", result, waitErr)
 			}
 			thirdObservation, firstCell, _, err := cstFakeReadTask2Observation(view, task2View, nonce, 3, 4)
-			if err != nil || binary.LittleEndian.Uint32(firstCell[36:40]) != cstObserverCauseContinueFailed ||
-				thirdObservation.Debugger == nil || thirdObservation.Debugger.Continued != "fail" ||
-				*thirdObservation.Debugger.HeldEvents != 1 || thirdObservation.Settlement.SettledExit == "pass" {
-				t.Fatalf("post-token Continue failure status/slot unproved: err=%v", err)
+			wantCause := cstObserverCauseContinueFailed
+			if f4.fault == "detach_failed" {
+				wantCause = cstObserverCauseDetachFailed
+			}
+			if err != nil || binary.LittleEndian.Uint32(firstCell[36:40]) != wantCause ||
+				thirdObservation.Debugger == nil || thirdObservation.Settlement.SettledExit == "pass" {
+				t.Fatalf("post-token exact phase-four status/slot unproved: fault=%s err=%v", f4.fault, err)
+			}
+			debugger := thirdObservation.Debugger
+			if f4.fault == "continue_failed" && (debugger.Continued != "fail" || *debugger.HeldEvents != 1 || debugger.Detached != "unknown" || debugger.StopAck != "unknown") {
+				t.Fatal("post-token Continue failure claimed wrong held/stop state")
+			}
+			if f4.fault == "detach_failed" && (debugger.Continued != "pass" || *debugger.HeldEvents != 0 || debugger.Detached != "fail" || debugger.StopAck != "fail") {
+				t.Fatal("post-token detach failure lacked real Continue and failed stop state")
 			}
 			if result, err := windows.WaitForSingleObject(original, 0); err != nil || result != uint32(windows.WAIT_TIMEOUT) {
-				t.Fatalf("post-token Continue failure producer died before receipt: result=%d err=%v", result, err)
+				t.Fatalf("post-token stop failure producer died before receipt: result=%d err=%v", result, err)
 			}
 			task2 = &thirdObservation
 			if err := windows.SetEvent(ack); err != nil { // acknowledge phase four before guardian finalizer

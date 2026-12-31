@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 
 const SupervisorAggregateStatusCommand = "aggregate-status"
 const SupervisorAggregateStatusTimeout = 5 * time.Second
+const SupervisorRouteOwnerStatusVersion = 2
 
 // RouteAggregateStatusMarker selects the private mode at the beginning of
 // this existing stream. A raw record separator cannot start a JSON value.
@@ -44,8 +46,10 @@ func readAggregateStatusRequest(source io.Reader, command string) (IPCRequest, e
 	if err := json.Unmarshal(line, &req); err != nil {
 		return IPCRequest{}, err
 	}
-	if req.Version != 1 || req.ID <= 0 || req.Cmd != command || len(req.Args) != 0 {
-		return IPCRequest{}, fmt.Errorf("aggregate-status requires the explicit v1 query")
+	supportedVersion := req.Version == 1 ||
+		(command == SupervisorAggregateStatusCommand && req.Version == SupervisorRouteOwnerStatusVersion)
+	if !supportedVersion || req.ID <= 0 || req.Cmd != command || len(req.Args) != 0 {
+		return IPCRequest{}, fmt.Errorf("aggregate-status requires an explicit supported query")
 	}
 	return req, nil
 }
@@ -76,6 +80,19 @@ type RouteAggregateStatus struct {
 	Generation int    `json:"generation"`
 }
 
+// RouteOwnerStatus describes an observation of the supervisor's own Route.
+// It carries no installation, lifecycle or rollback authority.
+type RouteOwnerStatus struct {
+	Verdict    string `json:"verdict"`
+	Port       uint16 `json:"port"`
+	Generation int    `json:"generation"`
+}
+
+const (
+	RouteOwnerVerified   = "route-owner-verified"
+	RouteOwnerUnverified = "route-owner-unverified"
+)
+
 const (
 	RouteAggregateNotOwner       = "route-not-owner"
 	RouteAggregateChallengeBytes = 16
@@ -99,6 +116,13 @@ func ReadRouteAggregateStatusProof(source io.Reader) (RouteAggregateStatusProof,
 	return proof, err
 }
 
+// IsRouteAggregatePeerClosed reports errors that make the current Route
+// status connection unusable for any further exchange.
+func IsRouteAggregatePeerClosed(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, os.ErrClosed) || aggregateRouteNativePeerClosed(err)
+}
+
 // ServeRouteAggregateStatus attaches the original route to the issuing
 // supervisor and answers read-only queries from the route's local composition.
 // The route lifetime owns this connection and any one eligible re-attach.
@@ -110,7 +134,7 @@ func ServeRouteAggregateStatus(ctx context.Context, launch RouteAggregateLaunch,
 		return err
 	}
 	attached, err := serveRouteAggregateAttachment(ctx, launch, observe)
-	if attached && ctx.Err() == nil && aggregateRoutePeerClosed(err) {
+	if attached && ctx.Err() == nil && IsRouteAggregatePeerClosed(err) {
 		_, err = serveRouteAggregateAttachment(ctx, launch, observe)
 	}
 	return err
@@ -209,7 +233,23 @@ func serveRouteAggregateAttachment(ctx context.Context, launch RouteAggregateLau
 // QuerySupervisorAggregateStatus sends one query. The caller must hold the
 // installed file and running-process observations until checkCurrent and the
 // connection close complete. Only the current route supplies the result.
-func QuerySupervisorAggregateStatus(ctx context.Context, stateDir string, owner SupervisorLockOwner, peer SupervisorProcessIdentityV1, checkCurrent func(context.Context) error) (status RouteAggregateStatus, retErr error) {
+func QuerySupervisorAggregateStatus(ctx context.Context, stateDir string, owner SupervisorLockOwner, peer SupervisorProcessIdentityV1, checkCurrent func(context.Context) error) (RouteAggregateStatus, error) {
+	return querySupervisorAggregateStatus(ctx, stateDir, owner, peer, checkCurrent, 1, func(status RouteAggregateStatus) bool {
+		return status.Ownership == RouteAggregateNotOwner && status.Generation > 0
+	})
+}
+
+// QuerySupervisorRouteOwnerStatus uses the same installed-peer admission and
+// timeout as v1. An older supervisor rejects v2 without a retry or downgrade.
+func QuerySupervisorRouteOwnerStatus(ctx context.Context, stateDir string, owner SupervisorLockOwner, peer SupervisorProcessIdentityV1, checkCurrent func(context.Context) error) (RouteOwnerStatus, error) {
+	return querySupervisorAggregateStatus(ctx, stateDir, owner, peer, checkCurrent, SupervisorRouteOwnerStatusVersion, func(status RouteOwnerStatus) bool {
+		return (status.Verdict == RouteOwnerVerified || status.Verdict == RouteOwnerUnverified) &&
+			status.Port > 0 && status.Generation > 0
+	})
+}
+
+func querySupervisorAggregateStatus[T any](ctx context.Context, stateDir string, owner SupervisorLockOwner, peer SupervisorProcessIdentityV1, checkCurrent func(context.Context) error, version int, valid func(T) bool) (status T, retErr error) {
+	var zero T
 	if ctx == nil || checkCurrent == nil || !filepath.IsAbs(stateDir) {
 		return status, ErrSupervisorIPCUnavailable
 	}
@@ -227,7 +267,7 @@ func QuerySupervisorAggregateStatus(ctx context.Context, stateDir string, owner 
 			retErr = ErrSupervisorIPCUnavailable
 		}
 		if retErr != nil {
-			status = RouteAggregateStatus{}
+			status = zero
 		}
 	}()
 	deadline, _ := ctx.Deadline()
@@ -256,7 +296,7 @@ func QuerySupervisorAggregateStatus(ctx context.Context, stateDir string, owner 
 	if err := ctx.Err(); err != nil {
 		return status, err
 	}
-	req := IPCRequest{Version: 1, ID: time.Now().UnixNano(), Cmd: SupervisorAggregateStatusCommand}
+	req := IPCRequest{Version: version, ID: time.Now().UnixNano(), Cmd: SupervisorAggregateStatusCommand}
 	if err := writeSupervisorIPCRequest(conn, req, OperatorAggregateStatusMarker); err != nil {
 		return status, aggregateStatusTransportError(ctx, err)
 	}
@@ -276,7 +316,7 @@ func QuerySupervisorAggregateStatus(ctx context.Context, stateDir string, owner 
 		}
 	}
 	if resp.ID != req.ID || !resp.OK || !resp.Final || resp.Error != nil ||
-		json.Unmarshal(resp.Result, &status) != nil || status.Ownership != RouteAggregateNotOwner || status.Generation <= 0 {
+		json.Unmarshal(resp.Result, &status) != nil || !valid(status) {
 		return status, errors.New("OPERATOR_AGGREGATE_MALFORMED")
 	}
 	if err := checkCurrent(ctx); err != nil {

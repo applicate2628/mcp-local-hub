@@ -5,13 +5,16 @@ import {
   installMarketplaceEntry,
   refreshMarketplace,
 } from "../api";
-import type { MarketplaceInstallResult, ReadinessReport } from "../api";
+import type { MarketplaceInstallResult, PendingManifest, ReadinessReport } from "../api";
 import { directInstallableClients } from "../lib/routing";
 import { groupByTheme } from "../lib/catalog-themes";
 import { InfoTip } from "../components/InfoTip";
 import { ReadinessPanel, readinessBlockerCount } from "../components/ReadinessPanel";
 import { AddSecretModal } from "../components/AddSecretModal";
 import { LoadingState } from "../components/LoadingState";
+import { ManifestCreationRecovery } from "../components/ManifestCreationRecovery";
+import { InstallAttemptRecovery, useInstallAttempt } from "../components/InstallAttemptRecovery";
+import { pendingManifestCreation, trackManifestCreation } from "../lib/manifest-creation";
 import type { ClientCapability, DaemonStatus } from "../types";
 
 // Mirrors catalogEntry in internal/gui/manifest.go — one row of the GET
@@ -291,58 +294,25 @@ export function CatalogScreen() {
   }, [reloadToken]);
 
   async function installServer(name: string) {
-    // Guard against double-fire while a POST is in flight for this row.
-    if (installStates[name]?.phase === "installing") return;
+    const state = installAttempt.inspection.state;
+    if (name !== activeInstallName || installStates[name]?.phase === "installing" ||
+        installAttempt.blocked || state?.status !== "free") return;
     setInstallStates((prev) => ({ ...prev, [name]: { phase: "installing" } }));
     try {
-      // POST /api/install?name=<server> → 204 on clean success, 200
-      // {"warning": ...} when the shipped manifest installed but a pre-existing
-      // disk copy was shadowed, or the {error, code} envelope on failure. The
-      // query path mirrors the backend handler's documented frontend contract
-      // (shell-greppable install triggers).
-      const resp = await fetch(`/api/install?name=${encodeURIComponent(name)}`, {
-        method: "POST",
-      });
-      // 204 = clean success; 200 = success carrying a pre-existing embed-vs-disk
-      // collision warning (a shadowing disk manifest the shipped install ignored
-      // — bot PR #494 P2). BOTH mark the row installed; the 200 body's warning is
-      // surfaced on the installed row. Treating 200 as failure showed a bogus
-      // "OK" error even though the backend install succeeded.
-      if (resp.status === 204 || resp.status === 200) {
-        let warning = "";
-        if (resp.status === 200) {
-          const body = (await resp.json().catch(() => ({}))) as { warning?: string };
-          warning = (body.warning ?? "").trim();
-        }
-        if (!mountedRef.current) return;
-        setInstallStates((prev) => ({
-          ...prev,
-          [name]: warning ? { phase: "installed", warning } : { phase: "installed" },
-        }));
-        // Close the pre-install readiness gate (if it was open for this row).
-        setReadinessGate((g) => (g === name ? null : g));
-        // Re-fetch /api/status so the server flips into the installed set
-        // authoritatively (and survives a navigate-away + return).
+      const outcome = await installAttempt.submit(state.generation, undefined, (warning) => {
+        setInstallStates((prev) => ({ ...prev, [name]: { phase: "installed", warning } }));
         setReloadToken((n) => n + 1);
-        return;
-      }
-      // Failure: surface the backend's {error} envelope inline without
-      // crashing the row. Non-JSON bodies fall through to statusText.
-      let body: { error?: string } | null = null;
-      try {
-        body = (await resp.json()) as { error?: string };
-      } catch {
-        // Non-JSON error body; fall through.
-      }
+      });
       if (!mountedRef.current) return;
-      const message = body?.error ?? resp.statusText ?? "install failed";
-      setInstallStates((prev) => ({ ...prev, [name]: { phase: "error", message } }));
-    } catch (err) {
-      if (!mountedRef.current) return;
-      setInstallStates((prev) => ({
-        ...prev,
-        [name]: { phase: "error", message: (err as Error).message },
-      }));
+      if (outcome.kind === "acknowledged") {
+        setReadinessGate((current) => current === name ? null : current);
+      } else if (outcome.kind === "refused") {
+        setInstallStates((prev) => ({ ...prev, [name]: { phase: "error", message: outcome.message } }));
+      }
+    } finally {
+      if (mountedRef.current) {
+        setInstallStates((prev) => prev[name]?.phase === "installing" ? { ...prev, [name]: IDLE } : prev);
+      }
     }
   }
 
@@ -413,6 +383,9 @@ export function CatalogScreen() {
   // — never a hard-coded mirror, and BROADER than the narrow remote-http
   // header matrix so URL-native non-core clients (hermes/openclaw/opencode)
   // are offered too. Empty until /api/client-capabilities resolves.
+  const activeInstallName = filteredCatalog.some((entry) => entry.name === readinessGate) ? readinessGate ?? "" : "";
+  const installAttempt = useInstallAttempt(activeInstallName);
+
   const directClients = useMemo(
     () => directInstallableClients(clientCapabilities),
     [clientCapabilities],
@@ -517,6 +490,14 @@ export function CatalogScreen() {
                       >
                         installed
                       </span>
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        aria-expanded={activeInstallName === name}
+                        onClick={() => setReadinessGate((current) => current === name ? null : name)}
+                      >
+                        Installation status
+                      </button>
                       {confirmUninstall === name ? (
                         <>
                           <button
@@ -557,23 +538,31 @@ export function CatalogScreen() {
                       type="button"
                       class="btn btn-secondary"
                       data-testid={`catalog-install-${name}`}
-                      disabled={state.phase === "installing"}
-                      // Open the pre-install readiness gate instead of POSTing
-                      // immediately (epic area 2). The gate's Confirm button runs
-                      // the actual installServer() POST once blockers are clear.
+                      disabled={state.phase === "installing" || (activeInstallName === name && installAttempt.blocked)}
                       onClick={() => setReadinessGate(name)}
                     >
                       {state.phase === "installing" ? "Installing…" : "Install"}
                     </button>
                   )}
                 </div>
-                {!workspaceScoped && !installed && readinessGate === name && (
-                  <CatalogInstallGate
-                    name={name}
-                    installing={state.phase === "installing"}
-                    onConfirmInstall={() => installServer(name)}
-                    onCancel={() => setReadinessGate(null)}
-                  />
+                {!workspaceScoped && activeInstallName === name && (
+                  <>
+                    <InstallAttemptRecovery
+                      attempt={installAttempt}
+                      name={name}
+                      showFree={installed || !installAttempt.inspection.state}
+                      busy={state.phase === "installing"}
+                    />
+                    {!installed && installAttempt.inspection.state?.status === "free" && (
+                      <CatalogInstallGate
+                        name={name}
+                        installing={state.phase === "installing"}
+                        admissionBlocked={installAttempt.blocked}
+                        onConfirmInstall={() => installServer(name)}
+                        onCancel={() => setReadinessGate(null)}
+                      />
+                    )}
+                  </>
                 )}
                 {state.phase === "error" && (
                   <p class="error" data-testid={`catalog-error-${name}`}>
@@ -633,6 +622,7 @@ export function CatalogScreen() {
 function CatalogInstallGate({
   name,
   installing,
+  admissionBlocked,
   onConfirmInstall,
   onCancel,
 }: {
@@ -640,6 +630,7 @@ function CatalogInstallGate({
   // True while the parent's POST /api/install is in flight for this row, so the
   // gate disables its own buttons (mirrors the parent button's "Installing…").
   installing: boolean;
+  admissionBlocked: boolean;
   onConfirmInstall: () => void;
   onCancel: () => void;
 }) {
@@ -692,7 +683,7 @@ function CatalogInstallGate({
   const blockers = readinessBlockerCount(report);
   // A fetch error means we could not verify readiness — do NOT block install on
   // it (the backend preflight is authoritative); only real blockers disable.
-  const confirmDisabled = installing || loading || blockers > 0;
+  const confirmDisabled = installing || admissionBlocked || loading || blockers > 0;
 
   return (
     <div class="catalog-install-gate" data-testid={`catalog-readiness-gate-${name}`}>
@@ -712,7 +703,7 @@ function CatalogInstallGate({
               type="button"
               class="btn btn-secondary"
               data-testid={`catalog-secret-set-${key}`}
-              disabled={installing}
+              disabled={installing || admissionBlocked}
               onClick={() => setSecretModalKey(key)}
             >
               Set {key}
@@ -791,6 +782,7 @@ type MarketplaceInstallState =
   | { phase: "idle" }
   | { phase: "installing" }
   | { phase: "installed"; name: string; port: number; warnings: string[] }
+  | ({ phase: "install-pending" } & PendingManifest)
   | { phase: "name-conflict"; suggestedName: string }
   | { phase: "probe-pending"; reason: string }
   | { phase: "required-secret-missing"; reason: string }
@@ -920,12 +912,11 @@ function MarketplaceSection({
     if (states[id]?.phase === "installing") return;
     setState(id, { phase: "installing" });
     try {
-      const result: MarketplaceInstallResult = await installMarketplaceEntry({
-        id,
-        mode,
-        name: opts.name,
-        clients: opts.clients,
-      });
+      const request = { id, mode, name: opts.name, clients: opts.clients };
+      const install = () => installMarketplaceEntry(request);
+      const result: MarketplaceInstallResult = mode === "hub"
+        ? await trackManifestCreation(`marketplace:${id}`, opts.name?.trim() || id, install, (r) => r.kind === "install-pending")
+        : await install();
       if (!mountedRef.current) return;
       if (result.kind === "hub-installed") {
         setState(id, {
@@ -933,6 +924,14 @@ function MarketplaceSection({
           name: result.name,
           port: result.port,
           warnings: result.warnings,
+        });
+      } else if (result.kind === "install-pending") {
+        setState(id, {
+          phase: "install-pending",
+          name: result.name,
+          stage: result.stage,
+          reason: result.reason,
+          commitState: result.commitState,
         });
       } else if (result.kind === "name-conflict") {
         setState(id, { phase: "name-conflict", suggestedName: result.suggestedName });
@@ -1023,6 +1022,7 @@ function MarketplaceSection({
                       state={states[row.entry.id] ?? MARKETPLACE_IDLE}
                       directClients={directClients}
                       onInstall={runInstall}
+                      onRecoveryCleared={() => setState(row.entry.id, MARKETPLACE_IDLE)}
                     />
                   ) : (
                     <MarketplaceDocsOnlyCard key={row.docs.id} entry={row.docs} />
@@ -1047,6 +1047,7 @@ function MarketplaceCard({
   state,
   directClients,
   onInstall,
+  onRecoveryCleared,
 }: {
   entry: MarketplaceEntry;
   // True when /api/status already reports this entry's server as running.
@@ -1063,6 +1064,7 @@ function MarketplaceCard({
     mode: "hub" | "direct",
     opts?: { name?: string; clients?: string[] },
   ) => void;
+  onRecoveryCleared: () => void;
 }) {
   const isHttp = entry.transport === "http";
   // D-3 (Tier-0, mirror-gate): the TRI-STATE browse verdict drives the affordance.
@@ -1078,6 +1080,7 @@ function MarketplaceCard({
   const showProbeBadge = probeState === "inert-blocked";
   const isInertUnknown = probeState === "inert-unknown";
   const installing = state.phase === "installing";
+  const pending = !installing ? pendingManifestCreation(`marketplace:${entry.id}`, entry.id) : undefined;
   // Direct-mode client multiselect open + selected set, local to this row.
   const [directOpen, setDirectOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -1122,13 +1125,32 @@ function MarketplaceCard({
           /api/status (e.g. the shipped `fetch` daemon, which is also a catalog
           entry) shows an "Installed" badge and NO install affordance — we must never
           offer to re-install it (which would hit NAME_CONFLICT → suggest fetch-2). */}
-      {installed ? (
+      {pending && state.phase !== "install-pending" ? (
+        <ManifestCreationRecovery
+          key={pending.key}
+          pending={pending}
+          message={state.phase === "error" ? state.message : undefined}
+          onCleared={onRecoveryCleared}
+        />
+      ) : state.phase === "install-pending" && state.commitState === "committed_unverified" ? (
+        <p class="catalog-marketplace-status catalog-marketplace-status-warn" role="status">
+          Configuration applied for <strong>{state.name}</strong>.{" "}
+          {state.reason} <a href="#/servers">Review server status</a>.
+        </p>
+      ) : installed ? (
         <span
           class="lsp-chip lsp-chip-via-hub"
           data-testid={`catalog-marketplace-installed-badge-${entry.id}`}
         >
           installed
         </span>
+      ) : state.phase === "install-pending" ? (
+        <p class="catalog-marketplace-status catalog-marketplace-status-warn" role="status">
+          Manifest created for <strong>{state.name}</strong>.{" "}
+          {state.stage === "manifest_release" ? "Manifest cleanup or lock release failed" : "Install pending"}:{" "}
+          {state.reason} Check <a href="#/servers">Servers</a> for its status. To finish installation,
+          use the existing manifest.
+        </p>
       ) : state.phase === "installed" ? (
         <div role="status" data-testid={`catalog-marketplace-installed-${entry.id}`}>
           <p class="catalog-marketplace-status catalog-marketplace-status-ok">

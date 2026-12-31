@@ -17,8 +17,6 @@ type preparedSerenaAcquisition struct {
 	qualifier                             PreparedSerenaQualificationPort
 	generation, attempt                   *SerenaOwnedTree
 	roots                                 PreparedSerenaOwnedRoots
-	buildConstraint                       *preparedSerenaBuildConstraint
-	cacheMaterialization                  *privateSerenaCacheSeedMaterialization
 	started, acquiring                    bool
 	generationAttempted, attemptAttempted bool
 }
@@ -77,15 +75,6 @@ func (a *preparedSerenaAcquisition) acquireRoots(ctx context.Context, r Prepared
 		return roots, err
 	}
 	roots.Attempt, err = preparedSerenaRootFile(attemptPath, attempt.RootIdentity)
-	if err == nil && a.inputs.execution.buildConstraint {
-		a.buildConstraint, err = acquirePreparedSerenaBuildConstraint(ctx, a.attempt)
-	}
-	if err == nil && a.inputs.cacheSeed != nil {
-		err = materializePrivateSerenaCacheSeed(ctx, a)
-		if err != nil {
-			err = errors.Join(err, errors.New("SERENA_PRIVATE_CACHE_SEED_MATERIALIZATION_FAILED"))
-		}
-	}
 	return roots, err
 }
 
@@ -93,7 +82,6 @@ func (a *preparedSerenaAcquisition) closeOriginalRoots() (retErr error) {
 	if a == nil {
 		return nil
 	}
-	retErr = errors.Join(retErr, a.cacheMaterialization.closeOriginal())
 	for _, tree := range []*SerenaOwnedTree{a.attempt, a.generation} {
 		if tree == nil {
 			continue
@@ -125,13 +113,9 @@ func (a *preparedSerenaAcquisition) install(ctx context.Context, r PreparedSeren
 		a.mu.Unlock()
 		return installed, errors.New("SERENA_PREPARED_INSTALL_ACQUISITION_UNQUALIFIED")
 	}
-	if a.inputs.cacheSeed != nil && (a.cacheMaterialization == nil || !a.cacheMaterialization.success) {
-		a.mu.Unlock()
-		return installed, errors.New("SERENA_PRIVATE_CACHE_SEED_MATERIALIZATION_INCOMPLETE")
-	}
 	a.started = true
 	a.mu.Unlock()
-	installed, retErr = installPreparedSerena(ctx, a.inputs, roots, a.generation, a.buildConstraint)
+	installed, retErr = installPreparedSerena(ctx, a.inputs, roots, a.generation)
 	if !installed.Closure.complete(r.OperationID) {
 		return installed, retErr
 	}
@@ -145,9 +129,6 @@ func (a *preparedSerenaAcquisition) install(ctx context.Context, r PreparedSeren
 func (a *preparedSerenaAcquisition) cleanupAttempt(ctx context.Context, roots PreparedSerenaOwnedRoots, closure PreparedSerenaExecutionClosure) (cleanup PreparedSerenaCleanup, retErr error) {
 	if a == nil || a.attempt == nil || a.roots != roots || !closure.complete(a.inputs.Request.OperationID) {
 		return cleanup, errors.New("SERENA_PREPARED_ATTEMPT_CLEANUP_UNQUALIFIED")
-	}
-	if err := closePreparedSerenaBuildConstraint(a.buildConstraint); err != nil {
-		return cleanup, errors.Join(err, errors.New("SERENA_PREPARED_BUILD_CONSTRAINT_CLOSE_PENDING"))
 	}
 	// The original generation capability qualifies surviving immutable links.
 	// No pathname or new handle becomes that survivor authority.

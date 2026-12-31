@@ -231,6 +231,58 @@ func TestF4ParentPostTokenContinueFailureRequiresFailedHeldAttempt(t *testing.T)
 	}
 }
 
+func TestF4ParentPostTokenDetachFailureRequiresContinuedUnheldEvent(t *testing.T) {
+	owned, zero, one := true, 0, 1
+	value := cstwatchdogwire.Task2Evidence{Barrier: "B2", ObserverState: "unsettled_owned",
+		Target: &cstwatchdogwire.Task2Target{PID: 101, CreationTicks: 1, ImageSHA256: strings.Repeat("c", 64),
+			OriginalRetained: &owned, StartClosed: &owned, InnerMember: &owned},
+		Debugger: &cstwatchdogwire.Task2Debugger{HeldEvents: &zero, OwnerBound: &owned,
+			Continued: "pass", Detached: "fail", StopAck: "fail"},
+		Settlement: &cstwatchdogwire.Task2Settlement{TargetJobClose: "unknown", ChildWait: "unknown", StdinJoin: "unknown",
+			StdoutEOF: "unknown", StderrEOF: "unknown", SettledExit: "unknown"}}
+	if err := f4ValidateSelectedEvidence("posttoken_held_cancel", "detach_failed", cstwatchdogwire.Evidence{Task2: &value}); err != nil {
+		t.Fatalf("typed detach-failure control rejected: %v", err)
+	}
+	for _, tc := range []struct {
+		name   string
+		change func(*cstwatchdogwire.Task2Evidence)
+	}{
+		{"continued_not_proved", func(v *cstwatchdogwire.Task2Evidence) {
+			debugger := *v.Debugger
+			debugger.Continued = "unknown"
+			v.Debugger = &debugger
+		}},
+		{"event_still_reported_held", func(v *cstwatchdogwire.Task2Evidence) {
+			debugger := *v.Debugger
+			debugger.HeldEvents = &one
+			v.Debugger = &debugger
+		}},
+		{"detach_failure_missing", func(v *cstwatchdogwire.Task2Evidence) {
+			debugger := *v.Debugger
+			debugger.Detached = "unknown"
+			v.Debugger = &debugger
+		}},
+		{"stop_ack_falsely_passed", func(v *cstwatchdogwire.Task2Evidence) {
+			debugger := *v.Debugger
+			debugger.StopAck = "pass"
+			v.Debugger = &debugger
+		}},
+		{"false_settled_exit", func(v *cstwatchdogwire.Task2Evidence) {
+			settlement := *v.Settlement
+			settlement.SettledExit = "pass"
+			v.Settlement = &settlement
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			wrong := value
+			tc.change(&wrong)
+			if err := f4ValidateSelectedEvidence("posttoken_held_cancel", "detach_failed", cstwatchdogwire.Evidence{Task2: &wrong}); err == nil {
+				t.Fatal("detach-failure terminal admitted without exact Continue/stop/settlement facts")
+			}
+		})
+	}
+}
+
 func TestF4ParentB1CheckpointRequiresRegisteredLeaf(t *testing.T) {
 	root := f4Task2EvidenceFixture(t, "b1_crash")
 	fixture := fmt.Sprintf(`{"version":"CSTF4WatchdogEvidenceV1","cell":"b1_crash","rootToken":%q,"attempted":1,"barrier":1,"fired":0,"finished":0,"cause":"barrier_checkpoint","task2":{"barrier":"B1","observerState":"none","f3NonceDigest":%q,"f3Sequence":2,"slotSha256":%q,"target":{"pid":101,"creationTicks":1,"imageSha256":%q,"originalRetained":true,"startClosed":true,"innerMember":true},"settlement":{"targetJobClose":"unknown","childWait":"unknown","stdinJoin":"unknown","stdoutEOF":"unknown","stderrEOF":"unknown","settledExit":"unknown"}}}`,

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math/bits"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,9 +27,10 @@ var (
 	// ctest per-test line, e.g.
 	//   1/2 Test #1: hello_pass ..............   Passed    0.01 sec
 	//   2/2 Test #2: hello_fail ..............***Failed    0.01 sec
-	// Group 1 = name, group 2 = status blob (may carry a ``***`` prefix),
-	// group 3 = seconds.
-	ctestLineRe = regexp.MustCompile(`Test\s+#\d+:\s+(.+?)\s+\.{2,}\s*(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s+sec`)
+	// Require the whole outer result line. Verbose child output is prefixed
+	// with the outer test number and may itself contain nested CTest progress.
+	ctestLineRe    = regexp.MustCompile("^\\s*(?:([0-9]+)\\s*/\\s*([0-9]+)\\s+)?Test\\s+#([0-9]+):\\s+(.+?)\\s+\\.{2,}\\s*(.+?)\\s+([0-9]+(?:\\.[0-9]+)?)\\s+sec\\s*$")
+	ctestSummaryRe = regexp.MustCompile(`^\s*([0-9]+)% tests passed(?:, ([0-9]+) tests failed)? out of ([0-9]+)\s*$`)
 
 	// vcpkg list row: name:triplet   version   {description}
 	vcpkgListRe = regexp.MustCompile(`^([A-Za-z0-9][\w.+-]*):([A-Za-z0-9_-]+)\s+(\S+)`)
@@ -46,25 +48,105 @@ var (
 	vcpkgPortNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*(?:\[[^\]]*\])?$`)
 )
 
-// parseCTest extracts per-test outcomes from ctest console output. The returned
-// slice is always non-nil (empty when nothing matched) so it serializes to a
-// JSON array.
-func parseCTest(raw string) []testCase {
+type ctestObservation struct {
+	tests    []testCase
+	passed   int
+	failed   int
+	complete bool
+}
+
+type ctestSummary struct {
+	eligible int
+	failed   int
+	percent  int
+}
+
+// validPercentage checks the display after the summary counts match the rows.
+func (s ctestSummary) validPercentage() bool {
+	if s.eligible == 0 {
+		return s.percent >= -1 && s.percent <= 100
+	}
+	if s.percent < 0 || s.percent > 100 {
+		return false
+	}
+
+	// Use the full product to avoid overflowing when scaling the success count.
+	hi, lo := bits.Mul(uint(s.eligible-s.failed), 100)
+	lower, remainder := bits.Div(hi, lo, uint(s.eligible))
+	upper := lower
+	if remainder != 0 {
+		upper++
+	}
+	if s.failed > 0 {
+		// CTest caps the displayed percentage below 100 when any test fails.
+		upper = min(upper, 99)
+	}
+	return uint(s.percent) >= lower && uint(s.percent) <= upper
+}
+
+// parseCTest retains observed outcomes. Completeness requires both full
+// progress coverage and a terminal summary that reconciles with those rows.
+func parseCTest(raw string) ctestObservation {
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
 	raw = strings.ReplaceAll(raw, "\r", "\n")
-	tests := []testCase{}
-	for _, line := range strings.Split(raw, "\n") {
-		m := ctestLineRe.FindStringSubmatch(line)
-		if m == nil {
+	observation := ctestObservation{tests: []testCase{}}
+	ids := make(map[int]bool)
+	slots := make(map[int]bool)
+	progress, disabled := -1, 0
+	var summary ctestSummary
+	hasSummary, consistent := false, true
+	for line := range strings.SplitSeq(raw, "\n") {
+		if m := ctestLineRe.FindStringSubmatch(line); m != nil {
+			test := testCase{
+				Name:   strings.TrimSpace(m[4]),
+				Status: normalizeCTestStatus(m[5]),
+				WallMs: secToMillis(m[6]),
+			}
+			observation.tests = append(observation.tests, test)
+			switch test.Status {
+			case "passed":
+				observation.passed++
+			case "disabled":
+				disabled++
+			case "skipped":
+				// Included in the summary denominator and omitted from failures.
+			default:
+				observation.failed++
+			}
+			slot, slotErr := strconv.Atoi(m[1])
+			total, totalErr := strconv.Atoi(m[2])
+			id, idErr := strconv.Atoi(m[3])
+			if slotErr != nil || totalErr != nil || idErr != nil || slot < 1 || slot > total ||
+				id < 1 || ids[id] || slots[slot] || (progress != -1 && progress != total) {
+				consistent = false
+			}
+			ids[id], slots[slot], progress = true, true, total
 			continue
 		}
-		tests = append(tests, testCase{
-			Name:   strings.TrimSpace(m[1]),
-			Status: normalizeCTestStatus(m[2]),
-			WallMs: secToMillis(m[3]),
-		})
+		current := ctestSummary{percent: -1} // The no-tests marker has no percentage.
+		if m := ctestSummaryRe.FindStringSubmatch(line); m != nil {
+			var percentErr, failedErr, eligibleErr error
+			current.percent, percentErr = strconv.Atoi(m[1])
+			current.eligible, eligibleErr = strconv.Atoi(m[3])
+			if m[2] != "" {
+				current.failed, failedErr = strconv.Atoi(m[2])
+			}
+			if percentErr != nil || failedErr != nil || eligibleErr != nil ||
+				(m[2] == "" && current.percent != 100) {
+				consistent = false
+				continue
+			}
+		} else if !strings.EqualFold(strings.TrimSpace(line), "No tests were found!!!") {
+			continue
+		}
+		// CTest reports the no-tests marker when every selected test is disabled.
+		consistent = consistent && (!hasSummary || summary == current)
+		summary, hasSummary = current, true
 	}
-	return tests
+	total := len(observation.tests)
+	observation.complete = consistent && hasSummary && (total == 0 || progress == total) &&
+		summary.eligible == total-disabled && summary.failed == observation.failed && summary.validPercentage()
+	return observation
 }
 
 // normalizeCTestStatus maps a ctest status blob (“   Passed“, “***Failed“,
@@ -76,6 +158,11 @@ func normalizeCTestStatus(s string) string {
 	switch {
 	case strings.HasPrefix(l, "passed"):
 		return "passed"
+	case l == "not run (disabled)":
+		return "disabled"
+	case l == "disabled":
+		// Reserve "disabled" for the explicit CTest outcome above.
+		return "unknown"
 	case strings.HasPrefix(l, "not run"):
 		return "not_run"
 	case strings.HasPrefix(l, "timeout"):

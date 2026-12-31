@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -186,5 +187,31 @@ func materializeRelayContextTestImage(t *testing.T, target string) {
 	}
 	if err := out.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+type relayTestTerminalInput struct{ err error }
+
+func (r relayTestTerminalInput) Read([]byte) (int, error) { return 0, r.err }
+
+func TestRelayCLIReportsInputReleaseFailureWithEOF(t *testing.T) {
+	failure := errors.New("release relay input thread")
+	for _, tc := range []struct {
+		name        string
+		input, want error
+	}{
+		{"EOF", io.EOF, nil},
+		{"failure_with_EOF", errors.Join(io.EOF, failure), failure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			command := newRelayCmdReal()
+			command.SetArgs([]string{"--url", "http://relay.invalid/mcp"})
+			command.SetIn(relayTestTerminalInput{tc.input})
+			command.SetOut(io.Discard)
+			command.SetErr(io.Discard)
+			if err := command.Execute(); !errors.Is(err, tc.want) {
+				t.Fatalf("relay command returned %v, want %v", err, tc.want)
+			}
+		})
 	}
 }

@@ -9,10 +9,8 @@
 //
 //   - Pre-flight: if a regular file already exists at the destination,
 //     return (false, nil) — idempotent success. Symlinks and other
-//     non-regular entries return a refusal error (the existing
-//     `refusePreexistingReparsePoint` covers the symlink case; the
-//     extra Lstat refusal catches Windows directories, junctions to
-//     directories, and named pipes that aren't reparse points).
+//     non-regular entries return a refusal error from the
+//     directory-relative metadata probe.
 //   - Rename: uses `ntRenameRelativeNoReplace` instead of
 //     `ntRenameRelative`. The Flags field omits
 //     `FILE_RENAME_REPLACE_IF_EXISTS`, so NtSetInformationFile returns
@@ -33,8 +31,10 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -62,6 +62,46 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 		return false, fmt.Errorf("secure create: open parent %s: %w", parentDir, err)
 	}
 	defer windows.CloseHandle(dirHandle)
+	return secureCreateClientConfigAt(dirHandle, parentDir, base, contents, skipParentGate)
+}
+
+func secureCreateCodexProjectProfile(ctx context.Context, root, selector string, contents []byte) (retErr error) {
+	rootHandle, err := openDirHandleNoReparse(root)
+	if err != nil {
+		return fmt.Errorf("open registered project root: %w", err)
+	}
+	defer func() { retErr = errors.Join(retErr, windows.CloseHandle(rootHandle)) }()
+	rootID, err := projectBindingDirectoryIdentityFromHandle(rootHandle)
+	if err != nil {
+		return fmt.Errorf("identify registered project root: %w", err)
+	}
+	if err := verifyCodexProjectProfileRoot(root, selector, rootID); err != nil {
+		return err
+	}
+	sd, err := buildRestrictiveSecurityDescriptor()
+	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	parent := filepath.Join(root, ".codex")
+	parentHandle, _, err := mkdirOrVerifyRealDirWindows(rootHandle, ".codex", parent, sd, false)
+	if err != nil {
+		return err
+	}
+	defer func() { retErr = errors.Join(retErr, windows.CloseHandle(parentHandle)) }()
+	if exists, err := secureCreateExistingAt(parentHandle, parent, "config.toml"); err != nil || exists {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, err = secureCreateClientConfigAt(parentHandle, parent, "config.toml", contents, false)
+	return err
+}
+
+func secureCreateClientConfigAt(dirHandle windows.Handle, parentDir, base string, contents []byte, skipParentGate bool) (bool, error) {
 
 	// skipParentGate=true bypasses ONLY the parent-dir DACL gate.
 	// Per-file allowlist DACL at create time (step 5 below via
@@ -78,18 +118,12 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 	// present at `base`, return (false, nil). This handles the
 	// "second-click" case where another tab or another mcphub
 	// invocation already wrote the file between the GUI's scan
-	// refresh and the Initialize POST. Reparse-point refusal is
-	// delegated to `refusePreexistingReparsePoint` below; the Lstat
-	// here also catches Windows directories, junctions, and named
-	// pipes that are not reparse points.
-	if existed, refusal := lstatRefusingForCreate(path); refusal != nil {
+	// refresh and the Initialize POST. The probe uses the exact
+	// directory handle used later for publication.
+	if existed, refusal := secureCreateExistingAt(dirHandle, parentDir, base); refusal != nil {
 		return false, refusal
 	} else if existed {
 		return false, nil
-	}
-
-	if err := refusePreexistingReparsePoint(dirHandle, base); err != nil {
-		return false, fmt.Errorf("secure create: target %s: %w", path, err)
 	}
 
 	randBytes := make([]byte, 8)
@@ -154,7 +188,7 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 			// return idempotent success. If symlink/non-regular,
 			// refuse honestly so the operator sees the attacker-
 			// planted-in-window case.
-			if existed, refusal := lstatRefusingForCreate(path); refusal != nil {
+			if existed, refusal := secureCreateExistingAt(dirHandle, parentDir, base); refusal != nil {
 				return false, refusal
 			} else if existed {
 				return false, nil
@@ -190,38 +224,31 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 	return true, nil
 }
 
-// lstatRefusingForCreate inspects what's at `path` without following
-// symlinks. Returns:
-//
-//   - existed=true,  err=nil: regular file (idempotent success).
-//   - existed=false, err=nil: nothing there.
-//   - existed=false, err!=nil: refusal (symlink, junction, dir, or
-//     any non-regular entry) — surface so the operator can clean up
-//     the slot before retrying.
-//
-// Mirror of clients.classifyExistingForInit; duplicated here so the
-// hardened pipeline stays self-contained (no cross-package call from
-// the security-critical create path back into clients).
-func lstatRefusingForCreate(path string) (existed bool, err error) {
-	st, statErr := os.Lstat(path)
-	if statErr != nil {
-		if os.IsNotExist(statErr) {
+// Probe relative to the same directory used for publication. ntOpenRelative
+// opens the reparse point itself and refuses directory objects.
+func secureCreateExistingAt(dirHandle windows.Handle, parentDir, base string) (exists bool, retErr error) {
+	path := filepath.Join(parentDir, base)
+	handle, err := ntOpenRelative(dirHandle, base, windows.FILE_READ_ATTRIBUTES)
+	if err != nil {
+		if isNotFoundErr(err) {
 			return false, nil
 		}
-		return false, statErr
+		return false, fmt.Errorf("secure create: probe %s: %w", path, err)
 	}
-	if st.Mode()&os.ModeSymlink != 0 {
-		return false, fmt.Errorf(
-			"secure create: refuse to initialize through symlink at %s "+
-				"(remove the symlink and retry)",
-			path,
-		)
+	defer func() { retErr = errors.Join(retErr, windows.CloseHandle(handle)) }()
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(handle, &info); err != nil {
+		return false, fmt.Errorf("secure create: probe file attributes at %s: %w", path, err)
 	}
-	if !st.Mode().IsRegular() {
-		return false, fmt.Errorf(
-			"secure create: refuse to initialize over non-regular entry at %s (mode %s)",
-			path, st.Mode(),
-		)
+	if info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+		return false, fmt.Errorf("secure create: refuse to initialize through symlink at %s: %w", path, ErrSecureWriteReparsePointRefused)
+	}
+	fileType, err := windows.GetFileType(handle)
+	if err != nil {
+		return false, fmt.Errorf("secure create: probe file type at %s: %w", path, err)
+	}
+	if fileType != windows.FILE_TYPE_DISK {
+		return false, fmt.Errorf("secure create: refuse to initialize over non-regular entry at %s", path)
 	}
 	return true, nil
 }

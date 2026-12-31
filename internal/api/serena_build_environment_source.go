@@ -84,12 +84,7 @@ func NewSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config
 	if err != nil || repository.Scheme != "https" || repository.Host == "" || repository.Path == "" || repository.User != nil || repository.RawQuery != "" || repository.Fragment != "" {
 		return nil, errors.New("SERENA_BUILD_SOURCE_INVALID")
 	}
-	manifestRaw, err := json.Marshal(struct {
-		Repository   string `json:"repository"`
-		Commit       string `json:"commit"`
-		Distribution string `json:"distribution"`
-		Entrypoint   string `json:"entrypoint"`
-	}{repository.String(), commit, "serena-agent", "serena"})
+	manifestSHA, err := serenaPackageManifestProjectionSHA256(repository.String(), commit)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +92,7 @@ func NewSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config
 	if err != nil {
 		return nil, err
 	}
-	result := &serenaPreparationEnvironmentSource{issuer: &struct{ marker byte }{1}, values: values, provenance: provenance, originKinds: kinds, packageManifestSHA256: preparedSerenaHash(manifestRaw), bootstrapSHA256: bootstrap, bootstrapValues: bootstrapValues}
+	result := &serenaPreparationEnvironmentSource{issuer: &struct{ marker byte }{1}, values: values, provenance: provenance, originKinds: kinds, packageManifestSHA256: manifestSHA, bootstrapSHA256: bootstrap, bootstrapValues: bootstrapValues}
 	if len(consumer) > 1 {
 		return nil, errors.New("SERENA_CONSUMER_SOURCE_BINDING_AMBIGUOUS")
 	}
@@ -119,6 +114,19 @@ func NewSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config
 		result.consumer = &serenaConsumerSourceBinding{task: binding.TaskName, rawManifestSHA: binding.RawManifestSHA256, epoch: marked.Epoch(), source: marked, reads: append([]*StateFileReadObservation(nil), binding.Reads...)}
 	}
 	return result, ctx.Err()
+}
+
+func serenaPackageManifestProjectionSHA256(repository, commit string) (string, error) {
+	manifestRaw, err := json.Marshal(struct {
+		Repository   string `json:"repository"`
+		Commit       string `json:"commit"`
+		Distribution string `json:"distribution"`
+		Entrypoint   string `json:"entrypoint"`
+	}{repository, commit, "serena-agent", "serena"})
+	if err != nil {
+		return "", err
+	}
+	return preparedSerenaHash(manifestRaw), nil
 }
 
 func SerenaBuildBootstrapDeclarationKeys() []string {

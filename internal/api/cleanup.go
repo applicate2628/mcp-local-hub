@@ -70,8 +70,8 @@ func isOurOwnProcess(cmdline string) bool {
 // DRY-RUN preview KillErr is left EMPTY — the preview verdict is exposed only through the
 // structured ReapVerdict field, so a consumer that renders `kill_err || "killed"` never
 // mis-renders a reap-eligible preview row as a false "killed" (A2 PR5 r2, bot PR #520 P1).
-// Downstream consumers branch on ReapVerdict for the verdict and on KillErr != "" (an
-// apply outcome exists) never on its message text.
+// Downstream consumers use ReapVerdict for eligibility and ActionSettlement for
+// apply action/exit/handle facts; KillErr is the safe per-row explanation.
 //
 // Wire-format note (Cleanup-6 security fix): the raw Cmdline is kept on
 // the struct for server-side use (manifest-pattern match in CleanupOrphans,
@@ -84,14 +84,15 @@ func isOurOwnProcess(cmdline string) bool {
 // the process while keeping sensitive context off-wire and out of
 // browser dev-tools / screenshots.
 type OrphanProcess struct {
-	PID            int    `json:"pid"`
-	ParentID       int    `json:"parent_pid"`
-	Server         string `json:"server"` // inferred from matching manifest
-	RAMBytes       uint64 `json:"ram_bytes"`
-	Cmdline        string `json:"-"`               // server-side use only; redacted from wire
-	CmdlineDisplay string `json:"cmdline_display"` // basename of executable for GUI display
-	AgeSec         int64  `json:"age_sec"`
-	KillErr        string `json:"kill_err,omitempty"`
+	PID              int                        `json:"pid"`
+	ParentID         int                        `json:"parent_pid"`
+	Server           string                     `json:"server"` // inferred from matching manifest
+	RAMBytes         uint64                     `json:"ram_bytes"`
+	Cmdline          string                     `json:"-"`               // server-side use only; redacted from wire
+	CmdlineDisplay   string                     `json:"cmdline_display"` // basename of executable for GUI display
+	AgeSec           int64                      `json:"age_sec"`
+	KillErr          string                     `json:"kill_err,omitempty"`
+	ActionSettlement *CleanupActionSettlementV1 `json:"action_settlement,omitempty"`
 
 	// ReapVerdict is the kill-eligibility outcome stamped by the H5-revised gate,
 	// populated on BOTH dry-run and apply so a preview shows WHY a candidate would or
@@ -1048,10 +1049,24 @@ func stripExtension(name string) string {
 	return name
 }
 
+// CleanupOrphansSupported reports platform support for the ordinary orphan scan.
+func CleanupOrphansSupported() bool {
+	return runtime.GOOS == "windows"
+}
+
 // CleanupOrphans finds MCP server processes that match a manifest's command
 // pattern but whose parent is NOT our `mcp.exe daemon` wrapper. Reports them
 // (dry-run) or kills them (non-dry-run).
 func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
+	return a.CleanupOrphansContext(context.Background(), opts)
+}
+
+// CleanupOrphansContext allows a preview caller to cancel discovery.
+func (a *API) CleanupOrphansContext(ctx context.Context, opts CleanupOpts) ([]OrphanProcess, error) {
+	return a.cleanupOrphans(ctx, opts, runProcessSnapshotContext)
+}
+
+func (a *API) cleanupOrphans(ctx context.Context, opts CleanupOpts, snapshot func(context.Context) (string, error)) ([]OrphanProcess, error) {
 	// Codex bot r3 P1 / r4 P2 on PR #190: --scan-clients and
 	// --server are incompatible. Client stdio entries are identified
 	// by entry name + (command, args); they carry NO manifest-server
@@ -1060,19 +1075,20 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 	// and a process matching one of those client-derived patterns
 	// would be killed in --confirm mode despite being out of scope.
 	//
-	// This check runs BEFORE the runtime.GOOS Windows-only short-
-	// circuit so the flag-semantics contract holds on every platform
+	// Validate before checking platform support so the flag-semantics
+	// contract holds on every platform
 	// (r4 P2: validating cross-platform keeps Linux/macOS CI tests
 	// honest and prevents a silent acceptance on POSIX hosts that
 	// would diverge from the CLI help text).
 	if opts.ScanClientConfigs && opts.Server != "" {
 		return nil, errOrphanOptsServerScanClientsConflict
 	}
-	if runtime.GOOS != "windows" {
-		// Process introspection below uses Windows-specific tooling.
-		// Return an empty result on other platforms so the CLI stays usable
-		// (`mcp cleanup` just prints "No orphan processes found.").
+	if !CleanupOrphansSupported() {
+		// Unsupported platforms retain the existing no-op result.
 		return nil, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	if opts.MinAgeSec == 0 {
 		opts.MinAgeSec = 60
@@ -1094,8 +1110,12 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 	// Snapshot processes. wmic was the historical tool but Windows 11 24H2+
 	// ships without it; PowerShell's Get-CimInstance works on every modern
 	// Windows and produces equivalent data.
-	out, err := runProcessSnapshot()
+	out, err := snapshot(ctx)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
@@ -1158,8 +1178,16 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 		filtered = filterToExpectedIdentities(filtered, opts.Expect)
 	}
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	applyReapEligibilityGate(filtered, opts.DryRun, snapErr != nil)
-
+	// A synchronous adapter read cannot be interrupted, but an abandoned preview must not publish a result.
+	if opts.DryRun {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	return filtered, nil
 }
 
@@ -1180,6 +1208,9 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 // it reaps live-rooted processes under an operator-confirmed scope and must not inherit the
 // config-absence gate (which would make it inert — a live client's config is still present).
 func applyReapEligibilityGate(filtered []OrphanProcess, dryRun bool, snapshotDegraded bool) {
+	if len(filtered) == 0 {
+		return
+	}
 	cfgPatterns, degradedClients := scanClientConfigsFailClosed()
 	for i := range filtered {
 		verdict, skipReason := classifyReapVerdict(filtered[i], cfgPatterns, degradedClients, snapshotDegraded)
@@ -1194,6 +1225,7 @@ func applyReapEligibilityGate(filtered []OrphanProcess, dryRun bool, snapshotDeg
 		// structured ReapVerdict above is the dry-run-safe audit field the GUI can render.
 		if !dryRun && verdict != ReapVerdictReapEligible {
 			filtered[i].KillErr = skipReason
+			filtered[i].ActionSettlement = cleanupNoAttempt()
 		}
 	}
 	if dryRun {
@@ -1203,7 +1235,7 @@ func applyReapEligibilityGate(filtered []OrphanProcess, dryRun bool, snapshotDeg
 		if filtered[i].ReapVerdict != ReapVerdictReapEligible {
 			continue // spared by the config-absence / snapshot-degraded gate
 		}
-		filtered[i].KillErr = reapOneOrphan(filtered[i])
+		reapOneOrphan(&filtered[i])
 	}
 }
 
@@ -1790,33 +1822,32 @@ func reapOrphans(filtered []OrphanProcess, dryRun bool) {
 		return
 	}
 	for i := range filtered {
-		filtered[i].KillErr = reapOneOrphan(filtered[i])
+		reapOneOrphan(&filtered[i])
 	}
 }
 
-// reapOneOrphan performs the identity-gated kill of a single orphan and returns
-// the KillErr string ("" on a clean kill). The census-captured ExecutablePath +
-// StartedAt (plus the PID) form the proof re-verified on a held handle inside
-// process.TerminatePIDWithIdentity, so a PID recycled onto an unrelated process
-// between the census scan and this kill fails the proof and is NOT killed. The
-// returned strings distinguish the four non-clean outcomes so the CLI/GUI report
-// stays informative (all of them count as "skipped" — KillErr != "").
-func reapOneOrphan(o OrphanProcess) string {
+// reapOneOrphan is the single apply row finalizer for both cleanup modes.
+// Eligibility gates remain with their existing owners; this records action facts.
+func reapOneOrphan(o *OrphanProcess) (result string) {
+	defer func() { o.KillErr = result }()
 	if o.ExecutablePath == "" || o.StartedAt == "" || o.Cmdline == "" {
-		// No identity captured at census (e.g. a process whose image path the
-		// snapshot could not read) → cannot build a proof → do NOT kill.
+		o.ActionSettlement = cleanupNoAttempt("identity-unavailable")
 		return "skipped: process identity unavailable at census (no executable path, start time, or command line); not killed"
 	}
-	if err := revalidateOrphanCommandLine(o); err != nil {
-		return classifyReapError(err)
+	if err := revalidateOrphanCommandLine(*o); err != nil {
+		issue := "identity-mismatch"
+		if errors.Is(err, errOrphanIdentityUnverified) {
+			issue = "identity-unavailable"
+		}
+		o.ActionSettlement = cleanupNoAttempt(issue)
+		return cleanupPrimaryExplanation(err, "verify")
 	}
 	err := orphanTerminateFn(process.PIDIdentityProof{
-		PID:            o.PID,
-		ExecutablePath: o.ExecutablePath,
-		StartedAt:      o.StartedAt,
+		PID: o.PID, ExecutablePath: o.ExecutablePath, StartedAt: o.StartedAt,
 		StartTolerance: cleanupIdentityStartTolerance,
 	})
-	return classifyReapError(err)
+	o.ActionSettlement, result = projectCleanupTermination(err)
+	return result
 }
 
 func revalidateOrphanCommandLine(o OrphanProcess) error {
@@ -1841,7 +1872,85 @@ func normalizeOrphanCommandLineForIdentityCompare(s string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(s, `"`, "")), " ")
 }
 
-func classifyReapError(err error) string {
+// CleanupActionSettlementV1 contains wire-safe facts, never native errors or paths.
+type CleanupActionSettlementV1 struct {
+	Version int      `json:"version"`
+	Action  string   `json:"action"`
+	Exit    string   `json:"exit"`
+	Handle  string   `json:"handle"`
+	Issues  []string `json:"issues,omitempty"`
+}
+
+func cleanupNoAttempt(issues ...string) *CleanupActionSettlementV1 {
+	return &CleanupActionSettlementV1{Version: 1, Action: "not-attempted", Exit: "not-observed", Handle: "not-acquired", Issues: issues}
+}
+
+func projectCleanupTermination(err error) (*CleanupActionSettlementV1, string) {
+	if err == nil {
+		return &CleanupActionSettlementV1{Version: 1, Action: "acquired", Exit: "confirmed", Handle: "closed"}, ""
+	}
+	var typed *process.PIDTerminationError
+	if !errors.As(err, &typed) {
+		// Legacy errors do not prove whether an action or handle was acquired.
+		return &CleanupActionSettlementV1{Version: 1, Action: "unknown", Exit: "unconfirmed", Handle: "unknown", Issues: []string{"outcome-unavailable"}}, cleanupPrimaryExplanation(err, "unknown")
+	}
+	r := typed.Receipt()
+	facts := cleanupNoAttempt()
+	if r.TerminationAttempted {
+		facts.Action = "not-acquired"
+	}
+	if r.TerminationAcquired {
+		facts.Action = "acquired"
+		facts.Exit = "unconfirmed"
+	}
+	if r.ExitConfirmed {
+		facts.Exit = "confirmed"
+	}
+	if r.CloseAttempted {
+		facts.Handle = "closed"
+	}
+	explanation := cleanupPrimaryExplanation(r.PrimaryErr, r.PrimaryStage)
+	if r.PrimaryErr != nil {
+		switch {
+		case r.TerminationAcquired:
+			facts.Issues = append(facts.Issues, "wait-unconfirmed")
+			explanation = "termination requested; exit unconfirmed"
+		case errors.Is(r.PrimaryErr, process.ErrProcessAlreadyExited):
+			facts.Exit = "already-exited"
+		case errors.Is(r.PrimaryErr, errOrphanIdentityUnverified):
+			facts.Issues = append(facts.Issues, "identity-unavailable")
+		case errors.Is(r.PrimaryErr, process.ErrProcessIdentityMismatch):
+			facts.Issues = append(facts.Issues, "identity-mismatch")
+		default:
+			issue := "outcome-unavailable"
+			switch r.PrimaryStage {
+			case "hold":
+				issue = "hold-failed"
+			case "verify":
+				issue = "identity-unavailable"
+			case "terminate":
+				issue = "terminate-failed"
+			case "wait":
+				issue = "wait-unconfirmed"
+			}
+			facts.Issues = append(facts.Issues, issue)
+		}
+	}
+	if r.CloseErr != nil {
+		facts.Handle = "unconfirmed"
+		facts.Issues = append(facts.Issues, "handle-close-unconfirmed")
+		if explanation == "" && r.TerminationAcquired {
+			explanation = "termination requested; exit confirmed"
+		}
+		if explanation != "" {
+			explanation += "; "
+		}
+		explanation += "handle close unconfirmed"
+	}
+	return facts, explanation
+}
+
+func cleanupPrimaryExplanation(err error, stage string) string {
 	switch {
 	case err == nil:
 		return ""
@@ -1851,8 +1960,54 @@ func classifyReapError(err error) string {
 		return "skipped: identity unverified - command-line proof unavailable; not killed"
 	case errors.Is(err, process.ErrProcessIdentityMismatch):
 		return "skipped: identity mismatch — PID recycled or process replaced since census; not killed"
-	default:
-		// ACCESS_DENIED, unsupported platform, or any other terminate failure.
-		return err.Error()
 	}
+	switch stage {
+	case "hold":
+		return "skipped: process handle acquisition failed; not killed"
+	case "verify":
+		return "skipped: process identity verification failed; not killed"
+	case "terminate":
+		return "termination not acquired"
+	case "wait":
+		return "termination requested; exit unconfirmed"
+	default:
+		return "termination outcome unavailable"
+	}
+}
+
+// CleanupSummary is the API-owned aggregation of apply facts. Preview callers
+// do not invoke it. Missing legacy facts cannot establish a successful cleanup.
+type CleanupSummary struct {
+	Killed             int
+	Skipped            int
+	Unconfirmed        int
+	SettlementComplete bool
+}
+
+func SummarizeCleanup(orphans []OrphanProcess) CleanupSummary {
+	summary := CleanupSummary{SettlementComplete: true}
+	for _, o := range orphans {
+		f := o.ActionSettlement
+		if f == nil || f.Version != 1 {
+			summary.Unconfirmed++
+			summary.SettlementComplete = false
+			continue
+		}
+		clean := len(f.Issues) == 0
+		switch {
+		case f.Action == "acquired" && f.Exit == "confirmed" && f.Handle == "closed" && clean:
+			summary.Killed++
+		case (f.Action == "not-attempted" || f.Action == "not-acquired") &&
+			(f.Exit == "not-observed" || f.Exit == "already-exited") &&
+			(f.Handle == "not-acquired" || f.Handle == "closed"):
+			summary.Skipped++
+		default:
+			summary.Unconfirmed++
+			clean = false
+		}
+		if !clean {
+			summary.SettlementComplete = false
+		}
+	}
+	return summary
 }

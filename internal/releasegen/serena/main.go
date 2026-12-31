@@ -1,8 +1,7 @@
-// Command serena synchronizes checked-in release projections for Serena,
-// Fetch, and Sequential Thinking from their canonical release.yaml records. It
-// owns only each declared manifest, generated README, and marketplace row; the
-// target row uses LF so plain git diff --check remains clean on Windows without
-// reformatting unrelated catalog rows.
+// Command serena synchronizes checked-in release projections from their
+// canonical release.yaml records. It owns only each declared manifest,
+// generated README, and marketplace row. Generated catalog rows use LF so
+// plain git diff --check remains clean on Windows without reformatting others.
 package main
 
 import (
@@ -28,6 +27,11 @@ import (
 const (
 	repositoryURL        = "https://github.com/oraios/serena"
 	serversRepositoryURL = "https://github.com/modelcontextprotocol/servers"
+	rawServersURL        = "https://raw.githubusercontent.com/modelcontextprotocol/servers/"
+
+	serenaReadmePath     = "README.md"
+	fetchReadmePath      = "src/fetch/README.md"
+	sequentialReadmePath = "src/sequentialthinking/README.md"
 
 	sequentialNodePackage   = "@modelcontextprotocol/node"
 	sequentialServerPackage = "@modelcontextprotocol/server"
@@ -119,13 +123,13 @@ func (d FetchDescriptor) validate() error {
 	if !commitPattern.MatchString(d.SourceCommit) {
 		return errors.New("Fetch source_commit is not an immutable revision")
 	}
-	if d.ReadmePath != "src/fetch/README.md" {
+	if d.ReadmePath != fetchReadmePath {
 		return errors.New("Fetch readme_path must be src/fetch/README.md")
 	}
 	if !semverPattern.MatchString(d.Artifacts.MCPVersion) {
 		return errors.New("Fetch mcp_version must be an exact numeric release (major.minor.patch)")
 	}
-	if d.Runtime.Command != "uvx" || !equalStrings(d.Runtime.Args, fetchExpectedArgs(d)) {
+	if d.Runtime.Command != "uv" || !equalStrings(d.Runtime.Args, fetchExpectedArgs(d)) {
 		return errors.New("Fetch runtime command does not equal the descriptor-derived exact package pair")
 	}
 	if !sha256Pattern.MatchString(d.Artifacts.FetchWheelSHA256) || !sha256Pattern.MatchString(d.Artifacts.MCPWheelSHA256) {
@@ -135,7 +139,7 @@ func (d FetchDescriptor) validate() error {
 }
 
 func (d FetchDescriptor) readmeURL() string {
-	return "https://raw.githubusercontent.com/modelcontextprotocol/servers/" + d.SourceCommit + "/" + d.ReadmePath
+	return rawServersURL + d.SourceCommit + "/" + d.ReadmePath
 }
 
 func loadFetchDescriptor(path string) (FetchDescriptor, error) {
@@ -163,7 +167,7 @@ func (d SequentialDescriptor) validate() error {
 	if !commitPattern.MatchString(d.SourceCommit) {
 		return errors.New("Sequential source_commit is not an immutable revision")
 	}
-	if d.ReadmePath != "src/sequentialthinking/README.md" {
+	if d.ReadmePath != sequentialReadmePath {
 		return errors.New("Sequential readme_path must be src/sequentialthinking/README.md")
 	}
 	if d.Runtime.Command != "npx" || !equalStrings(d.Runtime.Args, sequentialExpectedArgs(d)) {
@@ -196,7 +200,7 @@ func (d SequentialDescriptor) validateV1Evidence() error {
 }
 
 func (d SequentialDescriptor) readmeURL() string {
-	return "https://raw.githubusercontent.com/modelcontextprotocol/servers/" + d.SourceCommit + "/" + d.ReadmePath
+	return rawServersURL + d.SourceCommit + "/" + d.ReadmePath
 }
 
 func loadSequentialDescriptor(path string) (SequentialDescriptor, error) {
@@ -414,7 +418,7 @@ func (d Descriptor) validate() error {
 	if !commitPattern.MatchString(d.Commit) {
 		return fmt.Errorf("commit must be a 40-character lower-case revision")
 	}
-	if d.ReadmePath != "README.md" {
+	if d.ReadmePath != serenaReadmePath {
 		return fmt.Errorf("readme_path = %q, want README.md", d.ReadmePath)
 	}
 	return nil
@@ -460,17 +464,18 @@ type stagedTarget struct {
 type projectionRegistration struct {
 	serverID       string
 	descriptorPath string
-	manifestPath   string
+	manifestPaths  []string
+	manifestOnly   bool
 	readmePath     string
 	load           func(string) (loadedProjection, error)
 }
 
 type loadedProjection struct {
 	registration     projectionRegistration
-	manifest         []byte
+	manifests        []target
 	readme           []byte
-	checkManifest    func([]byte) error
-	generateManifest func([]byte) ([]byte, error)
+	checkManifest    func(target) error
+	generateManifest func(target) ([]byte, error)
 	checkCatalog     func([]byte) error
 	generateCatalog  func([]byte) ([]byte, error)
 }
@@ -479,22 +484,29 @@ var declaredReleaseProjections = [...]projectionRegistration{
 	{
 		serverID:       "serena",
 		descriptorPath: "servers/serena/release.yaml",
-		manifestPath:   "servers/serena/manifest.yaml",
+		manifestPaths:  []string{"servers/serena/manifest.yaml"},
 		load:           loadSerenaProjection,
 	},
 	{
 		serverID:       "fetch",
 		descriptorPath: "servers/fetch/release.yaml",
-		manifestPath:   "servers/fetch/manifest.yaml",
+		manifestPaths:  []string{"servers/fetch/manifest.yaml"},
 		readmePath:     "servers/fetch/README.md",
 		load:           loadFetchProjection,
 	},
 	{
 		serverID:       "sequential-thinking",
 		descriptorPath: "servers/sequential-thinking/release.yaml",
-		manifestPath:   "servers/sequential-thinking/manifest.yaml",
+		manifestPaths:  []string{"servers/sequential-thinking/manifest.yaml"},
 		readmePath:     "servers/sequential-thinking/README.md",
 		load:           loadSequentialProjection,
+	},
+	{
+		serverID:       "electromagnetics",
+		descriptorPath: electromagneticsDescriptorPath,
+		manifestPaths:  []string{"servers/cst/manifest.yaml", "servers/hfss/manifest.yaml"},
+		manifestOnly:   true,
+		load:           loadElectromagneticsProjection,
 	},
 }
 
@@ -508,8 +520,9 @@ type publishOps struct {
 	remove     func(string) error
 }
 
+const frozenCatalogPath = "marketplace/v1/catalog.json"
+
 var releaseCatalogPaths = [...]string{
-	"marketplace/v1/catalog.json",
 	"marketplace/v2/catalog.json",
 }
 
@@ -540,16 +553,20 @@ func validateDeclaredReleaseProjections() error {
 	seenIDs := make(map[string]struct{}, len(declaredReleaseProjections))
 	seenPaths := make(map[string]string, len(declaredReleaseProjections)*3)
 	for _, registration := range declaredReleaseProjections {
-		if registration.serverID == "" || registration.descriptorPath == "" || registration.manifestPath == "" || registration.load == nil {
+		if registration.serverID == "" || registration.descriptorPath == "" || len(registration.manifestPaths) == 0 || registration.load == nil {
 			return errors.New("release projection registration is incomplete")
 		}
 		if _, exists := seenIDs[registration.serverID]; exists {
 			return fmt.Errorf("duplicate release projection server %q", registration.serverID)
 		}
 		seenIDs[registration.serverID] = struct{}{}
-		for _, path := range []string{registration.descriptorPath, registration.manifestPath, registration.readmePath} {
+		paths := append([]string{registration.descriptorPath}, registration.manifestPaths...)
+		if registration.readmePath != "" {
+			paths = append(paths, registration.readmePath)
+		}
+		for _, path := range paths {
 			if path == "" {
-				continue
+				return errors.New("release projection path is empty")
 			}
 			if owner, exists := seenPaths[path]; exists {
 				return fmt.Errorf("release projection path %q is shared by %s and %s", path, owner, registration.serverID)
@@ -565,10 +582,16 @@ func loadDeclaredProjection(root string, registration projectionRegistration) (l
 	if err != nil {
 		return loadedProjection{}, atProjectionPath(registration.descriptorPath, err)
 	}
+	if !registration.manifestOnly && (projection.checkCatalog == nil || projection.generateCatalog == nil) {
+		return loadedProjection{}, fmt.Errorf("release projection %q requires catalog coverage", registration.serverID)
+	}
 	projection.registration = registration
-	projection.manifest, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(registration.manifestPath)))
-	if err != nil {
-		return loadedProjection{}, atProjectionPath(registration.manifestPath, err)
+	for _, path := range registration.manifestPaths {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if err != nil {
+			return loadedProjection{}, atProjectionPath(path, err)
+		}
+		projection.manifests = append(projection.manifests, target{path: path, data: data})
 	}
 	return projection, nil
 }
@@ -585,8 +608,88 @@ func loadDeclaredProjections(root string) ([]loadedProjection, error) {
 	return loaded, nil
 }
 
+// The legacy client contract is fixed. Do not compare its pins to current
+// descriptors or require entries for later additions to the release registry.
+func checkFrozenCatalog(root string) error {
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(frozenCatalogPath)))
+	if err != nil {
+		return err
+	}
+	var header struct {
+		SchemaVersion string `json:"schema_version"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return err
+	}
+	if header.SchemaVersion != "1" {
+		return errors.New("frozen catalog must use schema_version 1")
+	}
+	for _, id := range [...]string{"serena", "fetch", "sequential-thinking"} {
+		row, entry, err := catalogRow(data, id)
+		if err != nil {
+			return err
+		}
+		if bytes.IndexByte(bytes.ReplaceAll(row, []byte("\r\n"), []byte("\n")), '\r') >= 0 {
+			return fmt.Errorf("%s catalog row must use LF line endings", id)
+		}
+		switch id {
+		case "serena":
+			if err := validateCatalogShape(entry); err != nil {
+				return err
+			}
+			revision := strings.TrimPrefix(entry.Args[1], "git+"+repositoryURL+"@")
+			if !commitPattern.MatchString(revision) {
+				return errors.New("frozen Serena catalog must pin a Git revision")
+			}
+			archived := Descriptor{Commit: revision, ReadmePath: serenaReadmePath}
+			if entry.ReadmeURL != archived.readmeURL() {
+				return errors.New("frozen Serena catalog README must match its Git revision")
+			}
+			if bytes.Count(data, []byte("git+"+repositoryURL+"@")) != 1 {
+				return errors.New("catalog must contain exactly one Serena Git source row")
+			}
+		case "fetch":
+			if entry.Command != "uvx" || entry.Transport != "stdio" || len(entry.Args) != 3 {
+				return errors.New("unexpected frozen Fetch command or args shape")
+			}
+			_, version, _ := strings.Cut(entry.Args[2], "@")
+			_, mcpVersion, _ := strings.Cut(entry.Args[1], "==")
+			if !calverPattern.MatchString(version) || !semverPattern.MatchString(mcpVersion) ||
+				!equalStrings(entry.Args, fetchPackageArgs(version, mcpVersion)) {
+				return errors.New("frozen Fetch catalog must pin Fetch and MCP SDK releases")
+			}
+			if !validFrozenServersReadme(entry.ReadmeURL, fetchReadmePath) {
+				return errors.New("frozen Fetch catalog must pin its README")
+			}
+		case "sequential-thinking":
+			if entry.Command != "npx" || entry.Transport != "stdio" || len(entry.Args) != 2 {
+				return errors.New("unexpected frozen Sequential Thinking command or args shape")
+			}
+			arg := entry.Args[1]
+			version := arg[strings.LastIndexByte(arg, '@')+1:]
+			archived := SequentialDescriptor{Version: version}
+			if !semverPattern.MatchString(version) || !equalStrings(entry.Args, sequentialExpectedArgs(archived)) {
+				return errors.New("frozen Sequential Thinking catalog must pin an npm release")
+			}
+			if !validFrozenServersReadme(entry.ReadmeURL, sequentialReadmePath) {
+				return errors.New("frozen Sequential Thinking catalog must pin its README")
+			}
+		}
+	}
+	return nil
+}
+
+func validFrozenServersReadme(rawURL, wantPath string) bool {
+	ref, hasPrefix := strings.CutPrefix(rawURL, rawServersURL)
+	revision, path, hasPath := strings.Cut(ref, "/")
+	return hasPrefix && hasPath && path == wantPath && commitPattern.MatchString(revision)
+}
+
 func readReleaseCatalogs(root string) ([len(releaseCatalogPaths)][]byte, error) {
 	var catalogs [len(releaseCatalogPaths)][]byte
+	if err := checkFrozenCatalog(root); err != nil {
+		return catalogs, atProjectionPath(frozenCatalogPath, err)
+	}
 	for index, relative := range releaseCatalogPaths {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(relative)))
 		if err != nil {
@@ -598,8 +701,10 @@ func readReleaseCatalogs(root string) ([len(releaseCatalogPaths)][]byte, error) 
 }
 
 func checkDeclaredProjection(root string, projection loadedProjection, catalogs [len(releaseCatalogPaths)][]byte) error {
-	if err := projection.checkManifest(projection.manifest); err != nil {
-		return atProjectionPath(projection.registration.manifestPath, err)
+	for _, manifest := range projection.manifests {
+		if err := projection.checkManifest(manifest); err != nil {
+			return atProjectionPath(manifest.path, err)
+		}
 	}
 	if projection.registration.readmePath != "" {
 		readme, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(projection.registration.readmePath)))
@@ -610,6 +715,9 @@ func checkDeclaredProjection(root string, projection loadedProjection, catalogs 
 			return atProjectionPath(projection.registration.readmePath, errors.New("README does not equal descriptor-derived release metadata"))
 		}
 	}
+	if projection.registration.manifestOnly {
+		return nil
+	}
 	for index, data := range catalogs {
 		if err := projection.checkCatalog(data); err != nil {
 			return atProjectionPath(releaseCatalogPaths[index], err)
@@ -619,24 +727,28 @@ func checkDeclaredProjection(root string, projection loadedProjection, catalogs 
 }
 
 func generateDeclaredProjection(projection loadedProjection, catalogs [len(releaseCatalogPaths)][]byte) ([]target, [len(releaseCatalogPaths)][]byte, error) {
-	generatedManifest, err := projection.generateManifest(projection.manifest)
-	if err != nil {
-		return nil, catalogs, atProjectionPath(projection.registration.manifestPath, err)
+	targets := make([]target, 0, len(projection.manifests)+1)
+	for _, manifest := range projection.manifests {
+		data, err := projection.generateManifest(manifest)
+		if err != nil {
+			return nil, catalogs, atProjectionPath(manifest.path, err)
+		}
+		generated := target{path: manifest.path, data: data}
+		if err := projection.checkManifest(generated); err != nil {
+			return nil, catalogs, atProjectionPath(manifest.path, fmt.Errorf("generated output invalid: %w", err))
+		}
+		targets = append(targets, generated)
 	}
 	generatedCatalogs := catalogs
-	for index, data := range catalogs {
-		generatedCatalogs[index], err = projection.generateCatalog(data)
-		if err != nil {
-			return nil, catalogs, atProjectionPath(releaseCatalogPaths[index], err)
+	if !projection.registration.manifestOnly {
+		for index, data := range catalogs {
+			generated, err := projection.generateCatalog(data)
+			if err != nil {
+				return nil, catalogs, atProjectionPath(releaseCatalogPaths[index], err)
+			}
+			generatedCatalogs[index] = generated
 		}
 	}
-	if err := projection.checkManifest(generatedManifest); err != nil {
-		return nil, catalogs, atProjectionPath(projection.registration.manifestPath, fmt.Errorf("generated output invalid: %w", err))
-	}
-	targets := []target{{
-		path: filepath.Join(projection.registration.manifestPath),
-		data: generatedManifest,
-	}}
 	if projection.registration.readmePath != "" {
 		targets = append(targets, target{
 			path: projection.registration.readmePath,
@@ -652,8 +764,8 @@ func loadSerenaProjection(root string) (loadedProjection, error) {
 		return loadedProjection{}, err
 	}
 	return loadedProjection{
-		checkManifest:    func(data []byte) error { return checkManifest(data, descriptor) },
-		generateManifest: func(data []byte) ([]byte, error) { return generateManifest(data, descriptor) },
+		checkManifest:    func(manifest target) error { return checkManifest(manifest.data, descriptor) },
+		generateManifest: func(manifest target) ([]byte, error) { return generateManifest(manifest.data, descriptor) },
 		checkCatalog:     func(data []byte) error { return checkCatalog(data, descriptor) },
 		generateCatalog:  func(data []byte) ([]byte, error) { return generateCatalog(data, descriptor) },
 	}, nil
@@ -666,11 +778,11 @@ func loadFetchProjection(root string) (loadedProjection, error) {
 	}
 	return loadedProjection{
 		readme: renderFetchReadme(descriptor),
-		checkManifest: func(data []byte) error {
-			return checkRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		checkManifest: func(manifest target) error {
+			return checkRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
-		generateManifest: func(data []byte) ([]byte, error) {
-			return generateRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		generateManifest: func(manifest target) ([]byte, error) {
+			return generateRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
 		checkCatalog: func(data []byte) error {
 			return checkPackageCatalog(data, descriptor.ServerID, descriptor.Runtime.Command, descriptor.Runtime.Args, descriptor.readmeURL())
@@ -688,11 +800,11 @@ func loadSequentialProjection(root string) (loadedProjection, error) {
 	}
 	return loadedProjection{
 		readme: renderSequentialReadme(descriptor),
-		checkManifest: func(data []byte) error {
-			return checkRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		checkManifest: func(manifest target) error {
+			return checkRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
-		generateManifest: func(data []byte) ([]byte, error) {
-			return generateRuntimeManifest(data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
+		generateManifest: func(manifest target) ([]byte, error) {
+			return generateRuntimeManifest(manifest.data, descriptor.ServerID, descriptor.Runtime.Command, "stdio-bridge", descriptor.Runtime.Args)
 		},
 		checkCatalog: func(data []byte) error {
 			return checkPackageCatalog(data, descriptor.ServerID, descriptor.Runtime.Command, descriptor.Runtime.Args, descriptor.readmeURL())
@@ -750,6 +862,9 @@ func Generate(root string) error {
 		catalogs = generatedCatalogs
 	}
 	for _, projection := range projections {
+		if projection.registration.manifestOnly {
+			continue
+		}
 		for index, data := range catalogs {
 			if err := projection.checkCatalog(data); err != nil {
 				return generationError(releaseCatalogPaths[index], fmt.Errorf("generated output invalid: %w", err))
@@ -778,7 +893,11 @@ func expectedArgs(descriptor Descriptor) []string {
 }
 
 func fetchExpectedArgs(descriptor FetchDescriptor) []string {
-	return []string{"--with", "mcp==" + descriptor.Artifacts.MCPVersion, "mcp-server-fetch@" + descriptor.Version}
+	return append([]string{"tool", "run"}, fetchPackageArgs(descriptor.Version, descriptor.Artifacts.MCPVersion)...)
+}
+
+func fetchPackageArgs(version, mcpVersion string) []string {
+	return []string{"--with", "mcp==" + mcpVersion, "mcp-server-fetch@" + version}
 }
 
 func sequentialExpectedArgs(descriptor SequentialDescriptor) []string {
@@ -1073,14 +1192,42 @@ type catalogEntry struct {
 	Args      []string `json:"args"`
 }
 
-var catalogArgsPattern = regexp.MustCompile(`(?s)"args"\s*:\s*\[[^\]]*\]`)
+type activeCatalogEntries struct {
+	rows []json.RawMessage
+	seen bool
+}
+
+func (e *activeCatalogEntries) UnmarshalJSON(data []byte) error {
+	if e.seen {
+		return errors.New("duplicate entries catalog field")
+	}
+	e.seen = true
+	return json.Unmarshal(data, &e.rows)
+}
+
+type activeCatalogID struct {
+	target  string
+	value   string
+	count   int
+	matches bool
+}
+
+func (id *activeCatalogID) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &id.value); err != nil {
+		return err
+	}
+	id.count++
+	id.matches = id.matches || id.value == id.target
+	return nil
+}
 
 func checkPackageCatalog(data []byte, serverID, command string, args []string, readmeURL string) error {
-	row, entry, err := catalogRow(data, serverID)
+	projection, err := activeCatalogRow(data, serverID)
 	if err != nil {
 		return err
 	}
-	if bytes.Contains(row, []byte("\r")) {
+	entry := projection.entry
+	if bytes.Contains(projection.row, []byte("\r")) {
 		return fmt.Errorf("%s catalog row must use LF line endings", serverID)
 	}
 	if entry.Command != command || entry.Transport != "stdio" || !equalStrings(entry.Args, args) || entry.ReadmeURL != readmeURL {
@@ -1090,36 +1237,18 @@ func checkPackageCatalog(data []byte, serverID, command string, args []string, r
 }
 
 func generatePackageCatalog(data []byte, serverID, command string, args []string, readmeURL string) ([]byte, error) {
-	row, entry, err := catalogRow(data, serverID)
+	projection, err := activeCatalogRow(data, serverID)
 	if err != nil {
 		return nil, err
 	}
-	if entry.Command != command || entry.Transport != "stdio" {
+	if projection.entry.Command != command || projection.entry.Transport != "stdio" {
 		return nil, fmt.Errorf("unexpected catalog command shape for %s", serverID)
 	}
-	updated := append([]byte(nil), row...)
-	updated, err = replaceJSONStringExactlyOwned(updated, entry.ReadmeURL, readmeURL, serverID)
-	if err != nil {
-		return nil, err
-	}
-	match := catalogArgsPattern.FindIndex(updated)
-	if match == nil {
-		return nil, fmt.Errorf("missing args field in %s catalog row", serverID)
-	}
-	matched := updated[match[0]:match[1]]
-	arrayOffset := bytes.IndexByte(matched, '[')
-	if arrayOffset < 0 {
-		return nil, fmt.Errorf("missing args array in %s catalog row", serverID)
-	}
-	lineStart := bytes.LastIndex(updated[:match[0]], []byte("\n")) + 1
-	indent := append([]byte(nil), updated[lineStart:match[0]]...)
-	formattedArgs := formatJSONArray(args, indent)
-	replacement := append(append([]byte(nil), matched[:arrayOffset]...), formattedArgs...)
-	updated = append(append(append([]byte(nil), updated[:match[0]]...), replacement...), updated[match[1]:]...)
-	if bytes.Count(data, row) != 1 {
-		return nil, fmt.Errorf("%s catalog row is not uniquely addressable", serverID)
-	}
-	return bytes.Replace(data, row, normalizeCatalogLineEndings(updated), 1), nil
+	prefix := projection.row[:projection.args.start]
+	lineStart := bytes.LastIndexByte(prefix, '\n') + 1
+	line := prefix[lineStart:]
+	indent := line[:len(line)-len(bytes.TrimLeft(line, " \t"))]
+	return projection.replaceFields(data, formatJSONArray(args, indent), readmeURL, serverID)
 }
 
 func catalogRow(data []byte, serverID string) ([]byte, catalogEntry, error) {
@@ -1127,11 +1256,27 @@ func catalogRow(data []byte, serverID string) ([]byte, catalogEntry, error) {
 	if err := json.Unmarshal(data, &document); err != nil {
 		return nil, catalogEntry{}, err
 	}
+	return selectCatalogRow(document.Entries, serverID, false)
+}
+
+func selectCatalogRow(rows []json.RawMessage, serverID string, requireUniqueID bool) ([]byte, catalogEntry, error) {
 	var row []byte
 	var entry catalogEntry
-	for _, raw := range document.Entries {
+	for _, raw := range rows {
 		var candidate catalogEntry
-		if err := json.Unmarshal(raw, &candidate); err != nil {
+		if requireUniqueID {
+			input := struct {
+				*catalogEntry
+				ID activeCatalogID `json:"id"`
+			}{catalogEntry: &candidate, ID: activeCatalogID{target: serverID}}
+			if err := json.Unmarshal(raw, &input); err != nil {
+				return nil, catalogEntry{}, err
+			}
+			if input.ID.matches && input.ID.count > 1 {
+				return nil, catalogEntry{}, fmt.Errorf("ambiguous id in %s catalog row", serverID)
+			}
+			candidate.ID = input.ID.value
+		} else if err := json.Unmarshal(raw, &candidate); err != nil {
 			return nil, catalogEntry{}, err
 		}
 		if candidate.ID != serverID {
@@ -1147,6 +1292,101 @@ func catalogRow(data []byte, serverID string) ([]byte, catalogEntry, error) {
 		return nil, catalogEntry{}, fmt.Errorf("missing %s catalog row", serverID)
 	}
 	return row, entry, nil
+}
+
+type catalogFieldSpan struct {
+	start, end int
+}
+
+type activeCatalogProjection struct {
+	row          []byte
+	entry        catalogEntry
+	args, readme catalogFieldSpan
+}
+
+// activeCatalogRow binds edits to the owned top-level values, not matching
+// text in unrelated metadata. The frozen catalog keeps its own validation.
+func activeCatalogRow(data []byte, serverID string) (activeCatalogProjection, error) {
+	var document struct {
+		Entries activeCatalogEntries `json:"entries"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		return activeCatalogProjection{}, err
+	}
+	row, entry, err := selectCatalogRow(document.Entries.rows, serverID, true)
+	if err != nil {
+		return activeCatalogProjection{}, err
+	}
+	projection := activeCatalogProjection{row: row, entry: entry}
+	decoder := json.NewDecoder(bytes.NewReader(row))
+	open, err := decoder.Token()
+	if err != nil {
+		return activeCatalogProjection{}, err
+	}
+	if open != json.Delim('{') {
+		return activeCatalogProjection{}, fmt.Errorf("%s catalog row must be an object", serverID)
+	}
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return activeCatalogProjection{}, err
+		}
+		name, ok := token.(string)
+		if !ok {
+			return activeCatalogProjection{}, fmt.Errorf("invalid field name in %s catalog row", serverID)
+		}
+		var value json.RawMessage
+		if err := decoder.Decode(&value); err != nil {
+			return activeCatalogProjection{}, err
+		}
+		var field *catalogFieldSpan
+		switch name {
+		case "args":
+			field = &projection.args
+		case "readme_url":
+			field = &projection.readme
+		default:
+			if strings.EqualFold(name, "args") || strings.EqualFold(name, "readme_url") {
+				return activeCatalogProjection{}, fmt.Errorf("noncanonical owned field in %s catalog row", serverID)
+			}
+			continue
+		}
+		if field.end != 0 {
+			return activeCatalogProjection{}, fmt.Errorf("duplicate %s field in %s catalog row", name, serverID)
+		}
+		end := int(decoder.InputOffset())
+		*field = catalogFieldSpan{start: end - len(value), end: end}
+	}
+	if projection.args.end == 0 || row[projection.args.start] != '[' {
+		return activeCatalogProjection{}, fmt.Errorf("missing args array in %s catalog row", serverID)
+	}
+	if projection.readme.end == 0 || row[projection.readme.start] != '"' {
+		return activeCatalogProjection{}, fmt.Errorf("missing readme_url string in %s catalog row", serverID)
+	}
+	return projection, nil
+}
+
+func (p activeCatalogProjection) replaceFields(data, args []byte, readmeURL, owner string) ([]byte, error) {
+	if bytes.Count(data, p.row) != 1 {
+		return nil, fmt.Errorf("%s catalog row is not uniquely addressable", owner)
+	}
+	readme := p.row[p.readme.start:p.readme.end]
+	if p.entry.ReadmeURL != readmeURL {
+		readme = []byte(strconv.Quote(readmeURL))
+	}
+	first, second := p.args, p.readme
+	left, right := args, readme
+	if first.start > second.start {
+		first, second = second, first
+		left, right = right, left
+	}
+	updated := make([]byte, 0, len(p.row))
+	updated = append(updated, p.row[:first.start]...)
+	updated = append(updated, left...)
+	updated = append(updated, p.row[first.end:second.start]...)
+	updated = append(updated, right...)
+	updated = append(updated, p.row[second.end:]...)
+	return bytes.Replace(data, p.row, normalizeCatalogLineEndings(updated), 1), nil
 }
 
 func formatJSONArray(values []string, indent []byte) []byte {
@@ -1189,11 +1429,12 @@ func replaceTextExactlyOwned(data []byte, oldValue, newValue, owner string) ([]b
 }
 
 func checkCatalog(data []byte, descriptor Descriptor) error {
-	row, entry, err := catalogRow(data, "serena")
+	projection, err := activeCatalogRow(data, "serena")
 	if err != nil {
 		return err
 	}
-	if bytes.Contains(row, []byte("\r")) {
+	entry := projection.entry
+	if bytes.Contains(projection.row, []byte("\r")) {
 		return errors.New("Serena catalog row must use LF line endings")
 	}
 	if err := validateCatalogShape(entry); err != nil {
@@ -1205,33 +1446,27 @@ func checkCatalog(data []byte, descriptor Descriptor) error {
 	if entry.ReadmeURL != descriptor.readmeURL() {
 		return fmt.Errorf("readme_url = %q, want descriptor-pinned URL", entry.ReadmeURL)
 	}
-	if strings.Count(string(data), "git+"+repositoryURL+"@") != 1 || bytes.Count(data, row) != 1 {
+	if strings.Count(string(data), "git+"+repositoryURL+"@") != 1 || bytes.Count(data, projection.row) != 1 {
 		return errors.New("catalog must contain exactly one Serena Git source row")
 	}
 	return nil
 }
 
 func generateCatalog(data []byte, descriptor Descriptor) ([]byte, error) {
-	row, entry, err := catalogRow(data, "serena")
+	projection, err := activeCatalogRow(data, "serena")
 	if err != nil {
 		return nil, err
 	}
+	entry := projection.entry
 	if err := validateCatalogShape(entry); err != nil {
 		return nil, err
 	}
-	updatedRow := append([]byte(nil), row...)
-	updatedRow, err = replaceJSONStringExactlyOwned(updatedRow, entry.Args[1], descriptor.SourceArgument(), "Serena")
+	args := projection.row[projection.args.start:projection.args.end]
+	args, err = replaceJSONStringExactlyOwned(args, entry.Args[1], descriptor.SourceArgument(), "Serena")
 	if err != nil {
 		return nil, err
 	}
-	updatedRow, err = replaceJSONStringExactlyOwned(updatedRow, entry.ReadmeURL, descriptor.readmeURL(), "Serena")
-	if err != nil {
-		return nil, err
-	}
-	if bytes.Count(data, row) != 1 {
-		return nil, errors.New("Serena catalog row is not uniquely addressable")
-	}
-	return bytes.Replace(data, row, normalizeCatalogLineEndings(updatedRow), 1), nil
+	return projection.replaceFields(data, args, descriptor.readmeURL(), "Serena")
 }
 
 func normalizeCatalogLineEndings(data []byte) []byte {

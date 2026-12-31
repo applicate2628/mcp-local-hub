@@ -4,7 +4,6 @@ package cli
 
 import (
 	"context"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,74 +14,122 @@ import (
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/buildinfo"
 )
 
-const usesSerenaQualificationFixture = true
+// Capture the runner's state directory before CLI TestMain installs its own
+// package-wide default. Each invocation selects one case or timeout subtest.
+var serenaQualificationRunnerStateDir = os.Getenv("MCPHUB_STATE_DIR_OVERRIDE")
 
-// The executing qualification publisher and the ordinary runtime Product have
-// distinct roles. These tests retain their real preparation, fan-out, write and
-// lock oracles; their existing reap/start seams never launch the Product.
-func migrateSerenaPreparedTestEnv(t *testing.T) (stateDir, manifestDir string) {
+func requireSerenaQualificationStateDir(t *testing.T) string {
 	t.Helper()
-	productPath := os.Getenv("MCPHUB_SERENA_QUALIFICATION_PRODUCT")
-	productSHA := os.Getenv("MCPHUB_SERENA_QUALIFICATION_PRODUCT_SHA256")
-	if !filepath.IsAbs(productPath) || len(productSHA) != 64 {
-		t.Fatal("SERENA_QUALIFICATION_PRODUCT_REQUIRED: set an absolute MCPHUB_SERENA_QUALIFICATION_PRODUCT and its exact MCPHUB_SERENA_QUALIFICATION_PRODUCT_SHA256")
-	}
-	if _, err := hex.DecodeString(productSHA); err != nil {
-		t.Fatalf("SERENA_QUALIFICATION_PRODUCT_REQUIRED: invalid Product SHA-256: %v", err)
-	}
-	if _, err := binaryadmission.AdmitWindowsRole(binaryadmission.WindowsArtifact{
-		Path: productPath, Role: binaryadmission.WindowsArtifactRoleProduct, SHA256: productSHA,
-	}); err != nil {
-		t.Fatalf("admit Serena qualification runtime Product: %v", err)
-	}
-
 	runRoot := os.Getenv("MCPHUB_SERENA_QUALIFICATION_RUN_ROOT")
+	stateDir := serenaQualificationRunnerStateDir
 	volume := filepath.VolumeName(runRoot)
-	if !filepath.IsAbs(runRoot) || filepath.Clean(runRoot) != runRoot || len(volume) != 2 || volume[1] != ':' || runRoot == volume+string(filepath.Separator) {
-		t.Fatal("SERENA_QUALIFICATION_RUN_ROOT_REQUIRED: set a canonical absolute private run root")
+	if !cleanAbsolutePath(runRoot) || len(volume) != 2 || volume[1] != ':' || runRoot == volume+string(filepath.Separator) ||
+		!cleanAbsolutePath(stateDir) || filepath.Dir(stateDir) != runRoot {
+		t.Fatal("SERENA_QUALIFICATION_REQUIRED: the runner must supply an existing private run root and set MCPHUB_STATE_DIR_OVERRIDE to its empty direct child")
 	}
-	// The runner must first provision and verify a private, non-reparse run root.
-	// Open below retains and rechecks its identity before any package child starts.
-	stateDir, err := os.MkdirTemp(runRoot, "s-")
+	return stateDir
+}
+
+// Call only with the private namespace open, while its native no-follow
+// handles retain the supplied directory. The runner retires the case.
+func requireEmptySerenaQualificationState(t *testing.T, stateDir string) {
+	t.Helper()
+	entries, err := os.ReadDir(stateDir)
 	if err != nil {
-		if pathErr, ok := err.(*os.PathError); ok {
-			err = pathErr.Err
-		}
-		t.Fatalf("create retained Serena qualification case: %v", err)
+		t.Fatalf("inventory retained Serena qualification state: %v", err)
 	}
-	// The outer qualification runner owns retirement after process settlement.
-	// Keep this case outside t.TempDir so a failure retains its exact native path.
-	t.Logf("Serena qualification case retained for runner review: %s", filepath.Base(stateDir))
+	if len(entries) != 0 {
+		t.Fatal("SERENA_QUALIFICATION_REQUIRED: the retained state directory must be empty for this case")
+	}
+}
+
+// The publisher and the ordinary runtime Product serve distinct roles. The
+// existing qualified entry loader retains the admitted Product for the case.
+func migrateSerenaPreparedTestEnv(t *testing.T) (ctx context.Context, stateDir, manifestDir string) {
+	t.Helper()
+	stateDir = requireSerenaQualificationStateDir(t)
 	if err := validateSerenaQualificationWorkingDirectoryBudget(stateDir); err != nil {
 		t.Fatal(err)
 	}
-	stateDir, manifestDir = migrateSerenaTestEnv(t, migrateSerenaTestEnvOptions{stateDir: stateDir})
+	source, err := buildinfo.CurrentPublisherSource()
+	if err != nil {
+		t.Fatalf("SERENA_QUALIFICATION_REQUIRED: executing publisher: %v", err)
+	}
+	// The shared loader permits a missing optional input for its callers. This
+	// required case fails explicitly before invoking it with a missing input.
+	if !cleanAbsolutePath(os.Getenv(canonicalCommandFixtureEnv)) {
+		t.Fatalf("SERENA_QUALIFICATION_REQUIRED: %s must name the qualified current Windows entry fixture", canonicalCommandFixtureEnv)
+	}
+	product := loadQualifiedCurrentWindowsEntry(t, canonicalCommandFixtureEnv)
+	identity, err := binaryadmission.ParseWindowsProductIdentityV2(product.snapshot.IdentityBytes)
+	if err != nil {
+		t.Fatalf("read admitted Serena runtime Product identity: %v", err)
+	}
+	if err := source.Validate(identity.SourceEpoch); err != nil {
+		t.Fatalf("SERENA_QUALIFICATION_REQUIRED: runtime Product and publisher source epochs differ: %v", err)
+	}
+	if err := product.owner.VerifyUnchanged(); err != nil {
+		t.Fatalf("verify admitted Serena runtime Product: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := product.owner.VerifyUnchanged(); err != nil {
+			t.Errorf("verify retained Serena runtime Product at teardown: %v", err)
+		}
+	})
+
+	bindMigrateSerenaTestState(t, stateDir)
+	t.Cleanup(api.SetTestCanonicalMcphubPath(product.targets.ProductPath))
+	// The namespace closes before this context is canceled and before the
+	// Product and state-directory bindings are restored. testing.T.Context is
+	// canceled before Cleanup and cannot serve as the retained scope context.
 	policy := api.DefaultSerenaPreparationPolicy()
 	deadline := time.Now().Add(policy.WorkLimit + policy.CleanupLimit + time.Minute)
 	if testDeadline, ok := t.Deadline(); ok && testDeadline.Before(deadline) {
 		deadline = testDeadline
 	}
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	t.Cleanup(cancel)
 	scope, err := api.OpenSerenaQualificationNamespace(ctx, stateDir)
 	if err != nil {
-		cancel()
 		t.Fatalf("open private Serena qualification namespace: %v", err)
 	}
-	restoreProduct := api.SetTestCanonicalMcphubPath(productPath)
 	t.Cleanup(func() {
-		// The observed namespace closes while its context and the ordinary
-		// state-root binding are still live. Earlier fixture cleanups restore
-		// the state/environment only after this cleanup has returned.
-		closeErr := scope.Close()
-		restoreProduct()
-		cancel()
-		if closeErr != nil {
-			t.Errorf("close private Serena qualification namespace: %v", closeErr)
+		if err := scope.Close(); err != nil {
+			t.Errorf("close private Serena qualification namespace: %v", err)
 		}
 	})
-	return stateDir, manifestDir
+	requireEmptySerenaQualificationState(t, stateDir)
+	manifestDir = migrateSerenaTestEnvWithRoots(t, stateDir, stateDir, false)
+	return ctx, stateDir, manifestDir
+}
+
+// Exercise the same register, IPC and repeat assertions using an admitted
+// publisher and the separate, held Product of the exact same source epoch.
+// This does not stand in for native Product self-admission.
+func TestWorkspaceRegisterSerena_SourceQualifiedPublisherToTerminalFrame(t *testing.T) {
+	_, root, manifests := migrateSerenaPreparedTestEnv(t)
+	manifest, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSerenaManifest(t, manifests, manifest)
+	product, err := api.RuntimeMcphubExecutable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runWorkspaceRegisterSerenaPrepared(t, product, root)
+}
+
+func migrateSerenaPreparedWorkspace(t *testing.T, stateDir string) string {
+	t.Helper()
+	workspace, err := os.MkdirTemp(stateDir, "w-")
+	if err != nil {
+		t.Fatalf("create workspace in retained Serena qualification state: %v", err)
+	}
+	return workspace
 }
 
 // Include the longest Hub-selected child CWD, the trailing separator Windows

@@ -89,7 +89,20 @@ func qualifyPreparedSerenaOwnedFile(ctx context.Context, tree *SerenaOwnedTree, 
 		// A failed close remains an obligation of the original tree owner.
 		owner.inventoryCloseError = errors.Join(owner.inventoryCloseError, err)
 	}
-	return file, raw, err
+	if err != nil {
+		return PreparedSerenaFile{}, nil, err
+	}
+	current, currentRoot, postErr := preparedSerenaOwnedGeneration(ctx, tree)
+	if postErr != nil {
+		return PreparedSerenaFile{}, nil, postErr
+	}
+	if current != owner || currentRoot != root {
+		return PreparedSerenaFile{}, nil, errors.New("SERENA_PREPARED_GENERATION_BINDING_DRIFT")
+	}
+	if err := ctx.Err(); err != nil {
+		return PreparedSerenaFile{}, nil, err
+	}
+	return file, raw, nil
 }
 
 // One bounded read transaction retains the original generation and policy.
@@ -254,6 +267,9 @@ func qualifyPreparedSerenaFileBeneath(ctx context.Context, root string, retained
 		}
 		ancestors = append(ancestors, next)
 		parent = next
+	}
+	if err = ctx.Err(); err != nil {
+		return result, nil, err
 	}
 	return qualifyPreparedSerenaLeaf(ctx, path, capBytes, false, parent, parts[len(parts)-1])
 }

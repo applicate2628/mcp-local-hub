@@ -135,24 +135,23 @@ func BindHubMcpListener(ctx context.Context, clients []string, validateManifests
 	// The acquireHubMcpLockContext call already gated flock
 	// contention; these checks gate post-lock work too.
 	if cerr := ctx.Err(); cerr != nil {
+		return nil, fmt.Errorf("hub-mcp bind canceled before endpoint load: %w", cerr)
+	}
+
+	// Admit the endpoint before publishing tokens or attempting listener setup.
+	// Keep the same locked snapshot through endpoint persistence.
+	ep, missing, err := LoadHubEndpointForLegacyMutationLocked()
+	if err != nil && !missing {
+		return nil, fmt.Errorf("load endpoint: %w", err)
+	}
+
+	if cerr := ctx.Err(); cerr != nil {
 		return nil, fmt.Errorf("hub-mcp bind canceled before tokens: %w", cerr)
 	}
 
 	// Step 3 — tokens. Locked variant; caller already holds flock.
 	if _, terr := ensureHubTokensLocked(clients); terr != nil {
 		return nil, fmt.Errorf("ensure tokens: %w", terr)
-	}
-
-	if cerr := ctx.Err(); cerr != nil {
-		return nil, fmt.Errorf("hub-mcp bind canceled before endpoint load: %w", cerr)
-	}
-
-	// Step 4 — load endpoint (port + instance_id). Missing file is
-	// acceptable (first-start path); other errors surface (DACL /
-	// parse / partial-write recovery).
-	ep, lerr := loadHubEndpointLocked()
-	if lerr != nil && !isMissingEndpointErr(lerr) {
-		return nil, fmt.Errorf("load endpoint: %w", lerr)
 	}
 
 	if cerr := ctx.Err(); cerr != nil {
@@ -214,7 +213,7 @@ func BindHubMcpListener(ctx context.Context, clients []string, validateManifests
 	// AFTER step 6 succeeded but BEFORE we publish endpoint.json,
 	// close the listener and bail. Otherwise the caller's 2s post-
 	// cancel wait could expire while we're still in
-	// ensureHubEndpointLocked, leaving a published listener + dead
+	// persistEnsuredHubEndpointLocked, leaving a published listener + dead
 	// goroutine after Server.Start returned.
 	if cerr := ctx.Err(); cerr != nil {
 		_ = ln.Close()
@@ -223,7 +222,7 @@ func BindHubMcpListener(ctx context.Context, clients []string, validateManifests
 
 	// Step 7 — persist endpoint.json with the OS-assigned port.
 	port := ln.Addr().(*net.TCPAddr).Port
-	persistedEp, perr := ensureHubEndpointLocked(port, os.Getpid())
+	persistedEp, perr := persistEnsuredHubEndpointLocked(ep, missing, port, os.Getpid())
 	if perr != nil {
 		// Step-7 failure with the listener already open: close the
 		// listener so no traffic is accepted without a published
@@ -233,7 +232,7 @@ func BindHubMcpListener(ctx context.Context, clients []string, validateManifests
 	}
 
 	// codex bot phase4 r14 P1 closure on PR #158: post-persist ctx
-	// check. ensureHubEndpointLocked is NOT ctx-aware
+	// check. persistEnsuredHubEndpointLocked is NOT ctx-aware
 	// (writeHubMcpStateFile → SecureWriteClientConfig is a blocking
 	// pipeline). If ctx was canceled DURING the write (a slow disk
 	// keeping the goroutine alive past Server.Start's 2 s post-cancel

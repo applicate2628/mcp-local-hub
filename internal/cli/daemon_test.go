@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -1216,6 +1217,55 @@ func TestDaemonCmdPreparedSelectorStaysSerenaOnly(t *testing.T) {
 			}
 			if err := cmd.Execute(); !errors.Is(err, want) || calls != wantCalls {
 				t.Fatalf("prepared command error = %v, calls = %d, want %v and %d", err, calls, want, wantCalls)
+			}
+		})
+	}
+}
+
+func TestFinishWorkspaceProxyRetainsStopFailure(t *testing.T) {
+	stopErr := errors.New("fixture backend settlement unconfirmed")
+	serveErr := errors.New("fixture Serve failed")
+	readinessErr := errors.New("fixture readiness failed")
+
+	for _, tc := range []struct {
+		name    string
+		failure error
+		stopErr error
+	}{
+		{name: "graceful stop failure", stopErr: stopErr},
+		{name: "Serve and stop failure", failure: serveErr, stopErr: stopErr},
+		{name: "readiness and stop failure", failure: readinessErr, stopErr: stopErr},
+		{name: "Serve failure and clean stop", failure: serveErr},
+		{name: "clean shutdown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			logPath := filepath.Join(t.TempDir(), "fixture-proxy.log")
+			calls := 0
+			err := finishWorkspaceProxy(func(ctx context.Context) error {
+				calls++
+				if _, bounded := ctx.Deadline(); !bounded || ctx.Err() != nil {
+					t.Fatalf("Stop context is not independently bounded: %v", ctx.Err())
+				}
+				return tc.stopErr
+			}, tc.failure, logPath, "fixture-lsp")
+			if calls != 1 {
+				t.Fatalf("Stop calls = %d, want one", calls)
+			}
+			if tc.failure != nil {
+				if !errors.Is(err, tc.failure) || (tc.stopErr != nil && !errors.Is(err, tc.stopErr)) {
+					t.Fatalf("command error %v lost an original cause", err)
+				}
+			} else if err != nil {
+				t.Fatalf("graceful shutdown exit changed: %v", err)
+			}
+
+			content, readErr := os.ReadFile(logPath)
+			if tc.failure == nil && tc.stopErr != nil {
+				if readErr != nil || !strings.Contains(string(content), "proxy stop: "+tc.stopErr.Error()) {
+					t.Fatalf("graceful-stop diagnostic missing: %q, %v", content, readErr)
+				}
+			} else if !errors.Is(readErr, os.ErrNotExist) {
+				t.Fatalf("unexpected standalone graceful-stop log: %q, %v", content, readErr)
 			}
 		})
 	}

@@ -278,6 +278,7 @@ func TestFrozenInstallMutationReceiptCarriesAppliedPlanReadinessFacts(t *testing
 }
 
 type commandReceiverFake struct {
+	request    ReceivingReadinessRequestV1
 	calls      int
 	settlement CommandSettlementV1
 	err        error
@@ -303,6 +304,7 @@ func (f *commandMutationFake) Restart(context.Context, RestartCommandRequestV1) 
 
 func (f *commandReceiverFake) Await(_ context.Context, req ReceivingReadinessRequestV1) (CommandSettlementV1, error) {
 	f.calls++
+	f.request = req
 	f.settlement.Operation = req.Operation
 	return f.settlement, f.err
 }
@@ -398,6 +400,36 @@ func TestCommandCoordinatorInstallCarriesSettlementOnMutationError(t *testing.T)
 	}
 	if !reflect.DeepEqual(settlement.ClientConfigSettlements, []ClientConfigSettlementV1{want}) {
 		t.Fatalf("carried rows = %#v, want %#v", settlement.ClientConfigSettlements, []ClientConfigSettlementV1{want})
+	}
+}
+
+func TestCommandCoordinatorInstallRequiresProvenRemoteHTTPBindingsForDaemonFreeSettlement(t *testing.T) {
+	expectations := []bindingExpectationV1{{Client: "codex-cli", Expected: clients.MCPEntry{Name: "remote", URL: "https://example.invalid/mcp"}}}
+	for _, tc := range []struct {
+		name        string
+		receipt     InstallMutationReceiptV1
+		wantSettled bool
+	}{
+		{"remote with bindings", InstallMutationReceiptV1{Committed: true, remoteHTTP: true, bindingExpectations: expectations}, true},
+		{"remote without bindings", InstallMutationReceiptV1{Committed: true, remoteHTTP: true}, false},
+		{"unknown transport", InstallMutationReceiptV1{Committed: true, bindingExpectations: expectations}, false},
+		{"remote without commit", InstallMutationReceiptV1{remoteHTTP: true, bindingExpectations: expectations}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mutation := &commandMutationFake{install: tc.receipt}
+			receiver := &commandReceiverFake{settlement: CommandSettlementV1{CommitState: "settled"}}
+			got, err := (CommandCoordinator{Mutation: mutation, Receiver: receiver}).Install(context.Background(), InstallOpts{Server: "remote"})
+			if tc.wantSettled {
+				if err != nil || got.CommitState != "settled" || receiver.calls != 1 || !receiver.request.directBindingsOnly {
+					t.Fatalf("verified remote request did not reach the binding-only receiver: %+v err=%v", got, err)
+				}
+			} else if err == nil || got.CommitState == "settled" || receiver.calls != 0 {
+				t.Fatalf("unproven request reached readiness or settled: %+v err=%v calls=%d", got, err, receiver.calls)
+			}
+			if mutation.installCalls != 1 {
+				t.Fatalf("mutation retried: %d attempts", mutation.installCalls)
+			}
+		})
 	}
 }
 

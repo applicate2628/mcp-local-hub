@@ -20,6 +20,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/gui"
+	"mcp-local-hub/internal/process"
 )
 
 func committedRecoveryFixture(t *testing.T) (productRecoveryV3Fixture, string, upgradeCommittedRecoveryDeps) {
@@ -155,6 +156,77 @@ func TestCommittedRecoveryCurrentExecutorFailureDoesNotFallBack(t *testing.T) {
 	err := runCommittedRecoveryWindowsWithDeps(cmd, f.stateDir, executor, f.product, deps)
 	if !errors.Is(err, refusal) || calls != 1 || out.Len() != 0 {
 		t.Fatalf("current executor refusal changed: calls=%d error=%v", calls, err)
+	}
+}
+
+func TestCommittedRecoveryRepairBindsAdmissionBeforeOwner(t *testing.T) {
+	for _, name := range []string{"repair", "changed", "settled", "other-version", "ordinary"} {
+		t.Run(name, func(t *testing.T) {
+			f, executor, deps := committedRecoveryFixture(t)
+			cmd, out := committedRecoveryCommand()
+			if name != "ordinary" {
+				cmd = newUpgradeCmdReal()
+				cmd.SetOut(out)
+				if err := cmd.ParseFlags([]string{"--complete-committed-recovery", "--repair-adopted-supervisor"}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if name == "settled" {
+				f.journal.Phase = WindowsProductRecoverySettledCommit
+				writeCommittedRecoveryJournal(t, f)
+			}
+			if name == "other-version" {
+				original := deps.AdmitProduct
+				deps.AdmitProduct = func(in binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
+					got, err := original(in)
+					if in.Path == executor {
+						got.Version = "0.4.39"
+					}
+					return got, err
+				}
+				deps.BuildInfo = func() (string, string, string) { return "0.4.39", strings.Repeat("d", 40), "2026-09-29T01:00:00Z" }
+				sidecar := filepath.Join(filepath.Dir(executor), "windows-product-identity.json")
+				raw := mustReadFile(t, sidecar)
+				if err := os.WriteFile(sidecar, bytes.ReplaceAll(raw, []byte("0.4.37"), []byte("0.4.39")), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			journalPath := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+			before := mustReadFile(t, journalPath)
+			reads, calls := 0, 0
+			deps.ReadJournal = func(ctx context.Context, path string, allowance WindowsProductJournalAllowance) ([]byte, *api.StateFileReadObservation, error) {
+				reads++
+				raw, obs, err := readWindowsProductRecoveryJournal(ctx, path, allowance)
+				if name == "changed" && reads == 2 {
+					raw = append(raw, ' ')
+				}
+				return raw, obs, err
+			}
+			stop := errors.New("synthetic stop before effects")
+			deps.Recover = func(req windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error) {
+				calls++
+				if name == "ordinary" {
+					if req.RepairAdoptedSupervisor != nil {
+						t.Fatal("implicit repair")
+					}
+				} else if req.RepairAdoptedSupervisor == nil || req.ExpectedJournalSHA256 != fmt.Sprintf("%x", sha256.Sum256(before)) || reads != 2 {
+					t.Fatal("repair owner or admission missing")
+				}
+				return nil, stop
+			}
+			err := runCommittedRecoveryWindowsWithDeps(cmd, f.stateDir, executor, f.product, deps)
+			if err == nil || out.Len() != 0 {
+				t.Fatalf("error=%v output=%q", err, out.String())
+			}
+			if name == "repair" || name == "ordinary" {
+				if calls != 1 || !errors.Is(err, stop) {
+					t.Fatalf("calls=%d err=%v", calls, err)
+				}
+			} else if calls != 0 || name != "settled" && !errors.Is(err, ErrWindowsProductRecoveryIdentity) {
+				t.Fatalf("invalid request calls=%d err=%v", calls, err)
+			}
+			assertPairFile(t, journalPath, before)
+		})
 	}
 }
 
@@ -752,6 +824,24 @@ func TestPendingRecoveryProjectionRefusesInjectedOperationAndText(t *testing.T) 
 		if !errors.Is(public, cause) {
 			t.Fatal("redaction erased the original error")
 		}
+	}
+}
+
+func TestPendingRecoveryPIDObservationProjectionUsesClosedStage(t *testing.T) {
+	// A negative PID fails before OpenProcess and supplies a typed stage.
+	// No actual process is queried by this projection fixture.
+	_, cause := process.ObservePIDHandleIdentity(t.Context(), -987654)
+	absence := &windowsProductAbsenceError{check: windowsProductAbsenceProcessIdentity, cause: cause}
+	want := "; absence_check=PROCESS_IDENTITY; identity_stage=OPEN"
+	if got := pendingReservationAbsenceProjection(absence); got != want {
+		t.Fatalf("process identity projection = %q, want %q", got, want)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, absence.cause = process.ObservePIDHandleIdentity(ctx, -987654)
+	want = "; absence_check=PROCESS_IDENTITY; identity_stage=CONTEXT; absence_reason=CANCELED"
+	if got := pendingReservationAbsenceProjection(absence); got != want {
+		t.Fatalf("canceled identity projection = %q, want %q", got, want)
 	}
 }
 

@@ -30,7 +30,7 @@ type heldAcceptExit struct {
 
 func startHeldAcceptExit(t *testing.T) *heldAcceptExit {
 	t.Helper()
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	ctx, cancel := context.WithCancel(context.Background())
 	acceptClosed := make(chan struct{})
@@ -176,7 +176,7 @@ func TestRunSupervise_IPCShutdownJoinsAcceptExitOnGracefulIPC(t *testing.T) {
 // A live handler's completion is part of the same return fence, including
 // time after its connection is closed and its request loop has returned.
 func TestRunSupervise_IPCShutdownJoinsHandler(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -230,7 +230,7 @@ func TestRunSupervise_IPCShutdownJoinsHandler(t *testing.T) {
 }
 
 func TestRunSupervise_IPCShutdownRejectsPendingAccept(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -297,7 +297,7 @@ func TestRunSupervise_IPCShutdownRejectsPendingAccept(t *testing.T) {
 // A closed Accept result must finish its existing event emission before the
 // supervisor returns and releases the event log's lifetime.
 func TestRunSupervise_IPCShutdownJoinsAcceptExit(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

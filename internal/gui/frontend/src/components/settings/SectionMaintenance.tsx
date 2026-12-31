@@ -16,6 +16,7 @@ import {
   cleanupOrphans,
   cleanupLogWatchers,
   cleanupAggressive,
+  describeCleanupSettlement,
   CLEANUP_AGGRESSIVE_TOKEN_MISMATCH,
   forceKillProbe,
   forceKillApply,
@@ -25,6 +26,7 @@ import {
   type StopResult,
   type AggressiveCleanupScope,
   type AggressiveCleanupResponse,
+  type CleanupOrphansResponse,
 } from "../../lib/settings-api";
 import { ConfirmModal } from "../ConfirmModal";
 import { InfoTip } from "../InfoTip";
@@ -40,13 +42,6 @@ type ActionState =
   // re-Preview" message when a 409 token-mismatch re-renders the FRESH
   // candidate set as a new preview the operator must explicitly re-confirm.
   | { kind: "preview"; orphans?: OrphanProcess[]; watchers?: LogWatcher[]; verdict?: unknown; token?: string; notice?: string }
-  // applied carries the post-kill row list so the table can render
-  // per-row kill_err. Codex Cloud bot P2 on PR #131 commit 72757c6
-  // (escalates QA F1): apply state previously stored only counts and
-  // the table was gated on kind==="preview", so revalidation skips
-  // (PID-reuse, exited-PID, snapshot start-time unknown), access
-  // denials, and other partial failures were invisible in production.
-  //
   // appliedIncludeLive is the includeLive value at the moment the
   // apply request was issued (only meaningful for the log-watchers
   // card). Codex Cloud bot P2 on PR #135 round 2: deriving the
@@ -55,7 +50,8 @@ type ActionState =
   // apply — making the post-action audit trail inaccurate. Pin to
   // the apply-time flag so the rendered label reflects the request
   // that was actually executed.
-  | { kind: "applied"; killed?: number; skipped?: number; result?: unknown; stopResults?: StopResult[]; orphans?: OrphanProcess[]; watchers?: LogWatcher[]; appliedIncludeLive?: boolean }
+  | { kind: "cleanup-applied"; outcome: CleanupOrphansResponse }
+  | { kind: "applied"; killed?: number; skipped?: number; result?: unknown; stopResults?: StopResult[]; watchers?: LogWatcher[]; appliedIncludeLive?: boolean }
   | { kind: "error"; error: string };
 
 function asError(e: unknown): string {
@@ -188,13 +184,7 @@ function CardOrphanMcpServers(): preact.JSX.Element {
         .filter(orphanIsEligible)
         .map((o) => ({ pid: o.pid, started_at: o.started_at ?? "" }));
       const r = await cleanupOrphans(true, confirmedEligible);
-      // Retain the row list so the post-apply table can render per-row
-      // kill_err. Bot P2 on commit 72757c6 / kosyak
-      // 2026-05-07-startime-zero-fail-open-bypasses-pid-reuse-guard.md
-      // (mitigation visibility): without the rows the operator sees
-      // only "Done. Killed N, skipped M." with no actionable diagnostic
-      // for the very revalidation skips the kill loop now produces.
-      setState({ kind: "applied", killed: r.killed, skipped: r.skipped, orphans: r.orphans });
+      setState({ kind: "cleanup-applied", outcome: r });
       // Clear the snapshot after a successful apply so a stale list
       // can't be used by any subsequent path.
       setOrphansSnapshot(null);
@@ -241,9 +231,8 @@ function CardOrphanMcpServers(): preact.JSX.Element {
         )}
       </div>
       <CardResult state={state} />
-      {(state.kind === "preview" || state.kind === "applied") && state.orphans && (
-        <OrphansTable orphans={state.orphans} applied={state.kind === "applied"} />
-      )}
+      {state.kind === "preview" && state.orphans && <OrphansTable orphans={state.orphans} applied={false} />}
+      {state.kind === "cleanup-applied" && <OrphansTable orphans={state.outcome.orphans} applied />}
       <ConfirmModal
         open={confirmOpen}
         title={`Clean ${confirmCount} orphan MCP process${confirmCount === 1 ? "" : "es"}?`}
@@ -310,6 +299,24 @@ function orphanVerdictLabel(o: OrphanProcess): string {
   }
 }
 
+function CleanupResultCell({ orphan }: { orphan: OrphanProcess }): preact.JSX.Element {
+  const settlement = orphan.action_settlement;
+  let text = orphan.kill_err;
+  if (settlement?.version !== 1) {
+    text = text ? `${text} (settlement detail unavailable)` : "Settlement detail unavailable (legacy response)";
+  } else if (!text) {
+    const issues = settlement.issues?.length ? `; issues: ${settlement.issues.join(", ")}` : "";
+    text = `Action ${settlement.action}; exit ${settlement.exit}; handle ${settlement.handle}${issues}`;
+  }
+  const incomplete = settlement?.version !== 1 || settlement.exit === "unconfirmed" ||
+    settlement.handle === "unconfirmed" || settlement.handle === "unknown";
+  return (
+    <td class={`py-1.5 pr-4 ${orphan.kill_err || incomplete ? "maintenance-error text-app-danger" : ""}`}>
+      {text}
+    </td>
+  );
+}
+
 function OrphansTable({ orphans, applied }: { orphans: OrphanProcess[]; applied: boolean }): preact.JSX.Element {
   if (orphans.length === 0) {
     return <p class="maintenance-empty mt-3 text-sm text-app-muted">No orphan processes found.</p>;
@@ -317,14 +324,9 @@ function OrphansTable({ orphans, applied }: { orphans: OrphanProcess[]; applied:
   // Codex Cloud bot P2 on PR #131 commit 72757c6: per-row kill_err
   // was invisible in apply state, hiding revalidation skips
   // (PID-reuse, exited-PID, snapshot start-time unknown), access
-  // denials, and other partial failures. Render a Result column
-  // whenever any row carries a non-empty kill_err.
-  //
-  // In PREVIEW (bot PR #520 P2) the column instead shows the config-absence-gate
-  // verdict per row (will clean / skip: <reason>) so the operator learns which
-  // candidates are spared BEFORE clicking Clean, not after Apply. kill_err is
-  // apply-only, so preview keys the column on reap_verdict.
-  const showResult = applied ? orphans.some((o) => !!o.kill_err) : orphans.some((o) => !!o.reap_verdict);
+  // denials, and other partial failures. Apply shows each row's settlement.
+  // Preview still shows the eligibility verdict when the server provides it.
+  const showResult = applied || orphans.some((o) => !!o.reap_verdict);
   return (
     <table class="maintenance-table mt-3 w-full border-collapse text-sm">
       <thead>
@@ -351,9 +353,7 @@ function OrphansTable({ orphans, applied }: { orphans: OrphanProcess[]; applied:
             <td class="maintenance-cmd py-1.5 pr-4 font-mono text-xs">{cmdlineDisplayOf(o)}</td>
             {showResult && (
               applied ? (
-                <td class={`py-1.5 pr-4 ${o.kill_err ? "maintenance-error text-app-danger" : ""}`}>
-                  {o.kill_err || "killed"}
-                </td>
+                <CleanupResultCell orphan={o} />
               ) : (
                 <td class={`py-1.5 pr-4 ${!orphanIsEligible(o) ? "maintenance-error text-app-danger" : ""}`}>
                   {orphanVerdictLabel(o)}
@@ -577,7 +577,7 @@ function CardAggressiveCleanup(): preact.JSX.Element {
     setState({ kind: "loading" });
     try {
       const r = await cleanupAggressive(true, scope, classesSnapshot, token);
-      setState({ kind: "applied", killed: r.killed, skipped: r.skipped, orphans: r.orphans });
+      setState({ kind: "cleanup-applied", outcome: r });
       setOrphansSnapshot(null);
       setScopeSnapshot(null);
       setClassesSnapshot([]);
@@ -729,9 +729,8 @@ function CardAggressiveCleanup(): preact.JSX.Element {
           {state.notice}
         </p>
       )}
-      {(state.kind === "preview" || state.kind === "applied") && state.orphans && (
-        <AggressiveTable orphans={state.orphans} />
-      )}
+      {state.kind === "preview" && state.orphans && <AggressiveTable orphans={state.orphans} applied={false} />}
+      {state.kind === "cleanup-applied" && <AggressiveTable orphans={state.outcome.orphans} applied />}
       <ConfirmModal
         open={confirmOpen}
         title={`Aggressively kill ${confirmCount} live-rooted process${confirmCount === 1 ? "" : "es"}?`}
@@ -775,11 +774,11 @@ function CardAggressiveCleanup(): preact.JSX.Element {
 // backend's match_source explaining WHY each candidate was included) and
 // drops the Server column (aggressive candidates are matched by ancestor
 // scope, not by manifest).
-function AggressiveTable({ orphans }: { orphans: OrphanProcess[] }): preact.JSX.Element {
+function AggressiveTable({ orphans, applied }: { orphans: OrphanProcess[]; applied: boolean }): preact.JSX.Element {
   if (orphans.length === 0) {
     return <p class="maintenance-empty mt-3 text-sm text-app-muted">No aggressive candidates found.</p>;
   }
-  const showResult = orphans.some((o) => !!o.kill_err);
+  const showResult = applied || orphans.some((o) => !!o.kill_err);
   return (
     <table class="maintenance-table mt-3 w-full border-collapse text-sm">
       <thead>
@@ -800,11 +799,11 @@ function AggressiveTable({ orphans }: { orphans: OrphanProcess[] }): preact.JSX.
             <td class="py-1.5 pr-4">{Math.round(o.age_sec)}s</td>
             <td class="py-1.5 pr-4">{Math.round(o.ram_bytes / (1024 * 1024))}</td>
             <td class="maintenance-cmd py-1.5 pr-4 font-mono text-xs">{cmdlineDisplayOf(o)}</td>
-            {showResult && (
+            {showResult && (applied ? <CleanupResultCell orphan={o} /> : (
               <td class={`py-1.5 pr-4 ${o.kill_err ? "maintenance-error text-app-danger" : ""}`}>
-                {o.kill_err || "killed"}
+                {o.kill_err}
               </td>
-            )}
+            ))}
           </tr>
         ))}
       </tbody>
@@ -1196,6 +1195,14 @@ function CardResult({ state }: { state: ActionState }): preact.JSX.Element | nul
   switch (state.kind) {
     case "loading":
       return <p class="maintenance-status mt-3 text-sm text-app-muted">Working…</p>;
+    case "cleanup-applied": {
+      const { text, complete } = describeCleanupSettlement(state.outcome);
+      return (
+        <p class={`maintenance-status mt-3 text-sm ${complete ? "text-app-muted" : "maintenance-error text-app-danger"}`}>
+          {text}
+        </p>
+      );
+    }
     case "applied": {
       // Stop-All has its own per-daemon table below; render a banner
       // that distinguishes full success from partial failure (HTTP 207).

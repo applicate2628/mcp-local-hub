@@ -45,10 +45,11 @@ type RestartParentChild interface {
 }
 
 type RestartCoordinatorMarkerStore interface {
+	CheckRestartAdmission() error
 	Begin(HandoffBegin) (*HandoffMarkerRecord, error)
 	Reserve(string, uint64, time.Time, string, int) (*HandoffMarkerRecord, error)
 	Interrupt(string, string, string) (*HandoffMarkerRecord, error)
-	ClearAfterProvedPreReleaseRollback(string) error
+	ClearAfterProvedPreReleaseRollback(string) (bool, error)
 }
 
 type RestartCoordinatorListener interface {
@@ -68,25 +69,27 @@ type RestartCoordinatorDependencies struct {
 	OldPort     func() int
 	TargetPort  func(int) (int, error)
 	ParentPID   int
-	Lease       SingleInstanceLease
+	Lease       OwnedSingleInstanceLease
 	Listener    RestartCoordinatorListener
 	FullHandler http.Handler
 	MarkerStore RestartCoordinatorMarkerStore
 	// OwnerLifecycle persists the parent GUI record through the handoff. It is
 	// optional only for older unit constructors; production composition always
 	// supplies it before a restart can release the flock.
-	OwnerLifecycle *GUIOwnerLifecycle
-	Deadlines      RestartDeadlines
-	NewID          func() (string, error)
-	NewNonce       func() ([]byte, error)
-	WriteNonce     func(string, []byte) error
-	RemoveNonce    func(string) error
-	Spawn          func(SelfRestartHandoff) (RestartParentChild, error)
-	Confirm        func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error
-	Events         RestartChildEventPublisher
-	CloseHub       func(context.Context)
-	WaitGrace      func(context.Context, time.Duration) error
-	Exit           func()
+	OwnerLifecycle       *GUIOwnerLifecycle
+	Deadlines            RestartDeadlines
+	NewID                func() (string, error)
+	NewNonce             func() ([]byte, error)
+	WriteNonce           func(string, []byte) error
+	RemoveNonce          func(string) error
+	Spawn                func(SelfRestartHandoff) (RestartParentChild, error)
+	Confirm              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error
+	Events               RestartChildEventPublisher
+	CloseHub             func(context.Context)
+	WaitGrace            func(context.Context, time.Duration) error
+	Exit                 func()
+	ReportReleaseFailure func(error) error
+	ExitReleaseFailure   func()
 }
 
 type RestartCoordinatorStart struct {
@@ -125,6 +128,7 @@ type RestartCoordinator struct {
 	active         RestartCoordinatorStart
 	runReady       chan struct{}
 	runReadyClosed bool
+	held           error
 }
 
 func NewRestartCoordinator(deps RestartCoordinatorDependencies) (*RestartCoordinator, error) {
@@ -151,6 +155,11 @@ func NewRestartCoordinator(deps RestartCoordinatorDependencies) (*RestartCoordin
 
 func (c *RestartCoordinator) Start() (RestartCoordinatorStart, error) {
 	c.mu.Lock()
+	if c.held != nil {
+		err := c.held
+		c.mu.Unlock()
+		return RestartCoordinatorStart{}, err
+	}
 	if c.run {
 		active := c.active
 		ready := c.runReady
@@ -162,6 +171,11 @@ func (c *RestartCoordinator) Start() (RestartCoordinatorStart, error) {
 				return RestartCoordinatorStart{}, c.deps.Context.Err()
 			}
 			c.mu.Lock()
+			if c.held != nil {
+				err := c.held
+				c.mu.Unlock()
+				return RestartCoordinatorStart{}, err
+			}
 			if !c.run {
 				c.mu.Unlock()
 				return c.Start()
@@ -176,6 +190,10 @@ func (c *RestartCoordinator) Start() (RestartCoordinatorStart, error) {
 	c.runReadyClosed = false
 	c.mu.Unlock()
 
+	if err := c.deps.MarkerStore.CheckRestartAdmission(); err != nil {
+		c.resetBeforeSpawn()
+		return RestartCoordinatorStart{}, err
+	}
 	oldPort := c.deps.OldPort()
 	targetPort, err := c.deps.TargetPort(oldPort)
 	if err != nil {
@@ -208,8 +226,16 @@ func (c *RestartCoordinator) Start() (RestartCoordinatorStart, error) {
 		OldPID:     c.deps.ParentPID,
 	})
 	if err != nil {
-		c.resetBeforeSpawn()
-		return RestartCoordinatorStart{}, err
+		err = markerRestartDiagnostic("begin", record != nil, err).wrap(err)
+		c.publishMarkerSettlementFailure("begin", handoffID, generation, record, err)
+		if HandoffMarkerSettlementUnconfirmed(err) {
+			c.holdRestart(err)
+			return RestartCoordinatorStart{}, err
+		}
+		if record == nil {
+			c.resetBeforeSpawn()
+			return RestartCoordinatorStart{}, err
+		}
 	}
 	nonce, err := c.deps.NewNonce()
 	if err != nil {
@@ -270,8 +296,10 @@ func (c *RestartCoordinator) resetBeforeSpawn() {
 	c.mu.Unlock()
 }
 
-func (c *RestartCoordinator) signalRunReady() {
+func (c *RestartCoordinator) holdRestart(cause error) {
 	c.mu.Lock()
+	c.held = cause
+	c.active = RestartCoordinatorStart{}
 	c.signalRunReadyLocked()
 	c.mu.Unlock()
 }
@@ -289,14 +317,27 @@ func (c *RestartCoordinator) failAfterBegin(generation, noncePath string, child 
 		handleErr = child.DetachAtRelease()
 	}
 	nonceErr := c.removeNonce(noncePath)
-	markerErr := c.deps.MarkerStore.ClearAfterProvedPreReleaseRollback(generation)
-	if markerErr == nil {
+	cleared, markerErr := c.deps.MarkerStore.ClearAfterProvedPreReleaseRollback(generation)
+	result := errors.Join(
+		cause,
+		wrapRestartCleanupError("close retained child handle", handleErr),
+		wrapRestartCleanupError("remove restart nonce", nonceErr),
+		wrapRestartCleanupError("remove in-progress restart marker", markerErr),
+	)
+	if markerErr != nil {
+		result = markerRestartDiagnostic("clear", cleared, markerErr).wrap(result)
+	}
+	if HandoffMarkerSettlementUnconfirmed(markerErr) {
+		c.holdRestart(result)
+		c.publishMarkerSettlementFailure("clear", "", generation, nil, result)
+		return result
+	}
+	if cleared {
+		if markerErr != nil {
+			c.publishMarkerSettlementFailure("clear", "", generation, nil, result)
+		}
 		c.resetBeforeSpawn()
-		return errors.Join(
-			cause,
-			wrapRestartCleanupError("close retained child handle", handleErr),
-			wrapRestartCleanupError("remove restart nonce", nonceErr),
-		)
+		return result
 	}
 
 	_, terminalErr := c.deps.MarkerStore.Interrupt(
@@ -304,20 +345,10 @@ func (c *RestartCoordinator) failAfterBegin(generation, noncePath string, child 
 		"gui-restart-pre-accept-cleanup-failed",
 		"mcphub gui",
 	)
-	// Deliberately DO NOT reset the in-memory guard here: the marker cleanup
-	// was unproved (the Clear failed), so the residue state is uncertain. The
-	// guard is retained as a fail-safe so no further restart is attempted on
-	// uncertain state until a GUI relaunch resets everything — codified by
-	// TestRestartV3_PostBeginCleanupFailureTerminalizesMarkerBeforeRunReset.
-	// (Contrast the proved-clean arm above, which resets.)
-	c.signalRunReady()
-	return errors.Join(
-		cause,
-		wrapRestartCleanupError("close retained child handle", handleErr),
-		wrapRestartCleanupError("remove restart nonce", nonceErr),
-		wrapRestartCleanupError("remove in-progress restart marker", markerErr),
-		wrapRestartCleanupError("write interrupted restart marker", terminalErr),
-	)
+	result = errors.Join(result, wrapRestartCleanupError("write interrupted restart marker", terminalErr))
+	// Retain the admission guard, with no active handoff to advertise.
+	c.holdRestart(errors.Join(ErrRestartAlreadyInProgress, result))
+	return result
 }
 
 func wrapRestartCleanupError(operation string, err error) error {
@@ -330,6 +361,7 @@ func wrapRestartCleanupError(operation string, err error) error {
 func (c *RestartCoordinator) continueHandoff(start RestartCoordinatorStart, record *HandoffMarkerRecord, noncePath string, nonce []byte, child RestartParentChild, responseFlushed <-chan struct{}, done chan<- RestartCoordinatorResult) {
 	parentLeaseReleased := false
 	listenerClosed := false
+	ownerHandoffAttempted := false
 	grace := newRestartGraceHandler(start.HandoffID, start.TargetPort, c.deps.FullHandler)
 	finish := func(result RestartCoordinatorResult) {
 		done <- result
@@ -381,12 +413,12 @@ func (c *RestartCoordinator) continueHandoff(start RestartCoordinatorStart, reco
 	}
 	if prepareErr != nil {
 		zeroBytes(nonce)
-		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, parentLeaseReleased, prepareErr))
+		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, prepareErr))
 		return
 	}
 	if err := c.removeNonce(noncePath); err != nil {
 		zeroBytes(nonce)
-		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, parentLeaseReleased, fmt.Errorf("remove confirmed restart nonce: %w", err)))
+		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, fmt.Errorf("remove confirmed restart nonce: %w", err)))
 		return
 	}
 
@@ -399,14 +431,26 @@ func (c *RestartCoordinator) continueHandoff(start RestartCoordinatorStart, reco
 		child.PID(),
 	)
 	if err != nil {
+		err = markerRestartDiagnostic("reserve", reserved != nil, err).wrap(err)
+	}
+	if err != nil && (reserved == nil || HandoffMarkerSettlementUnconfirmed(err)) {
 		zeroBytes(nonce)
-		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, parentLeaseReleased, err))
+		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, err))
 		return
 	}
+	if reservationErr := reservedResultError(reserved); reservationErr != nil {
+		zeroBytes(nonce)
+		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, errors.Join(err, reservationErr)))
+		return
+	}
+	if err != nil {
+		c.publishMarkerSettlementFailure("reserve", start.HandoffID, start.Generation, reserved, err)
+	}
 	if c.deps.OwnerLifecycle != nil {
+		ownerHandoffAttempted = true
 		if err := c.deps.OwnerLifecycle.BeginHandoff(start.HandoffID, start.Generation, child.PID(), start.TargetPort); err != nil {
 			zeroBytes(nonce)
-			finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, parentLeaseReleased, fmt.Errorf("persist GUI owner handoff: %w", err)))
+			finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, fmt.Errorf("persist GUI owner handoff: %w", err)))
 			return
 		}
 	}
@@ -415,19 +459,23 @@ func (c *RestartCoordinator) continueHandoff(start RestartCoordinatorStart, reco
 	case <-responseFlushed:
 	case <-c.deps.Context.Done():
 		zeroBytes(nonce)
-		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, parentLeaseReleased, c.deps.Context.Err()))
+		finish(c.rollbackBeforeRelease(start, noncePath, child, listenerClosed, ownerHandoffAttempted, parentLeaseReleased, c.deps.Context.Err()))
 		return
 	}
 
-	// The parent's own hub close and lease release are one ordered boundary.
-	// No protocol decision is made after Release returns.
+	// Closing the parent's own hub precedes the one-way lease-release attempt.
+	// An unconfirmed result leaves the reservation available for recovery.
 	hubCtx, cancelHub := context.WithTimeout(c.deps.Context, 5*time.Second)
 	c.deps.CloseHub(hubCtx)
 	cancelHub()
-	c.deps.Lease.Release()
+	releaseErr := c.deps.Lease.ReleaseErr()
+	zeroBytes(nonce)
+	if releaseErr != nil {
+		finish(c.exitAfterUnconfirmedParentRelease(releaseErr, child.DetachAtRelease(), nil))
+		return
+	}
 	parentLeaseReleased = true
 	grace.released.Store(true)
-	zeroBytes(nonce)
 	_ = child.DetachAtRelease()
 
 	if start.TargetPort != start.OldPort {
@@ -437,7 +485,7 @@ func (c *RestartCoordinator) continueHandoff(start RestartCoordinatorStart, reco
 		cancelClose()
 	}
 	c.deps.Exit()
-	finish(RestartCoordinatorResult{ParentLeaseReleased: parentLeaseReleased, Err: reservedResultError(reserved)})
+	finish(RestartCoordinatorResult{ParentLeaseReleased: parentLeaseReleased})
 }
 
 func reservedResultError(record *HandoffMarkerRecord) error {
@@ -447,7 +495,7 @@ func reservedResultError(record *HandoffMarkerRecord) error {
 	return nil
 }
 
-func (c *RestartCoordinator) rollbackBeforeRelease(start RestartCoordinatorStart, noncePath string, child RestartParentChild, listenerClosed, parentLeaseReleased bool, cause error) RestartCoordinatorResult {
+func (c *RestartCoordinator) rollbackBeforeRelease(start RestartCoordinatorStart, noncePath string, child RestartParentChild, listenerClosed, ownerHandoffAttempted, parentLeaseReleased bool, cause error) RestartCoordinatorResult {
 	if parentLeaseReleased {
 		return RestartCoordinatorResult{Err: cause, ParentLeaseReleased: true}
 	}
@@ -468,45 +516,107 @@ func (c *RestartCoordinator) rollbackBeforeRelease(start RestartCoordinatorStart
 	} else {
 		restoreErr = c.deps.Listener.RestoreFull(c.deps.FullHandler)
 	}
+	if HandoffMarkerSettlementUnconfirmed(cause) {
+		result := errors.Join(cause,
+			wrapRestartCleanupError("settle retained restart child and nonce", cleanupErr),
+			wrapRestartCleanupError("restore incumbent GUI listener", restoreErr),
+		)
+		c.holdRestart(result)
+		c.publishMarkerSettlementFailure("reserve", start.HandoffID, start.Generation, nil, result)
+		return RestartCoordinatorResult{Err: result}
+	}
 	if cleanupErr == nil && restoreErr == nil {
-		if err := c.deps.MarkerStore.ClearAfterProvedPreReleaseRollback(start.Generation); err == nil {
-			if c.deps.OwnerLifecycle != nil {
-				if restoreOwnerErr := c.deps.OwnerLifecycle.RestoreActive(start.HandoffID, start.Generation); restoreOwnerErr != nil {
-					restoreErr = restoreOwnerErr
-				} else {
-					c.resetBeforeSpawn()
-					c.publishProgress(start, HandoffPhaseInterrupted, "gui-restart-pre-release-rollback")
-					return RestartCoordinatorResult{Err: cause}
-				}
-			} else {
-				c.resetBeforeSpawn()
-				c.publishProgress(start, HandoffPhaseInterrupted, "gui-restart-pre-release-rollback")
-				return RestartCoordinatorResult{Err: cause}
-			}
-		} else {
-			restoreErr = err
+		cleared, clearErr := c.deps.MarkerStore.ClearAfterProvedPreReleaseRollback(start.Generation)
+		if cleared && ownerHandoffAttempted {
+			restoreErr = c.deps.OwnerLifecycle.RestoreActive(start.HandoffID, start.Generation)
 		}
+		if HandoffMarkerSettlementUnconfirmed(clearErr) {
+			result := errors.Join(cause, wrapRestartCleanupError("remove in-progress restart marker", clearErr),
+				wrapRestartCleanupError("restore incumbent GUI owner record", restoreErr))
+			result = markerRestartDiagnostic("clear", cleared, clearErr).wrap(result)
+			c.holdRestart(result)
+			c.publishMarkerSettlementFailure("clear", start.HandoffID, start.Generation, nil, result)
+			return RestartCoordinatorResult{Err: result}
+		}
+		if cleared && restoreErr == nil {
+			result := errors.Join(cause, clearErr)
+			if clearErr != nil {
+				result = markerRestartDiagnostic("clear", true, clearErr).wrap(result)
+				c.publishMarkerSettlementFailure("clear", start.HandoffID, start.Generation, nil, result)
+			}
+			c.resetBeforeSpawn()
+			c.publishProgress(start, HandoffPhaseInterrupted, "gui-restart-pre-release-rollback")
+			return RestartCoordinatorResult{Err: result}
+		}
+		restoreErr = errors.Join(restoreErr, clearErr)
 	}
 
 	terminalErr := c.interruptRollbackFailure(start, errors.Join(cause, cleanupErr, restoreErr))
-	_ = child.DetachAtRelease()
+	detachErr := child.DetachAtRelease()
 	hubCtx, cancelHub := context.WithTimeout(context.Background(), 5*time.Second)
 	c.deps.CloseHub(hubCtx)
 	cancelHub()
-	c.deps.Lease.Release()
-	parentLeaseReleased = true
+	if releaseErr := c.deps.Lease.ReleaseErr(); releaseErr != nil {
+		return c.exitAfterUnconfirmedParentRelease(releaseErr, detachErr, terminalErr)
+	}
 	c.deps.Exit()
-	return RestartCoordinatorResult{Err: terminalErr, ParentLeaseReleased: parentLeaseReleased}
+	return RestartCoordinatorResult{Err: terminalErr, ParentLeaseReleased: true}
+}
+
+func (c *RestartCoordinator) exitAfterUnconfirmedParentRelease(releaseErr, detachErr, priorErr error) RestartCoordinatorResult {
+	diagnostic := parentLeaseReleaseDiagnostic()
+	cause := diagnostic.wrap(errors.Join(priorErr, releaseErr,
+		wrapRestartCleanupError("detach retained restart child", detachErr)))
+	c.holdRestart(cause)
+	if err := c.deps.ReportReleaseFailure(cause); err != nil {
+		cause = diagnostic.wrap(errors.Join(cause, err))
+		c.holdRestart(cause)
+	}
+	result := RestartCoordinatorResult{Err: cause}
+	c.deps.ExitReleaseFailure()
+	return result
 }
 
 func (c *RestartCoordinator) interruptRollbackFailure(start RestartCoordinatorStart, cause error) error {
-	_, err := c.deps.MarkerStore.Interrupt(start.Generation, "gui-restart-pre-release-rollback-failed", "mcphub gui")
-	eventType := "gui-restart-pre-release-rollback-failed"
-	if err != nil {
-		eventType = "gui-restart-interrupted-marker-write-failed"
+	interrupted, err := c.deps.MarkerStore.Interrupt(start.Generation, "gui-restart-pre-release-rollback-failed", "mcphub gui")
+	applied := interrupted != nil && interrupted.Phase == HandoffPhaseInterrupted
+	if !applied {
+		interrupted = nil
+		if err == nil {
+			err = fmt.Errorf("%w: store returned no interrupted marker", errHandoffMarkerWriteUncertain)
+		}
 	}
-	c.publishProgress(start, HandoffPhaseInterrupted, eventType)
-	return errors.Join(cause, err)
+	var markerErr error
+	if err != nil {
+		markerErr = RestartMarkerSettlementError("interrupt", applied, err)
+		if HandoffMarkerSettlementUnconfirmed(err) {
+			c.holdRestart(errors.Join(markerErr, cause))
+		}
+	}
+	if applied {
+		c.publishProgress(start, HandoffPhaseInterrupted, "gui-restart-pre-release-rollback-failed")
+	}
+	if markerErr != nil {
+		c.publishMarkerSettlementFailure("interrupt", start.HandoffID, start.Generation, interrupted, markerErr)
+		return errors.Join(cause, markerErr)
+	}
+	return cause
+}
+
+func (c *RestartCoordinator) publishMarkerSettlementFailure(operation, handoffID, generation string, record *HandoffMarkerRecord, err error) {
+	if c.deps.Events == nil {
+		return
+	}
+	body := map[string]any{"handoff_id": handoffID, "generation": generation}
+	diagnostic, ok := restartDiagnosticFor(err)
+	if !ok || diagnostic.operation != operation {
+		diagnostic = markerRestartDiagnostic(operation, record != nil, err)
+	}
+	diagnostic.addFields(body)
+	if record != nil {
+		body["phase"], body["sequence"] = record.Phase, record.Sequence
+	}
+	c.deps.Events.Publish(Event{Type: "gui-restart-marker-settlement-failed", Body: body})
 }
 
 func (c *RestartCoordinator) publishProgress(start RestartCoordinatorStart, phase HandoffPhase, reasonCode string) {
@@ -584,7 +694,7 @@ func validateRestartCoordinatorDependencies(deps RestartCoordinatorDependencies)
 	if strings.TrimSpace(deps.StateDir) == "" || deps.Lease == nil || deps.Listener == nil || deps.FullHandler == nil || deps.MarkerStore == nil {
 		return errors.New("restart coordinator resource ownership is incomplete")
 	}
-	if deps.Spawn == nil || deps.Confirm == nil || deps.CloseHub == nil || deps.Exit == nil || deps.Deadlines.Now == nil {
+	if deps.Spawn == nil || deps.Confirm == nil || deps.CloseHub == nil || deps.Exit == nil || deps.ReportReleaseFailure == nil || deps.ExitReleaseFailure == nil || deps.Deadlines.Now == nil {
 		return errors.New("restart coordinator operation seams are incomplete")
 	}
 	for name, value := range map[string]time.Duration{
@@ -928,6 +1038,8 @@ func (c *SpawnedGUIChild) AcquireSingleInstanceAt(pidportPath string, port int, 
 
 type RestartChildMarkerStore interface {
 	Read() (*HandoffMarkerRecord, error)
+	// Commit returns a record only when the store proved it was persisted.
+	// A non-nil error can report a writer or lock release problem after that proof.
 	Commit(generation string, boundPort int) (*HandoffMarkerRecord, error)
 	Interrupt(generation, reasonCode, operatorAction string) (*HandoffMarkerRecord, error)
 }
@@ -1006,13 +1118,14 @@ func (s *RestartChildRuntimeSettlement) WhileAlive(ctx context.Context, write fu
 }
 
 // RestartChildDependencies are the child protocol's resource seams. Activate
-// is the single barrier: on nil it owns the lease for the full runtime; on
-// error the protocol releases the lease and closes standby.
+// reports lease transfer independently of readiness. Once the runtime takes
+// the lease, it owns release even when activation fails. On failure the
+// protocol closes standby and releases only a lease it still owns.
 type RestartChildDependencies struct {
 	Acquire       func(context.Context) (SingleInstanceLease, error)
 	MarkerStore   RestartChildMarkerStore
 	Standby       RestartChildStandby
-	Activate      func(context.Context, SingleInstanceLease) error
+	Activate      func(context.Context, SingleInstanceLease) (runtimeOwnsLease bool, err error)
 	Events        RestartChildEventPublisher
 	Runtime       *RestartChildRuntimeSettlement
 	Deadlines     RestartDeadlines
@@ -1176,12 +1289,17 @@ func (c *SpawnedGUIChild) Run(ctx context.Context, deps RestartChildDependencies
 	}
 
 	deps.Events.Publish(Event{Type: "gui-restart-lock-acquired", Body: c.eventBody(HandoffPhaseReserved, "gui-restart-lock-acquired")})
-	if err := deps.Activate(ctx, lease); err != nil {
-		lease.Release()
+	runtimeOwnsLease, err := deps.Activate(ctx, lease)
+	if err != nil || !runtimeOwnsLease {
+		if !runtimeOwnsLease {
+			lease.Release()
+		}
 		closeRestartChildStandby(deps)
+		if err == nil {
+			err = errors.New("restart child activation completed without taking the GUI lease")
+		}
 		return RestartChildResult{}, err
 	}
-	lease = nil // ownership transferred to the activated runtime
 	c.Close()
 
 	lastErr := error(nil)
@@ -1198,11 +1316,22 @@ func (c *SpawnedGUIChild) Run(ctx context.Context, deps RestartChildDependencies
 			committed, commitErr = deps.MarkerStore.Commit(c.Handoff.Generation, c.Handoff.TargetPort)
 			return commitErr
 		})
-		if err == nil {
+		if committed != nil {
 			body := c.eventBody(HandoffPhaseCommitted, "committed")
 			body["sequence"] = committed.Sequence
 			deps.Events.Publish(Event{Type: "gui-restart-progress", Body: body})
+			if err != nil {
+				c.publishCommitSettlementFailure(deps.Events, committed, err)
+				return RestartChildResult{Activated: true, CommitErr: err}, restartChildErrorAlongsideMarkerFault(ctx, deps.Runtime, err)
+			}
 			return RestartChildResult{Activated: true}, nil
+		}
+		if err == nil {
+			err = fmt.Errorf("%w: store returned no committed marker", errHandoffMarkerWriteUncertain)
+		}
+		if HandoffMarkerSettlementUnconfirmed(err) {
+			c.publishCommitSettlementFailure(deps.Events, nil, err)
+			return RestartChildResult{Activated: true, CommitErr: err}, restartChildErrorAlongsideMarkerFault(ctx, deps.Runtime, err)
 		}
 		lastErr = err
 		if errors.Is(err, ErrHandoffMarkerCASMismatch) || errors.Is(err, ErrHandoffMarkerStateMismatch) {
@@ -1243,16 +1372,51 @@ func (c *SpawnedGUIChild) Run(ctx context.Context, deps RestartChildDependencies
 		)
 		return err
 	})
-	body := c.eventBody(HandoffPhaseInterrupted, "gui-restart-commit-write-failed")
-	body["error"] = lastErr.Error()
+	body := c.eventBody("", "gui-restart-commit-write-failed")
 	if terminal != nil {
+		body["phase"] = terminal.Phase
 		body["sequence"] = terminal.Sequence
 	}
-	deps.Events.Publish(Event{Type: "gui-restart-commit-write-failed", Body: body})
+	diagnostic := markerRestartDiagnostic("commit", false, lastErr)
 	if terminalErr != nil {
-		return RestartChildResult{Activated: true, CommitErr: lastErr}, fmt.Errorf("persist commit-failure terminal marker: %w", terminalErr)
+		lastErr = errors.Join(lastErr, fmt.Errorf("persist commit-failure terminal marker: %w", terminalErr))
+		diagnostic = markerRestartDiagnostic("interrupt", terminal != nil, terminalErr)
 	}
-	return RestartChildResult{Activated: true, CommitErr: lastErr}, nil
+	diagnostic.addFields(body)
+	deps.Events.Publish(Event{Type: "gui-restart-commit-write-failed", Body: body})
+	result := RestartChildResult{Activated: true, CommitErr: lastErr}
+	if terminalErr != nil {
+		if terminal != nil || HandoffMarkerSettlementUnconfirmed(terminalErr) {
+			return result, restartChildErrorAlongsideMarkerFault(ctx, deps.Runtime, terminalErr)
+		}
+		return result, fmt.Errorf("persist commit-failure terminal marker: %w", terminalErr)
+	}
+	return result, nil
+}
+
+func (c *SpawnedGUIChild) publishCommitSettlementFailure(events RestartChildEventPublisher, committed *HandoffMarkerRecord, err error) {
+	const eventType = "gui-restart-commit-settlement-failed"
+	body := c.eventBody("", eventType)
+	if committed != nil {
+		body["phase"] = committed.Phase
+		body["sequence"] = committed.Sequence
+	}
+	markerRestartDiagnostic("commit", committed != nil, err).addFields(body)
+	events.Publish(Event{Type: eventType, Body: body})
+}
+
+func restartChildErrorAlongsideMarkerFault(ctx context.Context, runtime *RestartChildRuntimeSettlement, markerErr error) error {
+	if errors.Is(markerErr, ErrHandoffMarkerCASMismatch) || errors.Is(markerErr, ErrHandoffMarkerStateMismatch) {
+		if diagnostic, ok := restartDiagnosticFor(markerErr); ok {
+			return diagnostic.wrap(markerErr)
+		}
+		return markerErr
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, err := restartChildRuntimeStopped(runtime)
+	return err
 }
 
 func restartChildRuntimeStopped(runtime *RestartChildRuntimeSettlement) (bool, error) {
@@ -1304,16 +1468,19 @@ func (c *SpawnedGUIChild) matchesReservedMarker(record *HandoffMarkerRecord, now
 }
 
 func (c *SpawnedGUIChild) eventBody(phase HandoffPhase, reasonCode string) map[string]any {
-	return map[string]any{
+	body := map[string]any{
 		"handoff_id":  c.Handoff.HandoffID,
 		"generation":  c.Handoff.Generation,
-		"phase":       phase,
 		"reason_code": reasonCode,
 		"old_port":    c.Handoff.OldPort,
 		"new_port":    c.Handoff.TargetPort,
 		"same_port":   c.Handoff.OldPort == c.Handoff.TargetPort,
 		"pid":         c.PID,
 	}
+	if phase != "" {
+		body["phase"] = phase
+	}
+	return body
 }
 
 func closeRestartChildStandby(deps RestartChildDependencies) {

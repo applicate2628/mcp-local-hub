@@ -55,11 +55,14 @@ func f1Controller(t *testing.T, portOwnerFn func(int) (int, bool, error), spawn 
 	if err != nil {
 		t.Fatalf("open event log: %v", err)
 	}
-	t.Cleanup(func() { _ = events.Close() })
+	t.Cleanup(func() {
+		if err := events.Close(); err != nil {
+			t.Errorf("close F1 fixture event log: %v", err)
+		}
+	})
 
 	loop := api.NewEventLoop(16)
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
 	ctrl := &supervisorController{
 		intentCache:         newIntentCache(),
 		eventLoop:           loop,
@@ -83,8 +86,34 @@ func f1Controller(t *testing.T, portOwnerFn func(int) (int, bool, error), spawn 
 	setSelfPIDForTest(t, 1)
 
 	loop.RegisterHandler(ctrl.handleLoopEvent)
-	go loop.Run(ctx)
-	go ctrl.runPortGateWorker(ctx)
+	loopDone, workerDone := make(chan struct{}), make(chan struct{})
+	// Registered after the fixture paths, log, and mock restore so both
+	// goroutines retire before any of those cleanup callbacks run.
+	t.Cleanup(func() {
+		cancel()
+		loopExit, workerExit := loopDone, workerDone
+		timer := time.NewTimer(2 * time.Second)
+		defer timer.Stop()
+		for loopExit != nil || workerExit != nil {
+			select {
+			case <-loopExit:
+				loopExit = nil
+			case <-workerExit:
+				workerExit = nil
+			case <-timer.C:
+				t.Errorf("F1 fixture shutdown timed out: event loop pending=%t, port-gate worker pending=%t", loopExit != nil, workerExit != nil)
+				return
+			}
+		}
+	})
+	go func() {
+		defer close(loopDone)
+		loop.Run(ctx)
+	}()
+	go func() {
+		defer close(workerDone)
+		ctrl.runPortGateWorker(ctx)
+	}()
 	return ctrl, loop, eventsPath
 }
 
@@ -621,6 +650,12 @@ func TestF1_LoopNotBlockedByWorkerClassify(t *testing.T) {
 
 	block := make(chan struct{})
 	var released atomic.Bool
+	release := func() {
+		if released.CompareAndSwap(false, true) {
+			close(block)
+		}
+	}
+	defer release() // Also unblock the fixture worker after an early assertion failure.
 	setSquatterLookupForTest(t, func(int) (process.ProcessIdentity, error) {
 		// A's classify blocks here until the test releases it; B never classifies
 		// (its port is free, so the loop never dispatches B to the worker).
@@ -664,8 +699,7 @@ func TestF1_LoopNotBlockedByWorkerClassify(t *testing.T) {
 	}
 
 	// Release A so the worker + its goroutines drain cleanly before teardown.
-	released.Store(true)
-	close(block)
+	release()
 	waitForCount(t, spawnA.Load, 1, "daemon A spawn count after the classify unblocks (own reaped → respawn)")
 }
 
@@ -933,7 +967,19 @@ func TestF1_GateClearedClearedOnSettle(t *testing.T) {
 	// A graceful request settles StBackoffWaiting → StIdle (a matched, non-StSpawning
 	// transition) — the flag must be cleared as the task leaves the respawn cycle.
 	loop.Post(api.LoopEvent{Kind: api.EvRequestGraceful, TaskName: d.TaskName})
-	lostChildWaitForSMState(t, ctrl, task, api.StIdle)
+	settled := make(chan struct{})
+	loop.Post(api.LoopEvent{
+		Kind: evControllerBarrier,
+		Body: map[string]any{controllerBarrierResultBodyKey: settled},
+	})
+	select {
+	case <-settled:
+	case <-time.After(2 * time.Second):
+		t.Fatal("F1 graceful settle handler did not finish")
+	}
+	if got, _ := ctrl.GetSMState(task); got != api.StIdle {
+		t.Fatalf("state after graceful settle = %v, want idle", got)
+	}
 
 	if _, ok := ctrl.gateCleared.Load(task); ok {
 		t.Fatal("gateCleared survived a non-StSpawning settle transition (P2-2): the next respawn would skip the port probe")

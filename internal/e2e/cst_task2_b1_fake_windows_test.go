@@ -187,7 +187,7 @@ func cstFakeTask2Custodian() {
 	}
 	if mode == "posttoken_held_cancel" {
 		fault := os.Getenv("MCPHUB_CST_F4_FAULT")
-		if (fault != "observer_stop_deadline" && fault != "continue_failed") || !proof.heldNow() {
+		if (fault != "observer_stop_deadline" && fault != "continue_failed" && fault != "detach_failed") || !proof.heldNow() {
 			os.Exit(118)
 		}
 		observation.ObserverState = "unsettled_owned"
@@ -212,16 +212,37 @@ func cstFakeTask2Custodian() {
 		if result, err := windows.WaitForSingleObject(inherited[2], windows.INFINITE); err != nil || result != windows.WAIT_OBJECT_0 {
 			os.Exit(124)
 		}
-		if fault == "continue_failed" {
-			attempts := 0
-			continueErr := proof.continueHeldWith(func(uint32, uint32, uint32) error {
-				attempts++
-				return errors.New("injected ContinueDebugEvent failure")
-			})
-			if continueErr == nil || attempts != 1 || !proof.heldNow() {
-				os.Exit(125)
+		if fault == "continue_failed" || fault == "detach_failed" {
+			cause := cstObserverCauseContinueFailed
+			if fault == "continue_failed" {
+				attempts := 0
+				continueErr := proof.continueHeldWith(func(uint32, uint32, uint32) error {
+					attempts++
+					return errors.New("injected ContinueDebugEvent failure")
+				})
+				if continueErr == nil || attempts != 1 || !proof.heldNow() {
+					os.Exit(125)
+				}
+				observation.Debugger.Continued = "fail"
+			} else {
+				continues, stops := 0, 0
+				detachErr := proof.continueHeldWithCalls(func(pid, thread, status uint32) error {
+					continues++
+					return cstB2ContinueDebugEvent(pid, thread, status)
+				}, func(uint32) error {
+					stops++
+					return errors.New("injected DebugActiveProcessStop failure")
+				})
+				if detachErr == nil || continues != 1 || stops != 1 || proof.heldNow() {
+					os.Exit(131)
+				}
+				zero := 0
+				observation.Debugger.HeldEvents = &zero
+				observation.Debugger.Continued = "pass"
+				observation.Debugger.Detached = "fail"
+				observation.Debugger.StopAck = "fail"
+				cause = cstObserverCauseDetachFailed
 			}
-			observation.Debugger.Continued = "fail"
 			thirdSlot, err := cstwatchdogwire.EncodeTask2Slot(nonce, 3, observation)
 			if err != nil {
 				os.Exit(126)
@@ -230,7 +251,7 @@ func cstFakeTask2Custodian() {
 			if err := windows.WriteProcessMemory(windows.CurrentProcess(), slotView, &thirdSlot[0], uintptr(len(thirdSlot)), &thirdCopied); err != nil || thirdCopied != uintptr(len(thirdSlot)) {
 				os.Exit(127)
 			}
-			if err := cstWriteMappedCell(cellView, cstEncodeObserverCell(nonce, 3, 4, cstObserverCauseContinueFailed)); err != nil {
+			if err := cstWriteMappedCell(cellView, cstEncodeObserverCell(nonce, 3, 4, cause)); err != nil {
 				os.Exit(128)
 			}
 			if err := windows.SetEvent(inherited[1]); err != nil {

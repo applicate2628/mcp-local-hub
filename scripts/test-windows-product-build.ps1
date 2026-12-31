@@ -60,7 +60,7 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
     if ($env:MCPHUB_FAKE_RESOURCE_EXIT -eq "93") { exit 93 }
     exit 0
 }
-if ($CommandArgs.Count -ge 1 -and $CommandArgs[0] -eq "build") {
+if ($CommandArgs[0] -eq "build" -or ($CommandArgs[0] -eq "test" -and $CommandArgs -contains "-c")) {
     $outputIndex = [Array]::IndexOf($CommandArgs, "-o")
     if ($outputIndex -lt 0 -or $outputIndex + 1 -ge $CommandArgs.Count) { exit 82 }
     [IO.File]::WriteAllText($CommandArgs[$outputIndex + 1], $(if ($CommandArgs[-1] -eq "./cmd/mcphub-launcher") { "fake-launcher" } else { "fake-product" }))
@@ -73,6 +73,23 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
         if ($index -lt 0 -or $index + 1 -ge $CommandArgs.Count) { exit 83 }
         return $CommandArgs[$index + 1]
     }
+    if ($CommandArgs -contains "--stage-runtime") {
+        $runtimeOutput = Value-After "--runtime-output"
+        New-Item -ItemType Directory -Path $runtimeOutput | Out-Null
+        $index = Join-Path $runtimeOutput "runtime-payload.json"
+        [IO.File]::WriteAllText($index, '{"fixture":"control-data-only"}')
+        Write-Output ([ordered]@{ schema = "hub-runtime-staging-v1";
+            runtime_payload_sha256 = (Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash.ToLowerInvariant();
+            file_count = 1 } | ConvertTo-Json -Compress)
+        exit 0
+    }
+    if ($CommandArgs -contains "--source-snapshot" -and $CommandArgs -notcontains "--candidate" -and
+        $CommandArgs -notcontains "--validate-entry-set-build") {
+        Write-Output ([ordered]@{ schema = "windows-publisher-source-input-v1"; source_epoch = ("a" * 64);
+            source_snapshot_sha256 = (Get-FileHash -LiteralPath (Value-After "--source-snapshot") -Algorithm SHA256).Hash.ToLowerInvariant();
+            file_count = 1 } | ConvertTo-Json -Compress)
+        exit 0
+    }
     if ($CommandArgs -contains "--encode-entry-comments") {
         $request = Get-Content -Raw -LiteralPath (Value-After "--encode-entry-comments") | ConvertFrom-Json
         [IO.File]::WriteAllText(($env:MCPHUB_FAKE_GO_LOG + ".comments-request.json"), ($request | ConvertTo-Json -Compress))
@@ -81,19 +98,28 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
     }
     if ($CommandArgs -contains "--validate-entry-set-build") {
         $entry = Value-After "--validate-entry-set-build"
-        $identityPath = Join-Path (Split-Path $entry) "windows-product-identity.json"
+        $identityRelative = if ($CommandArgs -contains "--runtime-payload") { "mcphub-product/windows-product-identity.json" } else { "windows-product-identity.json" }
+        $identityPath = Join-Path (Split-Path $entry) $identityRelative
         $identity = Get-Content -Raw -LiteralPath $identityPath | ConvertFrom-Json
-        Write-Output ([ordered]@{
+        $observation = [ordered]@{
             schema = "windows-canonical-entry-build-observation-v1"
             build_id = Value-After "--expected-entry-set-build-id"
             registry_projection_sha256 = ("b" * 64)
             canonical_entry_sha256 = (Get-FileHash $entry -Algorithm SHA256).Hash.ToLowerInvariant()
             product_sha256 = $identity.sha256
             identity_sha256 = (Get-FileHash $identityPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        } | ConvertTo-Json -Compress)
+        }
+        if ($CommandArgs -contains "--expected-source-epoch") {
+            $observation.source_epoch = Value-After "--expected-source-epoch"
+        }
+        Write-Output ($observation | ConvertTo-Json -Compress)
         exit 0
     }
     $candidate = Value-After "--candidate"
+    if ($env:MCPHUB_FAKE_MISSING_VERSIONINFO -eq "1") {
+        Write-Error "controlled candidate refusal: VERSIONINFO missing" -ErrorAction Continue
+        exit 86
+    }
     $identity = [ordered]@{
         schema = "windows-product-identity-v1"
         role = "product"
@@ -104,6 +130,14 @@ if ($CommandArgs.Count -ge 2 -and $CommandArgs[0] -eq "run" -and
         commit = Value-After "--expected-commit"
         build_date = Value-After "--expected-build-date"
         sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash.ToLowerInvariant()
+    }
+    if ($CommandArgs -contains "--runtime-payload") {
+        $identity.schema = "windows-product-identity-v2"
+        $identity.source_epoch = Value-After "--expected-source-epoch"
+        $identity.launcher_sha256 = (Get-FileHash -LiteralPath (Value-After "--helper") -Algorithm SHA256).Hash.ToLowerInvariant()
+        $identity.runtime_payload_path = Value-After "--runtime-payload"
+        $runtimeIndex = Join-Path (Split-Path -Parent $candidate) $identity.runtime_payload_path
+        $identity.runtime_payload_sha256 = (Get-FileHash -LiteralPath $runtimeIndex -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     Write-Output ($identity | ConvertTo-Json -Compress)
     exit 0
@@ -275,6 +309,103 @@ Write-Output ('__GOFLAGS_AFTER__=' + `$env:GOFLAGS)
         $encoderCalls = @($validatorCalls | Where-Object { $_.argv -contains "--encode-entry-comments" })
         if ($encoderCalls.Count -ne 1 -or $cuiFlags.Contains("expectedCanonicalEntrySHA256") -or $buildCalls[0].argv -contains "-tags") {
             throw "Build topology contains a launcher hash cycle, extra launcher build, or tagged CUI"
+        }
+        & {
+            $currentSource = Join-Path $fixtureRoot "current-source"
+            $currentBuild = Join-Path $currentSource "build.ps1"
+            $currentArchives = Join-Path $fixtureRoot "current-archives"
+            $currentSnapshot = Join-Path $fixtureRoot "current-snapshot.json"
+            $commandOutput = Join-Path $fixtureRoot "current-command"
+            $stockOutput = Join-Path $fixtureRoot "current-stock"
+            $refusedOutput = Join-Path $fixtureRoot "current-refused"
+            $fixtureName = "windows-canonical-command-test-fixture.json"
+            New-Item -ItemType Directory -Path $currentSource,$currentArchives | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $currentSource "internal/cli") -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $fixtureRoot "cmd") -Destination $currentSource -Recurse
+            Copy-Item -LiteralPath $buildScript,$contract -Destination $currentSource
+            [IO.File]::WriteAllText($currentSnapshot, '{"fixture":"control-data-only"}')
+            $currentInputs = @{
+                CurrentWindowsPackage = $true
+                WindowsTargetArch = "amd64"
+                SourceSnapshotPath = $currentSnapshot
+                RuntimeArchiveDirectory = $currentArchives
+            }
+            $tuple = @{ ReleaseVersion = $releaseVersion; ReleaseCommit = $releaseCommit; ReleaseBuildDate = $releaseBuildDate }
+            $priorFlags = $env:GOFLAGS
+            $priorLog = $env:MCPHUB_FAKE_GO_LOG
+            $priorMissingMetadata = $env:MCPHUB_FAKE_MISSING_VERSIONINFO
+            try {
+                Set-Alias -Name go -Value $fakeGoScriptPath -Scope Local
+                $env:GOFLAGS = "-mod=readonly"
+                $env:MCPHUB_FAKE_GO_LOG = Join-Path $fixtureRoot "current-go.jsonl"
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = $null
+                $metadataRefused = $false
+                try {
+                    & $currentBuild @currentInputs -CanonicalEntryCommandTestProduct -OutputDirectory $refusedOutput -PrintPlanJson | Out-Null
+                } catch {
+                    if ($_.Exception.Message -notlike "*requires ReleaseVersion, ReleaseCommit, and ReleaseBuildDate*") { throw }
+                    $metadataRefused = $true
+                }
+                if (-not $metadataRefused -or (Test-Path -LiteralPath $refusedOutput) -or (Test-Path -LiteralPath $env:MCPHUB_FAKE_GO_LOG)) {
+                    throw "current command Product must refuse a missing release tuple before invoking Go or writing output"
+                }
+                $stockPlan = (& $currentBuild @currentInputs @tuple -OutputDirectory $stockOutput -PrintPlanJson) | ConvertFrom-Json
+                $commandPlan = (& $currentBuild @currentInputs @tuple -OutputDirectory $commandOutput -PrintPlanJson -CanonicalEntryCommandTestProduct) | ConvertFrom-Json
+                $stockProduct = $stockPlan.artifacts | Where-Object { $_.role -ceq "product" }
+                if ($stockPlan.testOnly -or $stockPlan.PSObject.Properties.Name -contains "canonicalCommandFixture" -or $stockProduct.source -cne "./cmd/mcphub" -or
+                    -not $commandPlan.testOnly -or @($commandPlan.buildTags).Count -ne 0 -or
+                    $commandPlan.canonicalCommandFixture -cne (Join-Path $commandOutput $fixtureName) -or
+                    (Test-Path -LiteralPath $commandOutput) -or (Test-Path -LiteralPath $stockOutput)) {
+                    throw "current command Product plan did not preserve the stock plan or isolate fixture issuance"
+                }
+                & $currentBuild @currentInputs @tuple -OutputDirectory $commandOutput -CanonicalEntryCommandTestProduct | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "controlled current command Product build failed" }
+                $calls = @(Get-Content -LiteralPath $env:MCPHUB_FAKE_GO_LOG | ForEach-Object { $_ | ConvertFrom-Json })
+                $compileCalls = @($calls | Where-Object { $_.argv[0] -in @("build", "test") })
+                if ($compileCalls.Count -ne 2 -or $compileCalls[0].argv[0] -cne "build" -or $compileCalls[0].argv[-1] -cne "./cmd/mcphub-launcher" -or
+                    $compileCalls[1].argv[0] -cne "test" -or $compileCalls[1].argv -notcontains "-c" -or $compileCalls[1].argv[-1] -cne "./internal/cli" -or
+                    $compileCalls[1].argv -contains "-tags" -or @($compileCalls | Where-Object { $_.goflags -cne "-mod=readonly" }).Count -ne 0) {
+                    throw "current command Product must compile the ordinary launcher and one private CLI test executable in order"
+                }
+                $argvUsed = [string[]]$compileCalls[1].argv
+                $flagsAt = [Array]::IndexOf($argvUsed, "-ldflags")
+                $registryBase64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($contract))
+                $requiredFlags = @("buildinfo.publisherSourceEpoch=$("a" * 64)", "buildinfo.version=$releaseVersion", "buildinfo.commit=$releaseCommit",
+                    "buildinfo.date=$releaseBuildDate", "compiledWindowsProductRegistryBase64=$registryBase64", "-H windowsgui")
+                if ($flagsAt -lt 0 -or @($requiredFlags | Where-Object { -not $argvUsed[$flagsAt + 1].Contains($_) }).Count -ne 0) {
+                    throw "current command Product lost its Source, release metadata, registry, or GUI subsystem binding"
+                }
+                $issued = Get-Content -Raw -LiteralPath (Join-Path $commandOutput $fixtureName) | ConvertFrom-Json
+                if ($issued.entry_set.source_epoch -cne ("a" * 64) -or $issued.entry_set.product_root -cne $commandOutput -or
+                    $issued.entry_set.product_version -cne $releaseVersion -or $issued.entry_set.reverse_projection -cne "../mcphub.exe" -or
+                    $issued.entry_set.build_id -notmatch '^[0-9a-f]{32}$' -or (Test-Path -LiteralPath (Join-Path $commandOutput "private-serena-runtime-product.json"))) {
+                    throw "current command Product issued the wrong fixture"
+                }
+                $artifactFiles = @{
+                    canonical_entry_sha256 = "mcphub.exe"
+                    product_sha256 = "mcphub-product/mcphub.exe"
+                    identity_sha256 = "mcphub-product/windows-product-identity.json"
+                }
+                foreach ($field in $artifactFiles.Keys) {
+                    $actual = (Get-FileHash -LiteralPath (Join-Path $commandOutput $artifactFiles[$field]) -Algorithm SHA256).Hash.ToLowerInvariant()
+                    if ($issued.entry_set.$field -cne $actual) { throw "current command Product fixture changed $field" }
+                }
+                $runtimeHash = (Get-FileHash -LiteralPath (Join-Path $commandOutput "mcphub-product/runtime-payload.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($issued.runtime_payload_sha256 -cne $runtimeHash) { throw "current command Product fixture lost its runtime payload hash" }
+
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = "1"
+                $candidateRefusal = @(& $currentBuild @currentInputs @tuple -OutputDirectory $refusedOutput -CanonicalEntryCommandTestProduct 2>&1)
+                $candidateExit = $LASTEXITCODE
+                if ($candidateExit -ne 86 -or ($candidateRefusal -join "`n") -notlike "*VERSIONINFO missing*" -or
+                    (Test-Path -LiteralPath (Join-Path $refusedOutput $fixtureName))) {
+                    throw "current command Product must preserve validator refusal and leave no issued fixture (exit=$candidateExit)"
+                }
+                Write-Host "PASS: controlled V4 command fixture issued only after Product and entry-set checks, with release and VERSIONINFO refusals exercised."
+            } finally {
+                $env:GOFLAGS = $priorFlags
+                $env:MCPHUB_FAKE_GO_LOG = $priorLog
+                $env:MCPHUB_FAKE_MISSING_VERSIONINFO = $priorMissingMetadata
+            }
         }
         $env:MCPHUB_FAKE_GOARCH = "arm64"
         $nativeArmJson = & $pwsh -NoProfile -File (Join-Path $fixtureRoot "build.ps1") -PrintPlanJson
@@ -492,23 +623,20 @@ if ($publishWorkflow -notmatch "(?s)push:\s*\n\s*tags:\s*\n\s*- 'v\*\.\*\.\*'" -
     $publishWorkflow -notmatch "(?s)workflow_dispatch:.+dry_run:.+default:\s*true" -or
     $publishWorkflow -notmatch "\^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+" -or
     $publishWorkflow -notmatch 'case "\$V" in \*-\*\) TAG="--tag beta"' -or
-    @([regex]::Matches($publishWorkflow, 'npm publish --provenance --access public')).Count -ne 2) {
+    @([regex]::Matches($publishWorkflow, 'npm publish "\$(?:PLATFORM|META)_ARCHIVE" --provenance --access public')).Count -ne 2) {
     throw "npm publish workflow must preserve trigger, dry-run, semver, beta-tag, and provenance behavior"
 }
 $publishStep = $publishWorkflow.Substring($publishStepStart)
-$platformLoops = @([regex]::Matches($publishStep, '(?ms)^ {10}for d in \$TARGETS; do\r?\n.*?^ {10}done[ \t]*\r?$'))
-$platformPublishPattern = '(?m)^ {12}\( cd "npm/packages/\$d" && npm publish --provenance --access public \$TAG \$DRY \)\s*$'
-$metaPublishPattern = '(?m)^ {10}\( cd npm && npm publish --provenance --access public \$TAG \$DRY \)\s*$'
-$platformPublishes = @([regex]::Matches($publishStep, $platformPublishPattern))
-$metaPublishes = @([regex]::Matches($publishStep, $metaPublishPattern))
-if ($publishStep -match '\|\|\s*true' -or $platformPublishes.Count -ne 1 -or $metaPublishes.Count -ne 1) {
-    throw "npm publish workflow must use exactly two direct unmasked fail-propagating publish commands"
-}
-if ($platformLoops.Count -ne 1 -or
-    $platformPublishes[0].Index -le $platformLoops[0].Index -or
-    $platformPublishes[0].Index -ge ($platformLoops[0].Index + $platformLoops[0].Length) -or
-    $metaPublishes[0].Index -le ($platformLoops[0].Index + $platformLoops[0].Length)) {
-    throw "npm publish workflow must publish platform packages inside the catalog loop and the meta package after it"
+$platformPublish = [regex]::Match($publishStep, '(?m)^ {10}npm publish "\$PLATFORM_ARCHIVE" --provenance --access public \$TAG \$DRY[ \t]*\r?$')
+$metaPublish = [regex]::Match($publishStep, '(?m)^ {10}npm publish "\$META_ARCHIVE" --provenance --access public \$TAG \$DRY[ \t]*\r?$')
+$archiveChecks = [regex]::Match($publishStep, '(?m)^ {10}verify_archive "\$PLATFORM_ARCHIVE" "applicate2628-mcp-local-hub-win32-x64-\$V\.tgz" "\$PLATFORM_ARCHIVE_SHA256"\r?\n {10}verify_archive "\$META_ARCHIVE" "mcp-local-hub-\$V\.tgz" "\$META_ARCHIVE_SHA256"[ \t]*\r?$')
+$metaChecks = [regex]::Matches($publishStep, '(?m)^ {10}verify_archive "\$META_ARCHIVE" "mcp-local-hub-\$V\.tgz" "\$META_ARCHIVE_SHA256"[ \t]*\r?$')
+if ($publishStep -notmatch '(?m)^ {8}shell: bash[ \t]*\r?$' -or
+    $publishStep -match '\|\|\s*true' -or -not $archiveChecks.Success -or
+    -not $platformPublish.Success -or -not $metaPublish.Success -or
+    $archiveChecks.Index -ge $platformPublish.Index -or $metaChecks.Count -ne 2 -or
+    $metaChecks[1].Index -le $platformPublish.Index -or $metaChecks[1].Index -ge $metaPublish.Index) {
+    throw "npm publish workflow must preflight both archives and recheck the pending meta after the platform publish"
 }
 if ($publishWorkflow -match [regex]::Escape("go generate ./cmd/mcphub")) {
     throw "npm publish workflow must not call the retired go:generate resource path"
@@ -516,24 +644,36 @@ if ($publishWorkflow -match [regex]::Escape("go generate ./cmd/mcphub")) {
 if ($publishWorkflow -notmatch 'COMMIT="\$\(git rev-parse HEAD\)"') {
     throw "npm publish workflow must capture the full Windows release commit"
 }
-$packageSetStep = [regex]::Match($publishWorkflow, '(?ms)^ {6}- name:[^\r\n]*\r?\n {8}id: package_set[ \t]*\r?\n.*?(?=^ {6}- name:|\z)').Value
-$targetAdmissionPattern = '(?m)^ {10}TARGETS="\$\(node -e "process\.stdout\.write\(Object\.keys\(require\(''\./npm/lib/platform-binary''\)\.PACKAGE_BY_PLATFORM\)\.join\('' ''\)\)"\)"\r?\n {10}if \[ "\$TARGETS" != "win32-x64" \]; then\r?\n {12}echo "::error::[^"\r\n]*"; exit 1\r?\n {10}fi\r?\n {10}echo "targets=\$TARGETS" >> "\$GITHUB_OUTPUT"[ \t]*\r?$'
-if ($packageSetStep -notmatch $targetAdmissionPattern -or
-    $publishStep -notmatch '(?m)^ {10}TARGETS: \$\{\{ steps\.package_set\.outputs\.targets \}\}[ \t]*\r?$') {
+$packageSetStep = [regex]::Match($publishWorkflow, '(?ms)^ {6}- name: Set package versions \+ regenerate platform packages\r?\n.*?(?=^ {6}- name:|\z)').Value
+$targetAdmissionPattern = '(?m)^ {10}TARGETS="\$\(node -e "process\.stdout\.write\(Object\.keys\(require\(''\./npm/lib/platform-binary''\)\.PACKAGE_BY_PLATFORM\)\.join\('' ''\)\)"\)"\r?\n {10}if \[ "\$TARGETS" != "win32-x64" \]; then\r?\n {12}echo "::error::[^"\r\n]*"; exit 1\r?\n {10}fi[ \t]*\r?$'
+if ($packageSetStep -notmatch $targetAdmissionPattern) {
     throw "npm publish workflow must publish only the admitted Windows x64 catalog target"
 }
-if ($publishWorkflow -notmatch '(?s)build\.ps1.+-WindowsTargetArch.+-ReleaseVersion.+-ReleaseCommit.+-ReleaseBuildDate') {
-    throw "npm publish workflow must delegate Windows payload generation to build.ps1 with the captured tuple"
-}
 $nativeBuildStep = [regex]::Match($publishWorkflow, '(?ms)^ {6}- name:[^\r\n]*\r?\n {8}id: native[ \t]*\r?\n.*?(?=^ {6}- name:|\z)').Value
-$directWindowsBuildPattern = '(?m)^ {14}win32-x64\)\r?\n {16}\(\r?\n {18}cd "\$SOURCE_EXPORT"\r?\n {18}pwsh -NoProfile -File \./build\.ps1 \\\r?\n {20}-WindowsTargetArch amd64 \\\r?\n {20}-OutputDirectory "\$CHECKOUT/npm/packages/\$d/bin" \\\r?\n {20}-ReleaseVersion "\$V" \\\r?\n {20}-ReleaseCommit "\$COMMIT" \\\r?\n {20}-ReleaseBuildDate "\$DATE" \\\r?\n {20}-SourceSnapshotPath "\$SOURCE_SNAPSHOT"\r?\n {16}\)\r?\n {16};;[ \t]*\r?$'
+$fetchPlan = [regex]::Match($nativeBuildStep, '(?m)^ {12}go run \./tools/windows-product-validate --runtime-fetch-plan \\\r?\n {14}--source-root "\$SOURCE_EXPORT" \\\r?\n {14}--source-snapshot "\$SOURCE_SNAPSHOT" \\\r?\n {14}--expected-source-epoch "\$SOURCE_EPOCH"\r?\n {10}\) > "\$RUNTIME_PLAN"[ \t]*\r?$')
+$fetchProgram = $nativeBuildStep.IndexOf('RUNTIME_PLAN="$RUNTIME_PLAN" RUNTIME_ARCHIVES=')
+$planEncoding = $nativeBuildStep.IndexOf("!raw.equals(Buffer.from(JSON.stringify(plan) + '\n'))")
+$downloadLoop = $nativeBuildStep.IndexOf('for (const archive of archives) await download(archive);')
+if (-not $fetchPlan.Success -or $fetchProgram -le $fetchPlan.Index -or
+    $planEncoding -le $fetchProgram -or $downloadLoop -le $planEncoding) {
+    throw "npm publish workflow must obtain and verify the compact runtime plan from the original prepared source before acquisition"
+}
+$directWindowsBuildPattern = '(?m)^ {10}\(\r?\n {12}cd "\$SOURCE_EXPORT"\r?\n {12}pwsh -NoProfile -File \./build\.ps1 \\\r?\n {14}-CurrentWindowsPackage \\\r?\n {14}-WindowsTargetArch amd64 \\\r?\n {14}-OutputDirectory "\$PLATFORM_STAGE/bin" \\\r?\n {14}-ReleaseVersion "\$V" \\\r?\n {14}-ReleaseCommit "\$COMMIT" \\\r?\n {14}-ReleaseBuildDate "\$DATE" \\\r?\n {14}-SourceSnapshotPath "\$SOURCE_SNAPSHOT" \\\r?\n {14}-RuntimeArchiveDirectory "\$RUNTIME_ARCHIVES"\r?\n {10}\)[ \t]*\r?$'
 if ($nativeBuildStep -notmatch '(?m)^ {8}shell: bash[ \t]*\r?$' -or
     $nativeBuildStep -notmatch $directWindowsBuildPattern) {
-    throw "npm publish workflow must run the snapshot-bound Windows build as an unmasked Bash subshell"
+    throw "npm publish workflow must run the snapshot-bound Windows V4 build as an unmasked Bash subshell"
 }
-if ($publishWorkflow -notmatch 'tools/windows-product-validate' -or
-    $publishWorkflow -match 'mcphub-pe-admit') {
-    throw "npm publish workflow must use only the repository product validator"
+$platformPackStep = [regex]::Match($publishWorkflow, '(?ms)^ {6}- name:[^\r\n]*\r?\n {8}id: platform_pack[ \t]*\r?\n.*?(?=^ {6}- name:|\z)').Value
+$packValidationPattern = '(?m)^ {12}go run \./tools/windows-product-validate \\\r?\n {14}--candidate "\$PLATFORM_STAGE/bin/mcphub-product/mcphub\.exe" \\\r?\n {14}--helper "\$PLATFORM_STAGE/bin/mcphub\.exe" \\\r?\n {14}--expected-version "\$VERSION" \\\r?\n {14}--expected-commit "\$COMMIT" \\\r?\n {14}--expected-build-date "\$BUILD_DATE" \\\r?\n {14}--expected-source-epoch "\$SOURCE_EPOCH" \\\r?\n {14}--runtime-payload runtime-payload\.json \\\r?\n {14}--pack "\$ARCHIVE" \\\r?\n {14}--pack-source-root "\$SOURCE_EXPORT" \\\r?\n {14}--pack-source-snapshot "\$SOURCE_SNAPSHOT"[ \t]*\r?$'
+if ($platformPackStep -notmatch $packValidationPattern -or $publishWorkflow -match 'mcphub-pe-admit') {
+    throw "npm publish workflow must use the repository product validator on the actual Windows V4 archive and original prepared source"
+}
+$metaPackStep = [regex]::Match($publishWorkflow, '(?ms)^ {6}- name:[^\r\n]*\r?\n {8}id: meta_pack[ \t]*\r?\n.*?(?=^ {6}- name:|\z)').Value
+$metaValidationPattern = '(?m)^ {12}go run \./tools/windows-product-validate --meta-pack "\$ARCHIVE" \\\r?\n {14}--pack-source-root "\$SOURCE_EXPORT" \\\r?\n {14}--pack-source-snapshot "\$SOURCE_SNAPSHOT" \\\r?\n {14}--expected-source-epoch "\$SOURCE_EPOCH" \\\r?\n {14}--expected-version "\$VERSION"\r?\n {10}\) > "\$PACK_OWNER/verification\.json"[ \t]*\r?$'
+$metaEncoding = $metaPackStep.IndexOf("!raw.equals(Buffer.from(JSON.stringify(receipt) + '\n'))")
+$metaDigest = $metaPackStep.IndexOf('process.stdout.write(receipt.archive_sha256)')
+if ($metaPackStep -notmatch $metaValidationPattern -or $metaEncoding -lt 0 -or $metaDigest -le $metaEncoding) {
+    throw "npm publish workflow must check the compact meta verifier receipt before forwarding its digest"
 }
 
 $encodingProbe = Join-Path $scratchRoot "windows-build-json-encoding-$PID-$([Guid]::NewGuid().ToString('N'))"

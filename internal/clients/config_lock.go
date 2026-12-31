@@ -90,12 +90,9 @@ func withConfigLockExecutionContextMode(configPath string, ctx context.Context, 
 	return withConfigLockExecutionContextPolicy(configPath, ctx, fn, createParent, false)
 }
 
-func withConfigLockExecutionContextPolicy(configPath string, ctx context.Context, fn func() error, createParent, requireFlock bool, afterAcquire ...func()) (execution configLockExecution, err error) {
-	defer func() {
-		if !execution.releaseDefined {
-			execution.primaryErr = err
-		}
-	}()
+// lockConfigProcessMutex acquires only the existing, process-local owner.
+// It neither opens a file nor provides cross-process exclusion.
+func lockConfigProcessMutex(configPath string, ctx context.Context) (func(), error) {
 	mu := perPathMutex(configPath)
 	if ctx == nil {
 		mu.Lock()
@@ -103,12 +100,25 @@ func withConfigLockExecutionContextPolicy(configPath string, ctx context.Context
 		for !mu.TryLock() {
 			select {
 			case <-ctx.Done():
-				return execution, ctx.Err()
+				return nil, ctx.Err()
 			case <-time.After(10 * time.Millisecond):
 			}
 		}
 	}
-	defer mu.Unlock()
+	return mu.Unlock, nil
+}
+
+func withConfigLockExecutionContextPolicy(configPath string, ctx context.Context, fn func() error, createParent, requireFlock bool, afterAcquire ...func()) (execution configLockExecution, err error) {
+	defer func() {
+		if !execution.releaseDefined {
+			execution.primaryErr = err
+		}
+	}()
+	unlock, lockErr := lockConfigProcessMutex(configPath, ctx)
+	if lockErr != nil {
+		return execution, lockErr
+	}
+	defer unlock()
 	if ctx != nil && ctx.Err() != nil {
 		return execution, ctx.Err()
 	}
@@ -351,6 +361,134 @@ type lockingClient struct {
 	codexProjectRunner CodexProjectConfigLockRunner
 }
 
+// withGlobalCodexReadOwner serializes with the exact process-local writer.
+// A native reader must still own and release the existing physical sidecar.
+func (l *lockingClient) withGlobalCodexReadOwner(ctx context.Context, body func(*codexCLI) error) error {
+	if l == nil || ctx == nil || body == nil || ctx.Value(projectPolicyTransactionContextKey{}) != nil {
+		return managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	c, ok := l.Client.(*codexCLI)
+	if !ok || c == nil || c.isProjectBound() || !filepath.IsAbs(c.ConfigPath()) {
+		return managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	path := c.ConfigPath() // exactly the same mutex key as the ordinary writer
+	unlock, err := lockConfigProcessMutex(path, ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return body(c)
+}
+
+// globalCodexSnapshotFromOwnedRead returns only a point-in-time projection.
+func (l *lockingClient) globalCodexSnapshotFromOwnedRead(ctx context.Context, name string, read func(context.Context, string) ([]byte, error)) (ManagedRegistrationEntrySnapshot, error) {
+	var snapshot ManagedRegistrationEntrySnapshot
+	if name == "" || read == nil {
+		return snapshot, managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	err := l.withGlobalCodexReadOwner(ctx, func(c *codexCLI) error {
+		path := c.ConfigPath()
+		lockPath := path + ".lock"
+		if err := unconfirmedConfigLockRelease(lockPath); err != nil {
+			return err
+		}
+		data, err := read(ctx, path)
+		if err != nil {
+			if errors.Is(err, ErrConfigLockReleaseUnconfirmed) {
+				err = recordUnconfirmedConfigLockRelease(lockPath, err)
+			}
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_, snapshot, err = c.managedRegistrationSnapshotFromConfigBytes(name, data)
+		if err != nil {
+			return err
+		}
+		return ctx.Err()
+	})
+	if err != nil {
+		return ManagedRegistrationEntrySnapshot{}, err
+	}
+	return snapshot, nil
+}
+
+// VisitGlobalCodexManagedAliasSnapshot projects one originally owned native
+// image while the real writer mutex and native shared sidecar are live. read
+// synchronously lends bytes inside that sidecar and confirms release on return.
+// visit observes data only. It must not reenter a client decorator or mutate
+// state. Neither a snapshot nor a nil result authorizes a later action.
+func VisitGlobalCodexManagedAliasSnapshot(ctx context.Context, client Client, logical string, desired MCPEntry, read func(context.Context, string, func([]byte) error) error, visit func(string, ManagedRegistrationEntrySnapshot) error) error {
+	l, ok := client.(*lockingClient)
+	if !ok || logical == "" || desired.Name != logical+"-mcphub" || read == nil || visit == nil {
+		return managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	return l.withGlobalCodexReadOwner(ctx, func(c *codexCLI) error {
+		path := c.ConfigPath()
+		lockPath := path + ".lock"
+		if err := unconfirmedConfigLockRelease(lockPath); err != nil {
+			return err
+		}
+		active, entered := true, false
+		var bodyErr error
+		readErr := read(ctx, path, func(data []byte) error {
+			if !active {
+				return managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+			}
+			if entered {
+				bodyErr = errors.Join(bodyErr, managedRegistrationError(ManagedRegistrationFailureSafeProjection))
+				return nil
+			}
+			entered = true
+			bodyErr = func() error {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				servers, err := codexLayerServersFromBytes(data)
+				if err != nil {
+					return err
+				}
+				if _, present := servers[logical]; present {
+					return managedRegistrationError(ManagedRegistrationFailurePreconditionConflict)
+				}
+				table, present, err := codexRawLayerEntry(servers, desired.Name)
+				if err != nil || !present {
+					return errors.Join(err, managedRegistrationError(ManagedRegistrationFailurePreconditionConflict))
+				}
+				raw, snapshot, err := c.managedRegistrationSnapshotFromTable(desired.Name, data, table)
+				if err != nil {
+					return err
+				}
+				if raw.entry == nil || raw.entry.URL != desired.URL || len(raw.entry.Headers) != 0 {
+					return managedRegistrationError(ManagedRegistrationFailurePreconditionConflict)
+				}
+				want := desired
+				want.Disabled = snapshot.EnabledState == ManagedRegistrationDisabled
+				match, err := l.managedRegistrationDesiredMatchesProjection(want.Name, want, raw, snapshot)
+				if err != nil || !match {
+					return errors.Join(err, managedRegistrationError(ManagedRegistrationFailurePreconditionConflict))
+				}
+				return visit(path, snapshot)
+			}()
+			// A nested observer's refusal must not poison the global lock key.
+			// Only this native scope's own release result goes to its ledger.
+			return nil
+		})
+		active = false
+		if errors.Is(readErr, ErrConfigLockReleaseUnconfirmed) {
+			readErr = recordUnconfirmedConfigLockRelease(lockPath, readErr)
+		}
+		if readErr == nil && !entered {
+			return managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+		}
+		return errors.Join(readErr, bodyErr, ctx.Err())
+	})
+}
+
 func (l *lockingClient) projectCodex() (*codexCLI, bool) {
 	if l == nil {
 		return nil, false
@@ -471,6 +609,9 @@ type ConditionalEntryMutationRequest struct {
 	// RemovalSourceToken opts explicit removal into the physical compare/splice
 	// owner. It grants no historical restore or stdio cleanup capability.
 	RemovalSourceToken string
+	// For format-owned removal without a physical token, bind the concrete
+	// serializer to the same guarded publisher. Only the lock owner supplies it.
+	removalSnapshot *ConfigWriteSnapshot
 }
 
 // EntryMutationDependency is one additional live-entry predicate that must
@@ -789,7 +930,7 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 					}
 				}
 			} else {
-				observed.MutationErr = l.Client.RemoveEntry(req.EntryName)
+				observed.MutationErr = l.removeEntryWithSnapshot(req.EntryName, req.removalSnapshot)
 			}
 		}
 		observed.After, observed.ObservationErr = l.Client.GetEntry(req.EntryName)
@@ -826,7 +967,14 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 	}
 	var lockErr error
 	if req.Context == nil {
-		lockErr = l.withPlainMutationLock(body)
+		if _, projectBound := l.projectCodex(); projectBound {
+			lockErr = l.withPlainMutationLock(body)
+		} else {
+			var execution configLockExecution
+			execution, lockErr = withConfigLockExecution(l.Client.ConfigPath(), body)
+			observed.ReleaseConfirmed = execution.releaseConfirmed
+			observed.ReleaseErr = execution.releaseErr
+		}
 	} else if _, projectBound := l.projectCodex(); projectBound {
 		observed.PreparationErr = errors.New("conditional entry mutation: bounded project lock unsupported")
 		return observed

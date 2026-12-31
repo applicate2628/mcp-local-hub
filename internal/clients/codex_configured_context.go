@@ -25,10 +25,12 @@ type codexConfiguredContext struct {
 	globalEntry, projectEntry                 map[string]any
 	routeSHA, contextSHA, layerSHA, policySHA string
 	replayContextSHA                          string
+	systemConfigPath                          string
+	readKind                                  codexNativeReadKind
 }
 
 func (c codexConfiguredContext) equal(other codexConfiguredContext) bool {
-	if c.routeSHA != other.routeSHA || c.contextSHA != other.contextSHA || c.layerSHA != other.layerSHA || c.policySHA != other.policySHA || len(c.files) != len(other.files) {
+	if c.readKind != other.readKind || c.routeSHA != other.routeSHA || c.contextSHA != other.contextSHA || c.layerSHA != other.layerSHA || c.policySHA != other.policySHA || len(c.files) != len(other.files) {
 		return false
 	}
 	for index := range c.files {
@@ -125,13 +127,20 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 		}
 	}
 	projectEntry, present, err := codexConfiguredRawEntry(projectDocument, logical)
-	out.projectEntry = cloneCodexRawEntry(projectEntry)
+	out.projectEntry = projectEntry
 	if err != nil {
 		return out, err
 	}
+	out.readKind = codexNativeMCPGet
 	if present {
 		for key, value := range projectEntry {
 			switch key {
+			case "command":
+				command, ok := value.(string)
+				if !ok || command == "" {
+					return out, errors.New("native project command declaration invalid")
+				}
+				out.readKind = codexNativeConfiguredRead
 			case "enabled":
 				if _, ok := value.(bool); !ok {
 					return out, errors.New("native project enabled type invalid")
@@ -164,7 +173,8 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	}
 	home := filepath.Dir(globalPath)
 	conditional := []codexConfiguredFile{}
-	for _, path := range []string{filepath.Join(systemRoot, "OpenAI", "Codex", "config.toml"), filepath.Join(systemRoot, "OpenAI", "Codex", "requirements.toml"), filepath.Join(home, "managed_config.toml"), filepath.Join(home, "cloud-config-bundle-cache.json")} {
+	out.systemConfigPath = filepath.Join(systemRoot, "OpenAI", "Codex", "config.toml")
+	for _, path := range []string{out.systemConfigPath, filepath.Join(systemRoot, "OpenAI", "Codex", "requirements.toml"), filepath.Join(home, "managed_config.toml"), filepath.Join(home, "cloud-config-bundle-cache.json")} {
 		file, err := readCodexConfiguredFile(path, 4<<20, readIO.sourceClose)
 		out.files = append(out.files, file)
 		if err != nil || file.layer.Present {
@@ -181,14 +191,18 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	conditional = append(conditional, auth)
 	out.executable, err = readIO.lookup("codex")
 	if err != nil {
-		return out, err
+		return out, &codexConfiguredPrerequisiteFailure{CodexSourceExecutableUnresolved, err}
 	}
-	command, err := resolveCodexProviderCommandWithLookup(out.executable, readIO.lookup, codexNativeMCPGet, logical, readIO.shimClose)
+	nativeLogical := logical
+	if out.readKind == codexNativeConfiguredRead {
+		nativeLogical = ""
+	}
+	command, err := resolveCodexProviderCommandWithLookup(out.executable, readIO.lookup, out.readKind, nativeLogical, readIO.shimClose)
 	if err != nil {
 		return out, err
 	}
 	command.Dir, command.Env = root, append([]string(nil), out.environment...)
-	routeFiles, definition, err := qualifyCodexConfiguredRoute(out.executable, command.Path, command.Args)
+	routeFiles, definition, err := qualifyCodexConfiguredRoute(out.executable, command.Path, command.Args, out.readKind)
 	out.files = append(out.files, routeFiles...)
 	if err != nil {
 		return out, err
@@ -378,8 +392,11 @@ func codexConfiguredPackage(path, version string, native bool) (codexConfiguredF
 		return file, err
 	}
 	var name, actualVersion string
-	if json.Unmarshal(object["name"], &name) != nil || json.Unmarshal(object["version"], &actualVersion) != nil || name != "@openai/codex" || (version != "" && actualVersion != version) {
+	if json.Unmarshal(object["name"], &name) != nil || json.Unmarshal(object["version"], &actualVersion) != nil || name != "@openai/codex" {
 		return file, errors.New("native package definition version unsupported")
+	}
+	if version != "" && actualVersion != version {
+		return file, &codexConfiguredPrerequisiteFailure{CodexSourceReleaseUnqualified, errors.New("native package definition version unsupported")}
 	}
 	if !native {
 		if _, err := codexConfiguredProducerDefinition(actualVersion); err != nil {
@@ -406,14 +423,18 @@ func codexConfiguredPackage(path, version string, native bool) (codexConfiguredF
 	return file, nil
 }
 
-func qualifyCodexConfiguredRoute(resolved, executable string, args []string) (files []codexConfiguredFile, definition codexConfiguredDefinition, resultErr error) {
+func qualifyCodexConfiguredRoute(resolved, executable string, args []string, kind codexNativeReadKind) (files []codexConfiguredFile, definition codexConfiguredDefinition, resultErr error) {
 	if !filepath.IsAbs(resolved) || !filepath.IsAbs(executable) {
-		return nil, definition, errors.New("native route must be absolute")
+		return nil, definition, &codexConfiguredPrerequisiteFailure{CodexSourceInstallLayoutUnsupported, errors.New("native route must be absolute")}
 	}
 	var nativePath, packageRoot string
 	if strings.EqualFold(filepath.Ext(resolved), ".cmd") {
-		if len(args) != 6 {
-			return nil, definition, errors.New("native npm route argument shape unsupported")
+		argumentCount := 6
+		if kind == codexNativeConfiguredRead {
+			argumentCount = 5
+		}
+		if len(args) != argumentCount {
+			return nil, definition, &codexConfiguredPrerequisiteFailure{CodexSourceInstallLayoutUnsupported, errors.New("native npm route argument shape unsupported")}
 		}
 		packageRoot = filepath.Dir(filepath.Dir(args[1]))
 		// This is the actual stock npm optional-package relationship; unknown
@@ -424,7 +445,7 @@ func qualifyCodexConfiguredRoute(resolved, executable string, args []string) (fi
 		nativeRoot := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(nativePath))))
 		packageRoot = filepath.Dir(filepath.Dir(filepath.Dir(nativeRoot)))
 		if !strings.EqualFold(nativePath, filepath.Join(packageRoot, "node_modules", "@openai", "codex-win32-x64", "vendor", "x86_64-pc-windows-msvc", "bin", "codex.exe")) {
-			return nil, definition, errors.New("native executable package association unavailable")
+			return nil, definition, &codexConfiguredPrerequisiteFailure{CodexSourceInstallLayoutUnsupported, errors.New("native executable package association unavailable")}
 		}
 	}
 	main, err := codexConfiguredPackage(filepath.Join(packageRoot, "package.json"), "", false)

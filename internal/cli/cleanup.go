@@ -85,7 +85,11 @@ See also: stop, restart, status, language-server cleanup.`,
 				return err
 			}
 			if len(orphans) == 0 {
-				fmt.Fprintln(cmd.OutOrStdout(), "No orphan processes found.")
+				message := "No orphan processes found."
+				if dryRun && !api.CleanupOrphansSupported() {
+					message = "Orphan preview is not available on this platform. Nothing changed."
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), message)
 				return nil
 			}
 			totalRAM := uint64(0)
@@ -112,16 +116,9 @@ See also: stop, restart, status, language-server cleanup.`,
 				fmt.Fprintln(cmd.OutOrStdout(), "(dry-run — no processes killed. Re-run with --confirm to kill the 'will clean' rows.)")
 				return nil
 			}
-			killed, skipped := 0, 0
-			for _, o := range orphans {
-				if o.KillErr != "" {
-					skipped++
-				} else {
-					killed++
-				}
-			}
-			fmt.Fprintf(cmd.OutOrStdout(), "killed: %d · skipped: %d · total: %d\n",
-				killed, skipped, len(orphans))
+			summary := api.SummarizeCleanup(orphans)
+			fmt.Fprintf(cmd.OutOrStdout(), "killed: %d · skipped: %d · unconfirmed: %d · total: %d · settlement complete: %t\n",
+				summary.Killed, summary.Skipped, summary.Unconfirmed, len(orphans), summary.SettlementComplete)
 			for _, o := range orphans {
 				if o.KillErr != "" {
 					fmt.Fprintf(cmd.OutOrStderr(), "  ✗ PID %d: %s\n", o.PID, o.KillErr)

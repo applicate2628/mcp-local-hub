@@ -147,8 +147,7 @@ export async function deleteBackup(
 //
 // Each cleanup endpoint accepts the same body shape: apply + filter
 // flags. apply=false (or omitted) lists candidates without killing
-// (dry-run); apply=true returns the same list with kill_err populated
-// for any per-PID failures and counters for the summary.
+// (dry-run); apply=true also returns per-process settlement facts and counts.
 //
 // Codex Cloud bot P2 on PR #131 / kosyak
 // 2026-05-07-destructive-endpoint-with-unsafe-zero-value-default.md:
@@ -172,6 +171,7 @@ export type OrphanProcess = {
   age_sec: number;
   ram_bytes: number;
   kill_err?: string;
+  action_settlement?: CleanupActionSettlementV1;
   /**
    * started_at is the RFC3339Nano process start time from the census. Together
    * with pid it is the identity the apply path confirms: the GUI binds the kill
@@ -200,6 +200,15 @@ export type OrphanProcess = {
   match_source?: string;
 };
 
+/** Versioned apply-time facts from the cleanup backend. */
+export type CleanupActionSettlementV1 = {
+  version: 1;
+  action: "not-attempted" | "not-acquired" | "acquired" | "unknown";
+  exit: "not-observed" | "already-exited" | "confirmed" | "unconfirmed";
+  handle: "not-acquired" | "closed" | "unconfirmed" | "unknown";
+  issues?: string[];
+};
+
 export type LogWatcher = {
   pid: number;
   parent_pid: number;
@@ -218,7 +227,22 @@ export type CleanupOrphansResponse = {
   orphans: OrphanProcess[];
   killed: number;
   skipped: number;
+  // Older producers and preview responses omit these fields.
+  unconfirmed?: number;
+  settlement_complete?: boolean;
 };
+
+export function describeCleanupSettlement(result: CleanupOrphansResponse): { text: string; complete: boolean } {
+  const unconfirmed = result.unconfirmed ?? "unavailable";
+  const complete = unconfirmed === 0 && result.settlement_complete === true;
+  const status = result.settlement_complete === undefined || unconfirmed === "unavailable"
+    ? "status unavailable (legacy response)"
+    : complete ? "complete" : "incomplete";
+  return {
+    complete,
+    text: `Cleanup result. Killed ${result.killed}, skipped ${result.skipped}, unconfirmed ${unconfirmed}. Settlement ${status}.`,
+  };
+}
 
 // AggressiveCleanupResponse extends the orphan response with the confirm
 // `token` (bot #373 R2 Finding 1). The dry-run carries a token bound to

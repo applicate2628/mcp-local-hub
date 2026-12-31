@@ -15,7 +15,8 @@ import (
 // This test runs only in the source-issued qualification image. It observes
 // native namespace ownership without installing a package or selecting Product.
 func TestSerenaQualificationNamespaceLifetime(t *testing.T) {
-	stateDir, _ := migrateSerenaTestEnv(t)
+	stateDir := requireSerenaQualificationStateDir(t)
+	bindMigrateSerenaTestState(t, stateDir)
 	deadline := time.Now().Add(2 * time.Minute)
 	if testDeadline, ok := t.Deadline(); ok && testDeadline.Before(deadline) {
 		deadline = testDeadline
@@ -42,6 +43,7 @@ func TestSerenaQualificationNamespaceLifetime(t *testing.T) {
 		}
 	})
 
+	requireEmptySerenaQualificationState(t, stateDir)
 	path, observation, err := api.ResolveDaemonStateDirObserved(requestCtx)
 	if err != nil || path != stateDir || observation == nil {
 		t.Fatalf("qualified resolution = %q, observation=%t, err=%v; want %q", path, observation != nil, err, stateDir)

@@ -223,7 +223,18 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		_, e := h.StopObserved(ctx)
 		return e
 	}, scope.shutdownDone, done, serverExited, cause)
-	shutdownErr = errors.Join(scope.shutdownError, scope.serveError)
 	receiveErr := adapter.ReceiveWrapperServerClose(shutdown, scope.receive(shutdown))
-	return errors.Join(cause, shutdownErr, stopErr, receiveErr)
+	if serverExited {
+		cause = nil // The already received Serve result now belongs to scope.
+	}
+	return reportPreparedSerenaWrapperResult(scope.result(cause, stopErr, receiveErr), descriptor, logPath)
+}
+
+func reportPreparedSerenaWrapperResult(result error, descriptor api.SupervisorDaemon, logPath string) error {
+	var refused *daemonBindRefusedExitError
+	if errors.As(result, &refused) {
+		// The reserved exit bypasses main's ordinary stderr diagnostic.
+		writeLaunchFailure(logPath, descriptor.Server, descriptor.Daemon, result)
+	}
+	return result
 }

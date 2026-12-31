@@ -152,16 +152,16 @@ func TestCancellationSettlesAllActiveBatches(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	started := make(chan struct{}, 8)
 	var active sync.WaitGroup
-	runner := &scriptedRunner{respond: func(command Command) RunOutput {
+	runner := RunnerFunc(func(runCtx context.Context, command Command) RunOutput {
 		if command.Stage != "depend_info" {
 			return batchFakeOutput(command)
 		}
 		active.Add(1)
 		defer active.Done()
 		started <- struct{}{}
-		<-ctx.Done()
-		return RunOutput{ExitCode: -1, Started: true, Reaped: true, Err: ctx.Err()}
-	}}
+		<-runCtx.Done()
+		return RunOutput{ExitCode: -1, Started: true, Reaped: true, Err: runCtx.Err()}
+	})
 	done := make(chan Result, 1)
 	go func() { done <- Analyze(ctx, args, runner) }()
 	for index := 0; index < 4; index++ {

@@ -292,7 +292,10 @@ func (vs *VTuneServer) statusTool(ctx context.Context, req *mcp.CallToolRequest)
 		}
 	}()
 
-	path, version, sepNote, available := vs.probeVersion()
+	path, version, sepNote, available := vs.probeVersion(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	body, err := json.Marshal(map[string]any{
 		"available":       available,
 		"vtune_path":      path,
@@ -322,7 +325,10 @@ func (vs *VTuneServer) listAnalysesTool(ctx context.Context, req *mcp.CallToolRe
 		}
 	}()
 
-	path, hostAnalyses, raw, available := vs.listAnalyses()
+	path, hostAnalyses, raw, available := vs.listAnalyses(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if hostAnalyses == nil {
 		hostAnalyses = []string{}
 	}

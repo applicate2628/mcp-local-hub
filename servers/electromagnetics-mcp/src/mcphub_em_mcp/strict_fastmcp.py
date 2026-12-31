@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any
+from typing import Any, ClassVar
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
@@ -10,16 +10,33 @@ from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
 from pydantic import ConfigDict, ValidationError
 
 _FIXED_SAMPLER_VALIDATION_FAILURE = "cst_saved_field.invalid_request"
+_FIXED_HFSS_QUERY_VALIDATION_FAILURE = "hfss_query.invalid_request"
 
 
 class _FixedValidationTool(Tool):
+    validation_failure_text: ClassVar[str] = _FIXED_SAMPLER_VALIDATION_FAILURE
+
     async def run(self, arguments, context=None, convert_result=False):
         try:
             return await super().run(arguments, context, convert_result)
         except ToolError as exc:
             if isinstance(exc.__cause__, ValidationError):
-                raise ToolError(_FIXED_SAMPLER_VALIDATION_FAILURE) from exc.__cause__
+                raise ToolError(self.validation_failure_text) from exc.__cause__
             raise
+
+
+class _HFSSQueryValidationTool(_FixedValidationTool):
+    validation_failure_text: ClassVar[str] = (
+        '{"schema":"mcphub.hfss.saved_source.v1","outcome":"rejected",'
+        '"failure":{"id":"hfss_query.invalid_request","stage":"admission"}}'
+    )
+
+
+class _HFSSSavedFieldValidationTool(_FixedValidationTool):
+    validation_failure_text: ClassVar[str] = (
+        '{"schema":"mcphub.hfss.saved_field.v1","outcome":"rejected",'
+        '"failure":{"id":"hfss_saved_field.invalid_request","stage":"admission"}}'
+    )
 
 
 def strict_fastmcp(name: str, **kwargs: Any) -> FastMCP:
@@ -33,12 +50,24 @@ def strict_fastmcp(name: str, **kwargs: Any) -> FastMCP:
     return FastMCP(name, **kwargs)
 
 
-def fix_tool_validation_error(server: FastMCP, tool_name: str) -> None:
+def fix_tool_validation_error(
+    server: FastMCP,
+    tool_name: str,
+    *,
+    failure_id: str = _FIXED_SAMPLER_VALIDATION_FAILURE,
+) -> None:
     """Map only one tool's Pydantic pre-entry failures to its fixed public ID."""
     tool = server._tool_manager.get_tool(tool_name)  # noqa: SLF001
     if tool is None:
         raise RuntimeError(f"cannot configure unknown tool: {tool_name}")
-    tool.__class__ = _FixedValidationTool
+    if failure_id == _FIXED_SAMPLER_VALIDATION_FAILURE:
+        tool.__class__ = _FixedValidationTool
+    elif failure_id == _FIXED_HFSS_QUERY_VALIDATION_FAILURE:
+        tool.__class__ = _HFSSQueryValidationTool
+    elif failure_id == "hfss_saved_field.invalid_request":
+        tool.__class__ = _HFSSSavedFieldValidationTool
+    else:
+        raise ValueError("unsupported fixed tool validation failure ID")
 
 
 def publish_action_requirements(

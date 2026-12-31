@@ -1,6 +1,9 @@
 package drmemory
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -78,5 +81,53 @@ func TestIsExecutableFile(t *testing.T) {
 	}
 	if isExecutableFile(dir + "\\nope.exe") {
 		t.Error("isExecutableFile(missing) = true, want false")
+	}
+}
+
+func TestFindDrMemoryProgramRoots(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows program directories")
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("DRMEMORY_HOME", "relative")
+	if err := os.MkdirAll(filepath.Join("relative", "bin64"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("relative", "bin64", "drmemory.exe"), []byte("MZ"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ProgramFiles(x86)", t.TempDir())
+	t.Setenv("ProgramFiles", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	pathExe := filepath.Join(os.Getenv("PATH"), "drmemory.exe")
+	if err := os.WriteFile(pathExe, []byte("MZ"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := findDrMemory(); err != nil || got != pathExe {
+		t.Errorf("PATH fallback = %q, %v, want %q", got, err, pathExe)
+	}
+	for _, location := range []struct{ env, bin string }{
+		{"ProgramFiles", "bin64"},
+		{"ProgramFiles(x86)", "bin"},
+		{"ProgramFiles(x86)", "bin64"},
+		{"DRMEMORY_HOME", "bin"},
+	} {
+		if location.env == "DRMEMORY_HOME" {
+			t.Setenv("DRMEMORY_HOME", t.TempDir())
+		}
+		root := os.Getenv(location.env)
+		if location.env != "DRMEMORY_HOME" {
+			root = filepath.Join(root, "Dr. Memory")
+		}
+		want := filepath.Join(root, location.bin, "drmemory.exe")
+		if err := os.MkdirAll(filepath.Dir(want), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(want, []byte("MZ"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := findDrMemory(); err != nil || got != want {
+			t.Errorf("findDrMemory() = %q, %v, want %q", got, err, want)
+		}
 	}
 }

@@ -103,7 +103,7 @@ func (p *pochiClient) hasPochiMCPSection() (bool, error) {
 	return ok, nil
 }
 
-func (p *pochiClient) requirePochiMCPSectionIfFileExists() error {
+func (p *pochiClient) requireOwnedConfigIfExists() error {
 	ok, err := p.hasPochiMCPSection()
 	if err != nil {
 		return err
@@ -127,7 +127,7 @@ func (p *pochiClient) Backup() (string, error) {
 // InitEmpty) if the config is absent, then writes the timestamped backup. The
 // parent (home dir) always exists, so no MkdirAll is needed.
 func (p *pochiClient) BackupKeep(keepN int) (string, error) {
-	if err := p.requirePochiMCPSectionIfFileExists(); err != nil {
+	if err := p.requireOwnedConfigIfExists(); err != nil {
 		return "", err
 	}
 	if _, err := p.InitEmpty(); err != nil {
@@ -140,7 +140,7 @@ func (p *pochiClient) BackupKeep(keepN int) (string, error) {
 // piClient.AddEntry: requires an absolute RelayExePath and either RelayURL
 // (direct form) or RelayServer+RelayDaemon (manifest-lookup form).
 func (p *pochiClient) AddEntry(entry MCPEntry) error {
-	if err := p.requirePochiMCPSectionIfFileExists(); err != nil {
+	if err := p.requireOwnedConfigIfExists(); err != nil {
 		return err
 	}
 	if entry.RelayExePath == "" {

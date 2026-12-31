@@ -65,20 +65,19 @@ func TestManagedIdentitySetActualProducer(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	queries := 0
-	set, err := lookupProcessIdentitiesWithQuery(ctx, pids, func(ctx context.Context, b identityQueryBackend, requested []int) ([]byte, error) {
+	swapPowerShellIdentityCommand(t, func(ctx context.Context, script string) ([]byte, error) {
 		queries++
-		out, err := queryProcessIdentitySet(ctx, b, requested)
-		if err != nil {
-			return nil, err
+		out, err := runPowerShellIdentityCommand(ctx, script)
+		if err == nil && queries == 1 {
+			payload, ok := strings.CutPrefix(string(out), string(identityReadyOutput("")))
+			if !ok {
+				return nil, errors.New("actual sample did not carry the PowerShell qualification marker")
+			}
+			err = os.WriteFile(filepath.Join(stage, "wire-actual.json"), []byte(payload), 0600)
 		}
-		if b != identityQueryPowerShell {
-			return nil, errors.New("actual sample selected WMIC; retain and qualify separately")
-		}
-		if err := os.WriteFile(filepath.Join(stage, "wire-actual.json"), out, 0600); err != nil {
-			return nil, err
-		}
-		return out, nil
+		return out, err
 	})
+	set, err := LookupProcessIdentitiesContext(ctx, pids)
 	if err != nil || len(set) != 2 || queries != 1 {
 		t.Fatalf("actual creator-cohort wire: count=%d attempts=%d error=%v", len(set), queries, err)
 	}
@@ -139,32 +138,46 @@ func TestManagedIdentitySetWireAndDispatch(t *testing.T) {
 		})
 	}
 	probes, queries, fallbackPaths := 0, 0, 0
-	swapProbePowerShellCLM(t, func(context.Context) (bool, error) { probes++; return true, nil })
 	swapWmicPathLookup(t, func() error { fallbackPaths++; return nil })
-	query := func(_ context.Context, backend identityQueryBackend, pids []int) ([]byte, error) {
+	swapPowerShellIdentityCommand(t, func(_ context.Context, script string) ([]byte, error) {
 		queries++
-		if backend != identityQueryPowerShell || len(pids) != 2 {
-			t.Fatal("wrong selected backend/requested cohort")
+		if !strings.Contains(script, "ProcessId=7 OR ProcessId=8") {
+			t.Fatal("wrong requested cohort")
 		}
-		if queries < 3 {
-			return nil, errors.New("collector transient")
+		qualified := strings.HasPrefix(script, powerShellIdentityLanguageGate) && !strings.Contains(script, "ProcessId=0")
+		if qualified {
+			probes++
 		}
-		return []byte(valid), nil
-	}
-	set, err := lookupProcessIdentitiesWithQuery(context.Background(), []int{7, 8}, query)
-	if err != nil || len(set) != 1 || probes != 1 || queries != 3 || fallbackPaths != 0 {
+		if queries == 1 {
+			return []byte(powerShellIdentityQuerying + "\r\n"), errors.New("collector transient")
+		}
+		if queries == 2 {
+			return []byte(powerShellIdentityRestricted + "\r\n"), nil
+		}
+		if queries == 3 {
+			return identityReadyOutput(valid), nil
+		}
+		if queries == 5 {
+			return []byte(powerShellIdentityRestricted + "\r\n"), nil
+		}
+		return identityReadyOutput(strings.Replace(valid, "synthetic --flag", "synthetic --fresh", 1)), nil
+	})
+	set, err := LookupProcessIdentitiesContext(context.Background(), []int{7, 8})
+	if err != nil || len(set) != 1 || probes != 3 || queries != 3 || fallbackPaths != 0 {
 		t.Fatalf("set=%v err=%v probes=%d queries=%d fallback=%d", set, err, probes, queries, fallbackPaths)
 	}
-	second, err := lookupProcessIdentitiesWithQuery(context.Background(), []int{7, 8}, func(_ context.Context, _ identityQueryBackend, _ []int) ([]byte, error) {
-		queries++
-		return []byte(strings.Replace(valid, "synthetic --flag", "synthetic --fresh", 1)), nil
-	})
-	if err != nil || probes != 2 || queries != 4 || second[7].CommandLine != "synthetic --fresh" || set[7].CommandLine != "synthetic --flag" {
+	second, err := LookupProcessIdentitiesContext(context.Background(), []int{7, 8})
+	if err != nil || probes != 4 || queries != 4 || second[7].CommandLine != "synthetic --fresh" || set[7].CommandLine != "synthetic --flag" {
 		t.Fatal("query selection/result reused across operations")
+	}
+	swapWmicPathLookup(t, func() error { fallbackPaths++; return errors.New("WMIC missing") })
+	restricted, err := LookupProcessIdentitiesContext(context.Background(), []int{7, 8})
+	if !errors.Is(err, errIdentityCollectorsUnavailable) || restricted != nil || probes != 5 || queries != 5 || fallbackPaths != 1 {
+		t.Fatal("a new restriction did not invalidate the previously qualified collection")
 	}
 	for _, pids := range [][]int{nil, {}, {0}, {-1}, {7, 7}} {
 		before := queries + probes
-		set, err := lookupProcessIdentitiesWithQuery(context.Background(), pids, query)
+		set, err := LookupProcessIdentitiesContext(context.Background(), pids)
 		if len(pids) == 0 {
 			if err != nil || len(set) != 0 {
 				t.Fatal("empty set")
@@ -229,25 +242,23 @@ func TestManagedIdentityCallerCancellationSet(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			queries := 0
-			swapProbePowerShellCLM(t, func(context.Context) (bool, error) {
-				if phase == "capability" {
-					cancel()
-					return false, nil
-				}
-				return true, nil
-			})
 			swapWmicPathLookup(t, func() error { t.Fatal("cancellation fallback"); return nil })
 			if phase == "backoff" {
 				time.AfterFunc(10*time.Millisecond, cancel)
 			}
-			set, err := lookupProcessIdentitiesWithQuery(ctx, []int{7}, func(context.Context, identityQueryBackend, []int) ([]byte, error) {
+			swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
 				queries++
+				if phase == "capability" {
+					cancel()
+					return []byte(powerShellIdentityRestricted + "\r\n"), nil
+				}
 				if phase == "backoff" {
-					return nil, fmt.Errorf("collector transient")
+					return []byte(powerShellIdentityQuerying + "\r\n"), fmt.Errorf("collector transient")
 				}
 				cancel()
-				return []byte(`[]`), nil
+				return identityReadyOutput(`[]`), nil
 			})
+			set, err := LookupProcessIdentitiesContext(ctx, []int{7})
 			if !errors.Is(err, context.Canceled) || set != nil || queries > 1 {
 				t.Fatalf("phase=%s set=%v error=%v queries=%d", phase, set, err, queries)
 			}
@@ -259,9 +270,9 @@ func TestManagedIdentityCallerCancellationSet(t *testing.T) {
 func TestManagedIdentityCallerCancellationCapability(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	swapProbePowerShellCLM(t, func(context.Context) (bool, error) {
+	swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
 		cancel()
-		return false, nil
+		return []byte(powerShellIdentityRestricted + "\r\n"), nil
 	})
 	fallbacks := 0
 	swapWmicPathLookup(t, func() error { fallbacks++; return nil })
@@ -269,7 +280,7 @@ func TestManagedIdentityCallerCancellationCapability(t *testing.T) {
 		fallbacks++
 		return ProcessIdentity{PID: 7}, nil
 	})
-	id, err := realLookupBackend(ctx, 7)
+	_, id, err := realLookupBackend(ctx, 7, identityQueryUnselected)
 	if !errors.Is(err, context.Canceled) || id != (ProcessIdentity{}) || fallbacks != 0 {
 		t.Fatalf("canceled capability: identity=%+v error=%v fallback=%d", id, err, fallbacks)
 	}

@@ -18,6 +18,9 @@ import (
 	"unicode/utf8"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
+	appinstall "mcp-local-hub/internal/app/install"
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/gui"
@@ -77,6 +80,8 @@ func newInstallCmdRealWithWindowsCanonicalEntryInput(input windowsCanonicalEntry
 	var stopGUIOwnedFleetForUpgrade bool
 	var check bool
 	var noClientConfig bool
+	var attemptGeneration, attemptKey, expectedManifestHash string
+	var jsonReceipt bool
 	var projectClientRoot, projectClientEntry, projectClientPolicy, projectClientDigest string
 	var createProjectClient bool
 	var rollbackProjectClient string
@@ -106,6 +111,8 @@ Examples:
   mcphub install --server fetch --no-client-config # materialize daemon only
   mcphub install --all                         # install every shipped manifest
   mcphub install --upgrade                     # admitted transactional upgrade + durable receipt
+  mcphub install attempt status --server serena # read the headless attempt state
+  mcphub install attempt ack --server serena    # read the acknowledgment JSON from stdin
 
 Prerequisites:
   - First-time users: run 'mcphub setup' once to canonicalize the binary
@@ -119,6 +126,22 @@ Prerequisites:
 
 See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
+			var attempt *api.InstallAttemptRequest
+			var receipt *api.InstallAttemptReceipt
+			installOut := cmd.OutOrStdout()
+			if cmd.Flags().Changed("json") || cmd.Flags().Changed("attempt-generation") ||
+				cmd.Flags().Changed("attempt-key") || cmd.Flags().Changed("expected-hash") {
+				if !jsonReceipt || server == "" || attemptGeneration == "" || attemptKey == "" || expectedManifestHash == "" {
+					return errors.New("keyed install requires --json, --server, --attempt-generation, --attempt-key and --expected-hash")
+				}
+				if all || dryRun || reconcileHubMode || reconcileMCPFront || rollbackMCPFront || upgrade || check ||
+					cmd.Flags().Changed("rollback-project-client") || cmd.Flags().Changed("apply-project-client-rollback") ||
+					projectClientRoot != "" || projectClientEntry != "" || projectClientPolicy != "" || createProjectClient || projectClientDigest != "" {
+					return errors.New("keyed install applies only to a single server install")
+				}
+				attempt = &api.InstallAttemptRequest{Generation: attemptGeneration, Key: attemptKey}
+				installOut = cmd.OutOrStderr()
+			}
 			var projectClient *api.InstallProjectClientCreate
 			var projectRollback *api.InstallProjectClientRollback
 			if cmd.Flags().Changed("rollback-project-client") || cmd.Flags().Changed("apply-project-client-rollback") {
@@ -133,6 +156,11 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			defer func() {
 				if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
 					err = errors.Join(err, closeErr)
+				}
+				if err == nil && receipt != nil {
+					if writeErr := json.NewEncoder(cmd.OutOrStdout()).Encode(receipt); writeErr != nil {
+						err = errors.New("could not write the install receipt; read the attempt status before trying again")
+					}
 				}
 			}()
 			if projectRollback != nil {
@@ -156,7 +184,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			// the --reconcile-hub-mode reconciler. Non-interactive runs install
 			// nothing → the existing refusal stands (automation never
 			// redirected). The restore defer clears the process-level port.
-			defer installInteractiveSymlinkConsent(cmd.OutOrStdout(), os.Stdin)()
+			defer installInteractiveSymlinkConsent(installOut, os.Stdin)()
 
 			// codex bot PR #588 P2 closure: --rollback is a MODIFIER of
 			// --reconcile-mcp-front, not a mode of its own. Its dependency
@@ -304,7 +332,9 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			//   3. Non-interactive without canonical dir on PATH —
 			//      return the guidance error (preflight would produce
 			//      the same message).
-			if !dryRun && projectClient == nil {
+			// Bootstrap can write outside the attempt fence. A keyed install
+			// uses the readiness check below to require an existing setup.
+			if attempt == nil && !dryRun && projectClient == nil {
 				if _, err := exec.LookPath(mcphubShortName); err != nil {
 					switch {
 					case targetDirOnPath():
@@ -327,6 +357,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 					return err
 				}
 				bulkOpts := api.InstallAllOpts{
+					SeedOverlay:       daemon_env_overlay.SeedInstalledOverlay,
 					ClientsInclude:    include,
 					IncludeAllClients: allClients,
 					DryRun:            dryRun,
@@ -382,11 +413,13 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 			if rerr != nil {
 				return rerr
 			}
-			if blocked := renderReadinessReport(cmd.OutOrStdout(), rep); blocked {
+			if blocked := renderReadinessReport(installOut, rep); blocked {
 				return fmt.Errorf("%s is not ready to install — fix the blocker(s) above (or run `mcphub install --server %s --check` to re-print them)", server, server)
 			}
-			settlement, installErr := api.NewCommandCoordinator(a).Install(cmd.Context(), api.InstallOpts{
+			opts := api.InstallOpts{
 				Server:                 server,
+				ExpectedManifestHash:   expectedManifestHash,
+				SeedOverlay:            daemon_env_overlay.SeedInstalledOverlay,
 				DaemonFilter:           daemonFilter,
 				ClientsInclude:         include,
 				IncludeAllClients:      allClients,
@@ -395,7 +428,14 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 				Writer:                 cmd.OutOrStdout(),
 				GUIPort:                resolveInstallGUIPort(),
 				ProjectClientCreate:    projectClient,
-			})
+			}
+			if attempt != nil {
+				opts.Writer = io.Discard
+				settlement, _, directReceipt, installErr := appinstall.ServerWithAttempt(cmd.Context(), a, opts, attempt)
+				receipt, err = cliInstallAttemptReceipt(settlement, directReceipt, installErr)
+				return err
+			}
+			settlement, installErr := api.NewCommandCoordinator(a).Install(cmd.Context(), opts)
 			if renderErr := renderCommandSettlement(cmd.OutOrStdout(), settlement); renderErr != nil {
 				return renderErr
 			}
@@ -403,6 +443,10 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 		},
 	}
 	c.Flags().StringVar(&server, "server", "", "server name (matches servers/<name>/manifest.yaml)")
+	c.Flags().StringVar(&attemptGeneration, "attempt-generation", "", "free generation read by install attempt status")
+	c.Flags().StringVar(&attemptKey, "attempt-key", "", "new 32-character lowercase hex key for a single install attempt")
+	c.Flags().StringVar(&expectedManifestHash, "expected-hash", "", "exact manifest SHA-256 required for a keyed install")
+	c.Flags().BoolVar(&jsonReceipt, "json", false, "write the original keyed install receipt as JSON")
 	c.Flags().StringVar(&daemonFilter, "daemon", "", "install only this daemon (+ its client bindings); omit to install all")
 	c.Flags().StringVar(&clientsFlag, "clients", "", "comma-separated subset of clients (default: claude-code,codex-cli)")
 	c.Flags().StringVar(&projectClientRoot, "project-client-root", "", "existing project root for a prospective Codex attachment")
@@ -442,7 +486,84 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 	c.Flags().BoolVar(&check, "check", false,
 		"print the readiness report for --server (missing dependencies/launchers as blockers, "+
 			"unset optional secrets as advisories) and exit WITHOUT installing or mutating anything")
+	c.AddCommand(newInstallAttemptCmd())
 	return c
+}
+
+func newInstallAttemptCmd() *cobra.Command {
+	cmd := &cobra.Command{Use: "attempt", Short: "Read or acknowledge a recorded install attempt"}
+	var statusServer, ackServer string
+	status := &cobra.Command{
+		Use:   "status",
+		Short: "Read the current install attempt as JSON",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			name := strings.TrimSpace(statusServer)
+			if name == "" {
+				return errors.New("--server is required")
+			}
+			state, err := api.ReadInstallAttempt(cmd.Context(), name)
+			if err != nil {
+				return cliInstallAttemptError(err)
+			}
+			return json.NewEncoder(cmd.OutOrStdout()).Encode(state)
+		},
+	}
+	status.Flags().StringVar(&statusServer, "server", "", "server name")
+	ack := &cobra.Command{
+		Use:   "ack",
+		Short: "Acknowledge the exact install outcome using JSON from stdin",
+		Long:  "Pass the verified receipt JSON or the exact observed identity and result with review set to true. The server name is supplied via --server.",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			name := strings.TrimSpace(ackServer)
+			if name == "" {
+				return errors.New("--server is required")
+			}
+			// The acknowledgment has only fixed-size identifiers, enums and a
+			// boolean, with room for a formatted JSON document.
+			const maxAcknowledgmentBytes = 4096
+			raw, err := io.ReadAll(io.LimitReader(cmd.InOrStdin(), maxAcknowledgmentBytes+1))
+			var acknowledgment api.InstallAttemptAcknowledgment
+			if err != nil || len(raw) > maxAcknowledgmentBytes || json.Unmarshal(raw, &acknowledgment) != nil {
+				return errors.New("invalid acknowledgment JSON on stdin")
+			}
+			state, err := api.AcknowledgeInstallAttempt(cmd.Context(), name, acknowledgment)
+			if err != nil {
+				return cliInstallAttemptError(err)
+			}
+			return json.NewEncoder(cmd.OutOrStdout()).Encode(state)
+		},
+	}
+	ack.Flags().StringVar(&ackServer, "server", "", "server name")
+	cmd.AddCommand(status, ack)
+	return cmd
+}
+
+func cliInstallAttemptReceipt(settlement api.CommandSettlementV1, receipt *api.InstallAttemptReceipt, err error) (*api.InstallAttemptReceipt, error) {
+	if finalizationErr := appinstall.VerifiedAttemptFinalizationError(settlement, err); finalizationErr != nil {
+		return nil, finalizationErr
+	}
+	if settlement.CommitState == api.CommandCommitStateCommittedUnverified {
+		return nil, errors.New("installation changes were applied but verification is incomplete; read the attempt status before trying again")
+	}
+	if err != nil || receipt == nil {
+		return nil, cliInstallAttemptError(err)
+	}
+	return receipt, nil
+}
+
+func cliInstallAttemptError(err error) error {
+	for _, safe := range []error{
+		api.ErrInstallAttemptInvalid, api.ErrInstallAttemptStale, api.ErrInstallAttemptProtected,
+		api.ErrInstallAttemptBusy, api.ErrInstallAttemptUnavailable, api.ErrInstallAttemptUnsettled,
+		api.ErrManifestHashMismatch, context.Canceled, context.DeadlineExceeded,
+	} {
+		if errors.Is(err, safe) {
+			return fmt.Errorf("%w; read the attempt status before trying again", safe)
+		}
+	}
+	return errors.New("install attempt did not return a confirmed result; read the attempt status before trying again")
 }
 
 // renderReadinessReport prints a server's readiness report to w and reports
@@ -585,26 +706,35 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 	// generates endpoint.json + tokens.json) before re-running
 	// the gate-ON reconcile.
 	//
-	// Gate-OFF mode does NOT use endpoint or tokens (URLs come
-	// from manifest bindings; no auth headers), so the same
-	// errors are tolerable there.
-	// codex deep-sec phase5 r11 P3 closure on PR #160 (regression
-	// lane): only the gate-ON branch consumes endpoint + tokens
-	// (URL/headers in the AddReplace plan). Reading them
-	// unconditionally would call DaemonStateDir() which creates the
-	// state directory, even for a gate-OFF dry-run on a first-run
-	// system. Move the load INSIDE the gate-ON branch so gate-OFF
-	// reconcile (and its dry-run preview) leaves the state dir
-	// untouched.
+	// Both apply modes require admission before reading tokens or building
+	// the plan. Only gate-ON uses the endpoint in its plan, and gate-OFF
+	// dry-run neither loads it nor acquires the Hub lock.
 	var endpoint api.HubEndpoint
+	var epErr, ackErr error
+	if !dryRun {
+		var missing bool
+		endpoint, missing, epErr = api.LoadHubEndpointForLegacyMutationLocked()
+		if epErr != nil && !missing {
+			var fieldsErr *api.HubEndpointFieldDecodeError
+			if gateOn || !errors.As(epErr, &fieldsErr) {
+				return fmt.Errorf("reconcile: load endpoint before apply: %w", epErr)
+			}
+			// Per-daemon restoration has no dependency on these fields.
+			// Retain the decode error for the final reconcile report.
+			ackErr = fmt.Errorf("clear hub reconcile pending: %w", epErr)
+		}
+	}
+
 	var tokens api.HubTokenTable
 	if gateOn {
-		var epErr, tokErr error
-		endpoint, epErr = api.LoadHubEndpoint()
-		tokens, tokErr = api.ReloadHubTokens()
+		if dryRun {
+			endpoint, epErr = api.LoadHubEndpoint()
+		}
 		if epErr != nil {
 			return fmt.Errorf("gate-ON reconcile requires hub-mcp.endpoint.json (start the hub at least once to generate it): %w", epErr)
 		}
+		var tokErr error
+		tokens, tokErr = api.ReloadHubTokens()
 		if endpoint.Port == 0 {
 			return fmt.Errorf("gate-ON reconcile requires the hub to have bound at least once (endpoint.Port=0); start the hub then rerun")
 		}
@@ -760,11 +890,13 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 		return fmt.Errorf("%d client reconcile failure(s) — see stderr; rerun to converge",
 			len(report.Failed))
 	}
-	// The whole apply runs under hub-mcp.lock. Clear the endpoint-owned durable
-	// marker only after every non-skipped client operation succeeded, while the
-	// same lock still prevents a newer InstanceID rotation from racing this ack.
-	if err := api.ClearHubReconcilePendingLocked(); err != nil {
-		return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", err)
+	// A pending endpoint may need a write. Recheck its current record under
+	// hub-mcp.lock after client application so a new witness is preserved.
+	if endpoint.ReconcilePending {
+		ackErr = api.ClearHubReconcilePendingLocked()
+	}
+	if ackErr != nil {
+		return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", ackErr)
 	}
 	return nil
 }
@@ -978,7 +1110,18 @@ func runInstallUpgradePreflightGuards(cmd *cobra.Command) (curExe, target string
 		}
 	}()
 
-	guiProcs, guiErr := findRunningGUIsOnTargetContext(ctx, a, target)
+	guiTargets := []string{target}
+	if runtime.GOOS == "windows" {
+		// Both admitted layouts use the V1 executable paths. Keep checking
+		// the launcher when the transaction owner must rule on the target.
+		targets, projectionErr := binaryadmission.CanonicalEntryTargetsV1(target)
+		if projectionErr != nil {
+			fmt.Fprintf(errOut, "⚠ GUI Product path detection failed (best-effort): %v\n", projectionErr)
+		} else {
+			guiTargets = append(guiTargets, targets.ProductPath)
+		}
+	}
+	guiProcs, guiErr := findRunningGUIsOnTargetContext(ctx, a, guiTargets...)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		if guiErr == nil {
 			guiErr = ctxErr
@@ -995,14 +1138,13 @@ func runInstallUpgradePreflightGuards(cmd *cobra.Command) (curExe, target string
 			pids = append(pids, fmt.Sprintf("%d", p.PID))
 		}
 		return "", "", fmt.Errorf(
-			"refusing to --upgrade with a running mcphub GUI on the target path %s "+
-				"(PIDs: %s). The GUI process holds the binary file lock; "+
+			"refusing to --upgrade with a running mcphub GUI (checked paths: %s; "+
+				"PIDs: %s). The GUI process holds the binary file lock; "+
 				"the transactional promotion cannot proceed while that lock is held. "+
 				"This preflight runs before fleet or canonical mutation. "+
-				"Recovery: stop the GUI (tray menu → Quit, or "+
-				"`Stop-Process -Id <PID> -Force` in PowerShell), then "+
+				"Recovery: use Quit in the tray menu or run `mcphub quit`, then "+
 				"rerun `./mcphub install --upgrade`",
-			target, strings.Join(pids, ", "))
+			strings.Join(guiTargets, ", "), strings.Join(pids, ", "))
 	}
 	return curExe, target, nil
 }
@@ -1045,7 +1187,7 @@ func upgradeBuildVersion() string {
 }
 
 // findRunningGUIsOnTargetContext enumerates running mcphub.exe processes
-// whose image path equals `target` AND whose first non-image argv
+// whose image matches one of the target paths AND whose first non-image argv
 // element is "gui" (or no args at all — the no-arg launch, i.e. an
 // Explorer double-click OR a bare `mcphub` typed at a terminal, both
 // of which cmd/mcphub/main.go shouldAutoLaunchGUI routes to gui).
@@ -1055,33 +1197,41 @@ func upgradeBuildVersion() string {
 // developer path).
 //
 // Tests can stub findRunningGUIsOnTargetFn to bypass wmic.
-func findRunningGUIsOnTargetContext(ctx context.Context, a *api.API, target string) ([]api.ProcessInfo, error) {
+func findRunningGUIsOnTargetContext(ctx context.Context, a *api.API, targets ...string) ([]api.ProcessInfo, error) {
 	if ctx == nil {
 		return nil, errors.New("GUI process inventory context required")
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, errors.Join(api.ErrProbeTimeout, err)
 	}
+	var matched []api.ProcessInfo
 	if findRunningGUIsOnTargetFn != nil {
-		matched, err := findRunningGUIsOnTargetFn(target)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+		for _, target := range targets {
+			procs, err := findRunningGUIsOnTargetFn(target)
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, errors.Join(api.ErrProbeTimeout, ctxErr, err)
+			}
+			if err != nil {
+				return nil, err
+			}
+			matched = append(matched, procs...)
 		}
-		return matched, err
+		return matched, nil
 	}
 	procs, err := a.ListMatchingProcessesContext(ctx, []string{"mcphub.exe"})
 	if err != nil {
 		return nil, err
 	}
-	var matched []api.ProcessInfo
 	for _, p := range procs {
 		if err := ctx.Err(); err != nil {
 			return nil, errors.Join(api.ErrProbeTimeout, err)
 		}
-		if !cmdlineIsGUIOnTarget(p.Cmdline, target) {
-			continue
+		for _, target := range targets {
+			if cmdlineIsGUIOnTarget(p.Cmdline, target) {
+				matched = append(matched, p)
+				break
+			}
 		}
-		matched = append(matched, p)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, errors.Join(api.ErrProbeTimeout, err)

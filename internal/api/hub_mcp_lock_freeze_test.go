@@ -14,7 +14,7 @@
 //
 // Fix: (1) refreshStalePortBeforeDispatch never holds state.mu across the
 // handshake — it decides reuse-vs-reinit with a monotone generation compare
-// (cached InitSuccessGen stamp vs the port's current generation), and the reinit
+// (cached InitSuccessWitness generation stamp vs the port's current generation), and the reinit
 // runs singleflight-deduped WITHOUT any lock held; (2) MarkPortStale snapshots
 // the session pointers under the store RLock and RELEASES it before calling
 // markStalePort, so the store lock is never held behind a per-port lock. See
@@ -289,7 +289,7 @@ func TestRefreshStalePortLoopReinitsPastMidFlightRestart(t *testing.T) {
 }
 
 // TestRefreshStalePortGenerationStampPredicate directly pins the core decision of
-// the generation-stamped cache: reuse the cached sid iff its InitSuccessGen stamp
+// the generation-stamped cache: reuse the cached sid iff its InitSuccessWitness generation stamp
 // is >= the port's current restart generation; otherwise reinit. This is the one
 // predicate that replaced the stale-bool + the three cross-lock re-checks.
 func TestRefreshStalePortGenerationStampPredicate(t *testing.T) {
@@ -310,7 +310,7 @@ func TestRefreshStalePortGenerationStampPredicate(t *testing.T) {
 			t.Fatalf("setup: port %d not tracked", daemon.port)
 		}
 		sess.mu.Lock()
-		sess.InitSuccessGen = map[canonicalDaemonRef]uint64{ref: 1} // stamp == curGen
+		sess.InitSuccessWitness = map[canonicalDaemonRef]hubDaemonWitness{ref: {generation: 1}} // stamp == curGen
 		sess.mu.Unlock()
 
 		sid, _, _ := sess.refreshStalePortBeforeDispatch(context.Background(), callRef, "caller-sid", proto)
@@ -334,7 +334,7 @@ func TestRefreshStalePortGenerationStampPredicate(t *testing.T) {
 		}
 		sess.markStalePort(daemon.port) // gen 2
 		sess.mu.Lock()
-		sess.InitSuccessGen = map[canonicalDaemonRef]uint64{ref: 1} // stamp 1 < curGen 2
+		sess.InitSuccessWitness = map[canonicalDaemonRef]hubDaemonWitness{ref: {generation: 1}} // stamp 1 < curGen 2
 		sess.mu.Unlock()
 
 		sid, _, _ := sess.refreshStalePortBeforeDispatch(context.Background(), callRef, "caller-sid", proto)

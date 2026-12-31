@@ -1,12 +1,31 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"mcp-local-hub/internal/config"
 )
+
+func TestGenerateDraftManifest_KiCadWithoutResolvedInstallationIsBlocked(t *testing.T) {
+	entry := curatedKiCadEntryForTest(t)
+	// No supported KiCad installation can satisfy a zero major selector.
+	entry.InstallProbe.FileGlobs = []string{`C:\Program Files\KiCad\[0]\bin\kicad-cli.exe`}
+	draft, _, err := GenerateDraftManifest(entry, GenerateOpts{WorkspaceFolder: t.TempDir()})
+	var admission *AdmissionError
+	if draft != "" || !errors.As(err, &admission) || admission.ID != "availability-probe" {
+		t.Fatalf("want an availability blocker with no unresolved draft, got %v", err)
+	}
+}
+
+func curatedKiCadEntryForTest(t *testing.T) *MarketplaceEntry {
+	t.Helper()
+	entry := v2CatalogByID(t)["kicad"]
+	entry.fromCuratedRegistry = true
+	return entry
+}
 
 // TestGenerateDraftManifest_StdioEntryMapsToStdioBridge pins codex
 // r1 P1 closure: stdio entries must map to TransportStdioBridge,
@@ -482,5 +501,16 @@ func TestGenerateDraftManifest_SensitiveEnvLeftVerbatim(t *testing.T) {
 		if !strings.Contains(joined, "AWS_SECRET_ACCESS_KEY") {
 			t.Errorf("warnings missing sensitive name: %s", joined)
 		}
+	}
+}
+
+func TestGenerateDraftManifestRefusesUnprovisionedManagedRecipe(t *testing.T) {
+	catalog, err := ParseMarketplaceCatalog([]byte(`{"schema_version":"3","entries":[{"id":"trail-code","name":"Trail Code","transport":"stdio","managed_recipe":"official-trail"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, warnings, err := GenerateDraftManifest(&catalog.Entries[0], GenerateOpts{WorkspaceFolder: t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "managed recipe") || draft != "" || len(warnings) != 0 {
+		t.Fatalf("managed recipe must refuse with no draft or warnings; error=%v draft_bytes=%d warnings=%d", err, len(draft), len(warnings))
 	}
 }

@@ -313,39 +313,69 @@ export interface ManifestMutationResult {
   hubLive: boolean;
 }
 
-// postManifestCreate writes a new manifest via the A2a GUI pipeline. On
-// success the backend returns 200 with {restart_required, hub_live} (R4-2 —
-// was 204); any non-2xx is surfaced as a thrown Error carrying the backend's
-// {error} envelope text when present. Callers handle the "already exists" case
-// by inspecting the error message — the backend currently returns "manifest
-// \"<name>\" already exists at ..." verbatim, which is user-friendly enough to
-// show in a banner.
+// ManifestCreateCommittedError means the manifest exists, but cleanup or lock
+// release has not been confirmed. Callers must not repeat creation.
+export class ManifestCreateCommittedError extends Error {
+  constructor(message: string, readonly hash?: string) {
+    super(message);
+    this.name = "ManifestCreateCommittedError";
+  }
+}
+
+export class ManifestCreateOutcomeUnknownError extends Error {
+  constructor(cause?: unknown) {
+    super("Creation could not be confirmed. Check whether the manifest exists before trying again.", { cause });
+    this.name = "ManifestCreateOutcomeUnknownError";
+  }
+}
+
+// Create owns the hash of the bytes it wrote. Older responses can lack a
+// hash and require explicit recovery before a follow-up mutation.
 export async function postManifestCreate(
   name: string,
   yaml: string,
-): Promise<ManifestMutationResult> {
-  const resp = await fetch("/api/manifest/create", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, yaml }),
-  });
+): Promise<ManifestMutationResult & { hash?: string }> {
+  let resp: Response;
+  try {
+    resp = await fetch("/api/manifest/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, yaml }),
+    });
+  } catch (err) {
+    throw new ManifestCreateOutcomeUnknownError(err);
+  }
   if (resp.ok) {
     // Tolerate a missing/empty body (older 204 backend or empty 200) by
     // defaulting both flags to false — a gate-OFF host's shape.
-    const payload = (await resp.json().catch(() => ({}))) as {
+    const payload = (await resp.json().catch(() => null)) as {
+      hash?: string;
       restart_required?: boolean;
       hub_live?: boolean;
-    };
+    } | null;
     return {
-      restartRequired: payload.restart_required ?? false,
-      hubLive: payload.hub_live ?? false,
+      hash: typeof payload?.hash === "string" && payload.hash.trim() ? payload.hash : undefined,
+      restartRequired: payload?.restart_required ?? false,
+      hubLive: payload?.hub_live ?? false,
     };
   }
-  let body: { error?: string } | null = null;
+  type CreateFailure = { code?: string; error?: string; retryable?: boolean; hash?: string };
+  let body: CreateFailure | null = null;
   try {
-    body = (await resp.json()) as { error?: string };
-  } catch {
-    // Non-JSON error body; fall through.
+    body = (await resp.json()) as CreateFailure;
+  } catch (err) {
+    // Both a failed create and a committed create with unconfirmed cleanup
+    // can return 500. A lost error body cannot distinguish these outcomes.
+    if (resp.status >= 500) throw new ManifestCreateOutcomeUnknownError(err);
+  }
+  if (body?.code === "MANIFEST_CREATED_RELEASE_UNCONFIRMED" && body.retryable === false) {
+    throw new ManifestCreateCommittedError(
+      body.error || `Manifest "${name}" was created, but cleanup or lock release is unconfirmed.`,
+      typeof body.hash === "string" && body.hash.trim() ? body.hash : undefined,
+    );
+  }
+  if (resp.status >= 500 && body?.code !== "MANIFEST_CREATE_FAILED") {
+    throw new ManifestCreateOutcomeUnknownError(new Error(body?.error ?? resp.statusText));
   }
   throw new Error(`/api/manifest/create: ${body?.error ?? resp.statusText}`);
 }
@@ -1580,13 +1610,15 @@ export async function getManifestView(name: string): Promise<{ yaml: string }> {
 export async function getManifest(name: string): Promise<{ yaml: string; hash: string }> {
   const resp = await fetch(`/api/manifest/get?name=${encodeURIComponent(name)}`);
   if (!resp.ok) {
-    let body: { error?: string } | null = null;
+    let body: { error?: string; code?: string } | null = null;
     try {
-      body = (await resp.json()) as { error?: string };
+      body = (await resp.json()) as { error?: string; code?: string };
     } catch {
       // Non-JSON error body; fall through.
     }
-    throw new Error(`/api/manifest/get: ${body?.error ?? resp.statusText}`);
+    throw makeAPIError(
+      resp.status, body?.code, `/api/manifest/get: ${body?.error ?? resp.statusText}`, body ?? {},
+    );
   }
   const payload = (await resp.json()) as { yaml?: string; hash?: string };
   return { yaml: payload.yaml ?? "", hash: payload.hash ?? "" };
@@ -1899,7 +1931,15 @@ export interface MarketplaceInstallRequest {
 //                      on the Secrets screen, not to install a host app.
 //   "direct"         → 200/207: per-client updated / failed split. `partial`
 //                      is true on 207 (some client writes failed).
+export type PendingManifest = {
+  name: string;
+  stage: "manifest_release" | "install";
+  reason: string;
+  commitState?: "committed_unverified";
+};
+
 export type MarketplaceInstallResult =
+  | ({ kind: "install-pending" } & PendingManifest)
   | { kind: "hub-installed"; name: string; port: number; warnings: string[] }
   | { kind: "name-conflict"; suggestedName: string }
   | { kind: "probe-pending"; reason: string }
@@ -1921,35 +1961,66 @@ export type MarketplaceInstallResult =
 export async function installMarketplaceEntry(
   req: MarketplaceInstallRequest,
 ): Promise<MarketplaceInstallResult> {
-  const resp = await fetch("/api/marketplace/install", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
-  });
+  let resp: Response;
+  try {
+    resp = await fetch("/api/marketplace/install", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+  } catch (err) {
+    if (req.mode === "hub") throw new ManifestCreateOutcomeUnknownError(err);
+    throw err;
+  }
 
-  // 409 has two distinct contracts. NAME_CONFLICT is an expected result with a
-  // suggested name; manifest-lease contention is a retryable backend error and
-  // must retain its actionable envelope instead of being mislabelled as a name
-  // conflict.
-  if (resp.status === 409) {
-    type ConflictBody = {
+  // Publication can succeed before lock release or installation fails. Check
+  // the committed result before offering a name change or a fresh create.
+  if (resp.status === 409 || resp.status >= 500) {
+    type FailureBody = {
+      name?: string;
+      stage?: string;
       error_code?: string;
       suggested_name?: string;
       error?: string;
       code?: string;
       retryable?: boolean;
+      commit_state?: string;
     };
-    let body: ConflictBody | null = null;
+    let body: FailureBody | null = null;
     try {
-      body = (await resp.json()) as ConflictBody;
+      body = (await resp.json()) as FailureBody;
     } catch {
-      // Non-JSON 409 body; fall through to a generic conflict error.
+      // Non-JSON error body; use the status-specific fallback.
     }
-    if (body?.error_code === "NAME_CONFLICT" && body.suggested_name) {
+    if (
+      req.mode === "hub" &&
+      body?.code === "MANIFEST_CREATED_INSTALL_PENDING" &&
+      body.retryable === false &&
+      typeof body.name === "string" && body.name.trim() &&
+      (body.stage === "manifest_release" || body.stage === "install") &&
+      typeof body.error === "string"
+    ) {
+      const pending: MarketplaceInstallResult = {
+        kind: "install-pending", name: body.name, stage: body.stage, reason: body.error,
+      };
+      if (body.stage === "install" && body.commit_state === "committed_unverified") {
+        pending.commitState = body.commit_state;
+      }
+      return pending;
+    }
+    if (resp.status === 409 && body?.error_code === "NAME_CONFLICT" && body.suggested_name) {
       return { kind: "name-conflict", suggestedName: body.suggested_name };
     }
-    const msg = body?.error ?? "conflict response did not include a supported recovery action";
-    const code = body?.code ?? body?.error_code ?? "HTTP_409";
+    if (
+      req.mode === "hub" && resp.status >= 500 &&
+      body?.code !== "INSTALL_FAILED" && body?.code !== "CATALOG_UNAVAILABLE"
+    ) {
+      throw new ManifestCreateOutcomeUnknownError(new Error(body?.error ?? resp.statusText));
+    }
+    const msg = body?.error ?? (resp.status === 409
+      ? "conflict response did not include a supported recovery action"
+      : resp.statusText ?? "install failed");
+    const code = body?.code ?? (resp.status === 409 ? body?.error_code : undefined) ?? `HTTP_${resp.status}`;
     throw new Error(`/api/marketplace/install [${code}]: ${msg}`);
   }
 
@@ -2008,11 +2079,10 @@ export async function installMarketplaceEntry(
     // operator-facing notices from GenerateDraftManifest (notably the
     // kind:global ${workspaceFolder} freeze-to-CWD footgun) that the one-click
     // install operator must still see.
-    const body = (await resp.json()) as {
-      name?: string;
-      port?: number;
-      warnings?: string[];
-    };
+    const body = (await resp.json().catch((err: unknown) => {
+      throw new ManifestCreateOutcomeUnknownError(err);
+    })) as { name?: string; port?: number; warnings?: string[] } | null;
+    if (!body) throw new ManifestCreateOutcomeUnknownError();
     return {
       kind: "hub-installed",
       name: body.name ?? req.name ?? req.id,

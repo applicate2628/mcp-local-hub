@@ -93,6 +93,47 @@ func TestInstallHandler_ForwardsBoundGUIPort(t *testing.T) {
 	}
 }
 
+func TestInstallHandler_PreservesCommittedUnverifiedWithoutReplay(t *testing.T) {
+	const private = "synthetic private install diagnostic"
+	inst := &fakeInstaller{settlement: api.CommandSettlementV1{CommitState: api.CommandCommitStateCommittedUnverified}, err: errors.New(private)}
+	s := newInstallTestServer(inst)
+	rec := postNoBody(t, s, "/api/install?name=serena")
+	var body map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusInternalServerError || body["code"] != "INSTALL_FAILED" ||
+		body["commit_state"] != api.CommandCommitStateCommittedUnverified || body["retryable"] != false ||
+		strings.Contains(rec.Body.String(), private) {
+		t.Fatalf("committed install lost or exposed evidence: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestInstallHandler_StaleManifestConflict409(t *testing.T) {
+	inst := &fakeInstaller{err: api.ErrManifestHashMismatch}
+	s := newInstallTestServer(inst)
+	rec := postJSON(t, s, "/api/install", "{\"name\":\"demo\",\"expected_hash\":\"revision-a\"}")
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "MANIFEST_HASH_MISMATCH") {
+		t.Fatalf("status=%d body=%q, want 409 MANIFEST_HASH_MISMATCH", rec.Code, rec.Body.String())
+	}
+	if !inst.called || inst.seenExpectedHash != "revision-a" {
+		t.Fatalf("install received revision %q", inst.seenExpectedHash)
+	}
+}
+
+func TestInstallHandler_RejectsExplicitEmptyManifestRevision(t *testing.T) {
+	for _, value := range []string{"\"\"", "null"} {
+		t.Run(value, func(t *testing.T) {
+			inst := &fakeInstaller{}
+			s := newInstallTestServer(inst)
+			rec := postJSON(t, s, "/api/install?name=demo", "{\"expected_hash\":"+value+"}")
+			if rec.Code != http.StatusBadRequest || inst.called {
+				t.Fatalf("status=%d installCalled=%t, want refusal before install", rec.Code, inst.called)
+			}
+		})
+	}
+}
+
 func TestInstallHandler_RetryableManifestLeaseConflict409(t *testing.T) {
 	const canary = "C:\\private-install-lease-path"
 	inst := &fakeInstaller{err: fmt.Errorf("%s: %w", canary, &api.LeaseFailure{
@@ -310,7 +351,7 @@ type fakeInstallBulk struct {
 	results     []api.InstallResult
 }
 
-func (f *fakeInstallBulk) InstallAll(servers []string, guiPort int) []api.InstallResult {
+func (f *fakeInstallBulk) InstallAll(_ context.Context, servers []string, guiPort int) []api.InstallResult {
 	f.called = true
 	f.seenServers = servers
 	f.seenGUIPort = guiPort
@@ -320,68 +361,72 @@ func (f *fakeInstallBulk) InstallAll(servers []string, guiPort int) []api.Instal
 func TestRealInstallAdaptersCarryBoundGUIPort(t *testing.T) {
 	previousSingle := realInstallerInstall
 	previousAll := realInstallBulkAll
-	previousSubset := realInstallBulkOne
+	previousSubset := realInstallBulkBatch
 	t.Cleanup(func() {
 		realInstallerInstall = previousSingle
 		realInstallBulkAll = previousAll
-		realInstallBulkOne = previousSubset
+		realInstallBulkBatch = previousSubset
 	})
 
 	const boundPort = 19425
 	s := newEphemeralServer(t, Config{})
+	if creator, ok := s.manifestCreator.(realManifestCreator); !ok || creator.api != s.api {
+		t.Fatal("manifest create discarded the Server API lifetime owner")
+	}
 	t.Cleanup(func() {
 		if err := s.api.CloseStdioBridgeAdmissions(context.Background()); err != nil {
 			t.Errorf("GUI API custody close: %v", err)
 		}
 	})
 	var single api.InstallOpts
-	realInstallerInstall = func(a *api.API, opts api.InstallOpts) error {
+	realInstallerInstall = func(_ context.Context, a *api.API, opts api.InstallOpts) (api.CommandSettlementV1, error) {
 		if a != s.api {
 			t.Fatal("single install discarded the Server API lifetime owner")
 		}
 		single = opts
-		return nil
+		return api.CommandSettlementV1{CommitState: "settled"}, nil
 	}
-	if err := s.installer.Install("serena", boundPort); err != nil {
+	if _, err := s.installer.Install(context.Background(), "serena", "fixture-revision", boundPort); err != nil {
 		t.Fatalf("single install: %v", err)
 	}
-	if single.Server != "serena" || single.GUIPort != boundPort {
+	if single.SeedOverlay == nil {
+		t.Fatal("GUI install skipped binary discovery")
+	}
+	if single.Server != "serena" || single.GUIPort != boundPort || single.ExpectedManifestHash != "fixture-revision" {
 		t.Fatalf("single opts = %+v, want server serena and GUI port %d", single, boundPort)
 	}
 
 	var all api.InstallAllOpts
-	realInstallBulkAll = func(a *api.API, opts api.InstallAllOpts) []api.InstallResult {
+	realInstallBulkAll = func(_ context.Context, a *api.API, opts api.InstallAllOpts) []api.InstallResult {
 		if a != s.api {
 			t.Fatal("bulk install discarded the Server API lifetime owner")
 		}
 		all = opts
 		return nil
 	}
-	if got := s.installBulk.InstallAll(nil, boundPort); got != nil {
+	if got := s.installBulk.InstallAll(context.Background(), nil, boundPort); got != nil {
 		t.Fatalf("empty-filter results = %+v, want nil", got)
+	}
+	if all.SeedOverlay == nil {
+		t.Fatal("GUI install skipped binary discovery")
 	}
 	if all.GUIPort != boundPort {
 		t.Fatalf("empty-filter opts = %+v, want GUI port %d", all, boundPort)
 	}
 
-	var subset []api.InstallOpts
-	realInstallBulkOne = func(a *api.API, opts api.InstallOpts) error {
-		if a != s.api {
-			t.Fatal("filtered bulk install discarded the Server API lifetime owner")
+	var subset []string
+	realInstallBulkBatch = func(_ context.Context, a *api.API, names []string, opts api.InstallAllOpts) []api.InstallResult {
+		if a != s.api || opts.GUIPort != boundPort || opts.SeedOverlay == nil {
+			t.Fatalf("filtered batch discarded owner or options: %+v", opts)
 		}
-		subset = append(subset, opts)
-		return nil
+		subset = append(subset, names...)
+		return []api.InstallResult{{Server: names[0]}, {Server: names[1]}}
 	}
-	if got := s.installBulk.InstallAll([]string{"serena", "memory"}, boundPort); len(got) != 2 {
+	if got := s.installBulk.InstallAll(context.Background(), []string{"serena", "memory"}, boundPort); len(got) != 2 {
 		t.Fatalf("subset results = %+v, want two rows", got)
 	}
-	if len(subset) != 2 {
-		t.Fatalf("subset calls = %d, want 2", len(subset))
-	}
-	for _, opts := range subset {
-		if opts.GUIPort != boundPort {
-			t.Fatalf("subset opts = %+v, want GUI port %d", opts, boundPort)
-		}
+	if strings.Join(subset, ",") != "serena,memory" {
+		t.Fatalf("batch received names %q", subset)
 	}
 }
 
@@ -464,6 +509,26 @@ func TestInstallAllHandler_AllSucceed_200(t *testing.T) {
 	}
 	if body.InstallResults[0].Server != "memory" || body.InstallResults[0].Error != "" {
 		t.Errorf("row[0] = %+v", body.InstallResults[0])
+	}
+}
+
+func TestInstallAllHandler_PreservesPerServerCommittedUnverified(t *testing.T) {
+	const private = "synthetic private bulk-install diagnostic"
+	b := &fakeInstallBulk{results: []api.InstallResult{
+		{Server: "committed", Err: errors.New(private), Settlement: api.CommandSettlementV1{CommitState: api.CommandCommitStateCommittedUnverified}},
+		{Server: "blocked", Err: errors.New("precommit failure")},
+	}}
+	rec := postNoBody(t, newInstallAllTestServer(b), "/api/install-all?servers=committed,blocked")
+	var body map[string][]installResultDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	rows := body["install_results"]
+	if rec.Code != http.StatusMultiStatus || len(rows) != 2 ||
+		rows[0].CommitState != api.CommandCommitStateCommittedUnverified ||
+		rows[1].CommitState != "" || rows[1].Error != "precommit failure" ||
+		strings.Contains(rec.Body.String(), private) {
+		t.Fatalf("bulk settlement lost row polarity: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 

@@ -3,6 +3,7 @@ package vtune
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -72,7 +73,7 @@ func TestFindVTune_ProfilerDirMiss(t *testing.T) {
 // TestVersionedSubdirs sorts version dirs newest-first and excludes "latest".
 func TestVersionedSubdirs(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"2025.4", "2026.2", "latest"} {
+	for _, name := range []string{"2025.9", "2025.10", "2026.2.0", "latest", "backup", "2027..3", "2028.old"} {
 		if err := os.MkdirAll(filepath.Join(root, name), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -83,7 +84,7 @@ func TestVersionedSubdirs(t *testing.T) {
 	}
 
 	got := versionedSubdirs(root)
-	want := []string{"2026.2", "2025.4"}
+	want := []string{"2026.2.0", "2025.10", "2025.9"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("versionedSubdirs = %v, want %v (newest first, no 'latest', no files)", got, want)
 	}
@@ -106,4 +107,51 @@ func TestIsExecutableFile(t *testing.T) {
 	if !isExecutableFile(f) {
 		t.Error("isExecutableFile(real file) = false, want true")
 	}
+}
+
+func TestFindVTuneComponentRoots(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows program directories")
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("VTUNE_PROFILER_DIR", "relative")
+	if err := os.MkdirAll(filepath.Join("relative", "bin64"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("relative", "bin64", "vtune.exe"), []byte("MZ"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ONEAPI_ROOT", t.TempDir())
+	t.Setenv("ProgramFiles(x86)", t.TempDir())
+	t.Setenv("ProgramFiles", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+
+	check := func(root, version string) {
+		t.Helper()
+		want := filepath.Join(root, "vtune", version, "bin64", "vtune.exe")
+		if err := os.MkdirAll(filepath.Dir(want), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(want, []byte("MZ"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := findVTune(); err != nil || got != want {
+			t.Errorf("findVTune() = %q, %v, want %q", got, err, want)
+		}
+	}
+	pathExe := filepath.Join(os.Getenv("PATH"), "vtune.exe")
+	if err := os.WriteFile(pathExe, []byte("MZ"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := findVTune(); err != nil || got != pathExe {
+		t.Errorf("PATH fallback = %q, %v, want %q", got, err, pathExe)
+	}
+	check(filepath.Join(os.Getenv("ProgramFiles"), "Intel", "oneAPI"), "latest")
+	check(filepath.Join(os.Getenv("ProgramFiles(x86)"), "Intel", "oneAPI"), "2025.10")
+	check(os.Getenv("ONEAPI_ROOT"), "2025.9")
+	check(os.Getenv("ONEAPI_ROOT"), "2025.10")
+	check(os.Getenv("ONEAPI_ROOT"), "latest")
+	explicit := t.TempDir()
+	t.Setenv("VTUNE_PROFILER_DIR", filepath.Join(explicit, "vtune", "explicit"))
+	check(explicit, "explicit")
 }

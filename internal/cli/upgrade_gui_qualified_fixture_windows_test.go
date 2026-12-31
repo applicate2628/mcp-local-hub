@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"debug/buildinfo"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -43,44 +45,42 @@ type windowsCanonicalEntryFixture struct {
 	Original    *binaryadmission.WindowsCanonicalEntrySetV1
 }
 
-// The supplied build data must independently agree with the public build
-// observer and a native acquisition. The explicit test-Product mode permits
-// absent publisher-source metadata; it never relaxes file or binding admission.
-func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+const (
+	canonicalEntryFixtureEnv           = "MCPHUB_CANONICAL_ENTRY_FIXTURE"
+	canonicalCommandFixtureEnv         = "MCPHUB_CANONICAL_COMMAND_FIXTURE"
+	canonicalPriorCommandFixtureEnv    = "MCPHUB_CANONICAL_PRIOR_COMMAND_FIXTURE"
+	canonicalCommandFixtureRequiredEnv = "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED"
+)
+
+func requireQualifiedWindowsEntryFixture(t *testing.T, inputEnv string) {
+	t.Helper()
+	if !filepath.IsAbs(os.Getenv(inputEnv)) {
+		t.Fatalf("upgrade command regression requires the qualified CLI test Product and an absolute %s", inputEnv)
+	}
+}
+
+func readQualifiedWindowsEntryFixture(t *testing.T, requiredEnv, inputEnv string) []byte {
 	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
 	}
-	inputPath, inputSet := os.LookupEnv("MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	inputPath, inputSet := os.LookupEnv(inputEnv)
 	if !inputSet && !requireSet {
 		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
 	}
 	if !filepath.IsAbs(inputPath) {
-		t.Fatal("MCPHUB_CANONICAL_ENTRY_FIXTURE requires an absolute fixture input file")
+		t.Fatalf("%s requires an absolute fixture input file", inputEnv)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &windowsCanonicalEntryFixture{}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&f.Input); err != nil {
-		t.Fatal(err)
-	}
-	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
-		t.Fatalf("fixture input must be one JSON object: %v", err)
-	}
-	return receiveWindowsCanonicalEntryFixture(t, f.Input)
+	return raw
 }
 
-// Shared receiving keeps the original build binding, public observer, exact
-// artifact hashes and native file acquisition identical for both fixture roles.
-func receiveWindowsCanonicalEntryFixture(t *testing.T, input windowsCanonicalEntryFixtureInput) *windowsCanonicalEntryFixture {
+func qualifiedWindowsEntryBinding(t *testing.T, input windowsCanonicalEntryFixtureInput) binaryadmission.WindowsCanonicalEntryBuildBindingV1 {
 	t.Helper()
-	f := &windowsCanonicalEntryFixture{Input: input}
-	var err error
 	testProduct, testProductSet := os.LookupEnv("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT")
 	if testProductSet && testProduct != "1" {
 		t.Fatal("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT must be 1 when supplied")
@@ -90,10 +90,29 @@ func receiveWindowsCanonicalEntryFixture(t *testing.T, input windowsCanonicalEnt
 		!validLowerHexSHA256(input.ProductSHA256) || !validLowerHexSHA256(input.IdentitySHA256) {
 		t.Fatal("fixture requires an absolute package root, version, file hashes, and source epoch or explicit test-Product mode")
 	}
-	f.Binding, err = binaryadmission.NewWindowsCanonicalEntryBuildBindingV1(input.BuildID, input.CanonicalEntrySHA256, input.ReverseProjection)
+	binding, err := binaryadmission.NewWindowsCanonicalEntryBuildBindingV1(input.BuildID, input.CanonicalEntrySHA256, input.ReverseProjection)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return binding
+}
+
+// The flat document remains the V1 fixture contract used by legacy callers.
+func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	raw := readQualifiedWindowsEntryFixture(t, requiredEnv, canonicalEntryFixtureEnv)
+	f := &windowsCanonicalEntryFixture{}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&f.Input); err != nil {
+		t.Fatal(err)
+	}
+	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
+		t.Fatalf("fixture input must be one JSON object: %v", err)
+	}
+	input := f.Input
+	f.Binding = qualifiedWindowsEntryBinding(t, input)
+	var err error
 	f.Targets, err = binaryadmission.CanonicalEntryTargetsV1(filepath.Join(input.ProductRoot, binaryadmission.WindowsCanonicalEntryRelativePathV1))
 	if err != nil {
 		t.Fatal(err)
@@ -124,34 +143,16 @@ func receiveWindowsCanonicalEntryFixture(t *testing.T, input windowsCanonicalEnt
 type qualifiedUpgradeGUICommandFixture struct {
 	*upgradeGUICommandC3Fixture
 	input                           windowsCanonicalEntryCommandInput
+	candidateDigest                 string
 	successorStarts, successorReady int
 }
 
 func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUICommandFixture {
 	t.Helper()
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
-	executable, err := os.Executable()
-	if err != nil || !samePath(executable, built.Targets.ProductPath) {
-		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, built.Targets.ProductPath, err)
-	}
-	executingInfo, err := os.Stat(executable)
-	if err != nil {
-		t.Fatal(err)
-	}
-	productInfo, err := os.Stat(built.Targets.ProductPath)
-	if err != nil || !os.SameFile(executingInfo, productInfo) {
-		t.Fatalf("command fixture executable is not the supplied Product object: %v", err)
-	}
-	withNoopSchedulerEnv(t)
-	t.Setenv("LOCALAPPDATA", apitest.HardenedTempDir(t))
-	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", "")
-	f := &qualifiedUpgradeGUICommandFixture{
-		upgradeGUICommandC3Fixture: &upgradeGUICommandC3Fixture{
-			stateDir: withTempStateDir(t), candidate: executable,
-			target: filepath.Join(apitest.HardenedTempDir(t), "mcphub.exe"), order: new([]string),
-		},
-		input: windowsCanonicalEntryCommandInput{binding: built.Binding},
-	}
+	built := loadWindowsCanonicalEntryFixture(t, canonicalCommandFixtureRequiredEnv)
+	f := newQualifiedUpgradeCommandTestEnvironment(t, built.Targets.ProductPath, built.Binding)
+	executable := f.candidate
+	var err error
 	// A historical root Product must be executable: native held-process checks
 	// cannot be exercised by the old synthetic parser-only PE fixture.
 	f.priorBytes, err = os.ReadFile(executable)
@@ -161,19 +162,32 @@ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUIComm
 	if err := os.WriteFile(f.target, f.priorBytes, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	writeStateSidecarBytes(t, filepath.Join(f.stateDir, "supervisor-intent.json"), []byte(`{"version":1,"updated_at":"2026-09-28T00:00:00Z","daemons":[],"strict_mode":false}`))
 	targets, err := binaryadmission.CanonicalEntryTargetsV1(f.target)
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.candidateDigest = built.Input.ProductSHA256
+	useQualifiedUpgradeCommandTransaction(t, f, targets.ProductPath, targets.IdentityPath, false)
+	return f
+}
+
+func useQualifiedUpgradeCommandTransaction(t *testing.T, f *qualifiedUpgradeGUICommandFixture, productPath, identityPath string, current bool) {
+	t.Helper()
+	writeStateSidecarBytes(t, filepath.Join(f.stateDir, "supervisor-intent.json"), []byte(`{"version":1,"updated_at":"2026-09-28T00:00:00Z","daemons":[],"strict_mode":false}`))
 	priorFactory := newWindowsProductTxnFn
 	t.Cleanup(func() { newWindowsProductTxnFn = priorFactory })
 	newWindowsProductTxnFn = func(req windowsProductTxnRequest) (*WindowsProductTxn, error) {
 		f.factoryCalls++
 		if req.Context == nil || req.StateDir != f.stateDir || req.Mode != WindowsProductPairModeUpgrade ||
-			req.CanonicalEntryPath != targets.CanonicalEntryPath || req.ProductPath != targets.ProductPath || req.IdentityPath != targets.IdentityPath ||
-			req.EntrySet == nil || req.EntrySet.original == nil || req.EntrySet.prior == nil {
-			t.Fatal("command did not pass its original complete-set owners and explicit target paths")
+			req.CanonicalEntryPath != f.target || req.ProductPath != productPath || req.IdentityPath != identityPath {
+			t.Fatal("command did not pass its explicit transaction targets")
+		}
+		if current {
+			if req.EntrySet != nil || req.EntryBundle == nil || req.EntryBundle.original == nil || req.EntryBundle.prior == nil {
+				t.Fatal("command did not pass its original and prior V2 bundle owners")
+			}
+		} else if req.EntryBundle != nil || req.EntrySet == nil || req.EntrySet.original == nil || req.EntrySet.prior == nil {
+			t.Fatal("command did not pass its original and prior V1 entry-set owners")
 		}
 		f.tasks = &productPairTaskFake{order: f.order}
 		deps := WindowsProductTxnDeps{
@@ -191,13 +205,270 @@ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUIComm
 		}
 		f.txn = &WindowsProductTxn{Opts: WindowsProductTxnOpts{JournalAllowance: productJournalFixtureAllowance(),
 			Context: req.Context, StateDir: req.StateDir, ProductPath: req.ProductPath,
-			CanonicalEntryPath: req.CanonicalEntryPath, IdentityPath: req.IdentityPath, EntrySet: req.EntrySet,
+			CanonicalEntryPath: req.CanonicalEntryPath, IdentityPath: req.IdentityPath, EntrySet: req.EntrySet, EntryBundle: req.EntryBundle,
 			LegacyWindowlessPath: req.LegacyWindowlessPath, StagedProduct: req.StagedProduct,
 			Mode: req.Mode, ReplacementAuthority: req.ReplacementAuthority, Tasks: f.tasks, Deps: deps,
 		}}
 		return f.txn, nil
 	}
-	return f
+}
+
+func newQualifiedUpgradeCommandTestEnvironment(t *testing.T, productPath string, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) *qualifiedUpgradeGUICommandFixture {
+	t.Helper()
+	executable, err := os.Executable()
+	if err != nil || !samePath(executable, productPath) {
+		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, productPath, err)
+	}
+	executingInfo, err := os.Stat(executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	productInfo, err := os.Stat(productPath)
+	if err != nil || !os.SameFile(executingInfo, productInfo) {
+		t.Fatalf("command fixture executable is not the supplied Product object: %v", err)
+	}
+
+	withNoopSchedulerEnv(t)
+	t.Setenv("LOCALAPPDATA", apitest.HardenedTempDir(t))
+	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", "")
+	return &qualifiedUpgradeGUICommandFixture{
+		upgradeGUICommandC3Fixture: &upgradeGUICommandC3Fixture{
+			stateDir: withTempStateDir(t), candidate: executable,
+			target: filepath.Join(apitest.HardenedTempDir(t), "mcphub.exe"), order: new([]string),
+		},
+		input: windowsCanonicalEntryCommandInput{binding: binding},
+	}
+}
+
+type qualifiedCurrentWindowsEntry struct {
+	binding  binaryadmission.WindowsCanonicalEntryBuildBindingV1
+	targets  binaryadmission.WindowsCanonicalEntrySetTargetsV2
+	owner    *binaryadmission.WindowsCanonicalEntrySetV2
+	snapshot binaryadmission.WindowsCanonicalEntrySetSnapshotV2
+}
+
+func parseCurrentWindowsEntryFixture(raw []byte) (windowsCanonicalEntryFixtureInput, string, error) {
+	var input windowsCanonicalEntryFixtureInput
+	fields, err := canonicalCurrentObject(raw, "entry_set", "runtime_payload_sha256")
+	if err != nil {
+		return input, "", err
+	}
+	entry := fields["entry_set"]
+	if _, err := canonicalCurrentObject(entry, "product_root", "source_epoch", "product_version", "build_id", "reverse_projection", "canonical_entry_sha256", "product_sha256", "identity_sha256"); err != nil {
+		return input, "", err
+	}
+	if err := json.Unmarshal(entry, &input); err != nil {
+		return input, "", err
+	}
+	var runtimeSHA string
+	if err := json.Unmarshal(fields["runtime_payload_sha256"], &runtimeSHA); err != nil {
+		return input, "", err
+	}
+	if !validLowerHexSHA256(runtimeSHA) {
+		return input, "", errors.New("invalid current fixture runtime payload digest")
+	}
+	return input, runtimeSHA, nil
+}
+
+func TestCurrentWindowsEntryFixtureRequiresExactEnvelope(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	entry := "{\"product_root\":\"package\",\"source_epoch\":\"epoch\",\"product_version\":\"1.0.0\"," +
+		"\"build_id\":\"build\",\"reverse_projection\":\"reverse\",\"canonical_entry_sha256\":\"launcher\"," +
+		"\"product_sha256\":\"product\",\"identity_sha256\":\"identity\"}"
+	wrap := func(body, hash string) string {
+		return fmt.Sprintf("{\"entry_set\":%s,\"runtime_payload_sha256\":%q}", body, hash)
+	}
+	valid := wrap(entry, digest)
+	input, got, err := parseCurrentWindowsEntryFixture([]byte(valid))
+	if err != nil || got != digest || input.ProductSHA256 != "product" {
+		t.Fatalf("exact envelope lost input: %+v, %q, %v", input, got, err)
+	}
+	for _, tc := range []struct {
+		name string
+		raw  string
+	}{
+		{"flat legacy", entry},
+		{"unknown outer field", "{\"unknown\":true," + valid[1:]},
+		{"duplicate outer field", "{\"entry_set\":" + entry + "," + valid[1:]},
+		{"null entry", wrap("null", digest)},
+		{"unknown entry field", wrap("{\"unknown\":true,"+entry[1:], digest)},
+		{"duplicate entry field", wrap("{\"build_id\":\"other\","+entry[1:], digest)},
+		{"missing entry field", wrap(strings.Replace(entry, "\"source_epoch\":\"epoch\",", "", 1), digest)},
+		{"noncanonical runtime hash", wrap(entry, strings.ToUpper(digest))},
+		{"trailing object", valid + "{}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, err := parseCurrentWindowsEntryFixture([]byte(tc.raw)); err == nil {
+				t.Fatal("invalid current fixture document accepted")
+			}
+		})
+	}
+}
+
+func qualifiedCurrentWindowsEntryContext(t *testing.T) context.Context {
+	t.Helper()
+	deadline, bounded := t.Deadline()
+	if !bounded {
+		t.Fatal("qualified current Windows entry fixture requires a runner deadline")
+	}
+	// The retained owner verifies in Cleanup, after testing cancels t.Context().
+	// Register cancellation before admission so owner cleanup runs first.
+	ctx, cancel := context.WithDeadline(context.WithoutCancel(t.Context()), deadline)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+func TestQualifiedCurrentWindowsEntryContextSurvivesCleanup(t *testing.T) {
+	var fixtureCtx context.Context
+	if !t.Run("owner cleanup", func(t *testing.T) {
+		testCtx := t.Context()
+		fixtureCtx = qualifiedCurrentWindowsEntryContext(t)
+		t.Cleanup(func() {
+			if err := testCtx.Err(); !errors.Is(err, context.Canceled) {
+				t.Errorf("test context should already be canceled during cleanup: %v", err)
+			}
+			if err := fixtureCtx.Err(); err != nil {
+				t.Errorf("fixture context ended before owner cleanup: %v", err)
+			}
+			want, testBounded := t.Deadline()
+			got, fixtureBounded := fixtureCtx.Deadline()
+			if !testBounded || !fixtureBounded || !got.Equal(want) {
+				t.Errorf("fixture deadline = %v (bounded=%v), want runner deadline %v (bounded=%v)", got, fixtureBounded, want, testBounded)
+			}
+		})
+	}) {
+		return
+	}
+	if err := fixtureCtx.Err(); !errors.Is(err, context.Canceled) {
+		t.Fatalf("fixture context was not canceled after owner cleanup: %v", err)
+	}
+}
+
+func loadQualifiedCurrentWindowsEntry(t *testing.T, inputEnv string) qualifiedCurrentWindowsEntry {
+	t.Helper()
+	raw := readQualifiedWindowsEntryFixture(t, canonicalCommandFixtureRequiredEnv, inputEnv)
+	input, runtimeSHA, err := parseCurrentWindowsEntryFixture(raw)
+	if err != nil {
+		t.Fatalf("%s: %v", inputEnv, err)
+	}
+	binding := qualifiedWindowsEntryBinding(t, input)
+	targets, err := binaryadmission.CanonicalEntryTargetsV2(filepath.Join(input.ProductRoot, binaryadmission.WindowsCanonicalEntryRelativePathV1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := binaryadmission.AdmitWindowsCanonicalEntrySetV2(qualifiedCurrentWindowsEntryContext(t), targets.CanonicalEntryPath, binding)
+	if owner != nil {
+		t.Cleanup(func() {
+			if err := owner.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	if err != nil || owner == nil {
+		t.Fatalf("%s: acquire qualified current bundle: %v", inputEnv, err)
+	}
+	actual, err := owner.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity, err := binaryadmission.ParseWindowsProductIdentityV2(actual.IdentityBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if identity.SourceEpoch != input.SourceEpoch || actual.ProductArtifact.Version != input.ProductVersion ||
+		actual.BuildID != input.BuildID || actual.ReverseProjection != input.ReverseProjection ||
+		actual.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || actual.Product.SHA256 != input.ProductSHA256 ||
+		actual.Identity.SHA256 != input.IdentitySHA256 || actual.RuntimePayload.SHA256 != runtimeSHA {
+		t.Fatalf("%s: qualified current bundle differs from supplied epoch, version, binding, or artifact hashes", inputEnv)
+	}
+	return qualifiedCurrentWindowsEntry{binding: binding, targets: targets, owner: owner, snapshot: actual}
+}
+
+// The focused command can receive V4 in its dedicated fixture variables.
+// Existing V1 readers and the flat ENTRY fixture retain their own contract.
+func newQualifiedUnreadableIntentFixture(t *testing.T) (*qualifiedUpgradeGUICommandFixture, func()) {
+	t.Helper()
+	if _, currentSet := os.LookupEnv(canonicalCommandFixtureEnv); !currentSet {
+		if _, priorSet := os.LookupEnv(canonicalPriorCommandFixtureEnv); priorSet {
+			t.Fatalf("%s requires %s", canonicalPriorCommandFixtureEnv, canonicalCommandFixtureEnv)
+		}
+		requireQualifiedWindowsEntryFixture(t, canonicalEntryFixtureEnv)
+		f := newQualifiedUpgradeGUICommandFixture(t)
+		return f, func() {
+			t.Helper()
+			assertWindowsProductBackendHoldBytes(t, f.target, f.priorBytes)
+		}
+	}
+
+	return newQualifiedCurrentUpgradeCommandFixture(t)
+}
+
+func newQualifiedCurrentUpgradeCommandFixture(t *testing.T) (*qualifiedUpgradeGUICommandFixture, func()) {
+	t.Helper()
+	_, currentSet := os.LookupEnv(canonicalCommandFixtureEnv)
+	_, priorSet := os.LookupEnv(canonicalPriorCommandFixtureEnv)
+	if currentSet || priorSet {
+		requireQualifiedWindowsEntryFixture(t, canonicalCommandFixtureEnv)
+		requireQualifiedWindowsEntryFixture(t, canonicalPriorCommandFixtureEnv)
+	}
+	current := loadQualifiedCurrentWindowsEntry(t, canonicalCommandFixtureEnv)
+	prior := loadQualifiedCurrentWindowsEntry(t, canonicalPriorCommandFixtureEnv)
+	if prior.snapshot.Product.SHA256 == current.snapshot.Product.SHA256 {
+		t.Fatal("current upgrade requires a distinct prior command-test Product bundle")
+	}
+	f := newQualifiedUpgradeCommandTestEnvironment(t, current.targets.ProductPath, current.binding)
+	f.candidateDigest = current.snapshot.Product.SHA256
+	currentRegistry, err := windowsProductUsesCurrentRegistry()
+	if err != nil || !currentRegistry {
+		t.Fatalf("current command fixture lacks its compiled Product registry: %v", err)
+	}
+	selfInfo, err := buildinfo.ReadFile(f.candidate)
+	if err != nil || !strings.HasSuffix(selfInfo.Path, "/internal/cli.test") {
+		t.Fatalf("current command fixture requires the executing CLI test image: %v", err)
+	}
+	priorInfo, err := buildinfo.ReadFile(prior.targets.ProductPath)
+	if err != nil || priorInfo.Path != selfInfo.Path {
+		t.Fatalf("prior must be the admitted CLI test image: %v", err)
+	}
+
+	targets, err := binaryadmission.CanonicalEntryTargetsV2(f.target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identities := v2TxnSeedPrior(t, prior.targets, targets, prior.snapshot)
+	stagedPrior, err := binaryadmission.AdmitWindowsCanonicalEntrySetV2(t.Context(), targets.CanonicalEntryPath, prior.binding)
+	if err != nil || stagedPrior == nil {
+		if stagedPrior != nil {
+			err = errors.Join(err, stagedPrior.Close())
+		}
+		t.Fatalf("admit private prior command-test bundle: %v", err)
+	}
+	expected, snapshotErr := stagedPrior.Snapshot()
+	if err := errors.Join(snapshotErr, stagedPrior.Close()); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := errors.Join(current.owner.VerifyUnchanged(), prior.owner.VerifyUnchanged()); err != nil {
+			t.Errorf("qualified command fixture changed: %v", err)
+		}
+	})
+	return f, func() {
+		t.Helper()
+		for path, identity := range identities {
+			if v2TxnFixtureIdentity(t, path) != identity {
+				t.Fatalf("prior bundle member identity changed: %s", path)
+			}
+		}
+		after, err := binaryadmission.AcquireWindowsCanonicalEntrySetV2(t.Context(), targets, expected)
+		if after != nil {
+			err = errors.Join(err, after.Close())
+		}
+		if err != nil || after == nil {
+			t.Fatalf("private prior bundle changed: %v", err)
+		}
+		v2TxnAssertFixtureRoot(t, filepath.Dir(f.target), targets)
+	}
 }
 
 // These command tests exercise native file/previous-process admission and the
@@ -216,10 +487,10 @@ func useQualifiedUpgradeCommandSuccessorBackend(t *testing.T, f *qualifiedUpgrad
 				t.Fatal("successor backend received a path other than the canonical Product")
 			}
 			f.successorStarts++
-			return &fixtureSupervisorLaunch{order: f.order}, nil
+			return &fixtureSupervisorLaunch{order: f.order, verifyIndependent: func(context.Context) error { return nil }}, nil
 		}
 		ready := func(_ context.Context, path string, product binaryadmission.WindowsArtifact) error {
-			if path != f.txn.Opts.ProductPath || product.SHA256 != fmt.Sprintf("%x", sha256.Sum256(f.priorBytes)) {
+			if path != f.txn.Opts.ProductPath || product.SHA256 != f.candidateDigest {
 				t.Fatal("successor readiness backend received a different Product")
 			}
 			f.successorReady++
@@ -327,11 +598,11 @@ type qualifiedUpgradeGUIActors struct {
 	supervisor process.HeldPIDObservation
 }
 
-func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture) *qualifiedUpgradeGUIActors {
+func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture, productPath string) *qualifiedUpgradeGUIActors {
 	t.Helper()
 	root := t.TempDir()
 	inputPath := filepath.Join(root, "actor.json")
-	raw, err := json.Marshal(qualifiedUpgradeGUIActorInput{Image: f.target, Deadline: time.Now().Add(90 * time.Second)})
+	raw, err := json.Marshal(qualifiedUpgradeGUIActorInput{Image: productPath, Deadline: time.Now().Add(90 * time.Second)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +613,7 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 	if err != nil {
 		t.Fatal(err)
 	}
-	child := exec.Command(f.target, "gui")
+	child := exec.Command(productPath, "gui")
 	child.Env = append(os.Environ(), qualifiedUpgradeGUIActorEnv+"="+inputPath)
 	child.Dir = root
 	if _, err := process.StartWithJob(job, child); err != nil {
@@ -421,10 +692,10 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 		t.Fatal("native supervisor observation lacks Job membership evidence")
 	}
 	a.held.Identity = upgradeGUIIdentitySnapshot{
-		Target:     f.target,
-		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, f.target, "gui"),
-		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, f.target, "tray"),
-		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
+		Target:     productPath,
+		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, productPath, "gui"),
+		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, productPath, "tray"),
+		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, productPath, "supervise"),
 	}
 	a.held.Identity.SupervisorInAnyJob, err = a.held.Supervisor.InAnyJob()
 	if err != nil {

@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
+CST_PHASOR_CONVENTIONS = frozenset({"exp(+jwt)", "exp(-jwt)"})
+
 _VENDOR_RELATIVE_SCALAR_MAX = 1_024
 _VENDOR_RELATIVE_UTF8_MAX = 4_096
 _VENDOR_RELATIVE_DEPTH_MAX = 32

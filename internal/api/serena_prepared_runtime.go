@@ -318,6 +318,14 @@ func (o *PreparedSerenaRuntimeOwner) Prepare(ctx context.Context, r PreparedSere
 	}
 	cleanup, cleanupCancel := context.WithDeadline(cleanupParent, cleanupEnd)
 	defer cleanupCancel()
+	// Original writers receive their final resource closes before local work
+	// cancellation. The original deadline and parent cancellation still apply.
+	var workCancel context.CancelFunc
+	defer func() {
+		if workCancel != nil {
+			workCancel()
+		}
+	}()
 	var lastOutcome *StateFilePublicationObservation
 	var candidate PreparedSerenaRuntimeBinding
 	var candidateRecord PreparedSerenaRuntimeRecord
@@ -358,7 +366,7 @@ func (o *PreparedSerenaRuntimeOwner) Prepare(ctx context.Context, r PreparedSere
 		end = d
 	}
 	work, cancel := context.WithDeadline(ctx, end)
-	defer cancel()
+	workCancel = cancel
 	if err = work.Err(); err != nil {
 		return binding, err
 	}
@@ -556,14 +564,6 @@ func (o *PreparedSerenaRuntimeOwner) ResolveReady(ctx context.Context, request P
 func (o *PreparedSerenaRuntimeOwner) RetireUnused(ctx context.Context, r PreparedSerenaRuntimeRecord) (err error) {
 	if o == nil || o.effects == nil {
 		return errors.New("SERENA_CONSUMER_ONLY_RETIREMENT_UNAVAILABLE")
-	}
-	if private := o.privatePublisherOwner(); private != nil {
-		bounded, cancel, bindErr := private.boundedContext(ctx, private.api)
-		if bindErr != nil {
-			return bindErr
-		}
-		defer cancel()
-		ctx = bounded
 	}
 	releaseIntent, err := o.effects.LockIntentOperation(ctx)
 	if err != nil {

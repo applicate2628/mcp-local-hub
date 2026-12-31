@@ -21,7 +21,10 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -261,5 +264,111 @@ func TestEnsureHubEndpointRejectsBlankInstanceIDCorruption(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "regenerate-instance-id") {
 		t.Errorf("error must mention the recovery CLI; got %v", err)
+	}
+}
+
+func TestLegacyHubEndpointWritersPreserveRouteWitness(t *testing.T) {
+	hubMcpStateTestHelper(t)
+	hermeticHome(t)
+
+	tests := []struct {
+		name  string
+		field string
+	}{
+		{"string", ", \"route_qualification_transaction_id\":\"fixture\""},
+		{"empty", ", \"route_qualification_transaction_id\":\"\""},
+		{"null", ", \"route_qualification_transaction_id\":null"},
+		{"invalid-type", ", \"route_qualification_transaction_id\":{\"invalid\":true}"},
+		{"duplicate", ", \"route_qualification_transaction_id\":\"fixture\", \"route_qualification_transaction_id\":null"},
+		{"escaped-name", ", \"route_qualification_transaction_\\u0069d\":null"},
+	}
+	operations := []struct {
+		name string
+		run  func() error
+	}{
+		{"ensure", func() error { _, err := EnsureHubEndpoint(42, 2); return err }},
+		{"rotate", func() error { _, err := RotateHubInstanceID(); return err }},
+		{"reset", ResetHubPort},
+		{"ack", func() error {
+			lock, err := AcquireHubMcpLock()
+			if err != nil {
+				return err
+			}
+			defer lock.Unlock()
+			return ClearHubReconcilePendingLocked()
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, pending := range []bool{false, true} {
+				for _, op := range operations {
+					t.Run(fmt.Sprintf("pending=%t/%s", pending, op.name), func(t *testing.T) {
+						before := []byte(fmt.Sprintf("{\"port\":9120, \"instance_id\":\"fixture\", \"reconcile_pending\":%t%s}\n", pending, tt.field))
+						if err := writeHubMcpStateFile(hubMcpEndpointFileLeaf, before); err != nil {
+							t.Fatalf("seed endpoint: %v", err)
+						}
+						status, err := LoadHubEndpoint()
+						if err != nil || status.Port != 9120 || status.ReconcilePending != pending {
+							t.Fatalf("read-only endpoint status = %+v, %v", status, err)
+						}
+						err = op.run()
+						if op.name == "ack" && !pending {
+							if err != nil {
+								t.Errorf("non-writing acknowledge: %v", err)
+							}
+						} else if !errors.Is(err, ErrHubEndpointRouteWitnessPresent) {
+							t.Errorf("expected Route-witness refusal, got %v", err)
+						}
+						after, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
+						if err != nil || !bytes.Equal(after, before) {
+							t.Errorf("endpoint bytes changed, read error %v", err)
+						}
+					})
+				}
+			}
+		})
+	}
+}
+
+func TestLegacyHubEndpointMutationRequiresJSONObject(t *testing.T) {
+	hubMcpStateTestHelper(t)
+	hermeticHome(t)
+	ack := func() error {
+		lock, err := AcquireHubMcpLock()
+		if err != nil {
+			return err
+		}
+		defer lock.Unlock()
+		return ClearHubReconcilePendingLocked()
+	}
+	rotate := func() error { _, err := RotateHubInstanceID(); return err }
+	tests := []struct {
+		name string
+		raw  string
+		run  func() error
+	}{
+		{"null-ensure", "null", func() error { _, err := EnsureHubEndpoint(42, 2); return err }},
+		{"null-rotate", "null", rotate},
+		{"null-reset", "null", ResetHubPort},
+		{"null-ack", "null", ack},
+		{"array", "[]", rotate},
+		{"string", "\"fixture\"", rotate},
+		{"number", "1", rotate},
+		{"malformed-object", "{", rotate},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			before := []byte(tt.raw)
+			if err := writeHubMcpStateFile(hubMcpEndpointFileLeaf, before); err != nil {
+				t.Fatalf("seed endpoint: %v", err)
+			}
+			if err := tt.run(); err == nil {
+				t.Error("mutation admitted an invalid endpoint object")
+			}
+			after, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
+			if err != nil || !bytes.Equal(after, before) {
+				t.Errorf("endpoint bytes changed, read error %v", err)
+			}
+		})
 	}
 }

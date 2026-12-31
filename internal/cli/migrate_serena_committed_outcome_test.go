@@ -63,12 +63,14 @@ func TestMigrateSerenaInstallPathPreservesCommittedOutcome(t *testing.T) {
 			defer stubReconcile(t, func(context.Context, io.Writer) (*api.MigrateReport, error) {
 				return &api.MigrateReport{}, nil
 			})()
+			migration, cancelMigration := context.WithCancel(t.Context())
+			defer cancelMigration()
 			reaps, starts, restores, installs := 0, 0, 0, 0
 			defer stubReap(t, func(context.Context, io.Writer) error { reaps++; return nil })()
 			defer stubRestoreReconcile(t, func(*api.MigrateReport) error { restores++; return nil })()
 			defer stubStart(t, func(ctx context.Context, _ io.Writer) error {
 				starts++
-				if ctx.Err() != nil {
+				if _, bounded := ctx.Deadline(); ctx.Err() != nil || !bounded {
 					t.Fatalf("operation cancellation escaped into supervisor continuation: %v", ctx.Err())
 				}
 				interlock, err := realInterlockAcquire(ctx)
@@ -129,7 +131,7 @@ func TestMigrateSerenaInstallPathPreservesCommittedOutcome(t *testing.T) {
 						t.Fatal(err)
 					}
 					if phase == "late cancellation" {
-						cancel()
+						cancelMigration()
 					}
 					return nil
 				})
@@ -143,7 +145,7 @@ func TestMigrateSerenaInstallPathPreservesCommittedOutcome(t *testing.T) {
 			})()
 
 			var output bytes.Buffer
-			err := runMigrateSerenaDynamicPool(context.Background(), &output)
+			err := runMigrateSerenaDynamicPool(migration, &output)
 			if !errors.Is(err, wantCause) {
 				t.Fatalf("migration lost original settlement cause: %v", err)
 			}

@@ -183,6 +183,10 @@ func (g *goose) readYAML() (map[string]any, error) {
 }
 
 func (g *goose) writeYAML(m map[string]any) error {
+	return g.writeYAMLWithWriter(m, nil)
+}
+
+func (g *goose) writeYAMLWithWriter(m map[string]any, writer WriteConfigFileFunc) error {
 	out, err := yaml.Marshal(m)
 	if err != nil {
 		return err
@@ -190,7 +194,7 @@ func (g *goose) writeYAML(m map[string]any) error {
 	// Route through WriteConfigFile so production gets the
 	// SecureWriteClientConfig pipeline (handle-relative + DACL-bound) for
 	// token-bearing rewrites; tests get the os.WriteFile fallback.
-	return WriteConfigFile(g.path, out)
+	return writeConfigFileWith(writer, g.path, out)
 }
 
 // AddEntry writes the hub-managed streamable_http extension under
@@ -225,6 +229,10 @@ func (g *goose) AddEntry(entry MCPEntry) error {
 }
 
 func (g *goose) RemoveEntry(name string) error {
+	return g.removeEntryWithWriter(name, nil)
+}
+
+func (g *goose) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
 	m, err := g.readYAML()
 	if err != nil {
 		return err
@@ -235,7 +243,7 @@ func (g *goose) RemoveEntry(name string) error {
 	}
 	delete(extensions, name)
 	m[gooseExtensionsKey] = extensions
-	return g.writeYAML(m)
+	return g.writeYAMLWithWriter(m, writer)
 }
 
 func (g *goose) GetEntry(name string) (*MCPEntry, error) {

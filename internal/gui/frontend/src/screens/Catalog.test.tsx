@@ -8,6 +8,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, cleanup, fireEvent, screen } from "@testing-library/preact";
 import { CatalogScreen } from "./Catalog";
 import type { DaemonStatus } from "../types";
+import { withInstallAttempts } from "../../testdata/install-attempts";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -24,7 +25,7 @@ function noContentResponse(): Response {
 // fetchRouter dispatches each fetch call to the matching response based
 // on the request URL prefix (same helper shape as Servers.test.tsx).
 function fetchRouter(routes: Record<string, (init?: RequestInit) => Response | Promise<Response>>) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  return withInstallAttempts(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     for (const prefix of Object.keys(routes)) {
       if (url.startsWith(prefix)) {
@@ -171,9 +172,9 @@ describe("CatalogScreen", () => {
     expect(screen.queryByTestId("catalog-installed-time")).toBeNull();
   });
 
-  it("clicking Install POSTs /api/install?name=X and reflects success", async () => {
+  it("clicking Install POSTs a keyed attempt and reflects success", async () => {
     let statusCallCount = 0;
-    const installCalls: string[] = [];
+    const installCalls: unknown[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(
       fetchRouter({
         "/api/catalog": () => jsonResponse(200, { catalog: [entry("time")] }),
@@ -190,9 +191,7 @@ describe("CatalogScreen", () => {
         // Install gate opens on click and fetches readiness BEFORE the POST.
         "/api/server/readiness": () => readyReadiness("time"),
         "/api/install": (init) => {
-          // The URL prefix matched; capture nothing from init (the name is
-          // on the query string), record the call, and return 204.
-          installCalls.push(init?.method ?? "");
+          installCalls.push(JSON.parse(String(init?.body)));
           return noContentResponse();
         },
         "/api/marketplace": emptyMarketplace,
@@ -215,12 +214,13 @@ describe("CatalogScreen", () => {
       expect(screen.queryByTestId("catalog-installed-time")).toBeTruthy();
     });
 
-    // The POST carried the server name on the query string.
+    // The POST binds the server name and the observed generation in its body.
     const calls = fetchSpy.mock.calls.map((c) =>
       typeof c[0] === "string" ? c[0] : c[0]?.toString(),
     );
-    expect(calls).toContain("/api/install?name=time");
-    expect(installCalls).toEqual(["POST"]);
+    expect(calls).toContain("/api/install");
+    expect(calls).toContain("/api/install/attempt/ack");
+    expect(installCalls).toEqual([{ name: "time", attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } }]);
   });
 
   it("treats a 200 {warning} install as success and surfaces the warning (bot PR #494 P2)", async () => {
@@ -384,7 +384,7 @@ describe("CatalogScreen", () => {
     )) as HTMLButtonElement;
     // Blocker present → Confirm disabled, blocker count + guided Fix shown.
     await waitFor(() => expect(confirm.disabled).toBe(true));
-    expect(confirm.textContent).toContain("blocker");
+    await waitFor(() => expect(confirm.textContent).toContain("blocker"));
     expect(screen.getByText("Install gdb")).toBeTruthy();
   });
 
@@ -986,6 +986,91 @@ describe("CatalogScreen", () => {
     expect(screen.getByTestId("catalog-marketplace-installed-git").textContent).toContain("git-2");
     // Second POST carried name=git-2 (the suggested-name retry shape).
     expect(bodies[1]).toMatchObject({ id: "git", mode: "hub", name: "git-2" });
+  });
+
+  it.each([
+    [409, "install", "Install pending", undefined],
+    [500, "install", "Install pending", undefined],
+    [500, "manifest_release", "Manifest cleanup or lock release failed", undefined],
+    [500, "install", "Configuration applied", "committed_unverified"],
+  ] as const)("preserves a created manifest after %s at %s", async (status, stage, label, commitState) => {
+    let calls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      fetchRouter({
+        "/api/catalog": () => jsonResponse(200, { catalog: [entry("memory")] }),
+        "/api/status": () => jsonResponse(200, [] as DaemonStatus[]),
+        "/api/marketplace/install": () => {
+          calls++;
+          return calls === 1
+            ? jsonResponse(409, { error_code: "NAME_CONFLICT", suggested_name: "git-2" })
+            : jsonResponse(status, {
+                code: "MANIFEST_CREATED_INSTALL_PENDING",
+                name: "git-2",
+                stage,
+                retryable: false,
+                commit_state: commitState,
+                error: "Operation interrupted",
+              });
+        },
+        "/api/marketplace": () =>
+          jsonResponse(200, { entries: [mpEntry("git", "Git", "x", [], "", "stdio")] }),
+      }) as unknown as typeof fetch,
+    );
+
+    render(<CatalogScreen />);
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-hub-git"));
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-conflict-retry-git"));
+    const link = await screen.findByRole("link", {
+      name: commitState ? "Review server status" : "Servers",
+    });
+    expect(link.getAttribute("href")).toBe("#/servers");
+    expect(link.parentElement?.textContent).toContain("git-2");
+    expect(link.parentElement?.textContent).toContain(label);
+    expect(link.parentElement?.textContent).toContain("Operation interrupted");
+    expect(link.parentElement?.textContent?.includes("To finish installation")).toBe(!commitState);
+    expect(screen.queryByTestId("catalog-marketplace-hub-git")).toBeNull();
+    expect(screen.queryByTestId("catalog-marketplace-conflict-retry-git")).toBeNull();
+    expect(screen.queryByTestId("catalog-marketplace-installed-git")).toBeNull();
+    expect(calls).toBe(2);
+  });
+
+  it.each(["connection loss", "unrecognized 500"])("reviews the renamed target after reload and %s", async (failure) => {
+    const writes: unknown[] = [];
+    const reads: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      fetchRouter({
+        "/api/catalog": () => jsonResponse(200, { catalog: [entry("memory")] }),
+        "/api/status": () => jsonResponse(200, [] as DaemonStatus[]),
+        "/api/manifest/get?name=git-2": () => {
+          reads.push("git-2");
+          return jsonResponse(200, { yaml: "name: git-2", hash: "disk-version" });
+        },
+        "/api/marketplace/install": (init) => {
+          writes.push(JSON.parse(String(init?.body)));
+          if (writes.length === 1) {
+            return jsonResponse(409, { error_code: "NAME_CONFLICT", suggested_name: "git-2" });
+          }
+          if (failure === "connection loss") throw new TypeError("connection reset");
+          return jsonResponse(500, { code: "UNKNOWN_ERROR" });
+        },
+        "/api/marketplace": () =>
+          jsonResponse(200, { entries: [mpEntry("git", "Git", "x", [], "", "stdio")] }),
+      }) as unknown as typeof fetch,
+    );
+    const view = render(<CatalogScreen />);
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-hub-git"));
+    fireEvent.click(await screen.findByTestId("catalog-marketplace-conflict-retry-git"));
+    await screen.findByText(/Creation could not be confirmed/);
+    view.unmount();
+
+    render(<CatalogScreen />);
+    const check = await screen.findByRole("button", { name: "Check manifest" });
+    expect(screen.queryByTestId("catalog-marketplace-hub-git")).toBeNull();
+    fireEvent.click(check);
+    const link = await screen.findByRole("link", { name: "Open existing manifest" });
+    expect(link.getAttribute("href")).toBe("#/edit-server?name=git-2");
+    expect(reads).toEqual(["git-2"]);
+    expect(writes).toEqual([{ id: "git", mode: "hub" }, { id: "git", mode: "hub", name: "git-2" }]);
   });
 
   it("direct mode: client multiselect + POST {mode:'direct', clients:[…]} shape", async () => {

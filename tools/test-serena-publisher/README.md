@@ -28,7 +28,9 @@ The checkout's selected files must equal the expected commit. The shared
 `PreparePublisherSource` owner exports the real Git-selected closure and
 issues the source snapshot. This tool verifies that snapshot, generates a
 VERSIONINFO resource with the issued epoch and current build tuple, and
-compiles the fixed test target in the export. It moves the transient resource
+compiles the fixed test target in the export. The exact registry bytes from
+the verified snapshot must pass Windows Product V4 validation before the
+tool links them into the test image. It moves the transient resource
 to the work root's `trash` before verifying the entire source closure again.
 The build uses a finite deadline and existing contained-process ownership;
 each child must have successful root exit, native cleanup and settled output.

@@ -28,10 +28,7 @@ type IWYUReport struct {
 //	"ok"            IWYU ran, produced at least one parseable block
 //	"no-suggestions" IWYU ran, exited 0, produced no blocks (rare but
 //	                 happens when the file is already include-clean)
-//	"env-failure"   IWYU couldn't find stdlib headers or a compile
-//	                 target — its output starts with "fatal error"
-//	                 and no blocks were produced. Usually means the
-//	                 caller's extra_args don't match their toolchain.
+//	"env-failure"   No report and either a nonzero exit or a fatal diagnostic.
 type iwyuStatus string
 
 const (
@@ -145,24 +142,16 @@ func validateIWYUFilePath(projectRoot, file string) (string, error) {
 	return validateBinaryInsideRoot(projectRoot, file, "file")
 }
 
-// classifyIWYUStatus decides the three-way status based on the parsed
-// reports and raw output. Precedence: env-failure (raw output has the
-// signature fatal-error marker) > ok (at least one report) >
-// no-suggestions (IWYU ran fine, had nothing to say).
+// IWYU can exit nonzero when it has suggestions. Without a report,
+// only a successful exit without a fatal diagnostic supports a clean result.
 func classifyIWYUStatus(reports []IWYUReport, rawOutput string, exitCode int) iwyuStatus {
-	if len(reports) == 0 {
-		// Heuristic: IWYU's env-failure paths always include a "fatal
-		// error:" marker in the output before it bails. The typical
-		// cases are "fatal error: 'mm_malloc.h' file not found" when
-		// the bundled clang headers don't match the host stdlib, and
-		// "fatal error: 'X' file not found" for user-code includes.
-		if strings.Contains(rawOutput, "fatal error:") {
-			return iwyuStatusEnvFailure
-		}
-		return iwyuStatusNoSuggestions
+	if len(reports) > 0 {
+		return iwyuStatusOK
 	}
-	_ = exitCode // reserved for future signal if IWYU starts using it
-	return iwyuStatusOK
+	if exitCode != 0 || strings.Contains(rawOutput, "fatal error:") {
+		return iwyuStatusEnvFailure
+	}
+	return iwyuStatusNoSuggestions
 }
 
 // parseIWYUOutput walks IWYU's text output and extracts per-file

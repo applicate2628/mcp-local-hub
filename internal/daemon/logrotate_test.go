@@ -92,3 +92,24 @@ func TestRotateIfLarge_NegativeKeepCountDoesNotPanic(t *testing.T) {
 		}
 	}
 }
+
+func TestRotatingFileWriterFailedRotation(t *testing.T) {
+	file, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An ordinary file cannot be the parent of the rotation target.
+	w := &rotatingFileWriter{file: file, path: filepath.Join(file.Name(), "missing.log"), maxBytes: 1, keep: 1}
+	defer w.Close()
+	for _, part := range []string{"prefix", "tail"} {
+		if n, err := w.Write([]byte(part)); n != len(part) || err != nil {
+			t.Fatalf("failed rotation interrupted forwarding: %d, %v", n, err)
+		}
+	}
+	if !w.rotateBroke || w.file != nil {
+		t.Fatal("failed rotation retained the log file")
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

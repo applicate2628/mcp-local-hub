@@ -4,6 +4,7 @@ package process
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -54,6 +55,7 @@ func TestContainedStreamWindowsHelper(t *testing.T) {
 			t.Fatal(err)
 		}
 		grandchild := exec.Command(exe, "-test.run=^TestContainedStreamWindowsHelper$")
+		NoConsole(grandchild)
 		grandchild.Env = append(os.Environ(), containedWindowsHelperEnv+"=hold")
 		grandchild.Stdout = os.Stdout
 		grandchild.Stderr = os.Stderr
@@ -404,55 +406,116 @@ func TestRunContainedStreamWindows_InheritsOnlyDeclaredHandles(t *testing.T) {
 }
 
 func TestRunContainedStreamWindows_GrandchildPipeHolderDoesNotLeak(t *testing.T) {
+	t.Run("stream", func(t *testing.T) {
+		testContainedWindowsTreeCancellation(t, func(ctx context.Context, cmd *exec.Cmd, consume func(io.Reader) error) error {
+			return RunContainedStream(ctx, cmd, ContainedStreamOptions{CleanupTimeout: 5 * time.Second}, consume)
+		})
+	})
+	t.Run("command", func(t *testing.T) {
+		testContainedWindowsTreeCancellation(t, func(ctx context.Context, cmd *exec.Cmd, consume func(io.Reader) error) error {
+			r, w := io.Pipe()
+			consumed := make(chan error, 1)
+			go func() {
+				err := consume(r)
+				consumed <- errors.Join(err, r.CloseWithError(err))
+			}()
+			cmd.Stdout, cmd.Stderr, cmd.WaitDelay = w, w, 5*time.Second
+			runErr := RunUnderKillJob(ctx, cmd)
+			closeErr := errors.Join(w.Close(), <-consumed)
+			if !CommandCanceled(runErr) || closeErr != nil {
+				return fmt.Errorf("unsettled command: %v, streams: %v", runErr, closeErr)
+			}
+			return ctx.Err()
+		})
+	})
+}
+
+func testContainedWindowsTreeCancellation(t *testing.T, run func(context.Context, *exec.Cmd, func(io.Reader) error) error) {
+	t.Helper()
 	cmd := containedWindowsHelperCommand(t, "tree")
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
+
 	type identities struct {
 		child      int
 		grandchild int
 	}
-	idsCh := make(chan identities, 1)
+	ready := make(chan identities, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- RunContainedStream(
-			ctx,
-			cmd,
-			ContainedStreamOptions{CleanupTimeout: 5 * time.Second},
-			func(r io.Reader) error {
-				scanner := bufio.NewScanner(r)
-				var ids identities
-				for scanner.Scan() {
-					line := scanner.Text()
-					if value, ok := strings.CutPrefix(line, "child="); ok {
-						ids.child, _ = strconv.Atoi(value)
-					}
-					if value, ok := strings.CutPrefix(line, "grandchild="); ok {
-						ids.grandchild, _ = strconv.Atoi(value)
-					}
-					if line == "pipe-held" {
-						idsCh <- ids
-					}
+		done <- run(ctx, cmd, func(r io.Reader) error {
+			scanner := bufio.NewScanner(r)
+			var ids identities
+			var wrapperReady, descendantReady bool
+			for scanner.Scan() {
+				line := scanner.Text()
+				if value, ok := strings.CutPrefix(line, "child="); ok {
+					ids.child, _ = strconv.Atoi(value)
 				}
-				return scanner.Err()
-			},
-		)
+				if value, ok := strings.CutPrefix(line, "grandchild="); ok {
+					ids.grandchild, _ = strconv.Atoi(value)
+				}
+				wrapperReady = wrapperReady || line == "pipe-held"
+				descendantReady = descendantReady || line == "grandchild-ready"
+				if wrapperReady && descendantReady {
+					ready <- ids
+					wrapperReady = false
+					descendantReady = false
+				}
+			}
+			return scanner.Err()
+		})
 	}()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Error("owned tree fixture did not settle")
+		}
+	})
 
 	var ids identities
 	select {
-	case ids = <-idsCh:
+	case ids = <-ready:
+	case err := <-done:
+		close(done)
+		t.Fatalf("fixture stopped before both processes were ready: %v", err)
 	case <-time.After(10 * time.Second):
-		t.Fatal("helper did not report coordinated pipe-holder state")
+		t.Fatal("both processes did not reach the pipe-holder barrier")
 	}
 	if ids.child <= 0 || ids.grandchild <= 0 {
 		t.Fatalf("invalid helper identities: %+v", ids)
 	}
+	// Both fixtures are held live at the barrier. Retain read-only wait handles
+	// now so subsequent checks cannot observe a reused PID.
+	handles := make([]windows.Handle, 0, 2)
+	for _, pid := range []int{ids.child, ids.grandchild} {
+		handle, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+		if err != nil {
+			t.Fatal(err)
+		}
+		handles = append(handles, handle)
+		t.Cleanup(func() {
+			if err := windows.CloseHandle(handle); err != nil {
+				t.Error(err)
+			}
+		})
+		if event, err := windows.WaitForSingleObject(handle, 0); event != uint32(windows.WAIT_TIMEOUT) || err != nil {
+			t.Fatalf("fixture %d exited before cancellation: event=%d err=%v", pid, event, err)
+		}
+	}
 	cancel()
 	if err := <-done; !errors.Is(err, context.Canceled) {
-		t.Fatalf("RunContainedStream err=%v, want context.Canceled", err)
+		close(done)
+		t.Fatalf("contained run error=%v, want settled cancellation", err)
 	}
-	waitForContainedWindowsExit(t, ids.child)
-	waitForContainedWindowsExit(t, ids.grandchild)
+	close(done)
+	for i, handle := range handles {
+		if event, err := windows.WaitForSingleObject(handle, 0); event != uint32(windows.WAIT_OBJECT_0) || err != nil {
+			t.Fatalf("contained fixture %d still live after return: event=%d err=%v", i, event, err)
+		}
+	}
 }
 
 func waitForContainedWindowsExit(t *testing.T, pid int) {
@@ -515,4 +578,122 @@ func TestRunContainedStreamWindows_ProcessAndThreadHandlesCloseOnEveryReturnPath
 			}
 		})
 	}
+}
+
+func TestRunUnderKillJobResolvesRelativeExecutableInChildDirectory(t *testing.T) {
+	const probe = "contained-relative-executable"
+	if os.Args[len(os.Args)-1] == probe {
+		image, err := os.Executable()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		fmt.Println(image)
+		os.Exit(0)
+	}
+	image, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bytesOnDisk, err := os.ReadFile(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentDir, childDir := t.TempDir(), t.TempDir()
+	const name = "run-fixture.exe"
+	for _, dir := range []string{parentDir, childDir} {
+		if err := os.WriteFile(filepath.Join(dir, name), bytesOnDisk, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(parentDir)
+	t.Setenv("PATHEXT", ".EXE;.CMD")
+	makeCommand := func() *exec.Cmd {
+		cmd := exec.CommandContext(t.Context(), ".\\"+name,
+			"-test.run=^TestRunUnderKillJobResolvesRelativeExecutableInChildDirectory$", "--", probe)
+		cmd.Dir = childDir
+		cmd.WaitDelay = 5 * time.Second
+		return cmd
+	}
+	want, err := makeCommand().Output()
+	if err != nil {
+		t.Fatalf("Go reference launch failed: %v", err)
+	}
+	if !strings.EqualFold(strings.TrimSpace(string(want)), filepath.Join(childDir, name)) {
+		t.Fatalf("Go reference selected unexpected executable: %q", want)
+	}
+	var got bytes.Buffer
+	cmd := makeCommand()
+	cmd.Stdout = &got
+	if err := RunUnderKillJob(t.Context(), cmd); err != nil {
+		t.Fatalf("contained launch failed: %v", err)
+	}
+	if got.String() != string(want) {
+		t.Fatalf("contained launch picked %q, want %q", got.String(), want)
+	}
+
+	t.Run("extensionless relative image", func(t *testing.T) {
+		cmd := makeCommand()
+		cmd.Path = strings.TrimSuffix(cmd.Path, ".exe")
+		var output bytes.Buffer
+		cmd.Stdout = &output
+		if err := RunUnderKillJob(t.Context(), cmd); err != nil || output.String() != string(want) {
+			t.Fatalf("contained runner selected %q: %v, want %q", output.String(), err, want)
+		}
+	})
+
+	t.Run("missing explicit image with suffixed sibling", func(t *testing.T) {
+		selected := filepath.Join(childDir, name)
+		if err := os.WriteFile(selected+".exe", bytesOnDisk, 0600); err != nil {
+			t.Fatal(err)
+		}
+		reference := makeCommand()
+		cmd := makeCommand()
+		if err := os.Rename(selected, selected+".retained"); err != nil {
+			t.Fatal(err)
+		}
+		if output, err := reference.Output(); err == nil {
+			t.Fatalf("Go selected a sibling for a missing explicit executable: %q", output)
+		}
+		var output bytes.Buffer
+		cmd.Stdout = &output
+		if err := RunUnderKillJob(t.Context(), cmd); err == nil || output.Len() != 0 {
+			t.Fatalf("contained runner rc=%v, output=%q for missing executable", err, output.String())
+		}
+	})
+
+	t.Run("selected image with different parent extensions", func(t *testing.T) {
+		dir := t.TempDir()
+		selected := filepath.Join(dir, name)
+		for _, path := range []string{selected, selected + ".com"} {
+			if err := os.WriteFile(path, bytesOnDisk, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("PATHEXT", ".EXE")
+		command := func() *exec.Cmd {
+			cmd := exec.CommandContext(t.Context(), selected,
+				"-test.run=^TestRunUnderKillJobResolvesRelativeExecutableInChildDirectory$", "--", probe)
+			cmd.Dir = dir
+			cmd.Env = os.Environ()
+			cmd.WaitDelay = 5 * time.Second
+			if cmd.Err != nil {
+				t.Fatal(cmd.Err)
+			}
+			return cmd
+		}
+		reference, cmd := command(), command()
+		t.Setenv("PATHEXT", ".COM")
+		if err := os.Rename(selected, selected+".retained"); err != nil {
+			t.Fatal(err)
+		}
+		if output, err := reference.Output(); err == nil {
+			t.Fatalf("Go selected a different image: %q", output)
+		}
+		var output bytes.Buffer
+		cmd.Stdout = &output
+		if err := RunUnderKillJob(t.Context(), cmd); err == nil || output.Len() != 0 {
+			t.Fatalf("contained runner rc=%v, output=%q for removed selected image", err, output.String())
+		}
+	})
 }

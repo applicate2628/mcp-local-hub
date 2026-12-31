@@ -13,10 +13,13 @@ exclude_globs:
 import_rules:
   - from:
       - internal/api/**
+      - internal/binaryadmission/**
+      - internal/mcproute/**
       - internal/config/**
       - internal/daemon/**
       - internal/process/**
       - internal/scheduler/**
+      - internal/winvolume/**
     deny:
       - internal/app/**
       - internal/cli/**

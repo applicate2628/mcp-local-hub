@@ -14,6 +14,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -307,49 +308,169 @@ func TestLinuxBackend_EnableLingerFailureNonFatal(t *testing.T) {
 }
 
 func TestLinuxBackend_DisableRemovesUnit(t *testing.T) {
-	fs := newFakeSystemctl()
-	unitPath := withFakeSystemctl(t, fs)
-	// Pre-create unit so Disable has something to remove.
-	if err := os.WriteFile(unitPath, []byte("# placeholder unit\n"), 0o600); err != nil {
-		t.Fatalf("pre-write unit: %v", err)
-	}
-
-	b, err := New()
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	if err := b.Disable(); err != nil {
-		t.Fatalf("Disable: %v", err)
-	}
-	if _, err := os.Stat(unitPath); !os.IsNotExist(err) {
-		t.Errorf("unit still exists after Disable; stat err = %v", err)
-	}
-	// systemctl --user disable --now MUST run.
-	found := false
-	for _, c := range fs.calls {
-		joined := strings.Join(c.Args, " ")
-		if strings.Contains(joined, "disable") && strings.Contains(joined, "--now") {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("systemctl disable --now never called; calls = %+v", fs.calls)
+	const (
+		original  = "# placeholder unit\n"
+		stop      = "--user stop " + linuxUnitName
+		disable   = "--user disable " + linuxUnitName
+		reload    = "--user daemon-reload"
+		show      = "--user show --all --property=LoadState,ActiveState,Job " + linuxUnitName
+		missing   = "ActiveState=inactive\nJob=\nLoadState=not-found\n"
+		recreated = "# recreated during manager observation\n"
+	)
+	reloadErr := errors.New("fixture: daemon-reload unavailable")
+	observeErr := errors.New("fixture: user manager unavailable")
+	for _, tc := range []struct {
+		name, fail      string
+		readback        systemctlCall
+		reloadErr       error
+		recreated       bool
+		wantUnconfirmed bool
+	}{
+		{name: "success"},
+		{name: "stop-refused", fail: "stop"},
+		{name: "disable-refused", fail: "disable"},
+		{
+			name:            "active-after-removal",
+			readback:        systemctlCall{Stdout: "ActiveState=active\nJob=\nLoadState=not-found\n"},
+			wantUnconfirmed: true,
+		},
+		{
+			name:            "manager-unavailable-after-removal",
+			readback:        systemctlCall{Stdout: missing, Err: observeErr},
+			reloadErr:       reloadErr,
+			wantUnconfirmed: true,
+		},
+		{name: "definition-recreated-during-readback", recreated: true, wantUnconfirmed: true},
+		{name: "reload-refused-but-absence-confirmed", reloadErr: reloadErr},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fs := newFakeSystemctl()
+			unitPath := withFakeSystemctl(t, fs)
+			if err := os.WriteFile(unitPath, []byte(original), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			refusal := errors.New("exit status 1")
+			want := []string{stop}
+			if tc.fail != "stop" {
+				want = append(want, disable)
+			}
+			if tc.fail == "" {
+				want = append(want, reload, show)
+				fs.responses[reload] = systemctlCall{Err: tc.reloadErr}
+				readback := tc.readback
+				if readback.Stdout == "" && readback.Err == nil {
+					readback.Stdout = missing
+				}
+				fs.responses[show] = readback
+			} else {
+				fs.responses["--user "+tc.fail+" "+linuxUnitName] = systemctlCall{
+					Stderr: "Failed to connect to user bus: No such file or directory", Err: refusal,
+				}
+			}
+			// Check the file at each transition; restoring it after a refusal
+			// would otherwise hide a premature removal.
+			systemctlFn = func(args []string) (string, string, error) {
+				switch command := strings.Join(args, " "); command {
+				case stop, disable:
+					body, err := os.ReadFile(unitPath)
+					if err != nil || string(body) != original {
+						t.Errorf("%s: read original unit=%v, original bytes present=%t", command, err, string(body) == original)
+					}
+				case reload, show:
+					if _, err := os.Lstat(unitPath); !errors.Is(err, os.ErrNotExist) {
+						t.Errorf("%s: unit must be absent, lstat=%v", command, err)
+					}
+					if command == show && tc.recreated {
+						if err := os.WriteFile(unitPath, []byte(recreated), 0o600); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				return fs.Run(args)
+			}
+			backend, err := New()
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = backend.Disable()
+			current, readErr := os.ReadFile(unitPath)
+			if tc.fail == "" {
+				if tc.wantUnconfirmed {
+					if err == nil || !strings.Contains(err.Error(), "autostart OFF unconfirmed after unit-file removal") {
+						t.Fatalf("Disable=%v; want unconfirmed OFF after removal", err)
+					}
+					for _, cause := range []error{tc.reloadErr, tc.readback.Err} {
+						if cause != nil && !errors.Is(err, cause) {
+							t.Errorf("Disable=%v; missing cause %v", err, cause)
+						}
+					}
+				} else if err != nil {
+					t.Fatalf("Disable=%v; want confirmed absence", err)
+				}
+				if tc.recreated {
+					if readErr != nil || string(current) != recreated {
+						t.Fatalf("recreated unit changed: %v", readErr)
+					}
+				} else if !errors.Is(readErr, os.ErrNotExist) {
+					t.Fatalf("reading removed unit=%v", readErr)
+				}
+			} else if !errors.Is(err, refusal) || readErr != nil || string(current) != original {
+				t.Fatalf("Disable=%v, reading prior unit=%v, prior bytes preserved=%t", err, readErr, string(current) == original)
+			} else if tc.fail == "disable" && !strings.Contains(err.Error(), "after stop") {
+				t.Fatalf("Disable did not report the completed stop: %v", err)
+			}
+			assertLinuxSystemctlCommands(t, fs, want...)
+		})
 	}
 }
 
 func TestLinuxBackend_DisableIdempotent(t *testing.T) {
-	fs := newFakeSystemctl()
-	withFakeSystemctl(t, fs)
-	// No pre-existing unit; Disable should still succeed.
-
-	b, err := New()
-	if err != nil {
-		t.Fatalf("New: %v", err)
+	const showUnit = "--user show --all --property=LoadState,ActiveState,Job " + linuxUnitName
+	const missing = "ActiveState=inactive\nJob=\nLoadState=not-found\n"
+	for _, tc := range []struct {
+		name     string
+		readback systemctlCall
+		wantOK   bool
+	}{
+		{"confirmed-absence", systemctlCall{Stdout: missing}, true},
+		{"observation-failed", systemctlCall{Stdout: missing, Err: errors.New("exit status 1")}, false},
+		{"still-active", systemctlCall{Stdout: "ActiveState=active\nJob=\nLoadState=not-found\n"}, false},
+		{"still-loaded", systemctlCall{Stdout: "ActiveState=inactive\nJob=\nLoadState=loaded\n"}, false},
+		{"pending-job", systemctlCall{Stdout: "ActiveState=inactive\nJob=17\nLoadState=not-found\n"}, false},
+		{"collapsed-property-lines", systemctlCall{Stdout: "ActiveState=inactive LoadState=not-found Job=\n"}, false},
+		{"missing-properties", systemctlCall{}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fs := newFakeSystemctl()
+			withFakeSystemctl(t, fs)
+			const stop = "--user stop " + linuxUnitName
+			refusal := errors.New("exit status 5")
+			fs.responses[stop] = systemctlCall{Err: refusal}
+			fs.responses[showUnit] = tc.readback
+			backend, err := New()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i := 0; i < 2; i++ {
+				fs.calls = nil
+				err = backend.Disable()
+				if (tc.wantOK && err != nil) || (!tc.wantOK && !errors.Is(err, refusal)) {
+					t.Fatalf("Disable #%d=%v, want success=%t", i, err, tc.wantOK)
+				}
+				assertLinuxSystemctlCommands(t, fs, stop, showUnit)
+			}
+		})
 	}
-	for i := 0; i < 3; i++ {
-		if err := b.Disable(); err != nil {
-			t.Errorf("Disable iter %d: %v", i, err)
-		}
+}
+
+func assertLinuxSystemctlCommands(t *testing.T, fs *fakeSystemctl, want ...string) {
+	t.Helper()
+	got := make([]string, 0, len(fs.calls))
+	for _, call := range fs.calls {
+		got = append(got, strings.Join(call.Args, " "))
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("systemctl calls=%q, want %q", got, want)
 	}
 }
 

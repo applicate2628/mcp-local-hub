@@ -5,14 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"sync"
 	"time"
 
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
 )
-
-var lspEnsureLocks sync.Map // map[string]*sync.Mutex, keyed by workspaceKey + "\x00" + language
 
 // loadLSPRegisterManifestFn is the test seam for the embedded-manifest load in
 // EnsureLSPRegistered. Production wires the real loadLSPRegisterManifest (loads
@@ -26,10 +23,22 @@ const lspExistingProxyProbeTimeout = 500 * time.Millisecond
 
 // EnsureLSPRegistered idempotently creates the supervised workspace-proxy row
 // for one (workspaceKey, language) tuple without writing any client configs.
+// Calls with a deadline can wait for a competing registration. Without one,
+// contention returns ErrLSPRegistrationBusy unless the same bound listener is ready.
 // The per-tuple lock spans registry write, supervisor intent write, reconcile,
 // and proxy readiness so concurrent first-touch calls cannot route to an
 // unready port or allocate two ports for the same language.
 func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePath, language string) (WorkspaceEntry, error) {
+	return a.ensureLSPRegistered(ctx, workspaceKey, workspacePath, language, false)
+}
+
+// RegisterLSPProject is the explicit operator entry point for supervised LSP
+// registration. Successful readiness permits enrollment of the current project.
+func (a *API) RegisterLSPProject(ctx context.Context, workspaceKey, workspacePath, language string) (WorkspaceEntry, error) {
+	return a.ensureLSPRegistered(ctx, workspaceKey, workspacePath, language, true)
+}
+
+func (a *API) ensureLSPRegistered(ctx context.Context, workspaceKey, workspacePath, language string, bindProject bool) (result WorkspaceEntry, err error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -40,6 +49,13 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if err != nil {
 		return WorkspaceEntry{}, err
 	}
+	var requestedSelector string
+	if bindProject {
+		requestedSelector, err = explicitLSPProjectSelector(canonical)
+		if err != nil {
+			return WorkspaceEntry{}, err
+		}
+	}
 	computedKey := WorkspaceKey(canonical)
 	if workspaceKey == "" {
 		workspaceKey = computedKey
@@ -48,10 +64,6 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if workspaceKey != computedKey {
 		keyMismatchErr = fmt.Errorf("workspace key %q does not match canonical workspace %q key %q", workspaceKey, canonical, computedKey)
 	}
-
-	mu := lspEnsureMutex(workspaceKey, language)
-	mu.Lock()
-	defer mu.Unlock()
 
 	if err := ctx.Err(); err != nil {
 		return WorkspaceEntry{}, err
@@ -80,7 +92,64 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if err != nil {
 		return WorkspaceEntry{}, err
 	}
+	reg := NewRegistry(regPath)
+	alias := workspaceKey
+	if workspaceKey == computedKey {
+		legacyCanonical, legacyErr := CanonicalWorkspacePathLegacyCompat(workspacePath)
+		if legacyErr != nil {
+			return WorkspaceEntry{}, fmt.Errorf("derive LSP registration lease alias: %w", legacyErr)
+		}
+		alias = WorkspaceKey(legacyCanonical)
+	}
+	languages := []string{language}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return WorkspaceEntry{}, ctxErr
+	}
+	lease, claimErr := reg.claimLSPRegistration(context.Background(), computedKey, alias, languages)
+	if claimErr != nil {
+		if claimErr != ErrLSPRegistrationBusy {
+			return WorkspaceEntry{}, claimErr
+		}
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return WorkspaceEntry{}, ctxErr
+		}
+		if !bindProject && workspaceKey == computedKey {
+			current, ready, snapshotErr := readyContendedLSPRegistration(ctx, reg, workspaceKey, canonical, language)
+			if snapshotErr != nil {
+				return WorkspaceEntry{}, snapshotErr
+			}
+			if ready {
+				return current, nil
+			}
+		}
+		if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+			return WorkspaceEntry{}, claimErr
+		}
+		lease, claimErr = reg.claimLSPRegistration(ctx, computedKey, alias, languages)
+		if claimErr != nil {
+			return WorkspaceEntry{}, claimErr
+		}
+	}
+	defer func() {
+		releaseAndJoinApplied(&err, lease.Release, "release LSP registration lease", err == nil || IsAppliedLockReleaseUnconfirmed(err))
+	}()
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return WorkspaceEntry{}, ctxErr
+	}
 	transaction := newRegistrationTransaction()
+	transaction.lspOwner, err = acquireLSPMutationOwner(ctx)
+	if err != nil {
+		if !bindProject && workspaceKey == computedKey && ctx.Err() == nil {
+			current, ready, readErr := readyContendedLSPRegistration(ctx, reg, workspaceKey, canonical, language)
+			if readErr != nil {
+				return WorkspaceEntry{}, errors.Join(err, readErr)
+			}
+			if ready {
+				return current, nil
+			}
+		}
+		return WorkspaceEntry{}, err
+	}
 	fail := func(cause error) (WorkspaceEntry, error) {
 		outcome := transaction.Fail(cause)
 		return WorkspaceEntry{}, outcome.Err
@@ -109,11 +178,24 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		}
 		return fail(cause)
 	}
-	finishSuccess := func(entry WorkspaceEntry) (WorkspaceEntry, error) {
+	finishSuccess := func(entry WorkspaceEntry, change *registrationRegistryRowChange) (WorkspaceEntry, error) {
+		if err := verifyProjectBindingRoot(canonical, entry.ProjectSelector); err != nil {
+			return finishFailure(entry, err)
+		}
 		if forwardCause != nil {
 			return commitForward(entry, forwardCause)
 		}
-		return commit(entry)
+		if err := transaction.checkLSPMutation(); err != nil {
+			return finishFailure(entry, err)
+		}
+		bound, err := publishLSPProjectBindingAfterReadiness(regPath, entry, requestedSelector, change)
+		if IsAppliedLockReleaseUnconfirmed(err) {
+			return commitForward(bound, err)
+		}
+		if err != nil {
+			return fail(err)
+		}
+		return commit(bound)
 	}
 	reconcileBaseContext := func() context.Context {
 		if forwardCause != nil {
@@ -121,7 +203,6 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		}
 		return ctx
 	}
-	reg := NewRegistry(regPath)
 	releaseRegistry, err := reg.Lock()
 	if err != nil {
 		return WorkspaceEntry{}, fmt.Errorf("acquire registry lock: %w", err)
@@ -130,9 +211,26 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if err := reg.Load(); err != nil {
 		return fail(fmt.Errorf("load registry: %w", err))
 	}
+	if err := reg.checkLSPRegistrationProject(workspaceKey, canonical, requestedSelector); err != nil {
+		return fail(err)
+	}
+	if err := reg.checkLSPProjectEnrollment(workspaceKey, language, requestedSelector); err != nil {
+		return fail(err)
+	}
+	var unverifiedRollbackStop error
 	if prior, ok := reg.Get(workspaceKey, language); ok {
+		selector := prior.ProjectSelector
+		if requestedSelector != "" {
+			if err := registrationStoredWorkspaceMatches(prior.TaskName, prior.WorkspacePath, canonical); err != nil {
+				return fail(err)
+			}
+			selector = requestedSelector
+		}
 		if err := transaction.Release(registryLockToken); err != nil {
 			recordForward(fmt.Errorf("release registry lock before existing-row promotion: %w", err))
+		}
+		if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+			return finishFailure(prior, err)
 		}
 		portReady := proxyReadinessFn(prior.Port, lspExistingProxyProbeTimeout) == nil
 		owned, err := lspSupervisorIntentDescriptorExists(prior.WorkspaceKey, prior.Language)
@@ -144,7 +242,7 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 			}
 		}
 		if portReady && owned {
-			return finishSuccess(prior)
+			return finishSuccess(prior, nil)
 		}
 		if err := ctx.Err(); err != nil && forwardCause == nil {
 			return fail(err)
@@ -156,8 +254,20 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		if _, err := os.Stat(canonicalExe); err != nil {
 			return finishFailure(prior, fmt.Errorf("%s not present — run `mcphub setup` once: %w", canonicalExe, err))
 		}
+		if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+			return finishFailure(prior, err)
+		}
+		if err := transaction.checkLSPMutation(); err != nil {
+			return finishFailure(prior, err)
+		}
 		if !owned {
+			if err := registrationStoredWorkspaceMatches(prior.TaskName, prior.WorkspacePath, canonical); err != nil {
+				return finishFailure(prior, err)
+			}
 			if sch, schErr := newScheduler(); schErr == nil {
+				if err := settleLegacyRegistrationProxy(sch, prior.TaskName, prior.WorkspacePath, prior.Language, prior.Port); err != nil {
+					return finishFailure(prior, err)
+				}
 				var legacyXML []byte
 				if xml, xerr := sch.ExportXML(prior.TaskName); xerr == nil {
 					legacyXML = xml
@@ -166,54 +276,36 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 				}
 				if len(legacyXML) > 0 {
 					capturedXML := legacyXML
-					legacyTaskTouched := false
-					transaction.AddCompensation("restore promoted legacy LSP task "+prior.TaskName, func() error {
-						if !legacyTaskTouched {
-							return nil
+					transaction.AddCompensation("restore promoted legacy LSP task "+prior.TaskName, retainRegistrationOnUnverifiedStop(func() error {
+						if err := requireRegistrationPortVacant(prior.TaskName, prior.Port); err != nil {
+							return err
 						}
-						var restoreErr error
-						if prior.Port > 0 {
-							restoreErr = errors.Join(
-								restoreErr,
-								labeledTransactionError(
-									"compensation",
-									"kill replacement LSP proxy before restoring "+prior.TaskName,
-									killByPortFn(prior.Port, 5*time.Second),
-								),
-							)
-						}
-						restoreErr = errors.Join(
-							restoreErr,
+						return errors.Join(
 							labeledTransactionError("compensation", "import legacy LSP task "+prior.TaskName, sch.ImportXML(prior.TaskName, capturedXML)),
 							labeledTransactionError("compensation", "run restored legacy LSP task "+prior.TaskName, sch.Run(prior.TaskName)),
 						)
-						return restoreErr
-					})
-					legacyTaskTouched = true
-					if err := killObservedLiveLSPProxy(prior.Port, prior.TaskName, portReady); err != nil {
-						return finishFailure(prior, err)
-					}
+					}, &unverifiedRollbackStop))
 					if derr := sch.Delete(prior.TaskName); derr != nil && !errors.Is(derr, scheduler.ErrTaskNotFound) {
 						return finishFailure(prior, fmt.Errorf("delete legacy LSP task %s before promote: %w", prior.TaskName, derr))
 					}
-				} else if err := killObservedLiveLSPProxy(prior.Port, prior.TaskName, portReady); err != nil {
-					return finishFailure(prior, err)
 				}
-			} else if schedulerUnavailableError(schErr) {
-				// No scheduler (Linux/macOS): no legacy task exists; still free a
-				// stale unowned proxy on the port so reconcile can bind cleanly.
-				if err := killObservedLiveLSPProxy(prior.Port, prior.TaskName, portReady); err != nil {
-					return finishFailure(prior, err)
-				}
-			} else {
+			} else if !schedulerUnavailableError(schErr) {
 				return finishFailure(prior, schErr)
+			} else if err := requireRegistrationPortVacant(prior.TaskName, prior.Port); err != nil {
+				return finishFailure(prior, err)
 			}
+		}
+		if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+			return finishFailure(prior, err)
+		}
+		if err := transaction.checkLSPMutation(); err != nil {
+			return finishFailure(prior, err)
 		}
 		restoreIntent, err := a.upsertLSPSupervisorIntent(prior, canonicalExe)
 		enrollSupervisorIntentUndo(
 			transaction,
 			"restore existing-row LSP supervisor intent "+prior.TaskName,
-			restoreIntent,
+			retainRegistrationOnUnverifiedStop(restoreIntent, &unverifiedRollbackStop),
 		)
 		if err != nil {
 			if IsAppliedLockReleaseUnconfirmed(err) {
@@ -222,15 +314,17 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 				return finishFailure(prior, err)
 			}
 		}
-		transaction.AddCompensation("kill possible promoted LSP proxy "+prior.TaskName, func() error {
-			if prior.Port <= 0 {
-				return nil
-			}
-			return killByPortFn(prior.Port, 5*time.Second)
+		if err := transaction.checkLSPMutation(); err != nil {
+			return finishFailure(prior, err)
+		}
+		launched := BuildSupervisorDaemonForLSP(prior, canonicalExe)
+		transaction.AddCompensation("settle possible promoted LSP proxy "+prior.TaskName, func() error {
+			unverifiedRollbackStop = settleOptionalRegistrationDescriptor(launched, transaction.lspOwner)
+			return unverifiedRollbackStop
 		})
 
 		reconcileCtx, cancel := context.WithTimeout(reconcileBaseContext(), DefaultReconcileTimeout)
-		if _, err := registerSupervisorReconcileFn(reconcileCtx, true); err != nil {
+		if _, err := transaction.lspOwner.reconcile(reconcileCtx, registrationReconcileFallback(true)); err != nil {
 			cancel()
 			return finishFailure(prior, fmt.Errorf("supervisor reconcile after LSP intent write: %w", err))
 		}
@@ -239,10 +333,21 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		if err := proxyReadinessFn(prior.Port, 10*time.Second); err != nil {
 			return finishFailure(prior, fmt.Errorf("proxy readiness on port %d: %w", prior.Port, err))
 		}
-		return finishSuccess(prior)
+		return finishSuccess(prior, nil)
 	}
 	if keyMismatchErr != nil {
 		return fail(keyMismatchErr)
+	}
+	if requestedSelector != "" {
+		sch, err := schedulerNewForRegister()
+		if schedulerUnavailableError(err) {
+			sch = legacyTaskUnavailableScheduler{}
+		} else if err != nil {
+			return fail(err)
+		}
+		if err := checkNewLSPProjectRegistration(sch, workspaceKey, language); err != nil {
+			return fail(err)
+		}
 	}
 
 	port, err := AllocatePort(reg, *m.PortPool)
@@ -257,6 +362,9 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		return fail(fmt.Errorf("%s not present — run `mcphub setup` once: %w", canonicalExe, err))
 	}
 
+	if err := reg.checkLSPRegistrationProject(workspaceKey, canonical, requestedSelector); err != nil {
+		return fail(err)
+	}
 	entry := WorkspaceEntry{
 		WorkspaceKey:  workspaceKey,
 		WorkspacePath: canonical,
@@ -268,11 +376,12 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		WeeklyRefresh: resolveWeeklyRefresh(a, RegisterOpts{}),
 		Lifecycle:     LifecycleConfigured,
 	}
+	registryChange := beginRegistrationRegistryRowChange(&entry, WorkspaceEntry{}, false)
 	transaction.AddCompensation(
 		"remove ensured LSP registry row "+entry.TaskName,
-		func() error {
-			return removeLSPRegistryRow(regPath, workspaceKey, language)
-		},
+		retainRegistrationOnUnverifiedStop(func() error {
+			return registryChange.rollback(NewRegistry(regPath))
+		}, &unverifiedRollbackStop),
 	)
 	if err := reg.PutLSP(entry); err != nil {
 		releaseErr := transaction.Release(registryLockToken)
@@ -281,7 +390,10 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 			releaseErr,
 		))
 	}
-	if err := reg.Save(); err != nil {
+	if err := transaction.checkLSPMutation(); err != nil {
+		return finishFailure(entry, err)
+	}
+	if err := registryChange.save(reg, entry); err != nil {
 		releaseErr := transaction.Release(registryLockToken)
 		return fail(errors.Join(fmt.Errorf("persist registry: %w", err), releaseErr))
 	}
@@ -292,11 +404,17 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if err := ctx.Err(); err != nil && forwardCause == nil {
 		return fail(err)
 	}
+	if err := verifyProjectBindingRoot(canonical, requestedSelector); err != nil {
+		return finishFailure(entry, err)
+	}
+	if err := transaction.checkLSPMutation(); err != nil {
+		return finishFailure(entry, err)
+	}
 	restoreIntent, err := a.upsertLSPSupervisorIntent(entry, canonicalExe)
 	enrollSupervisorIntentUndo(
 		transaction,
 		"restore ensured LSP supervisor intent "+entry.TaskName,
-		restoreIntent,
+		retainRegistrationOnUnverifiedStop(restoreIntent, &unverifiedRollbackStop),
 	)
 	if err != nil {
 		if IsAppliedLockReleaseUnconfirmed(err) {
@@ -305,15 +423,17 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 			return finishFailure(entry, err)
 		}
 	}
-	transaction.AddCompensation("kill possible ensured LSP proxy "+entry.TaskName, func() error {
-		if entry.Port <= 0 {
-			return nil
-		}
-		return killByPortFn(entry.Port, 5*time.Second)
+	if err := transaction.checkLSPMutation(); err != nil {
+		return finishFailure(entry, err)
+	}
+	launched := BuildSupervisorDaemonForLSP(entry, canonicalExe)
+	transaction.AddCompensation("settle possible ensured LSP proxy "+entry.TaskName, func() error {
+		unverifiedRollbackStop = settleOptionalRegistrationDescriptor(launched, transaction.lspOwner)
+		return unverifiedRollbackStop
 	})
 
 	reconcileCtx, cancel := context.WithTimeout(reconcileBaseContext(), DefaultReconcileTimeout)
-	if _, err := registerSupervisorReconcileFn(reconcileCtx, true); err != nil {
+	if _, err := transaction.lspOwner.reconcile(reconcileCtx, registrationReconcileFallback(true)); err != nil {
 		cancel()
 		return finishFailure(entry, fmt.Errorf("supervisor reconcile after LSP intent write: %w", err))
 	}
@@ -323,24 +443,68 @@ func (a *API) EnsureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		return finishFailure(entry, fmt.Errorf("proxy readiness on port %d: %w", port, err))
 	}
 
-	return finishSuccess(entry)
+	return finishSuccess(entry, &registryChange)
 }
 
-func lspEnsureMutex(workspaceKey, language string) *sync.Mutex {
-	key := workspaceKey + "\x00" + language
-	v, _ := lspEnsureLocks.LoadOrStore(key, &sync.Mutex{})
-	return v.(*sync.Mutex)
-}
+var contendedLSPReadiness = verifyProxyReadyForServerNamesContext
 
-func rollbackLSPRegistration(entry WorkspaceEntry, supervisorSpawnRequested bool, removeRow func() error) error {
-	var rollbackErrs []error
-	if supervisorSpawnRequested && entry.Port > 0 {
-		rollbackErrs = append(rollbackErrs, killByPortFn(entry.Port, 5*time.Second))
+// An existing bound listener may serve a read while a writer owns its tuple.
+// Recheck the registration after probing without holding the registry lock.
+func readyContendedLSPRegistration(ctx context.Context, r *Registry, workspaceKey, canonical, language string) (WorkspaceEntry, bool, error) {
+	snapshot := func() (row WorkspaceEntry, ok bool, err error) {
+		release, locked, lockErr := r.TryLock()
+		if lockErr != nil {
+			return WorkspaceEntry{}, false, lockErr
+		}
+		if !locked {
+			return WorkspaceEntry{}, false, nil
+		}
+		defer ReleaseAndJoin(&err, release, "release LSP registration snapshot lock")
+		if loadErr := r.Load(); loadErr != nil {
+			return WorkspaceEntry{}, false, loadErr
+		}
+		row, ok = r.Get(workspaceKey, language)
+		if !ok || row.ProjectSelector == "" || row.LSPRegistrationID == "" {
+			return WorkspaceEntry{}, false, nil
+		}
+		if projectErr := r.checkLSPRegistrationProject(workspaceKey, canonical, ""); projectErr != nil {
+			return WorkspaceEntry{}, false, projectErr
+		}
+		return row, true, nil
 	}
-	if removeRow != nil {
-		rollbackErrs = append(rollbackErrs, removeRow())
+
+	prior, ok, err := snapshot()
+	if err != nil {
+		return WorkspaceEntry{}, false, err
 	}
-	return errors.Join(rollbackErrs...)
+	if ctxErr := ctx.Err(); ctxErr != nil || !ok {
+		return WorkspaceEntry{}, false, ctxErr
+	}
+	if projectErr := verifyProjectBindingRoot(canonical, prior.ProjectSelector); projectErr != nil {
+		return WorkspaceEntry{}, false, projectErr
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return WorkspaceEntry{}, false, ctxErr
+	}
+	probeErr := contendedLSPReadiness(ctx, prior.Port, lspExistingProxyProbeTimeout, nil)
+	if ctxErr := ctx.Err(); ctxErr != nil || probeErr != nil {
+		return WorkspaceEntry{}, false, ctxErr
+	}
+	exists, descriptorErr := lspSupervisorIntentDescriptorExists(workspaceKey, language)
+	if descriptorErr != nil {
+		return WorkspaceEntry{}, false, descriptorErr
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil || !exists {
+		return WorkspaceEntry{}, false, ctxErr
+	}
+	current, ok, err := snapshot()
+	if err != nil {
+		return WorkspaceEntry{}, false, err
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil || !ok || !registrationRegistryRowsMatch(current, prior) {
+		return WorkspaceEntry{}, false, ctxErr
+	}
+	return current, true, nil
 }
 
 func loadLSPRegisterManifest(language string) (*config.ServerManifest, config.LanguageSpec, error) {

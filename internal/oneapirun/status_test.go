@@ -1,22 +1,21 @@
 package oneapirun
 
 import (
+	"context"
 	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// newStatusTestServer builds an OneAPIRunServer with the three detection seams
-// stubbed to fixed values, so the read-only status probe is exercised without
-// the real ~1-3s setvars subprocess or a real oneAPI install. Mirrors
-// newTestServer but also wires the detectRoot seam the status tool reads.
-func newStatusTestServer(root string, rootOK bool, vsOK bool, dllDirs []string) *OneAPIRunServer {
+// newStatusTestServer supplies fixed runtime and setvars probes.
+func newStatusTestServer(root string, vsOK bool, dllDirs []string) *OneAPIRunServer {
 	return &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return nil, vsOK },
-		oneAPIDLLDirs: func() []string { return dllDirs },
-		detectRoot:    func() (string, bool) { return root, rootOK },
+		captureVSEnv:    func(context.Context) (string, []string, bool) { return root, nil, vsOK },
+		dllDirsFromRoot: func(string) []string { return dllDirs },
+		runtimeDLLs:     func() (string, []string) { return root, dllDirs },
 	}
 }
 
@@ -68,7 +67,7 @@ func TestOneAPIEnvStatus_SetvarsSourceWhenCapturable(t *testing.T) {
 		root + `\tbb\latest\bin`,
 		root + `\compiler\latest\bin`,
 	}
-	rs := newStatusTestServer(root, true /*rootOK*/, true /*vsOK*/, dllDirs)
+	rs := newStatusTestServer(root, true /*vsOK*/, dllDirs)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -91,11 +90,73 @@ func TestOneAPIEnvStatus_SetvarsSourceWhenCapturable(t *testing.T) {
 	}
 }
 
+func TestOneAPISetvarsCaptureAndFallbackStayBoundToOneRoot(t *testing.T) {
+	isolateOneAPIRunTemp(t)
+	capturedRoot := filepath.Join(t.TempDir(), "capture-A")
+	fallbackRoot := filepath.Join(t.TempDir(), "fallback-B")
+	capturedPath := filepath.Join(capturedRoot, "redist")
+	capturedDLL := filepath.Join(capturedRoot, "mkl", "latest", "bin")
+	fallbackDLL := filepath.Join(fallbackRoot, "tbb", "latest", "bin")
+	parentPath := filepath.Join(t.TempDir(), "parent-bin")
+	t.Setenv("PATH", parentPath)
+	sep := pathListSeparator()
+
+	for _, tc := range []struct {
+		name           string
+		captureOK      bool
+		captureDirs    []string
+		wantSource     string
+		wantRoot       string
+		wantPath       string
+		wantComponents []string
+	}{
+		{"capture_without_enumerated_dlls", true, nil, envSourceSetvars, capturedRoot, capturedPath, nil},
+		{"capture_with_same_root_dlls", true, []string{capturedDLL}, envSourceSetvars, capturedRoot, capturedDLL + sep + capturedPath, []string{"mkl"}},
+		{"failed_capture_uses_fallback", false, nil, envSourceOneAPIOnly, fallbackRoot, fallbackDLL + sep + parentPath, []string{"tbb"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rs := &OneAPIRunServer{
+				captureVSEnv: func(context.Context) (string, []string, bool) {
+					if !tc.captureOK {
+						return "", nil, false
+					}
+					return capturedRoot, []string{"PATH=" + capturedPath}, true
+				},
+				dllDirsFromRoot: func(root string) []string {
+					if !tc.captureOK || root != capturedRoot {
+						t.Errorf("unexpected captured root lookup for %q", root)
+					}
+					return tc.captureDirs
+				},
+				runtimeDLLs: func() (string, []string) {
+					if tc.captureOK {
+						t.Error("runtime fallback consulted despite successful capture")
+					}
+					return fallbackRoot, []string{fallbackDLL}
+				},
+			}
+
+			result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			status := decodeStatusResult(t, result)
+			if status.EnvSource != tc.wantSource || !status.OneAPIPresent || status.Root != tc.wantRoot || !reflect.DeepEqual(status.Components, tc.wantComponents) {
+				t.Errorf("status=%+v, want source=%q, present, root=%q, components=%v", status, tc.wantSource, tc.wantRoot, tc.wantComponents)
+			}
+			env, source := rs.computeRunEnv(t.Context())
+			if got := pathValueOf(t, env); source != tc.wantSource || got != tc.wantPath {
+				t.Errorf("run source=%q PATH=%q, want source=%q PATH=%q", source, got, tc.wantSource, tc.wantPath)
+			}
+		})
+	}
+}
+
 func TestOneAPIEnvStatus_OneAPIOnlyWhenSetvarsMissingButDirsPresent(t *testing.T) {
 	// setvars NOT capturable, but DLL dirs found → "oneapi-only", still present.
 	root := `C:\oneAPI`
 	dllDirs := []string{root + `\mkl\latest\bin`}
-	rs := newStatusTestServer(root, true, false /*vsOK*/, dllDirs)
+	rs := newStatusTestServer(root, false /*vsOK*/, dllDirs)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -117,7 +178,7 @@ func TestOneAPIEnvStatus_OneAPIOnlyWhenSetvarsMissingButDirsPresent(t *testing.T
 func TestOneAPIEnvStatus_PlainWhenNothingPresent(t *testing.T) {
 	// Neither setvars nor DLL dirs nor a root → "plain", not present, no
 	// components, empty root.
-	rs := newStatusTestServer("" /*root*/, false /*rootOK*/, false /*vsOK*/, nil)
+	rs := newStatusTestServer("" /*root*/, false /*vsOK*/, nil)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -140,10 +201,10 @@ func TestOneAPIEnvStatus_PlainWhenNothingPresent(t *testing.T) {
 }
 
 func TestOneAPIEnvStatus_RootReportedEvenInOneAPIOnly(t *testing.T) {
-	// Operator visibility: a root detected via DetectRoot is reported even when
+	// Operator visibility: a root detected via DetectDLLDirs is reported even when
 	// setvars itself could not be captured (env_source "oneapi-only").
 	root := `D:\Intel\oneAPI`
-	rs := newStatusTestServer(root, true, false, []string{root + `\tbb\latest\bin`})
+	rs := newStatusTestServer(root, false, []string{root + `\tbb\latest\bin`})
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -158,7 +219,7 @@ func TestOneAPIEnvStatus_RootReportedEvenInOneAPIOnly(t *testing.T) {
 func TestOneAPIEnvStatus_ComponentsOmittedWhenEmpty(t *testing.T) {
 	// With a root but no DLL dirs, the JSON must omit `components` entirely
 	// (omitempty) so a consumer can distinguish "no components" cleanly.
-	rs := newStatusTestServer(`C:\oneAPI`, true, true, nil)
+	rs := newStatusTestServer(`C:\oneAPI`, true, nil)
 
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -181,9 +242,8 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// A panic from a detection seam must be recovered into a structured,
 	// non-empty statusResult JSON (never a crash / empty result).
 	rs := &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return nil, false },
-		oneAPIDLLDirs: func() []string { return nil },
-		detectRoot:    func() (string, bool) { panic("simulated detect fault") },
+		captureVSEnv: func(context.Context) (string, []string, bool) { return "", nil, false },
+		runtimeDLLs:  func() (string, []string) { panic("simulated detect fault") },
 	}
 	result, err := rs.oneAPIEnvStatusTool(t.Context(), emptyStatusArgs(t))
 	if err != nil {
@@ -210,7 +270,7 @@ func TestOneAPIEnvStatus_PanicRecoveredToStructuredJSON(t *testing.T) {
 func TestRegisterTools_StatusToolRegisteredWithoutUnsafeOptIn(t *testing.T) {
 	t.Setenv(enableUnsafeOneAPIRunEnv, "") // unsafe run tool withheld
 
-	rs := newStatusTestServer(`C:\oneAPI`, true, true, []string{`C:\oneAPI\mkl\latest\bin`})
+	rs := newStatusTestServer(`C:\oneAPI`, true, []string{`C:\oneAPI\mkl\latest\bin`})
 	rs.server = mcp.NewServer(&mcp.Implementation{Name: "oneapi-run", Version: "test"}, nil)
 
 	// Must not panic — the status tool registers (valid schema) ahead of the
@@ -290,6 +350,41 @@ func TestComponentOf(t *testing.T) {
 	for _, c := range cases {
 		if got := componentOf(c.in); got != c.want {
 			t.Errorf("componentOf(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func TestComponentOf_PreservesComponentAcrossLayouts(t *testing.T) {
+	for _, layout := range []struct {
+		name, prefix, sep, want string
+	}{
+		{"windows-drive", `C:\Program Files\oneAPI\mkl`, `\`, "mkl"},
+		{"windows-drive-mixed", `D:/oneAPI\Compiler`, "/", "Compiler"},
+		{"windows-unc", `\\server\share\oneAPI\MKL`, `\`, "MKL"},
+		{"windows-relative", `oneAPI\tbb`, `\`, "tbb"},
+		{"posix", `/opt/intel/oneapi/vendor\name`, "/", `vendor\name`},
+		{"posix-relative", `1:/oneapi/vendor\name`, "/", `vendor\name`},
+	} {
+		t.Run(layout.name, func(t *testing.T) {
+			for _, latest := range []string{"latest", "LATEST"} {
+				for _, bin := range []string{"bin", "BIN"} {
+					dir := layout.prefix + layout.sep + latest + layout.sep + bin
+					if got := componentOf(dir); got != layout.want {
+						t.Errorf("componentOf(%q) = %q, want %q", dir, got, layout.want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestComponentOf_RejectsWrongBinTail(t *testing.T) {
+	for _, dir := range []string{
+		`C:\oneAPI\mkl\latest\lib`,
+		"/opt/intel/oneapi/mkl/latest/lib",
+	} {
+		if got := componentOf(dir); got != "" {
+			t.Errorf("componentOf(%q) = %q, want empty", dir, got)
 		}
 	}
 }

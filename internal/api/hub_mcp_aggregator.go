@@ -72,6 +72,7 @@ import (
 
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // daemonHTTPError is the error doDaemonPost returns when the daemon RECEIVED the
@@ -89,6 +90,7 @@ type daemonHTTPError struct {
 func (e *daemonHTTPError) Error() string { return fmt.Sprintf("HTTP %d", e.code) }
 
 var errHubSessionDeletedDuringReinit = errors.New("hub session deleted during daemon reinit")
+var errHubDaemonSessionRetiring = errors.New("hub daemon session retirement overlaps initialization")
 
 // isRetriableTransportFailure reports whether err is a TRANSPORT-level failure
 // where the request demonstrably never reached the daemon — connection refused
@@ -176,9 +178,10 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 	sess.mu.Unlock()
 
 	type initResult struct {
-		ref             canonicalDaemonRef
+		target          hubDaemonRequest
 		sessionID       string
-		negotiatedProto string // codex bot r17 P1 closure on PR #157
+		negotiatedProto string
+		acquisition     *hubDaemonAcquisition
 		err             error
 	}
 	results := make([]initResult, len(sess.IntendedParticipants))
@@ -192,32 +195,68 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			sid, negotiated, err := initializeDaemonSession(ctx, ref, protoVer)
-			results[i] = initResult{ref: ref, sessionID: sid, negotiatedProto: negotiated, err: err}
+			binding, bound := liveDaemonBinding(sess.SnapshotAtInit, sess.ScopeKey, ref)
+			target := hubDaemonRequest{ref: ref, session: sess, witness: hubDaemonWitness{scopeBound: bound && binding == ref}}
+			acquisition, ok := target.beginAcquisition()
+			if !ok {
+				results[i] = initResult{target: target, err: errHubDaemonSessionRetiring}
+				return
+			}
+			target = target.withCurrentGeneration()
+			sid, negotiated, err := initializeDaemonSession(ctx, target, protoVer, acquisition)
+			results[i] = initResult{
+				target: target, sessionID: sid, negotiatedProto: negotiated,
+				acquisition: acquisition, err: err,
+			}
 		}()
 	}
 	wg.Wait()
 
-	// Apply results to the session.
+	// Apply the results and revocation flag under the same lock. Keep the
+	// restart watch alive until each uncached SID has its own release owner.
+	var uncached []initResult
+	if sess.store != nil {
+		sess.store.mu.Lock()
+	}
 	sess.mu.Lock()
-	defer sess.mu.Unlock()
-	// Defensive lazy-init: tests + future direct constructors may
-	// allocate a hubSession without the DaemonProtoVer map.
+	if sess.InitSuccesses == nil {
+		sess.InitSuccesses = make(map[canonicalDaemonRef]string)
+	}
 	if sess.DaemonProtoVer == nil {
 		sess.DaemonProtoVer = make(map[canonicalDaemonRef]string)
 	}
+	if sess.InitSuccessWitness == nil {
+		sess.InitSuccessWitness = make(map[canonicalDaemonRef]hubDaemonWitness)
+	}
 	for _, r := range results {
+		ref := r.target.ref
+		if r.err == nil && !sess.canCacheDaemonSession(ref, r.sessionID) {
+			uncached = append(uncached, r)
+			r.err = errHubDaemonSessionRetiring
+		}
 		if r.err != nil {
 			sess.InitFailures = append(sess.InitFailures, DaemonFailure{
-				Server: r.ref.Server,
-				Daemon: r.ref.Daemon,
+				Server: ref.Server,
+				Daemon: ref.Daemon,
 				Stage:  "initialize",
 				Err:    r.err.Error(),
 			})
 			continue
 		}
-		sess.InitSuccesses[r.ref] = r.sessionID
-		sess.DaemonProtoVer[r.ref] = r.negotiatedProto
+		sess.InitSuccesses[ref] = r.sessionID
+		sess.DaemonProtoVer[ref] = r.negotiatedProto
+		sess.InitSuccessWitness[ref] = r.target.witness
+		r.acquisition.publishLocked()
+	}
+	sess.mu.Unlock()
+	if sess.store != nil {
+		sess.store.mu.Unlock()
+	}
+	for _, r := range uncached {
+		deleteUncachedDaemonSession(r.target, r.sessionID, r.negotiatedProto, r.acquisition)
+	}
+	for _, r := range results {
+		r.acquisition.finish()
 	}
 
 	// Build a synthetic initialize result envelope.
@@ -228,12 +267,23 @@ func AggregateInitialize(ctx context.Context, sess *hubSession, reqID json.RawMe
 	return body, nil
 }
 
-func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoVer string) (sid, negotiated string, err error) {
+func initializeDaemonSession(ctx context.Context, target hubDaemonRequest, protoVer string, acquisition *hubDaemonAcquisition) (sid, negotiated string, err error) {
+	if target.session != nil && target.session.deleteStarted.Load() {
+		return "", "", errHubSessionDeletedDuringReinit
+	}
 	initCtx, initCancel := context.WithTimeout(ctx, PerDaemonInitTimeout)
-	sid, negotiated, err = postInitialize(initCtx, ref, protoVer)
+	sid, negotiated, err = postInitialize(initCtx, target.ref, protoVer)
 	initCancel()
 	if err != nil {
 		return "", "", err
+	}
+	if !acquisition.claim(sid, target.witness.generation) {
+		return "", "", errHubDaemonSessionRetiring
+	}
+
+	if target.session != nil && target.session.deleteStarted.Load() {
+		deleteUncachedDaemonSession(target, sid, negotiated, acquisition)
+		return "", "", errHubSessionDeletedDuringReinit
 	}
 
 	// MCP lifecycle: notifications/initialized is mandatory after a
@@ -241,7 +291,7 @@ func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoV
 	// that cannot be used; delete it with the negotiated protocol header and
 	// report initialize-stage failure instead of caching a half-initialized SID.
 	notifyCtx, notifyCancel := context.WithTimeout(ctx, PerDaemonInitTimeout)
-	notifyErr := postInitialized(notifyCtx, ref, sid, negotiated)
+	notifyErr := postInitialized(notifyCtx, target.ref, sid, negotiated)
 	notifyCancel()
 	if notifyErr == nil {
 		return sid, negotiated, nil
@@ -251,11 +301,7 @@ func initializeDaemonSession(ctx context.Context, ref canonicalDaemonRef, protoV
 	// request's response on a background-ctx timeout. The DELETE runs on a
 	// detached goroutine with its own bounded ctx (independent of the caller's
 	// ctx, which is about to return) — best-effort by contract.
-	go func(ref canonicalDaemonRef, sid, negotiated string) {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), PerDaemonInitTimeout)
-		defer cleanupCancel()
-		_ = bestEffortDeleteDaemonSession(cleanupCtx, ref, sid, negotiated)
-	}(ref, sid, negotiated)
+	deleteUncachedDaemonSession(target, sid, negotiated, acquisition)
 	return "", "", fmt.Errorf("notifications/initialized: %w", notifyErr)
 }
 
@@ -1017,16 +1063,16 @@ func (s *hubSession) selfHealRetry(ctx context.Context, ref canonicalToolRef, in
 		return nil, false
 	}
 	// Update the in-flight row so a racing cancel targets the live retry, not
-	// the never-landed first attempt. Net count change is zero (the dispatch's
-	// defer RemoveInFlight still balances the original Insert).
-	s.RemoveInFlight(inflightKey)
-	s.InsertInFlight(inflightKey, inflightEntry{
+	// the never-landed first attempt. A retired front cannot admit the retry.
+	if !s.replaceInFlight(inflightKey, inflightEntry{
 		DaemonRef:       canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: port},
 		DaemonSessionID: sid,
 		DaemonProtocol:  proto,
 		DaemonRequestID: retryReqID,
 		StartedAt:       time.Now(),
-	})
+	}) {
+		return nil, false
+	}
 
 	retryRef := ref
 	retryRef.Port = port
@@ -1097,16 +1143,11 @@ func (s *hubSession) refreshStalePortBeforeDispatch(ctx context.Context, ref can
 		s.mu.Lock()
 		freshSID, hasSID := s.InitSuccesses[daemonKey]
 		freshProto := s.DaemonProtoVer[daemonKey]
-		stampGen := s.InitSuccessGen[daemonKey]
+		stampGen := s.InitSuccessWitness[daemonKey].generation
 		sessProto := s.ProtocolVersion
 		s.mu.Unlock()
 
-		var curGen uint64
-		if st, ok := s.stalePortStateFor(port); ok {
-			st.mu.Lock()
-			curGen = st.generation
-			st.mu.Unlock()
-		}
+		curGen := s.daemonPortGeneration(port)
 
 		if hasSID && stampGen >= curGen {
 			if freshProto == "" {
@@ -1191,13 +1232,13 @@ const maxProactiveReinitAttempts = 3
 // unreachable. SHARED by the (a) failure-driven self-heal (selfHealRetry) and the
 // (b) event-driven proactive re-init (the supervisor-state restart watcher).
 func (s *hubSession) reinitDaemonSession(ctx context.Context, ref canonicalToolRef) (daemonInitState, int, bool) {
-	port := s.currentDaemonPort(ref)
-	daemonRef := canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: port}
-	state, err := s.reinitializeDaemonBinding(ctx, daemonRef)
+	binding, bound := s.currentDaemonBinding(ref)
+	target := hubDaemonRequest{ref: binding, session: s, witness: hubDaemonWitness{scopeBound: bound}}
+	state, err := s.reinitializeDaemonBinding(ctx, target)
 	if err != nil {
 		return daemonInitState{}, 0, false
 	}
-	return state, port, true
+	return state, binding.Port, true
 }
 
 func (s *hubSession) cachedDaemonInitState(ref canonicalDaemonRef) (daemonInitState, bool) {
@@ -1214,7 +1255,8 @@ func (s *hubSession) cachedDaemonInitState(ref canonicalDaemonRef) (daemonInitSt
 	return daemonInitState{SessionID: sid, ProtocolVersion: proto}, true
 }
 
-func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef canonicalDaemonRef) (daemonInitState, error) {
+func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, target hubDaemonRequest) (daemonInitState, error) {
+	daemonRef := target.ref
 	s.mu.Lock()
 	protoVer := s.ProtocolVersion
 	s.mu.Unlock()
@@ -1230,19 +1272,19 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 		// the select below.
 		//
 		// Read the port's restart generation BEFORE dialing — this becomes the
-		// cache stamp (InitSuccessGen) for the sid this flight produces. Read once,
+		// cache witness for the sid this flight produces. Read once,
 		// shared by every coalesced follower, so a follower whose own snapshot
 		// postdates a restart that landed AFTER this flight started never
 		// over-stamps: the sid is stamped with the FLIGHT's generation, and a later
 		// reader compares that against the port's current generation (the durable
 		// form of the fable Defect 1 fix). 0 when the port has no stalePortState.
-		var flightGen uint64
-		if st, ok := s.stalePortStateFor(daemonRef.Port); ok {
-			st.mu.Lock()
-			flightGen = st.generation
-			st.mu.Unlock()
+		acquisition, ok := target.beginAcquisition()
+		if !ok {
+			return nil, errHubSessionDeletedDuringReinit
 		}
-		sid, negotiated, err := initializeDaemonSession(context.Background(), daemonRef, protoVer)
+		defer acquisition.finish()
+		target := target.withCurrentGeneration()
+		sid, negotiated, err := initializeDaemonSession(context.Background(), target, protoVer, acquisition)
 		if err != nil {
 			return nil, err
 		}
@@ -1254,10 +1296,10 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 		// also removes the need for a detached-drain goroutine: the handshake always
 		// caches, so a completed reinit never orphans a session. If a session DELETE
 		// is in progress the result is not cacheable → best-effort DELETE it.
-		proto, cached := s.cacheReinitResult(daemonRef, sid, negotiated, protoVer, flightGen)
-		if !cached {
-			s.deleteUncachedReinitResult(daemonRef, sid, proto)
-			return nil, errHubSessionDeletedDuringReinit
+		proto, cacheErr := s.cacheReinitResult(target, sid, negotiated, protoVer, acquisition)
+		if cacheErr != nil {
+			deleteUncachedDaemonSession(target, sid, proto, acquisition)
+			return nil, cacheErr
 		}
 		return initResult{sid: sid, proto: proto}, nil
 	})
@@ -1279,33 +1321,38 @@ func (s *hubSession) reinitializeDaemonBinding(ctx context.Context, daemonRef ca
 }
 
 // cacheReinitResult records a completed reinit handshake's daemon session id +
-// negotiated protocol + freshness stamp under the session mu so a later request
-// for the same daemonRef can decide reuse-vs-reinit with the monotone generation
-// compare in refreshStalePortBeforeDispatch. Shared by the live-waiter path and
-// the detached drain that fires when the triggering caller's ctx cancelled.
-// `flightGen` is the port's restart generation read once before the handshake;
-// it is the SINGLE writer of InitSuccessGen (the freshness authority), co-located
-// under s.mu with the sid it qualifies so the two are always read coherently.
+// negotiated protocol and acquisition witness under the session mutex. The
+// pre-handshake generation qualifies reuse in refreshStalePortBeforeDispatch.
+// The resolver decision that selected the ref qualifies eventual retirement.
 // If a session DELETE has already started, the completed daemon-side session is
 // not cacheable: the caller must best-effort DELETE it so the DELETE intent holds.
 // Falls back to the session-requested protoVer when the daemon emitted no
 // negotiated version. Returns the effective proto and whether it was cached.
-func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negotiated, protoVer string, flightGen uint64) (string, bool) {
+func (s *hubSession) cacheReinitResult(target hubDaemonRequest, sid, negotiated, protoVer string, acquisition *hubDaemonAcquisition) (string, error) {
+	daemonRef := target.ref
 	proto := negotiated
 	if proto == "" {
 		proto = protoVer
 	}
 
+	if s.store != nil {
+		s.store.mu.Lock()
+		defer s.store.mu.Unlock()
+	}
 	s.mu.Lock()
-	if s.deleteStarted {
+	if s.deleteStarted.Load() {
 		s.mu.Unlock()
-		return proto, false
+		return proto, errHubSessionDeletedDuringReinit
+	}
+	if !s.canCacheDaemonSession(daemonRef, sid) {
+		s.mu.Unlock()
+		return proto, errHubDaemonSessionRetiring
 	}
 	if s.InitSuccesses == nil {
 		s.InitSuccesses = map[canonicalDaemonRef]string{}
 	}
-	if s.InitSuccessGen == nil {
-		s.InitSuccessGen = map[canonicalDaemonRef]uint64{}
+	if s.InitSuccessWitness == nil {
+		s.InitSuccessWitness = map[canonicalDaemonRef]hubDaemonWitness{}
 	}
 	for cachedRef := range s.InitSuccesses {
 		if !sameDaemonIdentity(cachedRef, daemonRef) {
@@ -1313,11 +1360,11 @@ func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negoti
 		}
 		if cachedRef != daemonRef {
 			delete(s.InitSuccesses, cachedRef)
-			delete(s.InitSuccessGen, cachedRef)
+			delete(s.InitSuccessWitness, cachedRef)
 		}
 	}
 	s.InitSuccesses[daemonRef] = sid
-	s.InitSuccessGen[daemonRef] = flightGen
+	s.InitSuccessWitness[daemonRef] = target.witness
 	if s.DaemonProtoVer == nil {
 		s.DaemonProtoVer = map[canonicalDaemonRef]string{}
 	}
@@ -1330,20 +1377,25 @@ func (s *hubSession) cacheReinitResult(daemonRef canonicalDaemonRef, sid, negoti
 		}
 	}
 	s.DaemonProtoVer[daemonRef] = proto
+	acquisition.publishLocked()
 	s.mu.Unlock()
-	return proto, true
+	return proto, nil
+}
+
+// Caller holds the session cache lock and, if attached, the store lock.
+func (s *hubSession) canCacheDaemonSession(ref canonicalDaemonRef, sid string) bool {
+	if s.deleteStarted.Load() {
+		return false
+	}
+	if s.store == nil {
+		return true
+	}
+	_, releasing := s.store.releasing[hubBackendSession{ref: ref, sid: sid}]
+	return !s.store.closed && !releasing
 }
 
 func sameDaemonIdentity(a, b canonicalDaemonRef) bool {
 	return a.Server == b.Server && a.Daemon == b.Daemon
-}
-
-func (s *hubSession) deleteUncachedReinitResult(daemonRef canonicalDaemonRef, sid, proto string) {
-	go func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), PerDaemonInitTimeout)
-		defer cleanupCancel()
-		_ = bestEffortDeleteDaemonSession(cleanupCtx, daemonRef, sid, proto)
-	}()
 }
 
 // currentDaemonPort re-resolves the daemon's CURRENT port for (ref.Server,
@@ -1351,15 +1403,16 @@ func (s *hubSession) deleteUncachedReinitResult(daemonRef canonicalDaemonRef, si
 // daemon that came back on a NEW port. Falls back to the route's own port (the
 // common same-port restart case).
 func (s *hubSession) currentDaemonPort(ref canonicalToolRef) int {
-	snap := LoadResolverSnapshot()
-	if snap != nil {
-		for _, b := range snap.Bindings[s.ScopeKey] {
-			if b.Server == ref.Server && b.Daemon == ref.Daemon {
-				return b.Port
-			}
-		}
+	binding, _ := s.currentDaemonBinding(ref)
+	return binding.Port
+}
+
+func (s *hubSession) currentDaemonBinding(ref canonicalToolRef) (canonicalDaemonRef, bool) {
+	captured := canonicalDaemonRef{Server: ref.Server, Daemon: ref.Daemon, Port: ref.Port}
+	if binding, bound := liveDaemonBinding(LoadResolverSnapshot(), s.ScopeKey, captured); bound {
+		return binding, true
 	}
-	return ref.Port
+	return captured, false
 }
 
 // ForwardCancellation looks up clientReqID in sess.InFlightRequests
@@ -1697,125 +1750,29 @@ func postInitialize(ctx context.Context, ref canonicalDaemonRef, protoVer string
 // so we can re-emit it verbatim in the merged list (preserves any
 // extension fields).
 //
-// The outbound JSON-RPC id is hard-coded to 2: a fresh HTTP connection
-// is opened per call and the daemon response id is not validated —
-// the hub-generated id used downstream by the aggregator is the
-// session-level client_session_id, not this internal id.
-// The paginated tools/list drain is bounded THREE ways so a compliant
-// small-page daemon is never falsely cut off yet a buggy or hostile one cannot
-// exhaust the hub (bot PR #517 review + fable F3):
-//   - a CUMULATIVE byte budget (maxToolsListTotalBytes) — restores the
-//     per-daemon 4 MiB bound doDaemonPost enforced per-response before
-//     pagination existed, bounding heap across pages × FanOutConcurrency;
-//   - repeated-cursor detection — a daemon returning a cursor already seen is
-//     looping;
-//   - a generous page backstop (maxToolsListPages) — last resort for an
-//     always-new-cursor empty-page loop; PerDaemonListTimeout (10s) is the
-//     primary bound there.
-// Page COUNT is deliberately NOT the primary limit: an MCP server may choose
-// page_size=1, so a legitimate 101-tool daemon pages 101 times (the old cap of
-// 100 wrongly failed it).
-const maxToolsListPages = 10000
-
-// maxToolsListTotalBytes caps the cumulative tool JSON one daemon may return
-// across ALL pages. var (not const) so tests can lower it.
+// The transport reports framed bytes, including SSE comments, against
+// the existing per-daemon response budget across the entire traversal.
 var maxToolsListTotalBytes = maxAggregatorResponseBytes
 
 func postToolsList(ctx context.Context, ref canonicalDaemonRef, daemonSID, protoVer string) ([]json.RawMessage, error) {
-	// MCP `tools/list` is paginated: a daemon MAY return a `nextCursor` and
-	// expects the client to re-request with `params.cursor` until the cursor
-	// is absent. The hub must drain every page server-side before publishing
-	// the merged route map — a single un-cursored request drops page-2+ tools,
-	// which then 404 with -32601 on tools/call (bug 2026-07-03). A
-	// non-paginating daemon (no nextCursor) makes exactly one request, so this
-	// is behaviour-preserving for the common case.
-	// Non-nil so an all-empty (tools:[]) daemon returns [] — not null —
-	// preserving the pre-change `return *env.Result.Tools` slice semantics for
-	// any downstream serialization (bot review compat point).
-	tools := []json.RawMessage{}
-	seenCursors := map[string]struct{}{}
-	totalBytes := 0
-	hasCursor := false
-	cursor := ""
-	for page := 0; ; page++ {
-		if page >= maxToolsListPages {
-			return nil, fmt.Errorf("daemon tools/list exceeded %d pages (runaway pagination)", maxToolsListPages)
+	list, err := mcpcompat.DrainToolsList([]byte(`{"jsonrpc":"2.0","method":"tools/list","id":2}`), maxToolsListTotalBytes, func(body []byte, remaining int64) ([]byte, int, error) {
+		raw, n, _, err := doDaemonPostSized(ctx, ref.Port, body, daemonSID, protoVer, PerDaemonListTimeout, true)
+		return raw, n, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if list.Error != nil {
+		var rejection struct {
+			Code    int
+			Message string
 		}
-		req := map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
-		// Send params.cursor whenever a cursor is PRESENT — including the empty
-		// string, which is a valid opaque MCP token (bot PR #517 r2). The first
-		// page has no cursor at all, so params is omitted only there.
-		if hasCursor {
-			req["params"] = map[string]any{"cursor": cursor}
-		}
-		body, err := json.Marshal(req)
-		if err != nil {
-			return nil, fmt.Errorf("marshal tools/list request: %w", err)
-		}
-		raw, bytesRead, _, err := doDaemonPostSized(ctx, ref.Port, body, daemonSID, protoVer, PerDaemonListTimeout, true)
-		if err != nil {
-			return nil, err
-		}
-		// Charge the ACTUAL wire bytes read this page against the cumulative
-		// budget. bytesRead is the full framed stream length even for an SSE
-		// response (where raw is only the extracted event), so a daemon padding
-		// each page with ignored SSE framing cannot evade the per-daemon read
-		// bound (bot PR #517 r3/r4; restores the pre-pagination 4 MiB per-daemon
-		// cap, now summed across pages).
-		totalBytes += bytesRead
-		if totalBytes > maxToolsListTotalBytes {
-			return nil, fmt.Errorf("daemon tools/list exceeded %d cumulative response bytes across pages (runaway payload)", maxToolsListTotalBytes)
-		}
-		// `raw` is the JSON-RPC envelope; doDaemonPost peeled off any SSE
-		// framing (codex bot r12 P1 closures on PR #157).
-		//
-		// codex bot r17 P1 closure on PR #157: pointer types let us
-		// distinguish "result absent / result.tools absent" from "valid
-		// empty tools list". A daemon returning {"jsonrpc":"2.0","id":2}
-		// (no result, no error) must be surfaced as a list-stage failure
-		// — counting it as success would publish an empty route map and
-		// silently wipe routes from a previous good list, then later
-		// tools/call would 404 with -32601 instead of the operator
-		// seeing the real malformed-response error.
-		var env struct {
-			Error *struct {
-				Code    int    `json:"code"`
-				Message string `json:"message"`
-			} `json:"error"`
-			Result *struct {
-				Tools *[]json.RawMessage `json:"tools"`
-				// *string so an ABSENT nextCursor (nil → done) is distinguished
-				// from a PRESENT empty-string cursor (a valid MCP token → keep
-				// paging). bot PR #517 r2.
-				NextCursor *string `json:"nextCursor"`
-			} `json:"result"`
-		}
-		if err := json.Unmarshal(raw, &env); err != nil {
+		if err := json.Unmarshal(list.Error, &rejection); err != nil {
 			return nil, fmt.Errorf("parse: %w", err)
 		}
-		if env.Error != nil {
-			return nil, fmt.Errorf("daemon error code=%d: %s", env.Error.Code, env.Error.Message)
-		}
-		if env.Result == nil {
-			return nil, fmt.Errorf("daemon tools/list response missing `result` field")
-		}
-		if env.Result.Tools == nil {
-			return nil, fmt.Errorf("daemon tools/list response missing `result.tools` field")
-		}
-		tools = append(tools, *env.Result.Tools...)
-		nc := env.Result.NextCursor
-		if nc == nil {
-			// Absent nextCursor → the MCP spec says results are complete.
-			break
-		}
-		if _, seen := seenCursors[*nc]; seen {
-			return nil, fmt.Errorf("daemon tools/list returned a repeated cursor (pagination loop)")
-		}
-		seenCursors[*nc] = struct{}{}
-		cursor = *nc
-		hasCursor = true
+		return nil, fmt.Errorf("daemon error code=%d: %s", rejection.Code, rejection.Message)
 	}
-	return tools, nil
+	return list.Tools, nil
 }
 
 // postToolsCall forwards a tools/call to a single daemon with the

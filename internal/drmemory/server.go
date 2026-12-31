@@ -43,7 +43,7 @@ func drmemoryEnabled() bool {
 // whether the probe found a usable drmemory.exe. The production implementation
 // is defaultVersionProbe (a real exec.Command — which WORKS in the console-less
 // daemon, unlike a python subprocess probe); tests inject a fake.
-type versionProbeFunc func() (path, version string, available bool)
+type versionProbeFunc func(context.Context) (path, version string, available bool)
 
 // DrMemoryServer holds the MCP server instance plus the injectable seams used
 // by the handlers:

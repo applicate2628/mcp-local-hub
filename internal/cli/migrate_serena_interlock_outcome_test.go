@@ -24,6 +24,7 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 		running            bool
 		lateWorkspace      bool
 		acquireFails       bool
+		cancelAfterReap    bool
 		poisonedLeaf       bool
 		borrowFails        bool
 		closeFails         bool
@@ -39,6 +40,7 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 		wantRestore        int
 	}{
 		{name: "prior-poison-refuses-without-new-owner", running: true, poisonedLeaf: true, wantReap: 1},
+		{name: "cancel-after-reap-recovery", running: true, acquireFails: true, cancelAfterReap: true, wantReap: 1, wantStart: 1, wantRestore: 1},
 		{name: "initial-reap-partial-acquire-and-close-fail", running: true, acquireFails: true, closeFails: true, wantReap: 1},
 		{name: "initial-reap-partial-acquire-close-settled", running: true, acquireFails: true, wantReap: 1, wantStart: 1, wantRestore: 1},
 		{name: "no-reap-partial-acquire-and-close-fail", acquireFails: true, closeFails: true},
@@ -70,6 +72,8 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 			closeCause := errors.New("controlled original interlock close failure")
 			startCause := errors.New("controlled recovery start failure")
 			restoreCause := errors.New("controlled client restore failure")
+			work, cancel := context.WithCancel(t.Context())
+			defer cancel()
 			var order []string
 			var acquires, borrows, closes, reaps, installs, starts, restores, supportCalls int
 			var registryBeforeContinuation, committedBytes []byte
@@ -122,6 +126,10 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 			})()
 			defer stubReap(t, func(context.Context, io.Writer) error {
 				reaps++
+				if tc.cancelAfterReap {
+					cancel()
+					acquireCause = context.Canceled
+				}
 				if tc.registryReadFails {
 					if err := os.WriteFile(registryPath, []byte("workspaces: ["), 0o600); err != nil {
 						t.Fatal(err)
@@ -129,7 +137,12 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 				}
 				return nil
 			})()
-			defer stubStart(t, func(context.Context, io.Writer) error {
+			defer stubStart(t, func(recovery context.Context, _ io.Writer) error {
+				if tc.cancelAfterReap {
+					if _, bounded := recovery.Deadline(); recovery.Err() != nil || !bounded {
+						t.Error("recovery needs a live bounded context after cancellation")
+					}
+				}
 				starts++
 				order = append(order, "start")
 				if closes != 1 || tc.closeFails {
@@ -175,7 +188,7 @@ func TestMigrateSerenaInterlockCloseControlsContinuation(t *testing.T) {
 			deps := defaultMigrateSerenaRunDeps()
 			deps.newInstallOperation = callerMigrateSerenaInstallOperationForTest
 			var output bytes.Buffer
-			err = runMigrateSerenaDynamicPoolWithDeps(context.Background(), &output, deps)
+			err = runMigrateSerenaDynamicPoolWithDeps(work, &output, deps)
 			if err == nil {
 				t.Fatal("controlled failure returned clean success")
 			}

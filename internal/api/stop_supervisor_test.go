@@ -295,12 +295,8 @@ func TestStopSerenaSupervisorTargetRecordsStopIntentForSentinelRow(t *testing.T)
 	}
 }
 
-// TestStopKillsSupervisorDescriptorWhenSupervisorIPCUnavailable: a dead
-// supervisor (ErrSupervisorIPCUnavailable) cannot reap supervisor-owned v0.6
-// daemons, and fresh supervisor-owned daemons have no scheduler rows. The stop
-// path must therefore kill the descriptor directly and mark the supervisor pass
-// handled instead of silently falling through to the legacy scheduler loop.
-func TestStopKillsSupervisorDescriptorWhenSupervisorIPCUnavailable(t *testing.T) {
+// A vacant supervisor descriptor bypasses legacy scheduler fallback.
+func TestStopObservesVacantSupervisorDescriptorWhenIPCUnavailable(t *testing.T) {
 	kills, fake := stopSupervisorTestSetup(t, stopSupervisorTestIntent(),
 		[]scheduler.TaskStatus{{Name: stopSupervisorTestTask}})
 
@@ -322,20 +318,20 @@ func TestStopKillsSupervisorDescriptorWhenSupervisorIPCUnavailable(t *testing.T)
 		t.Fatalf("Stop: %v", err)
 	}
 	if got := atomic.LoadInt32(kills); got != 0 {
-		t.Fatalf("legacy killByPortFn calls = %d, want 0 (descriptor force-kill handles supervisor-owned IPC-down target)", got)
+		t.Fatalf("legacy killByPortFn calls = %d, want 0 (the supervisor-owned target is already vacant)", got)
 	}
-	if len(forceKillPorts) != 1 || forceKillPorts[0] != 9128 {
-		t.Fatalf("forceKillByPortFn ports = %v, want [9128]", forceKillPorts)
+	if len(forceKillPorts) != 0 {
+		t.Fatalf("forceKillByPortFn ports = %v, want no port-authorized process termination", forceKillPorts)
 	}
 	if len(fake.stopNames) != 0 {
 		t.Fatalf("scheduler Stop calls = %v, want none for supervisor-handled IPC-down target", fake.stopNames)
 	}
 	if len(results) != 1 || results[0].TaskName != stopSupervisorTestTask || results[0].Err != "" {
-		t.Fatalf("results = %+v, want one descriptor kill success row", results)
+		t.Fatalf("results = %+v, want one vacant descriptor success row", results)
 	}
 }
 
-func TestStopSupervisorOwnedDaemons_IPCUnavailableKillsLoadedTargetsAndHandles(t *testing.T) {
+func TestStopSupervisorOwnedDaemons_IPCUnavailableColdTargetsStayHandled(t *testing.T) {
 	stopSupervisorTestSetup(t, stopSupervisorTestIntent(), nil)
 
 	restore := setSupervisorStopBatchHookForTest(func(context.Context, StopBatchCommandV1) (StopBatchResultV1, error) {
@@ -365,11 +361,11 @@ func TestStopSupervisorOwnedDaemons_IPCUnavailableKillsLoadedTargetsAndHandles(t
 	if !handled {
 		t.Fatal("handled=false, want true so the legacy scheduler fallback is not taken")
 	}
-	if len(forceKillPorts) != 1 || forceKillPorts[0] != 9128 {
-		t.Fatalf("forceKillByPortFn ports = %v, want [9128]", forceKillPorts)
+	if len(forceKillPorts) != 0 {
+		t.Fatalf("forceKillByPortFn ports = %v, want no port-authorized process termination", forceKillPorts)
 	}
 	if len(results) != 1 || results[0].TaskName != stopSupervisorTestTask || results[0].Err != "" {
-		t.Fatalf("results = %+v, want one descriptor kill success row", results)
+		t.Fatalf("results = %+v, want one vacant descriptor success row", results)
 	}
 }
 

@@ -15,6 +15,194 @@ import (
 	"time"
 )
 
+type guiAutorunTaskBackendFake struct {
+	*entrypointTaskBackendFake
+	deletes       int
+	deleteCommand string
+}
+
+func (f *guiAutorunTaskBackendFake) observeOwnedGUI(ctx context.Context, name string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return f.ExportXML(name)
+}
+
+func (f *guiAutorunTaskBackendFake) verifyOwnedGUI(ctx context.Context, name, _ string, expected []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	got, err := f.ExportXML(name)
+	if err != nil || !bytes.Equal(got, expected) {
+		return errors.Join(ErrTaskCorrupt, err)
+	}
+	return nil
+}
+
+func (f *guiAutorunTaskBackendFake) deleteOwnedGUI(ctx context.Context, name, product string, expected []byte) error {
+	if err := f.verifyOwnedGUI(ctx, name, product, expected); err != nil {
+		return err
+	}
+	f.deletes++
+	f.deleteCommand = product
+	delete(f.tasks, name)
+	return nil
+}
+
+func TestEntrypointTaskTxnExplicitGUIAutorunRemoval(t *testing.T) {
+	const (
+		gui     = "\\mcp-local-hub-supervisor"
+		sibling = "\\mcp-local-hub-liveness"
+		prior   = "C:\\Product\\mcphub.exe"
+		product = "C:\\Product\\mcphub-runtime.exe"
+		owner   = "test-user"
+	)
+	for _, scenario := range []string{"replay", "legacy-full", "sibling-xml", "sibling-missing", "gui-xml", "gui-replaced", "gui-foreign"} {
+		t.Run(scenario, func(t *testing.T) {
+			backend := &guiAutorunTaskBackendFake{entrypointTaskBackendFake: newEntrypointTaskBackendFake(map[string][]byte{
+				gui:     taskXML(gui, owner, prior, "gui --no-browser", "gui fixture"),
+				sibling: taskXML(sibling, owner, prior, "supervise --ensure-alive", "sibling fixture"),
+			}, owner)}
+			txn, err := beginOwnedEntrypointTaskTxnWith(t.Context(), t.TempDir()+"\\entrypoint.lock", prior, product, backend, owner)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := txn.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := txn.InventoryExport(); err != nil {
+				t.Fatal(err)
+			}
+			if err := txn.RewriteCommand(); err != nil {
+				t.Fatal(err)
+			}
+			settled, full, err := txn.VerifyRuntimeAfterGUIAutorunRemoval(gui, false)
+			if err != nil || settled == full || full == "" {
+				t.Fatalf("unexpected projected digest=%s full=%s err=%v", settled, full, err)
+			}
+			switch scenario {
+			case "legacy-full":
+				if err := txn.SettleGUIAutorunRemoval(gui, full); err != nil || backend.deletes != 0 {
+					t.Fatalf("legacy full receipt: deletes=%d err=%v", backend.deletes, err)
+				}
+				return
+			case "sibling-xml":
+				backend.tasks[sibling] = append(backend.tasks[sibling], ' ')
+			case "sibling-missing":
+				delete(backend.tasks, sibling)
+			case "gui-xml":
+				backend.tasks[gui] = append(backend.tasks[gui], ' ')
+			case "gui-replaced":
+				backend.tasks[gui] = taskXML(gui, owner, "C:\\Another\\tool.exe", "gui --no-browser", "off-path replacement")
+			case "gui-foreign":
+				backend.owners[gui] = "foreign"
+			}
+			if scenario != "replay" {
+				if err := txn.SettleGUIAutorunRemoval(gui, settled); err == nil || backend.deletes != 0 {
+					t.Fatalf("drift accepted: deletes=%d err=%v", backend.deletes, err)
+				}
+				return
+			}
+			for i := 0; i < 2; i++ {
+				if err := txn.SettleGUIAutorunRemoval(gui, settled); err != nil {
+					t.Fatalf("attempt %d: %v", i+1, err)
+				}
+				if backend.deletes != 1 {
+					t.Fatalf("attempt %d caused %d deletes", i+1, backend.deletes)
+				}
+			}
+			if got, gotFull, err := txn.VerifyRuntimeAfterGUIAutorunRemoval(gui, true); err != nil || got != settled || gotFull != "" {
+				t.Fatalf("OFF replay digest=%s full=%s error=%v", got, gotFull, err)
+			}
+			if _, err := txn.VerifyRuntimeSHA256(); err == nil {
+				t.Fatal("ordinary strict verification accepted missing GUI task")
+			}
+			if err := txn.Close(); err != nil {
+				t.Fatal(err)
+			}
+			current, err := beginOwnedEntrypointTaskTxnWith(t.Context(), t.TempDir()+"\\entrypoint.lock", prior, product, backend, owner)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := current.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := current.InventoryExport(); err != nil {
+				t.Fatal(err)
+			}
+			if currentDigest, err := current.VerifyRuntimeSHA256(); err != nil || currentDigest != settled {
+				t.Fatalf("same-package retry digest=%s want=%s err=%v", currentDigest, settled, err)
+			}
+		})
+	}
+}
+
+func TestEntrypointTaskTxnRemovesOnlyExactRestoredGUIAutorun(t *testing.T) {
+	const (
+		gui     = "\\mcp-local-hub-supervisor"
+		sibling = "\\mcp-local-hub-liveness"
+		prior   = "C:\\Product\\mcphub.exe"
+		runtime = "C:\\Product\\mcphub-runtime.exe"
+		owner   = "test-user"
+	)
+	for _, drift := range []string{"", gui, sibling} {
+		name := "exact restored task"
+		if drift != "" {
+			name = "drift " + drift
+		}
+		t.Run(name, func(t *testing.T) {
+			original := map[string][]byte{
+				gui:     taskXML(gui, owner, prior, "gui --no-browser", "logon task"),
+				sibling: taskXML(sibling, owner, prior, "supervise --ensure-alive", "sibling task"),
+			}
+			backend := &guiAutorunTaskBackendFake{entrypointTaskBackendFake: newEntrypointTaskBackendFake(original, owner)}
+			upgradeContext, cancelUpgrade := context.WithCancel(t.Context())
+			t.Cleanup(cancelUpgrade)
+			txn, err := beginOwnedEntrypointTaskTxnWith(upgradeContext, t.TempDir()+"\\entrypoint.lock", prior, runtime, backend, owner)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := txn.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := txn.InventoryExport(); err != nil {
+				t.Fatal(err)
+			}
+			if err := txn.RewriteCommand(); err != nil {
+				t.Fatal(err)
+			}
+			if err := txn.RestoreImport(); err != nil {
+				t.Fatal(err)
+			}
+			cancelUpgrade()
+			if drift != "" {
+				backend.tasks[drift] = append(backend.tasks[drift], ' ')
+				if err := txn.SettleRestoredGUIAutorunRemoval(gui); err == nil || backend.deletes != 0 {
+					t.Fatalf("drifted task deleted: deletions=%d error=%v", backend.deletes, err)
+				}
+				return
+			}
+			for i := 0; i < 2; i++ {
+				if err := txn.SettleRestoredGUIAutorunRemoval(gui); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if backend.deletes != 1 || backend.deleteCommand != prior || !bytes.Equal(backend.tasks[sibling], original[sibling]) {
+				t.Fatalf("rollback OFF removed an unverified task or changed sibling: deletes=%d command=%s", backend.deletes, backend.deleteCommand)
+			}
+			if _, err := backend.ExportXML(gui); !errors.Is(err, ErrTaskNotFound) {
+				t.Fatalf("restored task survived explicit OFF: %v", err)
+			}
+		})
+	}
+}
+
 func TestEntrypointTaskTxnPreservesRawXMLOutsideCommand(t *testing.T) {
 	t.Parallel()
 
@@ -67,6 +255,58 @@ func TestEntrypointTaskTxnPreservesRawXMLOutsideCommand(t *testing.T) {
 		if !bytes.Equal(got, before[name]) {
 			t.Fatalf("task %s restore is not byte-exact\n got: %s\nwant: %s", name, got, before[name])
 		}
+	}
+}
+
+func TestEntrypointTaskTxnObservesFreshTaskXMLWithoutPerTaskExports(t *testing.T) {
+	const prior = "C:\\test\\mcphub.exe"
+	const runtime = "C:\\test\\mcphub-runtime.exe"
+	const gui = "\\mcp-local-hub-autostart"
+	const liveness = "\\mcp-local-hub-liveness"
+	const owner = "test-user"
+	backend := newEntrypointTaskBackendFake(map[string][]byte{
+		gui:      taskXML(gui, owner, prior, "gui", "original GUI"),
+		liveness: taskXML(liveness, owner, prior, "supervise --ensure-alive", "original liveness"),
+	}, owner)
+	exports := 0
+	backend.exportHook = func(string) error {
+		exports++
+		return nil
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	txn, err := beginOwnedEntrypointTaskTxnWith(ctx, t.TempDir()+"\\entrypoint.lock", prior, runtime, backend, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := txn.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	start := time.Now()
+	if err := txn.InventoryExport(); err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.RewriteCommand(); err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.VerifyRuntime(); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := txn.RestoreImport(); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("two-task inventory, forward verification, and restore: %d per-task exports in %s", exports, time.Since(start))
+	if exports != 0 {
+		t.Errorf("task observation made %d redundant per-task exports", exports)
+	}
+	// The freshly listed XML must reveal drift after verification and restore.
+	backend.tasks[gui] = taskXML(gui, owner, prior, "gui", "changed after restore")
+	if _, err := txn.verifyRestoredRows(""); err == nil || !strings.Contains(err.Error(), "restored XML is not byte-exact") {
+		t.Fatalf("verification accepted changed task XML: %v", err)
 	}
 }
 
@@ -380,6 +620,21 @@ func (f *entrypointTaskBackendFake) List(prefix string) ([]TaskStatus, error) {
 		statuses = append(statuses, TaskStatus{Name: name, Owner: f.owners[name]})
 	}
 	return statuses, nil
+}
+
+func (f *entrypointTaskBackendFake) listOwnedTaskSnapshots(ctx context.Context, prefix string) ([]ownedTaskSnapshot, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	statuses, err := f.List(prefix)
+	if err != nil {
+		return nil, err
+	}
+	snapshots := make([]ownedTaskSnapshot, 0, len(statuses))
+	for _, status := range statuses {
+		snapshots = append(snapshots, ownedTaskSnapshot{status: status, xml: string(f.tasks[status.Name])})
+	}
+	return snapshots, nil
 }
 
 func (f *entrypointTaskBackendFake) ExportXML(name string) ([]byte, error) {

@@ -22,16 +22,18 @@ func observeSupervisorReadiness(ctx context.Context, tracker *DaemonRuntimeTrack
 			live, _, bound, _ := supervisorDaemonEntryLiveWithProbe(d, entry, now, supervisorLivenessProbeFns, 0)
 			return live, bound
 		},
-		probe:      api.ProbeMCPReadinessContext,
-		routeProbe: api.AssertMCPFrontRoutesLive,
+		probe:        api.ProbeMCPReadinessContext,
+		startupProbe: api.ProbeMCPStartupReadinessContext,
+		routeProbe:   api.AssertMCPFrontRoutesLive,
 	})
 }
 
 type supervisorReadinessObserverDeps struct {
-	now     func() time.Time
-	wait    func(context.Context, time.Duration) bool
-	inspect func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (live, bound bool)
-	probe   func(context.Context, int) api.MCPReadinessResult
+	now          func() time.Time
+	wait         func(context.Context, time.Duration) bool
+	inspect      func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (live, bound bool)
+	probe        func(context.Context, int) api.MCPReadinessResult
+	startupProbe func(context.Context, int) api.MCPReadinessResult
 	// routeProbe is the API-owned, combined readiness predicate for the
 	// supervisor's one reserved route-front descriptor. It owns the Serena and
 	// LSP route checks; ordinary daemon descriptors retain probe's /mcp check.
@@ -141,12 +143,16 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 		attemptCtx := ctx
 		cancel := func() {}
+		probe := deps.probe
 		if deadlineExceeded {
 			attemptCtx, cancel = context.WithTimeout(ctx, api.MCPReadinessProbeBudget)
 		} else {
 			attemptCtx, cancel = context.WithDeadline(ctx, initialProtocolDeadline)
+			if deps.startupProbe != nil {
+				probe = deps.startupProbe
+			}
 		}
-		result := deps.probe(attemptCtx, d.Port)
+		result := probe(attemptCtx, d.Port)
 		cancel()
 		if _, ok := current(); !ok {
 			return

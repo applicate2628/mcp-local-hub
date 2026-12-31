@@ -36,5 +36,5 @@ Stdio-bridge daemons run external stdio servers (npx/uvx/node/python) via a Go h
 1. Spawns one subprocess per daemon (not per HTTP client)
 2. Multiplexes concurrent HTTP clients by rewriting JSON-RPC `id` to an internal atomic counter, then routes responses back via a pending-request map
 3. Caches the `initialize` response — first client's result is replayed for all subsequent clients with their own `id` substituted
-4. Broadcasts server-initiated notifications (no `id`) to all active SSE subscribers via GET /mcp
+4. Returns HTTP 405 for a valid `GET /mcp` because the stdio bridge has no event channel. The lazy proxy also rejects event subscriptions without starting a backend. Clients can continue sending requests over POST. Native HTTP adapters still forward upstream event streams.
 5. **Detects child-process exit** via a dedicated `cmd.Wait()` goroutine; propagates the signal up so the daemon exits non-zero and Task Scheduler's `RestartOnFailure` (3 retries, 1min spacing) auto-recovers from npx/uvx children that die mid-session

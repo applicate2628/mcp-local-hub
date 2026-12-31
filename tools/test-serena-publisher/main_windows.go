@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -152,11 +153,11 @@ func build(o options) (returned error) {
 	if err != nil {
 		return err
 	}
-	sourceInput, err := binaryadmission.VerifyPublisherSourceSnapshot(ctx, source, rawSnapshot)
+	buildDate := time.Now().UTC().Format("2006-01-02T15:04:05Z")
+	sourceInput, ldflags, err := qualificationLinkerInputs(ctx, source, rawSnapshot, o.commit, buildDate)
 	if err != nil {
 		return err
 	}
-	buildDate := time.Now().UTC().Format("2006-01-02T15:04:05Z")
 	resourcePath := filepath.Join(source, "internal", "cli", "zz_serena_qualification_versioninfo.syso")
 	if _, err := os.Lstat(resourcePath); !errors.Is(err, os.ErrNotExist) {
 		return errors.New("qualification resource output must not already exist")
@@ -194,10 +195,6 @@ func build(o options) (returned error) {
 		return err
 	}
 	output := filepath.Join(o.root, "bin", "serena-qualification.test.exe")
-	ldflags := "-H=windowsgui -X mcp-local-hub/internal/buildinfo.version=" + qualificationVersion +
-		" -X mcp-local-hub/internal/buildinfo.commit=" + o.commit +
-		" -X mcp-local-hub/internal/buildinfo.date=" + buildDate +
-		" -X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=" + sourceInput.SourceEpoch
 	cmd = exec.Command(o.goPath, "test", "-c", "-mod=readonly", "-trimpath",
 		"-tags=test_state_path_env,serena_qualification", "-ldflags="+ldflags, "-o", output, "./internal/cli")
 	cmd.Dir, cmd.Env = source, env
@@ -280,6 +277,24 @@ func build(o options) (returned error) {
 	}
 	fmt.Println("Source-issued Serena qualification publisher built; proof retained under", o.root)
 	return nil
+}
+
+func qualificationLinkerInputs(ctx context.Context, source string, snapshot []byte, commit, buildDate string) (binaryadmission.PublisherSourceInput, string, error) {
+	const registryPath = "windows-product-artifacts.json"
+	sourceInput, captured, err := binaryadmission.VerifyPublisherSourceSnapshotFiles(ctx, source, snapshot, []string{registryPath})
+	if err != nil {
+		return binaryadmission.PublisherSourceInput{}, "", fmt.Errorf("verify qualification source and registry: %w", err)
+	}
+	rawRegistry := captured[registryPath]
+	if _, err := binaryadmission.ParseWindowsProductRegistryV4(rawRegistry); err != nil {
+		return binaryadmission.PublisherSourceInput{}, "", fmt.Errorf("validate qualification registry %s: %w", registryPath, err)
+	}
+	ldflags := "-H=windowsgui -X mcp-local-hub/internal/buildinfo.version=" + qualificationVersion +
+		" -X mcp-local-hub/internal/buildinfo.commit=" + commit +
+		" -X mcp-local-hub/internal/buildinfo.date=" + buildDate +
+		" -X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=" + sourceInput.SourceEpoch +
+		" -X mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64=" + base64.StdEncoding.EncodeToString(rawRegistry)
+	return sourceInput, ldflags, nil
 }
 
 func moveResourceToTrash(path, root string) error {

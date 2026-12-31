@@ -229,21 +229,22 @@ describe("fetchOrThrow", () => {
   });
 });
 
-import { postManifestCreate, postManifestValidate, getManifest, postManifestEdit, ManifestHashMismatchError, type APIError } from "./api";
+import { ManifestCreateCommittedError, postManifestCreate, postManifestValidate, getManifest, postManifestEdit, ManifestHashMismatchError, type APIError } from "./api";
 
 describe("postManifestCreate", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("resolves with restart flags on 200 (R4-2)", async () => {
+  it("returns the created revision and restart flags", async () => {
     globalThis.fetch = vi.fn(async () => ({
       ok: true,
       status: 200,
       statusText: "OK",
-      json: async () => ({ restart_required: true, hub_live: true }),
+      json: async () => ({ hash: "hash-created", restart_required: true, hub_live: true }),
     }) as unknown as Response);
     await expect(postManifestCreate("demo", "name: demo")).resolves.toEqual({
+      hash: "hash-created",
       restartRequired: true,
       hubLive: true,
     });
@@ -269,7 +270,7 @@ describe("postManifestCreate", () => {
       ok: false,
       status: 500,
       statusText: "Internal Server Error",
-      json: async () => ({ error: "manifest already exists" }),
+      json: async () => ({ code: "MANIFEST_CREATE_FAILED", error: "manifest already exists" }),
     }) as unknown as Response);
     await expect(postManifestCreate("demo", "name: demo")).rejects.toThrow(/manifest already exists/);
   });
@@ -288,6 +289,17 @@ describe("postManifestCreate", () => {
     await expect(postManifestCreate("demo", "name: demo")).rejects.toThrow(
       /retry after it completes/,
     );
+  });
+
+  it("retains the created revision when cleanup is unconfirmed", async () => {
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({
+      code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
+      retryable: false,
+      hash: "hash-created",
+    }), { status: 500 }));
+    const result = postManifestCreate("demo", "name: demo");
+    await expect(result).rejects.toBeInstanceOf(ManifestCreateCommittedError);
+    await expect(result).rejects.toMatchObject({ hash: "hash-created" });
   });
 
   it("serializes name + yaml into JSON body", async () => {

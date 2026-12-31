@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -218,7 +219,10 @@ func (rs *OneAPIRunServer) runInOneAPIEnvTool(ctx context.Context, req *mcp.Call
 		timeoutSec = defaultTimeoutSec
 	}
 
-	env, source := computeRunEnv(rs.captureVSEnv, rs.oneAPIDLLDirs)
+	env, source := rs.computeRunEnv(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	res := runCommand(ctx, args.Command, args.Args, args.Cwd, env, source, time.Duration(timeoutSec)*time.Second)
 
@@ -377,7 +381,12 @@ func asyncJSONResult(value any) (*mcp.CallToolResult, error) {
 // buffer semantics used by action-absent run.
 func runAsyncCommand(ctx context.Context, command string, args []string, cwd string, env []string, source string) asyncExecution {
 	start := time.Now()
-	cmd := exec.Command(resolveCommandPath(command, env), args...)
+	resolved := resolveCommandPath(command, env)
+	if resolved == "" {
+		result, err := unresolvedCommandResult(command, source)
+		return asyncExecution{Result: result, FailureID: "oneapi_run_spawn_failed", Err: err}
+	}
+	cmd := exec.Command(resolved, args...)
 	process.NoConsole(cmd)
 	cmd.Env = env
 	if cwd != "" {
@@ -414,7 +423,10 @@ func runAsyncCommand(ctx context.Context, command string, args []string, cwd str
 }
 
 func (rs *OneAPIRunServer) executeAsyncRun(ctx context.Context, request oneAPIRunRequest) asyncExecution {
-	env, source := computeRunEnv(rs.captureVSEnv, rs.oneAPIDLLDirs)
+	env, source := rs.computeRunEnv(ctx)
+	if err := ctx.Err(); err != nil {
+		return asyncExecution{Result: runResult{ExitCode: -1, EnvSource: source, TimedOut: errors.Is(err, context.DeadlineExceeded)}, Err: err}
+	}
 	return runAsyncCommand(ctx, request.Command, request.Args, request.Cwd, env, source)
 }
 
@@ -430,17 +442,11 @@ func runCommand(ctx context.Context, command string, args []string, cwd string, 
 
 	start := time.Now()
 
-	// Resolve the command against the COMPUTED CHILD env's PATH first.
-	// exec.CommandContext resolves a bare command NAME via LookPath against
-	// the SERVER process's PATH (os.Getenv) BEFORE cmd.Env is applied, so a
-	// tool that only exists on the augmented child PATH (oneAPI / VS dirs
-	// prepended) fails to start (observed live: command:"icx-cl" → "exec:
-	// icx-cl: executable file not found in %PATH%" even though `where icx-cl`
-	// under the child env finds it). Handing exec an already-resolved
-	// absolute path makes it skip its own LookPath. resolveCommandPath
-	// returns the command unchanged when it already bears a path separator
-	// or when it cannot be resolved (so exec still surfaces a clear error).
 	resolved := resolveCommandPath(command, env)
+	if resolved == "" {
+		result, _ := unresolvedCommandResult(command, source)
+		return result
+	}
 
 	// Run the command DIRECTLY — no shell interpretation. This avoids
 	// Git-Bash path mangling and cmd.exe quoting surprises; the caller
@@ -452,15 +458,6 @@ func runCommand(ctx context.Context, command string, args []string, cwd string, 
 		cmd.Dir = cwd
 	}
 
-	// WaitDelay bounds how long cmd.Run blocks AFTER the process is killed
-	// (by the context deadline) waiting for its stdout/stderr pipes to
-	// close. Without it, a killed command whose GRANDCHILD still holds the
-	// pipe (e.g. `cmd /c ping ...` — cmd is killed but ping inherits the
-	// stdout handle) hangs cmd.Run until the grandchild exits on its own,
-	// defeating the timeout entirely. With WaitDelay set, Run closes the
-	// pipes and returns within the delay of the kill. (Diagnosed from a
-	// failing timeout test that ran the full child duration instead of
-	// being killed at the deadline.)
 	cmd.WaitDelay = waitDelayAfterKill
 
 	var stdout, stderr cappedBuffer
@@ -469,11 +466,7 @@ func runCommand(ctx context.Context, command string, args []string, cwd string, 
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	// RunUnderKillJob binds the command's whole subtree to a KILL_ON_JOB_CLOSE
-	// job so a grandchild that outlives the timeout-killed direct child (e.g.
-	// `cmd /c start ...`) is reaped instead of orphaning; WaitDelay above bounds
-	// the Wait, the job reaps the orphan.
-	runErr := process.RunUnderKillJob(cmd)
+	runErr := process.RunUnderKillJob(runCtx, cmd)
 	durationMs := time.Since(start).Milliseconds()
 
 	res := runResult{
@@ -483,10 +476,8 @@ func runCommand(ctx context.Context, command string, args []string, cwd string, 
 		DurationMs: durationMs,
 	}
 
-	// Timeout: the run context's deadline fired. cmd.Run returns a
-	// non-nil error in that case and runCtx.Err() == DeadlineExceeded.
-	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
-		res.TimedOut = true
+	res.TimedOut = errors.Is(runCtx.Err(), context.DeadlineExceeded)
+	if res.TimedOut && (runErr == nil || process.CommandCanceled(runErr)) {
 		res.ExitCode = -1
 		return res
 	}
@@ -498,20 +489,32 @@ func runCommand(ctx context.Context, command string, args []string, cwd string, 
 
 	// Non-zero exit (a legitimate result for build/test failures): encode
 	// the exit code, no error to the caller.
-	var exitErr *exec.ExitError
-	if errors.As(runErr, &exitErr) {
-		res.ExitCode = exitErr.ExitCode()
+	if code, exited := process.CommandExitCode(runErr); exited {
+		if res.TimedOut {
+			res.ExitCode = -1
+		} else {
+			res.ExitCode = code
+		}
 		return res
 	}
 
-	// Spawn failure (binary not found, bad cwd, etc.): report it on
-	// stderr with exit_code -1 so the caller sees the cause.
+	// Report launch, execution and cleanup failures alongside captured stderr.
 	res.ExitCode = -1
 	if res.Stderr != "" {
 		res.Stderr += "\n"
 	}
-	res.Stderr += fmt.Sprintf("oneapi-run: failed to start %q: %v", command, runErr)
+	action := "start"
+	var failure *process.ContainedRunError
+	if errors.As(runErr, &failure) && failure.Stage != process.ContainedStageStart && failure.Stage != process.ContainedStageContainment {
+		action = "run"
+	}
+	res.Stderr += fmt.Sprintf("oneapi-run: failed to %s %q: %v", action, command, runErr)
 	return res
+}
+
+func unresolvedCommandResult(command, source string) (runResult, error) {
+	err := fmt.Errorf("failed to start %q: command not found on the selected oneAPI PATH: %w", command, exec.ErrNotFound)
+	return runResult{ExitCode: -1, Stderr: "oneapi-run: " + err.Error(), EnvSource: source}, err
 }
 
 // toolErrorResult wraps an error as an MCP tool-level error result.
@@ -529,12 +532,15 @@ func toolErrorResult(err error) *mcp.CallToolResult {
 // keep a bounded prefix of its output — a 10-minute build that prints 5 MiB
 // must still report its exit code, not fail with "output limit exceeded".
 type cappedBuffer struct {
+	mu        sync.Mutex
 	buf       bytes.Buffer
 	limit     int
 	truncated bool
 }
 
 func (c *cappedBuffer) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if c.truncated {
 		// Already capped; pretend we consumed it so the pipe stays open
 		// and the child keeps running to completion.
@@ -553,5 +559,7 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 }
 
 func (c *cappedBuffer) String() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	return c.buf.String()
 }

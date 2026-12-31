@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -24,10 +25,14 @@ type fakeManifestCreator struct {
 	called bool
 }
 
-func (f *fakeManifestCreator) ManifestCreate(name, yaml string) error {
+func (f *fakeManifestCreator) ManifestCreateWithHash(name, yaml string) (string, error) {
 	f.called = true
 	f.name, f.yaml = name, yaml
-	return f.err
+	var created *api.ManifestCreatedError
+	if f.err != nil && !errors.As(f.err, &created) {
+		return "", f.err
+	}
+	return api.ManifestHashContent([]byte(yaml)), f.err
 }
 
 type fakeManifestValidator struct {
@@ -44,6 +49,52 @@ func newManifestTestServer(create *fakeManifestCreator, validate *fakeManifestVa
 	s := &Server{mux: http.NewServeMux(), manifestCreator: create, manifestValidator: validate}
 	registerManifestRoutes(s)
 	return s
+}
+
+type persistedManifestTestStore struct {
+	root        string
+	createCalls int
+}
+
+func (s *persistedManifestTestStore) ManifestCreateWithHash(name, yaml string) (string, error) {
+	s.createCalls++
+	if err := api.NewAPI().ManifestCreateIn(s.root, name, yaml); err != nil {
+		return "", err
+	}
+	return api.ManifestHashContent([]byte(yaml)), nil
+}
+
+func (s *persistedManifestTestStore) ManifestGetWithHash(name string) (string, string, error) {
+	return api.NewAPI().ManifestGetInWithHash(s.root, name)
+}
+
+func newPersistedManifestTestServer(root string) (*Server, *persistedManifestTestStore) {
+	store := &persistedManifestTestStore{root: root}
+	s := &Server{
+		mux:               http.NewServeMux(),
+		manifestCreator:   store,
+		manifestValidator: &fakeManifestValidator{},
+		manifestGetter:    store,
+	}
+	registerManifestRoutes(s)
+	return s, store
+}
+
+type lostManifestReplyWriter struct {
+	header         http.Header
+	status         int
+	attemptedBytes int
+	writeErr       error
+}
+
+func (w *lostManifestReplyWriter) Header() http.Header { return w.header }
+
+func (w *lostManifestReplyWriter) WriteHeader(status int) { w.status = status }
+
+func (w *lostManifestReplyWriter) Write(raw []byte) (int, error) {
+	w.attemptedBytes += len(raw)
+	w.writeErr = errors.New("simulated lost HTTP reply")
+	return 0, w.writeErr
 }
 
 func postJSON(t *testing.T, s *Server, path, body string) *httptest.ResponseRecorder {
@@ -93,9 +144,12 @@ func TestManifestCreateHandler_ForwardsNameAndYAML(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body=%q", rec.Code, rec.Body.String())
 	}
-	var body manifestMutationResponse
+	var body manifestWriteResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decode create response: %v (body=%q)", err, rec.Body.String())
+	}
+	if body.Hash != api.ManifestHashContent([]byte(create.yaml)) {
+		t.Fatalf("create response hash=%q, want exact bytes passed to the publication owner", body.Hash)
 	}
 	if body.RestartRequired || body.HubLive {
 		t.Fatalf("gate-OFF create must report restart_required=false hub_live=false, got %+v", body)
@@ -123,6 +177,109 @@ func TestManifestCreateHandler_SurfacesCreateError(t *testing.T) {
 	}
 	if !strings.Contains(body, "internal error") {
 		t.Errorf("body=%q missing sanitized message", body)
+	}
+}
+
+func TestManifestCreateHandler_ReportsCommittedFailure(t *testing.T) {
+	const privateDetail = "synthetic-private-cleanup-detail"
+	for _, tc := range []struct {
+		name  string
+		cause error
+	}{
+		{name: "cleanup", cause: errors.New(privateDetail)},
+		{name: "nested retryable cause", cause: fmt.Errorf("%s: %w", privateDetail, &api.LeaseFailure{
+			FailureID: "E_ADOPT_LEASE_BUSY", Retryable: true,
+		})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			created := &api.ManifestCreatedError{Cause: tc.cause}
+			fake := &fakeManifestCreator{err: fmt.Errorf("manifest owner: %w", created)}
+			s := newManifestTestServer(fake, &fakeManifestValidator{})
+			rec := postJSON(t, s, "/api/manifest/create", `{"name":"demo","yaml":"name: demo"}`)
+			var body struct {
+				Code      string `json:"code"`
+				Error     string `json:"error"`
+				Hash      string
+				Retryable *bool `json:"retryable"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decode committed result: %v; body=%q", err, rec.Body.String())
+			}
+			if rec.Code != http.StatusInternalServerError || body.Code != "MANIFEST_CREATED_RELEASE_UNCONFIRMED" ||
+				body.Retryable == nil || *body.Retryable || body.Hash != api.ManifestHashContent([]byte(fake.yaml)) {
+				t.Fatalf("committed-create response not preserved: status=%d body=%q", rec.Code, rec.Body.String())
+			}
+			if !fake.called || fake.name != "demo" || !strings.Contains(body.Error, `manifest "demo" was created`) ||
+				!strings.Contains(body.Error, "existing server instead of creating it again") ||
+				strings.Contains(rec.Body.String(), privateDetail) {
+				t.Fatalf("committed-create guidance missing or detail leaked: %q", rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestManifestCreateHandler_LostReplyRecoversFromFreshReceiver(t *testing.T) {
+	const name = "lost-reply-fixture"
+	const submitted = "name: lost-reply-fixture\nkind: global\ntransport: stdio-bridge\ncommand: echo\ndaemons:\n  - name: default\n    port: 9202\nclient_bindings: []\nweekly_refresh: false\n"
+	root := t.TempDir()
+	first, firstStore := newPersistedManifestTestServer(root)
+	requestBody, err := json.Marshal(map[string]string{"name": name, "yaml": submitted})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/manifest/create", bytes.NewReader(requestBody))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	lost := &lostManifestReplyWriter{header: make(http.Header)}
+	first.mux.ServeHTTP(lost, req)
+	if lost.status != http.StatusOK || lost.attemptedBytes == 0 || lost.writeErr == nil {
+		t.Fatalf("fixture did not lose the post-publication reply: status=%d bytes=%d err=%v", lost.status, lost.attemptedBytes, lost.writeErr)
+	}
+	if firstStore.createCalls != 1 {
+		t.Fatalf("initial request invoked create %d times, want 1", firstStore.createCalls)
+	}
+	target := filepath.Join(root, name, "manifest.yaml")
+	if raw, err := os.ReadFile(target); err != nil || string(raw) != submitted {
+		t.Fatalf("committed manifest differs from submitted bytes: err=%v", err)
+	}
+
+	// A new receiver has only the durable manifest root, just like a restarted
+	// GUI process. Recovery reads the committed request bytes instead of replaying
+	// the create operation.
+	restarted, restartedStore := newPersistedManifestTestServer(root)
+	get := httptest.NewRequest(http.MethodGet, "/api/manifest/get?name="+name, nil)
+	get.Header.Set("Sec-Fetch-Site", "same-origin")
+	got := httptest.NewRecorder()
+	restarted.mux.ServeHTTP(got, get)
+	var recovered struct {
+		YAML string `json:"yaml"`
+		Hash string `json:"hash"`
+	}
+	if got.Code != http.StatusOK || json.Unmarshal(got.Body.Bytes(), &recovered) != nil || recovered.YAML != submitted || recovered.Hash == "" {
+		t.Fatalf("fresh receiver did not recover the committed request: status=%d body=%q", got.Code, got.Body.String())
+	}
+	if restartedStore.createCalls != 0 {
+		t.Fatalf("recovery retried create %d times, want no retry", restartedStore.createCalls)
+	}
+
+	changed := strings.Replace(submitted, "command: echo", "command: printf", 1)
+	changedBody, err := json.Marshal(map[string]string{"name": name, "yaml": changed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := postJSON(t, restarted, "/api/manifest/create", string(changedBody))
+	if refused.Code != http.StatusInternalServerError || !strings.Contains(refused.Body.String(), "MANIFEST_CREATE_FAILED") {
+		t.Fatalf("changed same-name input was not refused: status=%d body=%q", refused.Code, refused.Body.String())
+	}
+	if restartedStore.createCalls != 1 {
+		t.Fatalf("changed-input request invoked create %d times, want 1 refusal attempt", restartedStore.createCalls)
+	}
+	if raw, err := os.ReadFile(target); err != nil || string(raw) != submitted {
+		t.Fatalf("changed input altered the committed manifest: err=%v", err)
+	}
+	entries, err := os.ReadDir(filepath.Dir(target))
+	if err != nil || len(entries) != 1 || entries[0].Name() != "manifest.yaml" {
+		t.Fatalf("duplicate or temporary publication residue remains: entries=%v err=%v", entries, err)
 	}
 }
 
@@ -403,7 +560,7 @@ func TestManifestEditHandler_ForwardsNameYAMLAndHash(t *testing.T) {
 	if editor.seenName != "demo" || editor.seenYAML != "name: demo\nkind: global\n" || editor.seenExpectedHash != "abc" {
 		t.Errorf("got name=%q yaml=%q hash=%q", editor.seenName, editor.seenYAML, editor.seenExpectedHash)
 	}
-	var body manifestEditResponse
+	var body manifestWriteResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}

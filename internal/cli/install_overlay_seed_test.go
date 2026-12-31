@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -43,8 +44,8 @@ func TestSeedOverlayFromDiscoveryWritesAutoDiscoveryRow(t *testing.T) {
 	overlayPath := filepath.Join(stateDir, "daemon-env-overrides.yaml")
 
 	ctx := context.Background()
-	err := seedOverlayFromDiscovery(ctx, []*config.ServerManifest{manifest},
-		overlayPath, []string{binDir})
+	err := daemon_env_overlay.SeedFromDiscovery(ctx, []*config.ServerManifest{manifest},
+		overlayPath, []string{binDir}, "")
 	if err != nil {
 		t.Fatalf("seedOverlayFromDiscovery: %v", err)
 	}
@@ -126,8 +127,8 @@ func TestSeedOverlayFromDiscoveryPreservesOperatorRow(t *testing.T) {
 		RequiredBinaries: []string{"clangd"},
 	}
 
-	err := seedOverlayFromDiscovery(context.Background(),
-		[]*config.ServerManifest{manifest}, overlayPath, []string{binDir})
+	err := daemon_env_overlay.SeedFromDiscovery(context.Background(),
+		[]*config.ServerManifest{manifest}, overlayPath, []string{binDir}, "")
 	if err != nil {
 		t.Fatalf("seedOverlayFromDiscovery: %v", err)
 	}
@@ -142,5 +143,156 @@ func TestSeedOverlayFromDiscoveryPreservesOperatorRow(t *testing.T) {
 	}
 	if row.Env["Path"] != operatorPath {
 		t.Fatalf("Path = %q, want %q (operator row must be unchanged)", row.Env["Path"], operatorPath)
+	}
+}
+
+func TestSeedDiscoveryMultipleDirectories(t *testing.T) {
+	a, b := apitest.HardenedTempDir(t), apitest.HardenedTempDir(t)
+	for name, dir := range map[string]string{"alpha": a, "beta": b, "another": a} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("fixture"), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, names := range [][]string{{"alpha", "another", "beta"}, {"beta", "alpha", "another"}} {
+		path := filepath.Join(apitest.HardenedTempDir(t), "daemon-env-overrides.yaml")
+		manifest := &config.ServerManifest{Name: "test", RequiredBinaries: names}
+		if err := daemon_env_overlay.SeedFromDiscovery(context.Background(), []*config.ServerManifest{manifest}, path, []string{a, b}, ""); err != nil {
+			t.Fatal(err)
+		}
+		ov, err := daemon_env_overlay.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ov.Daemons[`\mcp-local-hub-test-default`].Env["PATH"]
+		want := strings.Join([]string{a, b, "${parent_path}"}, string(os.PathListSeparator))
+		if got != want {
+			t.Errorf("%v: got %q, want %q", names, got, want)
+		}
+	}
+}
+
+func TestDiscoveryCancelledLeavesOverlayAbsent(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	path := filepath.Join(apitest.HardenedTempDir(t), overlayBaseName)
+	m := &config.ServerManifest{Name: "test", RequiredBinaries: []string{"fixture-tool"}}
+	err := daemon_env_overlay.SeedFromDiscovery(ctx, []*config.ServerManifest{m}, path, []string{t.TempDir()}, "")
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("scan returned %v", err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("cancelled scan created overlay: %v", err)
+	}
+}
+
+func TestDiscoveryAllMissingReconcilesOnlySelectedAutoPath(t *testing.T) {
+	path := filepath.Join(apitest.HardenedTempDir(t), overlayBaseName)
+	const key = `\mcp-local-hub-test-target`
+	const other = `\mcp-local-hub-test-other`
+	m := &config.ServerManifest{Name: "test", RequiredBinaries: []string{"missing"}, Daemons: []config.DaemonSpec{{Name: "target"}, {Name: "other"}}}
+	// An empty first scan has no previous automatic value to remove.
+	if err := daemon_env_overlay.SeedFromDiscovery(t.Context(), []*config.ServerManifest{m}, path, []string{t.TempDir()}, "target"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("empty scan created an overlay: %v", err)
+	}
+	for _, tc := range []struct {
+		name, source string
+		extra        bool
+	}{{"automatic", "auto-discovery", false}, {"unrelated_env", "auto-discovery", true}, {"operator", "operator", false}, {"unlabelled", "", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := daemon_env_overlay.WriteOverlay(path, func(o *daemon_env_overlay.Overlay) error {
+				env := map[string]string{"PATH": "stale"}
+				if tc.extra {
+					env["EXTRA"] = "keep"
+				}
+				o.Daemons[key] = daemon_env_overlay.DaemonRow{Source: tc.source, Env: env}
+				o.Daemons[other] = daemon_env_overlay.DaemonRow{Source: "auto-discovery", Env: map[string]string{"PATH": "other"}}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			scan := func(ctx context.Context) error {
+				return daemon_env_overlay.SeedFromDiscovery(ctx, []*config.ServerManifest{m}, path, []string{t.TempDir()}, "target")
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			if err := scan(ctx); !errors.Is(err, context.Canceled) {
+				t.Fatalf("cancel: %v", err)
+			}
+			if before, err := daemon_env_overlay.Load(path); err != nil || before.Daemons[key].Env["PATH"] != "stale" {
+				t.Fatalf("cancelled scan changed overlay: %v", err)
+			}
+			if err := scan(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			after, err := daemon_env_overlay.Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if after.Daemons[other].Env["PATH"] != "other" {
+				t.Fatal("unselected daemon changed")
+			}
+			row, present := after.Daemons[key]
+			switch {
+			case tc.source != "auto-discovery":
+				if row.Env["PATH"] != "stale" || row.Source != tc.source {
+					t.Fatal("operator override changed")
+				}
+			case tc.extra:
+				if len(row.Env) != 1 || row.Env["EXTRA"] != "keep" {
+					t.Fatalf("unexpected auto row: %+v", row)
+				}
+			case present:
+				t.Fatalf("stale auto row: %+v", row)
+			}
+		})
+	}
+}
+
+func TestDiscoveryPreservesUnlabelledPathOnHitAndFailedScan(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "fixture"), []byte("fixture"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(apitest.HardenedTempDir(t), overlayBaseName)
+	const manual = `\mcp-local-hub-test-manual`
+	const fresh = `\mcp-local-hub-test-new`
+	m := &config.ServerManifest{Name: "test", RequiredBinaries: []string{"fixture"}, Daemons: []config.DaemonSpec{{Name: "manual"}, {Name: "new"}}}
+	if err := daemon_env_overlay.WriteOverlay(path, func(o *daemon_env_overlay.Overlay) error {
+		o.Daemons[manual] = daemon_env_overlay.DaemonRow{Env: map[string]string{"PATH": "hand-authored"}}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	scan := func(hints []string) error {
+		return daemon_env_overlay.SeedFromDiscovery(t.Context(), []*config.ServerManifest{m}, path, hints, "")
+	}
+	if err := scan([]string{bin}); err != nil {
+		t.Fatal(err)
+	}
+	ov, err := daemon_env_overlay.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row := ov.Daemons[manual]; row.Env["PATH"] != "hand-authored" || row.Source != "" {
+		t.Errorf("unlabelled manual PATH claimed on hit: %+v", row)
+	}
+	auto := ov.Daemons[fresh]
+	if auto.Source != "auto-discovery" || auto.Env["PATH"] != bin+string(os.PathListSeparator)+"${parent_path}" {
+		t.Fatalf("new row = %+v", auto)
+	}
+	// NUL makes Stat fail independently of the current user's privileges.
+	if err := scan([]string{bin + "\x00"}); err == nil {
+		t.Error("failed scan reported success")
+	}
+	after, err := daemon_env_overlay.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := after.Daemons[fresh].Env["PATH"]; got != auto.Env["PATH"] {
+		t.Fatalf("failed scan removed PATH: %q", got)
 	}
 }

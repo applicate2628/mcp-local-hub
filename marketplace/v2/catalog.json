@@ -49,8 +49,10 @@
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
       "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/c799c8552b0f27b7a33a7b9233773da144dddcf5/src/fetch/README.md",
       "transport": "stdio",
-      "command": "uvx",
+      "command": "uv",
       "args": [
+        "tool",
+        "run",
         "--with",
         "mcp==2.3.0",
         "mcp-server-fetch@2026.11.18"
@@ -216,12 +218,12 @@
       "name": "Sequential Thinking MCP server",
       "summary": "Structured step-by-step reasoning — decompose hard problems into revisable thought sequences.",
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
-      "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/c799c8552b0f27b7a33a7b9233773da144dddcf5/src/sequentialthinking/README.md",
+      "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/27190e142ff46b7795382ebdb54bff916d751726/src/sequentialthinking/README.md",
       "transport": "stdio",
       "command": "npx",
       "args": [
         "-y",
-        "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+        "@modelcontextprotocol/server-sequential-thinking@2.2.2"
       ],
       "env": {},
       "categories": [
@@ -322,7 +324,7 @@
     {
       "id": "ableton",
       "name": "Ableton Live MCP server (loopback-safe)",
-      "summary": "Control Ableton Live over a TCP socket — create/edit tracks, clips, devices, and transport via the Live Object Model. This is the loopback-safe fork applicate2628/ableton-mcp-loopback (a security fork of ahujasid/ableton-mcp, Python, MIT), pinned to an immutable commit and run via uvx from that git source. PROVENANCE: the fork is a focused security+hardening fork — vs upstream it changes the bind to loopback, removes telemetry, and adds NDJSON socket framing, pre-LOM input validation, socket I/O-locking, and finite timeouts + bounded thread cleanup; full tool parity is preserved. It is security-reviewed (independent security gate + deep-review APPROVED). The row pins this reviewed SOURCE commit for the uvx-run MCP server, AND the manually-installed Remote Script must be taken from the SAME pinned commit (not the moving HEAD) — see SETUP. Scope of the guarantee: it covers the fork's reviewed SOURCE commit, NOT the full transitive runtime — a uvx install still resolves Python deps from PyPI (the fork declares mcp[cli]>=1.3.0, not a locked set). Upstream's MIT license + attribution are preserved. The in-Live Remote Script binds 127.0.0.1 (loopback) as a HARD CONSTANT, so Ableton control is NOT reachable from the LAN — the kernel refuses any non-loopback peer, and no firewall rule is needed. This fixes upstream ahujasid/ableton-mcp's HOST=0.0.0.0 bind (LAN-reachable). Full tool parity with upstream: tracks/clips/notes/transport/devices/browser/arrangement/audio-clip. disabled-until-probe: enables only when a SUPPORTED Ableton Live is installed. REQUIRES Ableton Live 10 or newer — upstream advertises 'Ableton Live 10 or newer' and does NOT support Live 9 or earlier; the install probe therefore narrows to Live 10-19 via the glob C:\\ProgramData\\Ableton\\Live 1[0-9]*\\Program\\Ableton Live 1[0-9]*.exe (the 1[0-9] char-class matches Live 10-19 across all editions Suite/Standard/Intro/Lite and EXCLUDES Live 9 and earlier, whose version segment does not begin with '1' followed by a digit), so a host with only an unsupported pre-10 install does not falsely pass admission for a server it cannot drive. Live 20+ (when released) will need a glob update — file_globs[] entries are AND-semantics and cannot OR a second version range, so a second range is a follow-up. macOS (/Applications/Ableton Live *.app) is NOT covered in this batch — the install_probe uses AND-semantics across entries and cannot OR a second install root, so a macOS row (or file_globs[] OR-group support) is a follow-up. SETUP (operator-side, REQUIRED): install the bundled Remote Script — RemoteScript/__init__.py from the PINNED commit, not the moving HEAD (raw: https://raw.githubusercontent.com/applicate2628/ableton-mcp-loopback/12e5e8bad363d86cdffccccca266f775a5f90bbf/RemoteScript/__init__.py) — into your Ableton User Library Remote Scripts folder, then select it in Live (Preferences -> Link/Tempo/MIDI -> Control Surface). NOTE: if your Windows Documents are OneDrive-redirected, your User Library is under OneDrive\\Documents\\Ableton\\User Library, not the plain Documents path — install there. The MCP server connects to the script over loopback TCP 9877; the host-exe probe detects Live, not the script, so verify the script is loaded before use.",
+      "summary": "Control Ableton Live over a TCP socket — create/edit tracks, clips, devices, and transport via the Live Object Model. This is the loopback-safe fork applicate2628/ableton-mcp-loopback (a security fork of ahujasid/ableton-mcp, Python, MIT), pinned to an immutable commit and run via uvx from that git source. PROVENANCE: the fork is a focused security+hardening fork — vs upstream it changes the bind to loopback, removes telemetry, and adds NDJSON socket framing, pre-LOM input validation, socket I/O-locking, and finite timeouts + bounded thread cleanup; full tool parity is preserved. It is security-reviewed (independent security gate + deep-review APPROVED). The row pins this reviewed SOURCE commit for the uvx-run MCP server, AND the manually-installed Remote Script must be taken from the SAME pinned commit (not the moving HEAD) — see SETUP. Scope of the guarantee: it covers the fork's reviewed SOURCE commit, NOT the full transitive runtime — a uvx install still resolves Python deps from PyPI (the fork declares mcp[cli]>=1.3.0, not a locked set). Upstream's MIT license + attribution are preserved. The in-Live Remote Script binds 127.0.0.1 (loopback) as a HARD CONSTANT, so Ableton control is NOT reachable from the LAN — the kernel refuses any non-loopback peer, and no firewall rule is needed. This fixes upstream ahujasid/ableton-mcp's HOST=0.0.0.0 bind (LAN-reachable). Full tool parity with upstream: tracks/clips/notes/transport/devices/browser/arrangement/audio-clip. disabled-until-probe: enables only when a SUPPORTED Ableton Live is installed. REQUIRES Ableton Live 10 or newer — upstream advertises 'Ableton Live 10 or newer' and does NOT support Live 9 or earlier; the probe requires a two-digit or longer major version in both the Live directory and the executable name across editions (Suite, Standard, Intro, Lite). macOS (/Applications/Ableton Live *.app) is NOT covered in this batch — the install_probe uses AND-semantics across entries and cannot OR a second install root, so a macOS row (or file_globs[] OR-group support) is a follow-up. SETUP (operator-side, REQUIRED): install the bundled Remote Script — RemoteScript/__init__.py from the PINNED commit, not the moving HEAD (raw: https://raw.githubusercontent.com/applicate2628/ableton-mcp-loopback/12e5e8bad363d86cdffccccca266f775a5f90bbf/RemoteScript/__init__.py) — into your Ableton User Library Remote Scripts folder, then select it in Live (Preferences -> Link/Tempo/MIDI -> Control Surface). NOTE: if your Windows Documents are OneDrive-redirected, your User Library is under OneDrive\\Documents\\Ableton\\User Library, not the plain Documents path — install there. The MCP server connects to the script over loopback TCP 9877; the host-exe probe detects Live, not the script, so verify the script is loaded before use.",
       "homepage": "https://github.com/applicate2628/ableton-mcp-loopback",
       "readme_url": "https://raw.githubusercontent.com/applicate2628/ableton-mcp-loopback/12e5e8bad363d86cdffccccca266f775a5f90bbf/README.md",
       "transport": "stdio",
@@ -345,7 +347,7 @@
           "uvx"
         ],
         "file_globs": [
-          "C:\\ProgramData\\Ableton\\Live 1[0-9]*\\Program\\Ableton Live 1[0-9]*.exe"
+          "C:\\ProgramData\\Ableton\\Live [1-9][0-9]*\\Program\\Ableton Live [1-9][0-9]*.exe"
         ]
       },
       "vendored_source": {
@@ -443,38 +445,43 @@
     {
       "id": "kicad",
       "name": "KiCad MCP server",
-      "summary": "Drive KiCad EDA from an AI client — PCB design, DRC, simulation, BOM, DFM, manufacturing — through kicad-cli and the KiCad IPC / SWIG scripting API. Community server oaslananka/kicad-mcp (Python), published to PyPI as kicad-mcp-pro, pinned to v3.14.1 and run via uvx with the version pinned in --from (vendored_source block, community fork, MIT). PRIVACY: telemetry is OFF by default (OTLP export is opt-in to an operator-supplied collector), no telemetry-disable env needed. SAFETY: remote tools are read-only by default; destructive operations (board/schematic writes, manufacturing output) require explicit operator consent. disabled-until-probe: enables when uvx is on PATH AND a host KiCad 10.x install is detected via the glob C:\\Program Files\\KiCad\\1[0-9]*\\bin\\kicad-cli.exe — per the server's compatibility.yaml, kicad-mcp-pro v3.14.1 targets KiCad 10.0.x as the PRIMARY supported line (KiCad 9.x was dropped/EOL after 10.0.0; 8.x is deprecated file-level-only; 7.x unsupported), so the gate matches the 10.x-and-newer roots only. REQUIRES Python 3.13+ and uv on PATH, plus a host KiCad 10.x install. Windows + KiCad desktop only in this probe.",
-      "homepage": "https://github.com/oaslananka/kicad-mcp",
-      "readme_url": "https://raw.githubusercontent.com/oaslananka/kicad-mcp/e0ffa7c6f6c36a1ca9e22917ba2a7c6d60ed3e8a/README.md",
+      "summary": "Drive KiCad EDA from an AI client — PCB design, DRC, simulation, BOM, DFM, manufacturing — through kicad-cli and the KiCad IPC / SWIG scripting API. Source repository oaslananka/kicad-mcp-pro publishes kicad-mcp-pro 4.44.0 to PyPI; the recipe pins the release commit and package version (vendored_source block, AGPL-3.0-only). PRIVACY: telemetry and error reporting are disabled by default; this launch sets KICAD_MCP_TELEMETRY_ENABLED=false and clears OTEL_EXPORTER_OTLP_ENDPOINT. SAFETY: this launch pins KICAD_MCP_PROFILE=default and KICAD_MCP_OPERATING_MODE=readonly, exposing the bounded 25-tool read-only review profile; it selects no write-enabled build or manufacturing profile. Upstream compatibility marks KiCad 10.0.x primary, 11.x preview, 8.x deprecated for file-level reads and migration only, and 9.x dropped. disabled-until-probe: enables when uvx is on PATH AND the KiCad marker C:\\Program Files\\KiCad\\[1-9][0-9]*\\bin\\kicad-cli.exe is found. REQUIRES Python 3.13+ and uv on PATH, plus a KiCad installation. Windows + KiCad desktop only in this probe.",
+      "homepage": "https://github.com/oaslananka/kicad-mcp-pro",
+      "readme_url": "https://raw.githubusercontent.com/oaslananka/kicad-mcp-pro/97b11dba89c04e46b4492cc2e00ebe539817b8fb/README.md",
       "transport": "stdio",
       "command": "uvx",
       "args": [
         "--from",
-        "kicad-mcp-pro==3.14.1",
+        "kicad-mcp-pro==4.44.0",
         "kicad-mcp-pro"
       ],
-      "env": {},
+      "env": {
+        "KICAD_MCP_PROFILE": "default",
+        "KICAD_MCP_OPERATING_MODE": "readonly",
+        "KICAD_MCP_TELEMETRY_ENABLED": "false",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": ""
+      },
       "categories": [
         "engineering",
         "eda",
         "pcb",
         "electronics"
       ],
-      "license": "MIT",
+      "license": "AGPL-3.0-only",
       "availability": "disabled-until-probe",
       "install_probe": {
         "binaries": [
           "uvx"
         ],
         "file_globs": [
-          "C:\\Program Files\\KiCad\\1[0-9]*\\bin\\kicad-cli.exe"
+          "C:\\Program Files\\KiCad\\[1-9][0-9]*\\bin\\kicad-cli.exe"
         ]
       },
       "vendored_source": {
-        "repo": "https://github.com/oaslananka/kicad-mcp",
-        "pinned_ref": "e0ffa7c6f6c36a1ca9e22917ba2a7c6d60ed3e8a",
-        "install_cmd": "uvx --from kicad-mcp-pro==3.14.1 kicad-mcp-pro",
-        "run_cmd": "uvx --from kicad-mcp-pro==3.14.1 kicad-mcp-pro",
+        "repo": "https://github.com/oaslananka/kicad-mcp-pro",
+        "pinned_ref": "97b11dba89c04e46b4492cc2e00ebe539817b8fb",
+        "install_cmd": "uvx --from kicad-mcp-pro==4.44.0 kicad-mcp-pro",
+        "run_cmd": "uvx --from kicad-mcp-pro==4.44.0 kicad-mcp-pro",
         "license_status": "confirmed"
       }
     },
@@ -1268,10 +1275,10 @@
     {
       "id": "graphify",
       "name": "Graphify MCP server (docs/onboarding)",
-      "summary": "Query a local Graphify knowledge graph from an AI client. Graphify-Labs/graphify (Python, Apache-2.0), published to PyPI as graphifyy and PINNED to v0.9.53. DOCS/ONBOARDING ONLY: the graph JSON path and any environment profile are instance data, so the hub does NOT ship or one-click install a fixed manifest. Install the pinned MCP extra, configure one enabled stdio entry per exact graph/profile identity with command graphify-mcp and the graph JSON as its argument, then adopt that exact entry through the existing transaction. An optional per-call project_path is forwarded with upstream semantics; MCPHub does not turn it into a path-authorization boundary.",
+      "summary": "Query a local Graphify knowledge graph from an AI client. Graphify-Labs/graphify (Python, Apache-2.0), published to PyPI as graphifyy and PINNED to v0.9.124. DOCS/ONBOARDING ONLY: the graph JSON path and any environment profile are instance data, so the hub does NOT ship or one-click install a fixed manifest. Install the pinned MCP extra, configure one enabled stdio entry per exact graph/profile identity with command graphify-mcp and the graph JSON as its argument, then adopt that exact entry through the existing transaction. An optional per-call project_path is forwarded with upstream semantics; MCPHub does not turn it into a path-authorization boundary.",
       "homepage": "https://github.com/Graphify-Labs/graphify",
-      "readme_url": "https://raw.githubusercontent.com/Graphify-Labs/graphify/v0.9.53/README.md",
-      "manual_install": "Install the exact MCP-capable package with `uv tool install \"graphifyy[mcp]==0.9.53\"`. Configure an ENABLED stdio client entry with a unique name, command `graphify-mcp`, and args [`<graph-json>`]; keep that entry's exact environment profile. Preview `mcphub adopt <exact-entry-name> --client <source-client> --port <port> --clients <client-a>,<client-b>`, review the projected command/args/env and omissions, then repeat with `--yes`. Use a distinct entry name and adopt transaction for every graph/profile identity. Roll back with `mcphub de-adopt <exact-entry-name> --yes`. No graph file, pool, path filter, or fixed manifest is installed by this catalog row.",
+      "readme_url": "https://raw.githubusercontent.com/Graphify-Labs/graphify/v0.9.124/README.md",
+      "manual_install": "Requires Python 3.11.5 or newer, below 3.15. Install the exact MCP-capable package with `uv tool install \"graphifyy[mcp]==0.9.124\"`. Configure an ENABLED stdio client entry with a unique name, command `graphify-mcp`, and args [`<graph-json>`]; keep that entry's exact environment profile. Preview `mcphub adopt <exact-entry-name> --client <source-client> --port <port> --clients <client-a>,<client-b>`, review the projected command/args/env and omissions, then repeat with `--yes`. Use a distinct entry name and adopt transaction for every graph/profile identity. Roll back with `mcphub de-adopt <exact-entry-name> --yes`. No graph file, pool, path filter, or fixed manifest is installed by this catalog row.",
       "license": "Apache-2.0",
       "categories": [
         "developer-tools",

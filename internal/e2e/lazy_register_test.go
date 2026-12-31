@@ -386,9 +386,12 @@ func TestE2E_LazyRegisterFullLifecycle(t *testing.T) {
 		WorkspacePath: entry.WorkspacePath,
 		Language:      "python",
 		BackendKind:   "mcp-language-server",
-		Port:          0, // httptest picks; the registry row stores the scheduler port
-		Lifecycle:     fake,
-		RegistryPath:  regPath,
+		// httptest owns the transport listener. The proxy validates the registered identity.
+		Port:              entry.Port,
+		ProjectSelector:   entry.ProjectSelector,
+		LSPRegistrationID: entry.LSPRegistrationID,
+		Lifecycle:         fake,
+		RegistryPath:      regPath,
 	})
 	srv := httptest.NewServer(proxy.Handler())
 	defer srv.Close()

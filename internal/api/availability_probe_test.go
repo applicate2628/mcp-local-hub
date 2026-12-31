@@ -117,91 +117,40 @@ func TestGlobProbeMatches_GlobMatchesMultipleVersions(t *testing.T) {
 	}
 }
 
-// TestGlobProbeMatches_AbletonGlobNarrowedToLive10Plus is the Tier-1 acceptance for
-// the NARROWED ableton probe (PR #442, codex catalog.json:344 finding): the trusted
-// upstream ahujasid/ableton-mcp advertises "Ableton Live 10 or newer" and does NOT
-// support Live 9 or earlier. The prior probe glob ("…\\Live *\\Program\\Ableton Live
-// *.exe") matched Live 9 too, so a pre-10-only host wrongly passed admission for a
-// server it cannot drive. The narrowed catalog glob uses the version char-class
-// "…\\Live 1[0-9]*\\…\\Ableton Live 1[0-9]*.exe" — the 1[0-9] class matches the
-// supported Live 10-19 (across every edition Suite/Standard/Intro/Lite) and EXCLUDES
-// Live 9 and earlier (their version segment does not begin with '1' followed by a
-// digit), the same version-class technique kicad's glob uses. Live 20+ (when
-// released) will need a glob update — file_globs[] entries are AND-semantics and
-// cannot OR a second version range. Uses temp dirs + filepath.Join so it is host-OS
-// correct on every build; the real catalog pattern is rooted at C:\ProgramData\Ableton
-// but the version-class + edition-spanning segment shape is identical here.
-func TestGlobProbeMatches_AbletonGlobNarrowedToLive10Plus(t *testing.T) {
-	base := t.TempDir()
-	// SUPPORTED installs (Live 10+) differing by EDITION (Suite + Standard), each with
-	// the "Ableton Live <ver> <edition>.exe" the shipped installer lays down (verified
-	// against the host's real Live 11/12 Suite layout), PLUS one UNSUPPORTED Live 9
-	// that the narrowed glob must EXCLUDE.
-	supported := []struct{ dir, exe string }{
-		{"Live 10 Suite", "Ableton Live 10 Suite.exe"},
-		{"Live 11 Suite", "Ableton Live 11 Suite.exe"},
-		{"Live 12 Standard", "Ableton Live 12 Standard.exe"},
-	}
-	unsupported := struct{ dir, exe string }{"Live 9 Suite", "Ableton Live 9 Suite.exe"}
-	mkInstall := func(dir, exe string) {
-		prog := filepath.Join(base, dir, "Program")
-		if err := os.MkdirAll(prog, 0o755); err != nil {
-			t.Fatalf("mkdir %s: %v", prog, err)
+// Exercise the published patterns one install at a time. A supported sibling
+// would otherwise hide a missing version or an unsupported match.
+func TestV2CatalogDesktopMajorFloors(t *testing.T) {
+	entries := v2CatalogByID(t)
+	for id, product := range map[string]string{"ableton": "Ableton", "kicad": "KiCad"} {
+		entry := entries[id]
+		if entry == nil || entry.InstallProbe == nil || len(entry.InstallProbe.FileGlobs) != 1 {
+			t.Fatalf("%s requires a single host marker glob", id)
 		}
-		if err := os.WriteFile(filepath.Join(prog, exe), []byte("x"), 0o644); err != nil {
-			t.Fatalf("write exe: %v", err)
+		// Substitute the fixture root for the Windows installation root on every OS.
+		_, pattern, found := strings.Cut(strings.ReplaceAll(entry.InstallProbe.FileGlobs[0], `\`, "/"), "/"+product+"/")
+		if !found {
+			t.Fatalf("%s marker is missing its product directory", id)
 		}
-	}
-	for _, in := range supported {
-		mkInstall(in.dir, in.exe)
-	}
-	mkInstall(unsupported.dir, unsupported.exe)
-
-	// NARROWED pattern (this change): the version char-class 1[0-9] matches Live 10-19
-	// in ANY edition (the spanning `*` after it covers "10 Suite", "12 Standard", …)
-	// and EXCLUDES Live 9. This mirrors the shipped catalog glob exactly (temp root).
-	narrowed := filepath.Join(base, "Live 1[0-9]*", "Program", "Ableton Live 1[0-9]*.exe")
-
-	// Narrowed: ANY supported match is a runnable regular file → pass.
-	if ok, why := globProbeMatches(narrowed); !ok {
-		t.Fatalf("narrowed ableton glob over Live 10/11/12 failed: %q", why)
-	}
-	// And through the full availabilityProbePasses owner via the file_globs[] field
-	// (the install/readiness path) — the OPT-IN glob the ableton catalog row declares.
-	if ok, why := availabilityProbePasses(&config.AvailabilityProbe{FileGlobs: []string{narrowed}}); !ok {
-		t.Fatalf("availabilityProbePasses with the narrowed ableton file_globs[] failed: %q", why)
-	}
-
-	// EXACT match set: the narrowed glob must match the THREE supported installs
-	// (Live 10 Suite + Live 11 Suite + Live 12 Standard) and NOT the Live 9 Suite —
-	// that exclusion is the whole point of the narrowing.
-	matches, err := filepath.Glob(narrowed)
-	if err != nil {
-		t.Fatalf("glob narrowed pattern: %v", err)
-	}
-	if len(matches) != 3 {
-		t.Fatalf("narrowed glob matched %d installs, want exactly 3 (Live 10 Suite + Live 11 Suite + Live 12 Standard, NOT Live 9): %v", len(matches), matches)
-	}
-	for _, m := range matches {
-		if strings.Contains(m, "Live 9") {
-			t.Fatalf("narrowed glob wrongly matched a Live 9 install %q — ahujasid/ableton-mcp requires Live 10 or newer", m)
+		for _, major := range []string{"9", "09", "10", "19", "20", "99", "100"} {
+			t.Run(id+"/"+major, func(t *testing.T) {
+				dir := t.TempDir()
+				marker := filepath.Join(dir, major+".0", "bin", "kicad-cli.exe")
+				if id == "ableton" {
+					marker = filepath.Join(dir, "Live "+major+" Suite", "Program", "Ableton Live "+major+" Suite.exe")
+				}
+				if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(marker, []byte("fixture"), 0755); err != nil {
+					t.Fatal(err)
+				}
+				ok, why := availabilityProbePasses(&config.AvailabilityProbe{FileGlobs: []string{filepath.Join(dir, pattern)}})
+				want := major != "9" && major != "09"
+				if ok != want {
+					t.Fatalf("marker %q matched %q = %v (%s), want %v", marker, pattern, ok, why, want)
+				}
+			})
 		}
-	}
-
-	// Remove the supported installs, keep ONLY the unsupported Live 9 → the narrowed
-	// glob now matches NOTHING (it excludes Live 9), so the probe fails inert
-	// (does not exist). Proves a Live-9-only host does NOT pass admission.
-	for _, in := range supported {
-		if err := os.RemoveAll(filepath.Join(base, in.dir)); err != nil {
-			t.Fatalf("rm supported install dir: %v", err)
-		}
-	}
-	ok, why := globProbeMatches(narrowed)
-	if ok {
-		t.Fatalf("narrowed ableton glob passed with only an unsupported Live 9 install present; want fail (Live 9 is excluded)")
-	}
-	if !strings.Contains(why, "does not exist") {
-		t.Fatalf("no-match reason %q, want \"does not exist\" (fail-closed)", why)
 	}
 }
 

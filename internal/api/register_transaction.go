@@ -1,9 +1,12 @@
 package api
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"reflect"
 )
 
 type registrationTransactionState string
@@ -55,6 +58,7 @@ func (o registrationTransactionOutcome) Committed() bool {
 }
 
 type registrationTransaction struct {
+	lspOwner  *lspMutationOwner
 	state     registrationTransactionState
 	steps     []namedCompensation
 	resources []namedFinalizer
@@ -184,6 +188,10 @@ func (t *registrationTransaction) RollbackTo(mark transactionMark) error {
 			continue
 		}
 		step.active = false
+		if err := t.checkLSPMutation(); err != nil {
+			joined = errors.Join(joined, labeledTransactionError("compensation withheld", step.label, err))
+			continue
+		}
 		joined = errors.Join(joined, labeledTransactionError("compensation", step.label, step.undo()))
 	}
 	t.steps = t.steps[:mark.steps]
@@ -278,44 +286,58 @@ func labeledTransactionError(kind, label string, err error) error {
 	return fmt.Errorf("%s %s: %w", kind, label, err)
 }
 
-func restoreRegistryRowForRollback(
-	registryPath, workspaceKey, language string,
-	prior WorkspaceEntry,
-	hadPrior bool,
-) (err error) {
-	return restoreRegistryRowWithStore(
-		NewRegistry(registryPath),
-		workspaceKey,
-		language,
-		prior,
-		hadPrior,
-	)
+var errRegistrationRegistryRowChanged = errors.New("registration registry row changed")
+
+// registrationRegistryRowChange tracks one registration's writes to one LSP row.
+// The registry lock is held during all forward writes, but must be released
+// before starting or reconciling the proxy. The row ID distinguishes another
+// registration even if it later writes the same configuration to the same key.
+type registrationRegistryRowChange struct {
+	prior     WorkspaceEntry
+	hadPrior  bool
+	confirmed WorkspaceEntry
+	attempted WorkspaceEntry
 }
 
-func removeLSPRegistryRow(registryPath, workspaceKey, language string) error {
-	return restoreRegistryRowForRollback(
-		registryPath,
-		workspaceKey,
-		language,
-		WorkspaceEntry{},
-		false,
-	)
+func beginRegistrationRegistryRowChange(entry *WorkspaceEntry, prior WorkspaceEntry, hadPrior bool) registrationRegistryRowChange {
+	entry.LSPRegistrationID = rand.Text()
+	return registrationRegistryRowChange{prior: cloneRegistryRow(prior), hadPrior: hadPrior}
+}
+
+// save runs after PutLSP while the caller holds the registry lock. Keep the
+// attempted postimage until Save confirms it: the atomic writer can report an
+// error after publishing, in which case rollback must recognize either image.
+func (change *registrationRegistryRowChange) save(reg registryRollbackStore, entry WorkspaceEntry) error {
+	if change == nil {
+		return reg.Save()
+	}
+	change.attempted = cloneRegistryRow(entry)
+	if err := reg.Save(); err != nil {
+		return err
+	}
+	change.confirmed = change.attempted
+	change.attempted = WorkspaceEntry{}
+	return nil
 }
 
 type registryRollbackStore interface {
 	TryLock() (func() error, bool, error)
 	Load() error
+	Get(string, string) (WorkspaceEntry, bool)
 	PutLSP(WorkspaceEntry) error
 	Remove(string, string)
 	Save() error
 }
 
-func restoreRegistryRowWithStore(
-	reg registryRollbackStore,
-	workspaceKey, language string,
-	prior WorkspaceEntry,
-	hadPrior bool,
-) (err error) {
+func (change *registrationRegistryRowChange) rollback(reg registryRollbackStore) (err error) {
+	written := change.confirmed
+	if change.attempted.LSPRegistrationID != "" {
+		written = change.attempted
+	}
+	if written.LSPRegistrationID == "" {
+		return nil
+	}
+	key, language := written.WorkspaceKey, written.Language
 	release, locked, lockErr := reg.TryLock()
 	if lockErr != nil {
 		return fmt.Errorf("try-lock registry for rollback: %w", lockErr)
@@ -329,15 +351,54 @@ func restoreRegistryRowWithStore(
 	if err := reg.Load(); err != nil {
 		return fmt.Errorf("load registry for rollback: %w", err)
 	}
-	if hadPrior {
-		if err := reg.PutLSP(prior); err != nil {
+	current, present := reg.Get(key, language)
+	if present == change.hadPrior && (!present || registrationRegistryRowsMatch(current, change.prior)) {
+		return nil
+	}
+	if !present || (!registrationRegistryRowsMatch(current, written) &&
+		(change.confirmed.LSPRegistrationID == "" || !registrationRegistryRowsMatch(current, change.confirmed))) {
+		return fmt.Errorf("restore registry row %s/%s: %w", key, language, errRegistrationRegistryRowChanged)
+	}
+	if change.hadPrior {
+		if err := reg.PutLSP(change.prior); err != nil {
 			return fmt.Errorf("restore prior registry row: %w", err)
 		}
 	} else {
-		reg.Remove(workspaceKey, language)
+		reg.Remove(key, language)
 	}
 	if err := reg.Save(); err != nil {
 		return fmt.Errorf("save registry rollback: %w", err)
 	}
 	return nil
+}
+
+// registrationRegistryRow reads the locked, freshly loaded registry before a
+// continuation can publish receipts or bind the row after proxy readiness.
+func (r *Registry) registrationRegistryRow(expected WorkspaceEntry) (WorkspaceEntry, error) {
+	current, present := r.Get(expected.WorkspaceKey, expected.Language)
+	if !present || !registrationRegistryRowsMatch(current, expected) {
+		return WorkspaceEntry{}, fmt.Errorf("continue registry row %s/%s: %w", expected.WorkspaceKey, expected.Language, errRegistrationRegistryRowChanged)
+	}
+	return current, nil
+}
+
+func (r *Registry) checkRegistrationRegistryContinuation(expected WorkspaceEntry) error {
+	if err := r.checkLSPRegistrationContinuation(expected); err != nil {
+		return err
+	}
+	_, err := r.registrationRegistryRow(expected)
+	return err
+}
+
+func registrationRegistryRowsMatch(current, expected WorkspaceEntry) bool {
+	if !maps.Equal(current.ClientEntries, expected.ClientEntries) {
+		return false
+	}
+	current.ClientEntries, expected.ClientEntries = nil, nil
+	// The proxy may write these fields while the registration lock is released.
+	current.Lifecycle = expected.Lifecycle
+	current.LastError = expected.LastError
+	current.LastMaterializedAt = expected.LastMaterializedAt
+	current.LastToolsCallAt = expected.LastToolsCallAt
+	return reflect.DeepEqual(current, expected)
 }

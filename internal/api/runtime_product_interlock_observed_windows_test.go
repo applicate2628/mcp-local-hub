@@ -163,3 +163,32 @@ func TestObservedSupervisorInstallBypassCloseWaitsForEnteredBorrow(t *testing.T)
 		t.Fatalf("cancelled borrowed entry changed cause: %v", err)
 	}
 }
+
+func TestObservedSupervisorInstallBypassPreservesPriorCloseFailure(t *testing.T) {
+	path, err := observedStateFileLeasePath(filepath.Join(t.TempDir(), "supervisor.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf := supervisorIntentLockPath(path)
+	gate := ledgeredLeafGate(leaf)
+	gate.Lock()
+	defer gate.Unlock()
+	cause := errors.New("original close failed")
+	recordUnconfirmedLockRelease(leaf, cause)
+	defer func() {
+		unconfirmedLockReleasesMu.Lock()
+		delete(unconfirmedLockReleases, leaf)
+		unconfirmedLockReleasesMu.Unlock()
+	}()
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if lease, err := AcquireStateFileObservedLease(cancelled, path); lease != nil || !errors.Is(err, context.Canceled) || !errors.Is(err, cause) {
+		t.Fatalf("waiting acquisition lost prior release error: %v", err)
+	}
+	for _, ctx := range []context.Context{t.Context(), cancelled} {
+		lease, err := TryAcquireStateFileObservedLease(ctx, path)
+		if lease != nil || !errors.Is(err, ErrLockReleaseUnconfirmed) || !errors.Is(err, cause) || (ctx.Err() != nil && !errors.Is(err, ctx.Err())) {
+			t.Errorf("busy or cancelled attempt lost the prior release failure: %v", err)
+		}
+	}
+}

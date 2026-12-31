@@ -377,7 +377,7 @@ type migrateSerenaInterlockCloseError struct {
 }
 
 func (e *migrateSerenaInterlockCloseError) Error() string {
-	return fmt.Sprintf("supervisor interlock close unconfirmed; automatic start and rollback withheld: %v", e.cause)
+	return "supervisor interlock close unconfirmed; automatic start and rollback withheld"
 }
 func (e *migrateSerenaInterlockCloseError) Unwrap() error { return e.cause }
 
@@ -473,8 +473,7 @@ type migrateSerenaInstallOperation struct {
 	prepare func(context.Context, *config.ServerManifest, api.InstallParsedManifestOpts) error
 	// A nonempty intentPath is the install's committed forward result and
 	// survives later settlement errors. It is never inferred from disk state.
-	install               func(context.Context, *config.ServerManifest, api.InstallParsedManifestOpts) (intentPath string, installErr, cleanupErr error)
-	observeConsumerLaunch func(context.Context, string) (*api.PreparedSerenaLaunchObservation, error)
+	install func(context.Context, *config.ServerManifest, api.InstallParsedManifestOpts) (intentPath string, installErr, cleanupErr error)
 }
 
 type migrateSerenaRunDeps struct {
@@ -500,9 +499,6 @@ func newPreparedMigrateSerenaInstallOperation(installer *api.API) (migrateSerena
 		},
 		install: func(ctx context.Context, manifest *config.ServerManifest, opts api.InstallParsedManifestOpts) (string, error, error) {
 			return installPreparedMigrateSerena(ctx, installer, prepared, manifest, opts)
-		},
-		observeConsumerLaunch: func(ctx context.Context, task string) (*api.PreparedSerenaLaunchObservation, error) {
-			return prepared.ObserveConsumerLaunch(ctx, task)
 		},
 	}, nil
 }
@@ -900,22 +896,27 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//    pushed onto the OUTER rollback so the deferred stack runs it on ANY
 	//    pre-commit error after this point (the reap-fail path included).
 	report, rerr := reconcileSerenaClientsFn(ctx, w)
+	printSerenaReconcileReport(w, report, rerr != nil || (report != nil && len(report.Failed) > 0))
 	if rerr != nil {
-		err = fmt.Errorf("client-reconcile to /serena/mcp router: %w", rerr)
-		return err
+		// The overall error may have arrived after client writes. The report
+		// does not prove current ownership, so do not arm the legacy restore.
+		return fmt.Errorf("client-reconcile to /serena/mcp router: %w", rerr)
 	}
-	printSerenaReconcileReport(w, report)
 	rollback = append(rollback, func() error { return restoreReconcileFn(report) })
 	if len(report.Failed) > 0 {
-		err = fmt.Errorf(
-			"client-reconcile to /serena/mcp router failed on %d client(s) — refusing to reap the supervisor with a partially-migrated client set; "+
-				"the already-rewritten clients are being restored to their legacy endpoint and the registry rolled back. "+
-				"Resolve the per-client failures above and re-run the migrate (legacy serena is untouched)", len(report.Failed))
-		return err
+		return fmt.Errorf("client-reconcile to /serena/mcp router failed on %d client(s) — refusing to reap the supervisor after an incomplete reconcile", len(report.Failed))
 	}
 
 	// Keep the original acquisition even on an error. A partial attempt must
 	// settle before any recovery start or outer compensation can run.
+	// Once the previous supervisor has been reaped or intent committed,
+	// restoring service is bounded recovery. Caller cancellation still stops
+	// forward work and must not pre-cancel the successor control handoff.
+	startAfterCutover := func() error {
+		recovery, cancel := context.WithTimeout(context.WithoutCancel(ctx), migrateSerenaReconcileReadyTimeout)
+		defer cancel()
+		return migrateSerenaStartFn(recovery, w)
+	}
 	var interlock *migrateSerenaInterlock
 	var interlockAcquireErr error
 	interlockHeld, interlockReleaseReceived := false, false
@@ -999,14 +1000,12 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 		if acqErr := acquireInterlockOnce(); acqErr != nil {
 			err = fmt.Errorf(
 				"acquire the supervisor.lock interlock immediately after the reap: %w; "+
-					"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-					"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-					"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
+					"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
 			if closeErr := releaseInterlock(); closeErr != nil {
 				return errors.Join(err, closeErr)
 			}
 			fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the reap — restarting a supervisor to restore the prior (legacy) intent…")
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+			if startErr := startAfterCutover(); startErr != nil {
 				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 					"NO supervisor is running and the prior (legacy) intent is on disk; "+
 					"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
@@ -1048,7 +1047,7 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 				return errors.Join(err, closeErr)
 			}
 			fmt.Fprintln(w, "registry re-read failed after the supervisor reap — restarting a supervisor to restore the prior (legacy) intent…")
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+			if startErr := startAfterCutover(); startErr != nil {
 				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 					"NO supervisor is running and the prior (legacy) intent is on disk; "+
 					"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
@@ -1168,14 +1167,12 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 			if acqErr := acquireInterlockOnce(); acqErr != nil {
 				err = fmt.Errorf(
 					"acquire the supervisor.lock interlock immediately after the late reap: %w; "+
-						"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-						"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-						"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
+						"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
 				if closeErr := releaseInterlock(); closeErr != nil {
 					return errors.Join(err, closeErr)
 				}
 				fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the late reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+				if startErr := startAfterCutover(); startErr != nil {
 					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
@@ -1226,15 +1223,13 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 			// owner's close before recovery or outer compensation is allowed.
 			err = fmt.Errorf(
 				"acquire the supervisor.lock interlock before the runtime_spec intent write: %w; "+
-					"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-					"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-					"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
+					"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
 			if closeErr := releaseInterlock(); closeErr != nil {
 				return errors.Join(err, closeErr)
 			}
 			if willReap {
 				fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+				if startErr := startAfterCutover(); startErr != nil {
 					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
@@ -1257,11 +1252,11 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//    only side effect is the per-workspace supervisor-intent fan-out driven by
 	//    opts.Workspaces (the finding-#2 re-read snapshot).
 	var intentPath string
-	var ierr, invocationCloseErr error
+	var ierr, settlementErr error
 	installEntered := false
 	install := func(bypass api.InstallParsedManifestBypass) error {
 		installEntered = true
-		intentPath, ierr, invocationCloseErr = operation.install(ctx, dynamicManifest, api.InstallParsedManifestOpts{
+		intentPath, ierr, settlementErr = operation.install(ctx, dynamicManifest, api.InstallParsedManifestOpts{
 			ManifestHash: manifestHash, Writer: w, Workspaces: installWorkspaces, SupervisorLockBypass: bypass,
 		})
 		return nil // original install and consumer-close outcomes stay separate
@@ -1272,23 +1267,23 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 		if !installEntered {
 			ierr = borrowErr
 		} else {
-			invocationCloseErr = errors.Join(invocationCloseErr, borrowErr)
+			settlementErr = errors.Join(settlementErr, borrowErr)
 		}
 	}
 	var postCommitErr error
-	if ierr != nil || invocationCloseErr != nil {
+	if ierr != nil || settlementErr != nil {
 		if ierr == nil || intentPath != "" || deps.isAppliedInstallError(ierr) {
 			// The intent is durable. Retain the cause and enter the canonical
 			// post-commit continuation below; willStart, verification, interlock
 			// handoff, timeout/liveness policy, and audit projection stay single-owned.
-			postCommitErr = errors.Join(ierr, invocationCloseErr)
+			postCommitErr = errors.Join(ierr, settlementErr)
 		} else {
 			// Recovery invariant: if we reaped (step 7) but the write failed, NO
 			// supervisor is running and the OLD intent is still on disk. Restart a
 			// supervisor so it reads the still-on-disk old intent (legacy restored)
 			// rather than leaving no-supervisor-running silently. The outer stack
 			// still restores the reconcile + registry (legacy is the source of truth).
-			err = errors.Join(ierr, invocationCloseErr)
+			err = errors.Join(ierr, settlementErr)
 			if willReap {
 				// Release the interlock before the recovery start — the started
 				// supervisor must AcquireSupervisorLock itself (the held lock would
@@ -1297,7 +1292,7 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 					return errors.Join(err, closeErr)
 				}
 				fmt.Fprintln(w, "intent write failed after the supervisor reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+				if startErr := startAfterCutover(); startErr != nil {
 					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
@@ -1368,7 +1363,7 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 			} else {
 				fmt.Fprintln(w, "intent-verify re-read failed after the committed write — starting the supervisor so the committed intent is reconciled…")
 			}
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+			if startErr := startAfterCutover(); startErr != nil {
 				err = fmt.Errorf("%w; AND the supervisor start ALSO failed: %w — "+
 					"the new serena dynamic-pool intent is committed on disk but no supervisor is running; "+
 					"run `mcphub supervise` from a shell so the current binary reconciles it", err, startErr)
@@ -1391,7 +1386,7 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	}
 	if willStart {
 		fmt.Fprintln(w, "Starting the supervisor so it reconciles the new serena dynamic-pool intent…")
-		if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+		if startErr := startAfterCutover(); startErr != nil {
 			// POST-COMMIT downgrade (ONLY at this site): a reconcile-ready-timeout
 			// after a SUCCESSFUL spawn whose supervisor is DEMONSTRABLY STILL ALIVE
 			// (lock-liveness gate below) is benign. The intent is committed and the
@@ -1717,16 +1712,71 @@ func emitSerenaInterlockHandoffWindowEvent(events *api.SupervisorEventLog, phase
 	})
 }
 
-// printSerenaReconcileReport prints the per-(client, server) reconcile rows.
-func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport) {
+// printSerenaReconcileReport keeps the normal success output. On failure it
+// reports each affected entry once, without guessing its current client state.
+func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport, failed bool) {
 	if report == nil {
 		return
 	}
-	for _, app := range report.Applied {
-		fmt.Fprintf(w, "✓ %s/%s → %s\n", app.Server, app.Client, app.URL)
+	if !failed {
+		for _, app := range report.Applied {
+			fmt.Fprintf(w, "✓ %s/%s → %s\n", app.Server, app.Client, app.URL)
+		}
+		return
 	}
-	for _, f := range report.Failed {
-		fmt.Fprintf(w, "✗ %s/%s: %s (client left on its legacy endpoint; retry the migrate)\n", f.Server, f.Client, f.Err)
+
+	type entryKey struct{ server, client string }
+	const (
+		applied uint8 = 1 << iota
+		failure
+	)
+	var order []entryKey
+	flags := make(map[entryKey]uint8)
+	reasons := make(map[entryKey]api.MigrationFailureReason)
+	add := func(key entryKey, flag uint8) {
+		if flags[key] == 0 {
+			order = append(order, key)
+		}
+		flags[key] |= flag
+	}
+	for _, row := range report.Applied {
+		add(entryKey{row.Server, row.Client}, applied)
+	}
+	for _, row := range report.Failed {
+		key := entryKey{row.Server, row.Client}
+		add(key, failure)
+		// Retain the first known cause, except that an unconfirmed release
+		// must take precedence so it cannot be hidden by another failure.
+		switch row.Reason {
+		case api.MigrationFailureClientConfigChanged, api.MigrationFailureConditionalMutationUnsupported:
+			if reasons[key] == api.MigrationFailureUnknown {
+				reasons[key] = row.Reason
+			}
+		case api.MigrationFailureLockReleaseUnconfirmed:
+			reasons[key] = row.Reason
+		}
+	}
+	for _, key := range order {
+		status := "failure reported; current client state unverified"
+		switch flags[key] {
+		case applied:
+			status = "rewrite reported as applied; current client state and rollback unverified"
+		case applied | failure:
+			status = "rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified"
+		}
+		// Only fixed messages leave this formatter; never render row.Err.
+		switch reasons[key] {
+		case api.MigrationFailureClientConfigChanged:
+			status += "; client entry changed after inspection"
+		case api.MigrationFailureConditionalMutationUnsupported:
+			status += "; client adapter does not support conditional updates"
+		case api.MigrationFailureLockReleaseUnconfirmed:
+			status += "; releasing the client lock was not confirmed"
+		}
+		fmt.Fprintf(w, "Reconcile result %q/%q: %s\n", key.server, key.client, status)
+	}
+	if len(order) > 0 {
+		fmt.Fprintln(w, "Review the reported Serena client entries before retrying.")
 	}
 }
 

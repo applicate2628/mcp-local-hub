@@ -21,6 +21,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/mcpcompat"
 	"mcp-local-hub/internal/mcpcompat/readinesswire"
 	"mcp-local-hub/internal/process"
@@ -54,6 +56,12 @@ type HostConfig struct {
 	// MCPProtocolCompatibilityProfile is resolved exactly once by NewStdioHost.
 	// It is sourced from the selected daemon manifest field by the CLI layer.
 	MCPProtocolCompatibilityProfile string
+	// ProjectBindingObserver enables the CBuild project endpoint beside /mcp.
+	ProjectBindingObserver *api.RegistrySnapshotObserver
+	// ToolCallCompletionBudget optionally supplies the application-owned
+	// execution and cleanup budget for recognized tools/call params. The
+	// bridge controls its reply deadline and retains the existing default floor.
+	ToolCallCompletionBudget func(params json.RawMessage) time.Duration
 }
 
 // composeChildEnv builds a subprocess environment: os.Environ() with every key
@@ -90,9 +98,10 @@ type StdioHost struct {
 	cfg                   HostConfig
 	protocolCompatibility mcpcompat.ProtocolCompatibilityPolicy
 
-	cmd        *exec.Cmd
-	stdin      io.WriteCloser
-	stdoutScan *bufio.Scanner
+	cmd           *exec.Cmd
+	stdin         io.WriteCloser
+	stdoutScan    *bufio.Scanner
+	stdoutFailure atomic.Pointer[stdioStdoutReadError]
 
 	// Test-only unbuffered channel for readStdoutTest.
 	testStdout chan []byte
@@ -109,6 +118,10 @@ type StdioHost struct {
 	nextInternalID atomic.Int64
 	pendingMu      sync.Mutex
 	pending        map[int64]chan json.RawMessage
+	// A scoped child call occupies a pending slot until its child reply or
+	// host stop, even after its HTTP waiter has disconnected. A zero owner
+	// means the session retired and the slot still accounts for child work.
+	requestOwners map[int64]stdioRequestOwner // protected by pendingMu
 
 	// logFile is the optional rotated log file for child stderr.
 	// nil when HostConfig.LogPath is empty.
@@ -121,19 +134,16 @@ type StdioHost struct {
 	// machinery without duplication.
 	bridge *ProtocolBridge
 
-	// SSE subscribers: GET /mcp opens a server-sent-events stream. We do not
-	// broadcast unrouted subprocess output because it cannot be attributed to
-	// a specific HTTP caller safely.
-	sseMu      sync.Mutex
-	sseClients []chan []byte
-	sseActive  atomic.Int32
-
 	// HTTP sessions are adapter-owned and intentionally independent from the
 	// one shared stdio subprocess session. Every successful HTTP initialize
 	// mints a distinct client token bound to the negotiated protocol version.
 	sessionMu      sync.Mutex
 	sessions       map[string]stdioHTTPSession
 	nextSessionSeq uint64
+	sessionClock   func() time.Time
+	// An admitted scoped notification is protected from automatic retirement
+	// only while its write is pending. stdinMu allows at most one such write.
+	projectNotificationSequence uint64
 
 	done        chan struct{}                   // closed by Stop() to unblock pending handlers
 	procExited  chan struct{}                   // closed by the watcher goroutine when cmd.Process.Wait() returns (Phase 1 — OS-exit detected, before pipe drain)
@@ -165,14 +175,17 @@ const maxMCPPostBodyBytes int64 = 1 << 20 // 1 MiB
 // concurrent requests per client, so 128 is a generous bound.
 const maxPendingRequests = 128
 
-// maxStdioHTTPSessions bounds abandoned HTTP clients. At the cap the oldest
-// initialize-created session is terminated; MCP explicitly permits servers to
-// terminate sessions at any time, and the evicted client receives 404 on reuse.
+// maxStdioHTTPSessions bounds the shared HTTP session registry. At the cap,
+// initialization retires the oldest session without admitted child work.
+// A retired session receives 404 on reuse.
 const maxStdioHTTPSessions = 256
 
 type stdioHTTPSession struct {
 	protocolVersion string
+	projectSelector string
+	projectStale    bool
 	sequence        uint64
+	lastActivity    time.Time
 }
 
 // ErrTooManyPending is the sentinel a SendRPC pending-cap refusal satisfies
@@ -199,20 +212,13 @@ var ErrTooManyPending = errors.New("too many pending requests")
 //     short enough to fail fast when descendants are reparenting.
 const pipeDrainTimeout = 5 * time.Second
 
-// stdioToolResponseTimeout bounds how long the StdioHost bridge waits for the
-// child MCP server's reply to a single request before returning 504. It must
-// exceed the longest legitimate tool execution: a tools/call IS the tool's run,
-// and a long tool (drmemory_run instrumenting a binary under DynamoRIO — slow
-// on first run, default timeout_sec 1200; or a long build/ctest via
-// run_in_oneapi_env, default 600) holds the reply for many minutes. The earlier
-// 30 s cap returned a spurious 504 ("subprocess response timeout") before the
-// tool's own timeout could fire (observed live: drmemory first-run 504'd at
-// ~34 s). The real bounds remain the per-request r.Context() (client
-// disconnect), h.childExited (child death), h.done (host shutdown), and the
-// tool's own timeout_sec. 30 min is a generous backstop above the longest tool
-// default that still caps a truly-wedged child; fast methods (initialize,
-// tools/list) reply in ms and never approach it.
+// stdioToolResponseTimeout is the default reply backstop for a stdio child.
+// A known tool can require a longer wait for its own execution and cleanup.
+// Client cancellation, host shutdown, and child exit still end the wait.
 const stdioToolResponseTimeout = 30 * time.Minute
+
+// Allow the local child to encode and publish a reply after execution cleanup.
+const stdioToolReplyAllowance = time.Second
 
 // requireJSONContentType returns true if Content-Type parses as exactly
 // `application/json` (case-insensitive media type, parameters allowed).
@@ -254,6 +260,7 @@ func NewStdioHost(cfg HostConfig) (*StdioHost, error) {
 		testStdout:            make(chan []byte, 16),
 		pending:               make(map[int64]chan json.RawMessage),
 		sessions:              make(map[string]stdioHTTPSession),
+		sessionClock:          time.Now,
 		bridge:                NewProtocolBridge(),
 		done:                  make(chan struct{}),
 		procExited:            make(chan struct{}),
@@ -444,7 +451,7 @@ func (h *StdioHost) start(ctx context.Context, prepared bool) (retErr error) {
 	}()
 
 	scanner := bufio.NewScanner(stdout)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024) // up to 1 MB lines
+	scanner.Buffer(make([]byte, 0, 64*1024), maxStdioResponseFrameBytes)
 
 	h.cmd = cmd
 	h.stdin = stdin
@@ -455,8 +462,16 @@ func (h *StdioHost) start(ctx context.Context, prepared bool) (retErr error) {
 	// tasks, to the ID-routing map for HTTP response delivery).
 	h.wg.Add(1)
 	go func() {
-		defer pipesDrained.Done()
 		h.readStdoutLoop()
+		pipesDrained.Done()
+		if failure := h.stdoutFailure.Load(); failure != nil {
+			// The reader is no longer counted in either drain. Stop may join both.
+			err := h.Stop()
+			h.LogSupervisorEvent(failure.Error())
+			if err != nil {
+				h.LogSupervisorEvent(fmt.Sprintf("stop after stdout failure: %v", err))
+			}
+		}
 	}()
 
 	// Watcher goroutine: five phases reconciling six constraints.
@@ -686,9 +701,7 @@ func (h *StdioHost) Stop() error {
 		return nil
 	}
 	h.stopped = true
-	h.sessionMu.Lock()
-	h.sessions = nil
-	h.sessionMu.Unlock()
+	h.retireHTTPSessions()
 	close(h.done) // unblock any pending HTTP handlers waiting on the subprocess
 	_ = h.stdin.Close()
 	if h.cmd != nil && h.cmd.Process != nil {
@@ -862,6 +875,10 @@ func (r *rotatingFileWriter) Write(p []byte) (int, error) {
 func (r *rotatingFileWriter) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.closeLocked()
+}
+
+func (r *rotatingFileWriter) closeLocked() error {
 	if r.file == nil {
 		return nil
 	}
@@ -880,7 +897,7 @@ func (r *rotatingFileWriter) maybeRotateLocked() {
 		return
 	}
 	r.written = 0
-	if err := r.file.Close(); err != nil {
+	if err := r.closeLocked(); err != nil {
 		r.disableLocked(fmt.Errorf("close before rotate: %w", err))
 		return
 	}
@@ -897,10 +914,7 @@ func (r *rotatingFileWriter) maybeRotateLocked() {
 }
 
 func (r *rotatingFileWriter) disableLocked(cause error) {
-	if r.file != nil {
-		_ = r.file.Close()
-		r.file = nil
-	}
+	_ = r.closeLocked()
 	if !r.rotateBroke {
 		fmt.Fprintf(daemonDiagWriter(), "warn: stdio log file leg disabled (%v); stderr forwarding continues\n", cause)
 		r.rotateBroke = true
@@ -914,6 +928,13 @@ func (r *rotatingFileWriter) disableLocked(cause error) {
 func (h *StdioHost) writeStdin(line []byte) error {
 	h.stdinMu.Lock()
 	defer h.stdinMu.Unlock()
+	return h.writeStdinLocked(line)
+}
+
+func (h *StdioHost) writeStdinLocked(line []byte) error {
+	if failure := h.stdoutFailure.Load(); failure != nil {
+		return failure
+	}
 	_, err := h.stdin.Write(stdioLine(line))
 	return err
 }
@@ -970,6 +991,29 @@ func stdioResponseID(line []byte) (int64, bool, error) {
 	return id, true, nil
 }
 
+// maxStdioResponseFrameBytes bounds the complete JSON-RPC line, including
+// the delimiter. Keep the HDF5 producer's frame budget within this bound.
+const maxStdioResponseFrameBytes = 1024 * 1024
+
+type stdioStdoutReadError struct{ cause error }
+
+func (e *stdioStdoutReadError) Error() string {
+	if errors.Is(e.cause, bufio.ErrTooLong) {
+		return fmt.Sprintf("subprocess stdout frame exceeds %d bytes", maxStdioResponseFrameBytes)
+	}
+	return "subprocess stdout read failed"
+}
+
+func (e *stdioStdoutReadError) Unwrap() error { return e.cause }
+
+func (h *StdioHost) respondStdoutFailure(w http.ResponseWriter) bool {
+	if failure := h.stdoutFailure.Load(); failure != nil {
+		http.Error(w, failure.Error(), http.StatusBadGateway)
+		return true
+	}
+	return false
+}
+
 // readStdoutLoop dispatches JSON-RPC responses to waiting callers.
 // All other lines and unmatched responses go only to the raw test observer.
 func (h *StdioHost) readStdoutLoop() {
@@ -980,53 +1024,96 @@ func (h *StdioHost) readStdoutLoop() {
 		if decodeErr != nil && h.private != nil {
 			h.privateStdoutInvalid.Store(true)
 		}
-		if isResponse {
-			h.pendingMu.Lock()
-			ch, ok := h.pending[id]
-			h.pendingMu.Unlock()
-			if ok {
-				select {
-				case ch <- line:
-				default:
-				}
-				continue
-			}
+		if isResponse && h.receiveStdioResponse(id, line) {
+			continue
 		}
 		select {
 		case h.testStdout <- line:
 		default:
 		}
 	}
+	if err := h.stdoutScan.Err(); err != nil {
+		if errors.Is(err, os.ErrClosed) {
+			select {
+			case <-h.done:
+				return
+			case <-h.procExited:
+				return
+			default:
+			}
+		}
+		h.stdoutFailure.Store(&stdioStdoutReadError{cause: err})
+	}
 }
 
-// HTTPHandler returns the http.Handler for /mcp implementing the
-// Streamable HTTP MCP transport: POST for JSON-RPC requests, GET for SSE
-// subscription, DELETE for client-side session termination.
+func (h *StdioHost) receiveStdioResponse(id int64, line json.RawMessage) bool {
+	h.pendingMu.Lock()
+	ch, ok := h.pending[id]
+	if _, owned := h.requestOwners[id]; owned {
+		delete(h.requestOwners, id)
+		delete(h.pending, id)
+	}
+	h.pendingMu.Unlock()
+	if ch != nil {
+		select {
+		case ch <- line:
+		default:
+		}
+	}
+	return ok
+}
+
+// HTTPHandler serves JSON-RPC over POST /mcp and retires sessions on DELETE.
+// Subprocess output is routed to the matching POST, so a valid GET returns 405.
 func (h *StdioHost) HTTPHandler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
-		if rejectUnsafeLoopbackRequest(w, r) {
+	mux.HandleFunc("/mcp", h.handleMCPHTTP)
+	if h.cfg.ProjectBindingObserver != nil {
+		mux.HandleFunc(projectMCPPath+"{selector}", h.handleMCPHTTP)
+	}
+	return mux
+}
+
+func (h *StdioHost) handleMCPHTTP(w http.ResponseWriter, r *http.Request) {
+	if rejectUnsafeLoopbackRequest(w, r) {
+		return
+	}
+	if selector := r.PathValue("selector"); selector != "" {
+		if r.URL.EscapedPath() != projectMCPPath+selector {
+			http.NotFound(w, r)
 			return
 		}
-		switch r.Method {
-		case http.MethodPost:
-			h.handlePOST(w, r)
-		case http.MethodDelete:
-			sid, ok := h.validateRequestSession(w, r)
-			if !ok {
-				return
-			}
-			h.deleteSession(sid)
-			// The subprocess stays alive because it is shared across HTTP
-			// sessions; only this adapter-owned session is terminated.
-			w.WriteHeader(http.StatusNoContent)
-		case http.MethodGet:
-			h.handleSSE(w, r)
-		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		if len(r.Header.Values("Mcp-Session-Id")) > 1 {
+			http.Error(w, "multiple session ids", http.StatusBadRequest)
+			return
 		}
-	})
-	return mux
+	}
+	switch r.Method {
+	case http.MethodPost:
+		h.handlePOST(w, r)
+	case http.MethodDelete:
+		sid, session, ok := h.validateRequestSession(w, r)
+		if !ok {
+			return
+		}
+		h.sessionMu.Lock()
+		deleted := h.retireHTTPSessionLocked(sid, session.sequence)
+		h.sessionMu.Unlock()
+		if !deleted {
+			http.Error(w, "unknown session id", http.StatusNotFound)
+			return
+		}
+		// The subprocess stays alive because it is shared across HTTP
+		// sessions; only this adapter-owned session is terminated.
+		w.WriteHeader(http.StatusNoContent)
+	case http.MethodGet:
+		if _, ok := h.validateRequestProtocolVersion(w, r); !ok {
+			return
+		}
+		fallthrough
+	default:
+		writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
+	}
 }
 
 func (h *StdioHost) handlePOST(w http.ResponseWriter, r *http.Request) {
@@ -1074,10 +1161,16 @@ func parseStdioPOST(w http.ResponseWriter, r *http.Request, private bool) (stdio
 		return stdioPOST{}, false
 	}
 	var msg map[string]json.RawMessage
-	if err := json.Unmarshal(body, &msg); err != nil {
+	var errJSON error
+	if r.PathValue("selector") != "" {
+		msg, errJSON = decodeProjectRequest(body)
+	} else {
+		errJSON = json.Unmarshal(body, &msg)
+	}
+	if errJSON != nil {
 		message := "invalid JSON"
 		if !private {
-			message += ": " + err.Error()
+			message += ": " + errJSON.Error()
 		}
 		http.Error(w, message, http.StatusBadRequest)
 		return stdioPOST{}, false
@@ -1093,10 +1186,15 @@ func parseStdioPOST(w http.ResponseWriter, r *http.Request, private bool) (stdio
 }
 
 func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, post stdioPOST) {
+	if h.private == nil && h.respondStdoutFailure(w) {
+		return
+	}
 	body, msg, origMethod := post.body, post.msg, post.method
 	origIDRaw, hasID := msg["id"]
 	requestedProtocolVersion := initializeRequestProtocolVersion(msg)
 	var privateOperation *isolatedStdioOperation
+	var sid string
+	var session stdioHTTPSession
 	if h.private != nil {
 		var admitted bool
 		privateOperation, admitted = h.private.beginPOST(w, r, post)
@@ -1114,8 +1212,42 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 			http.Error(w, "initialize must not include a session id", http.StatusBadRequest)
 			return
 		}
-	} else if _, ok := h.validateRequestSession(w, r); !ok {
+	} else {
+		var ok bool
+		sid, session, ok = h.validateRequestSession(w, r)
+		if !ok {
+			return
+		}
+	}
+
+	selector := r.PathValue("selector")
+	var requestOwner stdioRequestOwner
+	if h.private == nil && origMethod == "notifications/cancelled" {
+		h.cancelOwnedRequest(w, r, post, sid, session)
 		return
+	}
+	if h.private == nil && hasID && sid != "" {
+		if id := sharedRequestID(origIDRaw); id != "" {
+			requestOwner = stdioRequestOwner{session: sid, sequence: session.sequence, id: id}
+		}
+	}
+	if selector != "" {
+		if session.projectStale {
+			http.Error(w, "project binding unavailable", http.StatusNotFound)
+			return
+		}
+		entry, err := api.ResolveProjectBinding(h.cfg.ProjectBindingObserver, selector, "")
+		if err != nil {
+			h.markProjectSessionStale(sid, session.sequence)
+			http.Error(w, "project binding unavailable", http.StatusNotFound)
+			return
+		}
+		if origMethod == "tools/call" {
+			if err := bindProjectToolCall(msg, selector, entry.WorkspacePath); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
 	}
 
 	// Initialize-cache short-circuit. Stdio MCP servers expect `initialize`
@@ -1148,10 +1280,16 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 
 	// Notifications have no id; we forward-and-forget.
 	if !hasID {
-		if h.private != nil {
+		if h.private != nil || selector != "" {
 			body, _ = json.Marshal(msg)
+		} else if h.cfg.ProjectBindingObserver != nil {
+			// The child reads one JSON value per line, including when a legacy
+			// caller sends a pretty-printed notification.
+			var line bytes.Buffer
+			_ = json.Compact(&line, body)
+			body = line.Bytes()
 		}
-		if !h.writePOST(w, r, body, privateOperation, 0) {
+		if !h.writePOST(w, r, body, privateOperation, 0, sid, session) {
 			return
 		}
 		w.WriteHeader(http.StatusAccepted)
@@ -1160,6 +1298,10 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 
 	// Rewrite id to an internal counter to avoid collisions across HTTP clients.
 	internalID := h.nextInternalID.Add(1)
+	if selector != "" && origMethod == "tools/call" {
+		// Keep scoped tool requests in their reserved child ID range.
+		internalID = -internalID
+	}
 	msg["id"] = json.RawMessage(strconv.FormatInt(internalID, 10))
 	rewritten, _ := json.Marshal(msg)
 
@@ -1174,11 +1316,19 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 	h.pendingMu.Unlock()
 	defer func() {
 		h.pendingMu.Lock()
-		delete(h.pending, internalID)
+		if _, awaitingChild := h.requestOwners[internalID]; awaitingChild {
+			h.pending[internalID] = nil
+		} else {
+			delete(h.pending, internalID)
+		}
 		h.pendingMu.Unlock()
 	}()
 
-	if !h.writePOST(w, r, rewritten, privateOperation, internalID) {
+	if requestOwner.session != "" {
+		if !h.writeOwnedRequest(w, r, rewritten, requestOwner, internalID) {
+			return
+		}
+	} else if !h.writePOST(w, r, rewritten, privateOperation, internalID, sid, session) {
 		return
 	}
 
@@ -1200,6 +1350,14 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 	default:
 	}
 
+	responseTimeout := stdioToolResponseTimeout
+	if origMethod == "tools/call" && h.cfg.ToolCallCompletionBudget != nil {
+		if owned := h.cfg.ToolCallCompletionBudget(msg["params"]); owned > 0 {
+			responseTimeout = max(responseTimeout, owned+stdioToolReplyAllowance)
+		}
+	}
+	responseTimer := time.NewTimer(responseTimeout)
+	defer responseTimer.Stop()
 	select {
 	case respBody := <-respCh:
 		// Cache initialize responses so subsequent clients can short-circuit.
@@ -1245,6 +1403,9 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 			http.Error(w, "unknown session id", http.StatusNotFound)
 			return
 		}
+		if h.respondStdoutFailure(w) {
+			return
+		}
 		http.Error(w, "host shutting down", http.StatusServiceUnavailable)
 	case <-h.childExited:
 		// Child died while we were waiting for its reply. Return 502 so the
@@ -1267,6 +1428,9 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 			return
 		default:
 		}
+		if h.private == nil && h.respondStdoutFailure(w) {
+			return
+		}
 		if origMethod == "initialize" {
 			if err := readinesswire.WriteFailure(w, readinesswire.Failure{
 				FailureID:  readinesswire.FailureReadinessChildExited,
@@ -1284,20 +1448,35 @@ func (h *StdioHost) handleParsedPOST(w http.ResponseWriter, r *http.Request, pos
 		http.Error(w, "subprocess died unexpectedly", http.StatusBadGateway)
 	case <-r.Context().Done():
 		http.Error(w, "client canceled", http.StatusRequestTimeout)
-	case <-time.After(stdioToolResponseTimeout):
+	case <-responseTimer.C:
 		http.Error(w, "subprocess response timeout", http.StatusGatewayTimeout)
 	}
 }
 
-func (h *StdioHost) writePOST(w http.ResponseWriter, r *http.Request, body []byte, op *isolatedStdioOperation, id int64) bool {
+func (h *StdioHost) writePOST(w http.ResponseWriter, r *http.Request, body []byte, op *isolatedStdioOperation, id int64, sid string, session stdioHTTPSession) bool {
 	if h.private != nil {
 		return h.private.writePOST(w, r, body, op, id)
 	}
-	if err := h.writeStdin(body); err != nil {
-		http.Error(w, "write stdin: "+err.Error(), http.StatusInternalServerError)
-		return false
+	var err error
+	if id == 0 && session.projectSelector != "" {
+		err = h.writeProjectNotification(sid, session.sequence, body)
+	} else {
+		err = h.writeStdin(body)
 	}
-	return true
+	if err == nil {
+		return true
+	}
+
+	failure := h.stdoutFailure.Load()
+	switch {
+	case errors.Is(err, errProjectNotificationSessionUnavailable):
+		http.Error(w, err.Error(), http.StatusNotFound)
+	case failure != nil && errors.Is(err, failure):
+		http.Error(w, failure.Error(), http.StatusBadGateway)
+	default:
+		http.Error(w, "write stdin: "+err.Error(), http.StatusInternalServerError)
+	}
+	return false
 }
 
 func (h *StdioHost) cacheValidInitializeResponse(method, requestedVersion string, body json.RawMessage) {
@@ -1400,7 +1579,7 @@ func (h *StdioHost) writeStdioJSONResponse(
 				return
 			}
 			if success {
-				sid, err := h.createSession(version)
+				sid, err := h.createSession(version, r.PathValue("selector"))
 				if err != nil {
 					http.Error(w, "create MCP session: "+err.Error(), http.StatusInternalServerError)
 					return
@@ -1423,7 +1602,7 @@ func (h *StdioHost) writeStdioJSONResponse(
 	}
 }
 
-func (h *StdioHost) createSession(protocolVersion string) (string, error) {
+func (h *StdioHost) createSession(protocolVersion, projectSelector string) (string, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.stopped {
@@ -1443,22 +1622,21 @@ func (h *StdioHost) createSession(protocolVersion string) (string, error) {
 			h.sessionMu.Unlock()
 			continue
 		}
-		if len(h.sessions) >= maxStdioHTTPSessions {
-			var oldestID string
-			var oldestSequence uint64
-			for candidateID, session := range h.sessions {
-				if oldestID == "" || session.sequence < oldestSequence {
-					oldestID = candidateID
-					oldestSequence = session.sequence
-				}
-			}
-			delete(h.sessions, oldestID)
+		now := h.sessionClock()
+		if !h.reclaimHTTPSessionsLocked(now, true) {
+			h.sessionMu.Unlock()
+			return "", errors.New("no idle slot in MCP session registry")
 		}
 		h.nextSessionSeq++
-		h.sessions[sid] = stdioHTTPSession{
+		session := stdioHTTPSession{
 			protocolVersion: protocolVersion,
+			projectSelector: projectSelector,
 			sequence:        h.nextSessionSeq,
 		}
+		if projectSelector != "" {
+			session.lastActivity = now
+		}
+		h.sessions[sid] = session
 		h.sessionMu.Unlock()
 		return sid, nil
 	}
@@ -1472,9 +1650,83 @@ func (h *StdioHost) lookupSession(sid string) (stdioHTTPSession, bool) {
 	return session, ok
 }
 
-func (h *StdioHost) deleteSession(sid string) {
-	h.sessionMu.Lock()
+func (session stdioHTTPSession) projectIdleAt(now time.Time) bool {
+	return session.projectSelector != "" && !session.lastActivity.After(now.Add(-lsp_routing.DefaultSessionTTL))
+}
+
+// Caller holds sessionMu. New child owners cannot appear while it is held.
+// Child replies can only make this snapshot of occupied sequences more
+// conservative. Automatic retirement never detaches an admitted child call.
+func (h *StdioHost) reclaimHTTPSessionsLocked(now time.Time, needSlot bool) bool {
+	atCapacity := needSlot && len(h.sessions) >= maxStdioHTTPSessions
+	h.pendingMu.Lock()
+	busy := make(map[string]uint64, len(h.requestOwners))
+	for _, owner := range h.requestOwners {
+		if owner.session != "" {
+			busy[owner.session] = owner.sequence
+		}
+	}
+	h.pendingMu.Unlock()
+
+	var oldestID string
+	var oldestSequence uint64
+	for sid, session := range h.sessions {
+		if h.projectNotificationSequence == session.sequence {
+			continue
+		}
+		if sequence, occupied := busy[sid]; occupied && sequence == session.sequence {
+			continue
+		}
+		if session.projectIdleAt(now) {
+			h.removeHTTPSessionLocked(sid, session.sequence)
+			continue
+		}
+		if atCapacity && (oldestID == "" || session.sequence < oldestSequence) {
+			oldestID, oldestSequence = sid, session.sequence
+		}
+	}
+	if !atCapacity || len(h.sessions) < maxStdioHTTPSessions {
+		return true
+	}
+	// At most maxPendingRequests reply-bearing sessions and one writing
+	// notification are protected, fewer than maxStdioHTTPSessions.
+	// Retain the bound even if that changes.
+	return oldestID != "" && h.removeHTTPSessionLocked(oldestID, oldestSequence)
+}
+
+// Check the sequence so a delayed retirement cannot remove a replacement.
+func (h *StdioHost) removeHTTPSessionLocked(sid string, sequence uint64) bool {
+	session, ok := h.sessions[sid]
+	if !ok || session.sequence != sequence {
+		return false
+	}
 	delete(h.sessions, sid)
+	return true
+}
+
+func (h *StdioHost) retireHTTPSessionLocked(sid string, sequence uint64) bool {
+	if !h.removeHTTPSessionLocked(sid, sequence) {
+		return false
+	}
+	h.pendingMu.Lock()
+	for id, request := range h.requestOwners {
+		if request.session == sid && request.sequence == sequence {
+			h.requestOwners[id] = stdioRequestOwner{}
+		}
+	}
+	h.pendingMu.Unlock()
+	return true
+}
+
+func (h *StdioHost) retireHTTPSessions() {
+	h.sessionMu.Lock()
+	h.sessions = nil
+	h.pendingMu.Lock()
+	for id := range h.requestOwners {
+		delete(h.pending, id)
+	}
+	clear(h.requestOwners)
+	h.pendingMu.Unlock()
 	h.sessionMu.Unlock()
 }
 
@@ -1487,94 +1739,39 @@ func (h *StdioHost) validateRequestProtocolVersion(w http.ResponseWriter, r *htt
 	return protocolVersion, true
 }
 
-func (h *StdioHost) validateRequestSession(w http.ResponseWriter, r *http.Request) (string, bool) {
+func (h *StdioHost) validateRequestSession(w http.ResponseWriter, r *http.Request) (string, stdioHTTPSession, bool) {
 	protocolVersion, ok := h.validateRequestProtocolVersion(w, r)
 	if !ok {
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
 	sid := r.Header.Get("Mcp-Session-Id")
 	if sid == "" {
 		http.Error(w, "missing session id", http.StatusBadRequest)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
-	session, ok := h.lookupSession(sid)
-	if !ok {
+	selector := r.PathValue("selector")
+	h.sessionMu.Lock()
+	if selector != "" {
+		h.reclaimHTTPSessionsLocked(h.sessionClock(), false)
+	}
+	session, ok := h.sessions[sid]
+	h.sessionMu.Unlock()
+	if !ok || session.projectSelector != selector {
 		http.Error(w, "unknown session id", http.StatusNotFound)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
 	if protocolVersion != "" && protocolVersion != session.protocolVersion {
 		http.Error(w, "protocol version does not match session", http.StatusBadRequest)
-		return "", false
+		return "", stdioHTTPSession{}, false
 	}
-	return sid, true
+	return sid, session, true
 }
 
-const maxSSESubscribers = 32
+const stdioHTTPAllowedMethods = http.MethodPost + ", " + http.MethodDelete
 
-// handleSSE keeps a scoped SSE stream open for the active session until the
-// client disconnects, host stops, or the child exits.
-func (h *StdioHost) handleSSE(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.validateRequestSession(w, r); !ok {
-		return
-	}
-	h.serveStdioSSE(w, r)
-}
-
-func (h *StdioHost) serveStdioSSE(w http.ResponseWriter, r *http.Request) {
-	var retired <-chan struct{}
-	if h.private != nil {
-		retired = h.private.revoked
-	}
-	if h.sseActive.Add(1) > maxSSESubscribers {
-		h.sseActive.Add(-1)
-		http.Error(w, "too many SSE subscribers", http.StatusTooManyRequests)
-		return
-	}
-	defer h.sseActive.Add(-1)
-
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	_, _ = fmt.Fprint(w, ": keepalive\n\n")
-	flusher.Flush()
-
-	ch := make(chan []byte, 32)
-	h.sseMu.Lock()
-	h.sseClients = append(h.sseClients, ch)
-	h.sseMu.Unlock()
-	defer func() {
-		h.sseMu.Lock()
-		for i, c := range h.sseClients {
-			if c == ch {
-				h.sseClients = append(h.sseClients[:i], h.sseClients[i+1:]...)
-				break
-			}
-		}
-		h.sseMu.Unlock()
-	}()
-
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-retired:
-			return
-		case <-h.done:
-			return
-		case <-h.childExited:
-			// Child died — nothing more will be emitted on this stream.
-			// Return cleanly so the HTTP server can close the connection.
-			return
-		case line := <-ch:
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", line)
-			flusher.Flush()
-		}
-	}
+func writeMCPMethodNotAllowed(w http.ResponseWriter, allowedMethods string) {
+	w.Header().Set("Allow", allowedMethods)
+	http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 }
 
 func randomSessionID() (string, error) {
