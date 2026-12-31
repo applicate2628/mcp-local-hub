@@ -1436,6 +1436,13 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// the self-heal (spawn-as-today).
 		reallocRegistryPath := filepath.Join(stateDir, "workspaces.yaml")
 		reallocIntentPath := filepath.Join(stateDir, "supervisor-intent.json")
+		ctrl.reallocWake = make(chan struct{}, 1)
+		ctrl.reallocReadCurrent = func(d api.SupervisorDaemon) (*api.SupervisorIntentFile, *api.LSPRegistrationLease, error) {
+			return api.HoldLSPReallocationSnapshot(reallocRegistryPath, reallocIntentPath, d)
+		}
+		ctrl.reallocHeldFn = func(d api.SupervisorDaemon, current func() bool) (int, *api.LSPRegistrationLease, error) {
+			return api.ReallocateDynamicPoolPortHeld(reallocRegistryPath, reallocIntentPath, d, current)
+		}
 		ctrl.reallocFn = func(d api.SupervisorDaemon) (int, error) {
 			return api.ReallocateDynamicPoolPort(reallocRegistryPath, reallocIntentPath, d)
 		}
@@ -1461,7 +1468,10 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			_, _ = ephemeralRangePortContains(0)
 		}()
 		ctrl.reallocCh = make(chan reallocReq, reallocChCapacity)
+		reallocDone := make(chan struct{})
+		stallCompletions.realloc = reallocDone
 		go func() {
+			defer close(reallocDone)
 			defer guardSupervisorGoroutine(events, "realloc-worker", "")
 			ctrl.runReallocWorker(loopCtx)
 		}()
@@ -1576,6 +1586,8 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			readFailed, supErr != nil, previousDaemonIntent, routeIntake.sample(loopCtx))
 		return enqueued && supErr == nil && !readFailed
 	})
+	watcher.reallocWake = ctrl.reallocWake
+	watcher.refreshPending = ctrl.refreshPendingLSP
 	watcher.last = watchBaseline
 	watcher.primed = true
 	go func() {
@@ -1815,6 +1827,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 const supervisorMaintenanceDrainBudget = 30 * time.Second
 
 type supervisorStallCompletions struct {
+	realloc  <-chan struct{}
 	capture  <-chan struct{}
 	sentinel <-chan struct{}
 }
@@ -1822,12 +1835,12 @@ type supervisorStallCompletions struct {
 // wait uses the time left after the existing maintenance drain. A worker
 // already observed done needs no additional grace, even at the deadline.
 func (w supervisorStallCompletions) wait(deadline time.Time) error {
-	if w.capture == nil && w.sentinel == nil {
+	if w.capture == nil && w.sentinel == nil && w.realloc == nil {
 		return nil
 	}
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
-	for _, done := range []<-chan struct{}{w.capture, w.sentinel} {
+	for _, done := range []<-chan struct{}{w.capture, w.sentinel, w.realloc} {
 		if done == nil {
 			continue
 		}
@@ -1841,6 +1854,9 @@ func (w supervisorStallCompletions) wait(deadline time.Time) error {
 		select {
 		case <-done:
 		default:
+			if done == w.realloc {
+				return fmt.Errorf("settle supervisor reallocation worker: %w", ctx.Err())
+			}
 			return fmt.Errorf("settle supervisor stall diagnostics: %w", ctx.Err())
 		}
 	}
@@ -2350,7 +2366,7 @@ func dispatchIPCRequest(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps)
 		return writeIPCFrame(conn, api.IPCResponse{
 			ID:     req.ID,
 			OK:     true,
-			Result: api.SupervisorControlCapabilities{StopBatch: true, Respawn: true},
+			Result: api.SupervisorControlCapabilities{StopBatch: true, Respawn: true, LSPRegistrationLease: true},
 			Final:  true,
 		})
 	}

@@ -115,7 +115,7 @@ func descriptorArgPortForTest(d SupervisorDaemon) int {
 	return 0
 }
 
-func assertNoClientConfigFiles(t *testing.T, dir string) {
+func assertNoClientConfigFiles(t *testing.T, dir string, locks ...string) {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -126,6 +126,9 @@ func assertNoClientConfigFiles(t *testing.T, dir string) {
 		"workspaces.yaml.lock":        true,
 		"supervisor-intent.json":      true,
 		"supervisor-intent.json.lock": true,
+	}
+	for _, lock := range locks {
+		allowed[filepath.Base(lock)] = true
 	}
 	for _, e := range entries {
 		if !allowed[e.Name()] {
@@ -339,7 +342,23 @@ func TestReallocateDynamicPoolPort_LSP_UsesManifestPool(t *testing.T) {
 	if dd.RuntimeSpec != nil {
 		t.Error("LSP descriptor should carry no RuntimeSpec")
 	}
-	assertNoClientConfigFiles(t, dir)
+	r := NewRegistry(regPath)
+	if err := r.Load(); err != nil {
+		t.Fatal(err)
+	}
+	row := r.Workspaces[0]
+	canonical, err := CanonicalWorkspacePathForCleanup(row.WorkspacePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	locks, err := r.lspRegistrationLeasePaths([]LSPRegistrationKey{
+		{WorkspaceKey: row.WorkspaceKey, Language: row.Language},
+		{WorkspaceKey: WorkspaceKey(canonical), Language: row.Language},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNoClientConfigFiles(t, dir, locks...)
 }
 
 func TestReallocateDynamicPoolPort_PoolExhausted_NoChange(t *testing.T) {

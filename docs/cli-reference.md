@@ -56,6 +56,35 @@ On Windows, `mcphub status --workspace-scoped --json` distinguishes three Task S
 
 Access denial and an unavailable snapshot leave scheduler task presence unknown. Plain `mcphub status` uses the supervisor fleet view.
 
+## Project endpoints and Codex profiles
+
+| Command | What it does |
+|---|---|
+| `mcphub workspace endpoints [--project-root <path>] [--language <name>]...` | Print ready project-scoped URLs as JSON. Repeat `--language` to select multiple languages. Omit it to include all physically verified language registrations for the project. |
+| `mcphub workspace codex-profile [--project-root <path>] [--language <name>] [--route-port <port>] [--cbuild-port <port>] [--apply]` | Print Codex TOML for CBuild and one language, defaulting to `clangd`. Use `--apply` to create the project's `.codex/config.toml` when absent. |
+
+With no `--project-root`, discovery walks up from the current directory to
+the nearest registered workspace or project marker. A boundary without a
+matching registration produces an error. Use `--project-root` to select the
+exact registered directory from elsewhere.
+
+The endpoint JSON contains `project_root`, the resolved directory, and
+`endpoints`, an array of entries with `name` and `url`. Language entries also
+have `language`. The CBuild entry comes first, with the other entries sorted
+by language. Every requested language must be registered. Discovery requires
+one ready Hub language router and one ready CBuild listener. Its ports come
+from the running Supervisor's status. This is a read-only command for
+headless use, independent of client configuration.
+
+The profile command is read-only by default and can prepare URLs before
+services are ready. Each port can be overridden with a value from 1 to
+65535. For omitted ports, the command uses matching active status rows
+when available, then the configured Hub router port and the CBuild manifest
+port for the daemon bound to Codex, respectively. See
+[Codex project routing](superpowers/specs/2026-12-28-codex-project-routing.md)
+for project identity, legacy registration migration, and applying or
+retiring client configuration.
+
 ## Discovery & migration
 
 | Command | What it does |

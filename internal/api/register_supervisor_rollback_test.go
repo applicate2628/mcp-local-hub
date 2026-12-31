@@ -1,9 +1,12 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
+	"net"
+	"os"
 	"testing"
 	"time"
 
@@ -430,5 +433,160 @@ func TestLSPSupervisorIntentUpsertRollbackSkipsWatermarkRestoreWhenConcurrentSto
 	assertDaemonIntentEqual(t, intent.Stops[taskName], freshStop)
 	if _, ok := intent.LegacyStopWatermarks[taskName]; ok {
 		t.Fatalf("upsert rollback restored stale watermark beside concurrent stop: %+v", intent.LegacyStopWatermarks)
+	}
+}
+
+func TestRegisterSupervisedBorrowsLiveListenerAndKeepsRegistration(t *testing.T) {
+	for _, mode := range []string{"readiness-failure", "successful-client-update", "ambiguous-owner"} {
+		t.Run(mode, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			for client := range h.fakeClients.exists {
+				h.fakeClients.exists[client] = false
+			}
+			workspace := mustCanonical(t, t.TempDir())
+			key, lang := WorkspaceKey(workspace), "go"
+			task := LSPTaskNameForWorkspaceLanguage(key, lang)
+			intentTask := LSPIntentTaskNameForWorkspaceLanguage(key, lang)
+			intentPath, err := DefaultSupervisorIntentPath()
+			if err != nil {
+				t.Fatal(err)
+			}
+			manifest, api := nineLanguageManifest(), mustNewAPI(t)
+			register := func(deps supervisorPostWriteDeps) (*RegisterReport, error) {
+				return api.registerWithManifest(manifest, workspace, []string{lang}, RegisterOpts{
+					SupervisedProxy: true, WeeklyRefreshExplicit: true, Writer: io.Discard, supervisorPostWriteDeps: deps,
+				})
+			}
+			initial, err := register(supervisorPostWriteDeps{
+				reconcile: func(context.Context, bool) (ReconcileResponse, error) { return ReconcileResponse{}, nil },
+			})
+			if err != nil || initial == nil || len(initial.Entries) != 1 || initial.Entries[0].LSPRegistrationID == "" {
+				t.Fatalf("seed supervised registration: %v", err)
+			}
+			prior := initial.Entries[0]
+			oldIntent, err := os.ReadFile(intentPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			intent, err := ReadSupervisorIntent(intentPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			descriptor := intent.FindSupervisorDaemonByTaskName(intentTask)
+			if descriptor == nil {
+				t.Fatal("seed registration did not publish its descriptor")
+			}
+			server, client := net.Pipe()
+			defer client.Close()
+			defer server.Close()
+			assertEndpoint := func() {
+				t.Helper()
+				deadline := time.Now().Add(2 * time.Second)
+				if err := client.SetReadDeadline(deadline); err != nil {
+					t.Fatal(err)
+				}
+				if err := server.SetWriteDeadline(deadline); err != nil {
+					t.Fatal(err)
+				}
+				wrote := make(chan error, 1)
+				go func() { _, err := server.Write([]byte("x")); wrote <- err }()
+				var got [1]byte
+				_, readErr := io.ReadFull(client, got[:])
+				if writeErr := <-wrote; writeErr != nil || readErr != nil || got != [1]byte{'x'} {
+					t.Fatalf("borrowed endpoint reply %q, read %v, write %v", got, readErr, writeErr)
+				}
+			}
+			assertEndpoint()
+			const pid = 8182
+			oldPortProbe, oldStatus, oldOwner := stopPortPIDProbe, supervisorIPCStatusFn, installSupervisorRunningProbeFn
+			defer func() {
+				stopPortPIDProbe, supervisorIPCStatusFn, installSupervisorRunningProbeFn = oldPortProbe, oldStatus, oldOwner
+			}()
+			stopPortPIDProbe = func(port int) (int, bool, error) {
+				if port != prior.Port {
+					t.Fatalf("unexpected port probe: %d", port)
+				}
+				return pid, true, nil
+			}
+			supervisorIPCStatusFn = func(ctx context.Context) ([]DaemonStatus, error) {
+				if _, bounded := ctx.Deadline(); !bounded {
+					t.Fatal("supervisor status exchange has no deadline")
+				}
+				reportedPID := pid
+				if mode == "ambiguous-owner" {
+					reportedPID++
+				}
+				return []DaemonStatus{{
+					TaskName: intentTask, Port: prior.Port, PID: reportedPID, Server: descriptor.Server, Daemon: descriptor.Daemon, State: "Running",
+					CommandInternal: descriptor.Command, ArgsInternal: descriptor.Args, StartedAtInternal: "2026-01-02T03:04:05Z",
+				}}, nil
+			}
+			installSupervisorRunningProbeFn = func(string) (bool, int, error) { return true, 8171, nil }
+			var stopCalls int
+			defer setSupervisorStopBatchHookForTest(func(context.Context, StopBatchCommandV1) (StopBatchResultV1, error) {
+				stopCalls++
+				server.Close()
+				return StopBatchResultV1{}, errors.New("unexpected stop against the existing listener")
+			})()
+			h.fakeSch.tasks[task] = true
+			h.fakeSch.xml[task] = []byte("prior task definition")
+			priorDeletes, priorRestores, priorRuns := len(h.fakeSch.deleteNames), len(h.fakeSch.importNames), h.fakeSch.runCount
+			h.fakeClients.exists["claude-code"] = true
+			injected := errors.New("injected borrowed listener readiness failure")
+			var readinessCalls int
+			result, err := register(supervisorPostWriteDeps{
+				upsertIntent: func(WorkspaceEntry, string) (compensation, error) {
+					t.Fatal("borrowed registration rewrote the descriptor")
+					return nil, nil
+				},
+				writeRunningIntent: func(string, stopIntentCompensationSink) (string, error) {
+					t.Fatal("borrowed registration changed desired state")
+					return "", nil
+				},
+				reconcile: func(context.Context, bool) (ReconcileResponse, error) {
+					t.Fatal("borrowed registration requested reconcile")
+					return ReconcileResponse{}, nil
+				},
+				readiness: func(port int, _ time.Duration) error {
+					readinessCalls++
+					if port != prior.Port {
+						t.Fatalf("borrowed readiness used port %d", port)
+					}
+					assertEndpoint()
+					if mode == "readiness-failure" {
+						return injected
+					}
+					return nil
+				},
+			})
+			reg := NewRegistry(h.regPath)
+			if loadErr := reg.Load(); loadErr != nil {
+				t.Fatal(loadErr)
+			}
+			current, present := reg.Get(key, lang)
+			if !present || current.LSPRegistrationID != prior.LSPRegistrationID || current.ProjectSelector != prior.ProjectSelector || current.Port != prior.Port {
+				t.Fatal("existing listener registration identity changed")
+			}
+			switch mode {
+			case "readiness-failure":
+				if !errors.Is(err, injected) || readinessCalls != 1 || h.fakeClients.addEntryCount != 1 || !registrationRegistryRowsMatch(current, prior) || len(h.fakeClients.entries["claude-code"]) != 0 {
+					t.Fatalf("readiness failure did not restore the registration and client: %v", err)
+				}
+			case "successful-client-update":
+				if err != nil || result == nil || len(result.Entries) != 1 || readinessCalls != 1 || current.ClientEntries["claude-code"] == "" || h.fakeClients.addEntryCount != 1 {
+					t.Fatalf("borrowed listener did not retain its committed client: %v", err)
+				}
+			case "ambiguous-owner":
+				if !errors.Is(err, errBorrowedLSPListenerUnverified) || readinessCalls != 0 || h.fakeClients.addEntryCount != 0 || !registrationRegistryRowsMatch(current, prior) {
+					t.Fatalf("uncertain ownership admitted a registration effect: %v", err)
+				}
+			}
+			intentAfter, err := os.ReadFile(intentPath)
+			if err != nil || !bytes.Equal(intentAfter, oldIntent) || stopCalls != 0 || len(h.fakeSch.deleteNames) != priorDeletes || len(h.fakeSch.importNames) != priorRestores || h.fakeSch.runCount != priorRuns {
+				t.Fatalf("borrowed listener incurred intent or scheduler changes or stops: %v", err)
+			}
+			assertEndpoint()
+		})
 	}
 }

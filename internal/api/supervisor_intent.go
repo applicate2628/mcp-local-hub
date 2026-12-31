@@ -100,6 +100,9 @@ func (f *SupervisorIntentFile) EffectiveOwnerMode() OwnerMode {
 // prefix at compare time to match production install.go:1639-1642
 // BARE form planned map.
 type SupervisorDaemon struct {
+	// LSPRegistrationID identifies the registration that owns this LSP daemon.
+	LSPRegistrationID string `json:"lsp_registration_id,omitempty"`
+
 	PreparedRuntime *PreparedSerenaRuntimeBinding `json:"prepared_runtime,omitempty"`
 	TaskName        string                        `json:"task_name"` // canonical, e.g. "\\mcp-local-hub-memory-default"
 	Server          string                        `json:"server"`

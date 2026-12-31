@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 
 	"mcp-local-hub/internal/api"
@@ -161,13 +162,22 @@ func (r *WorkspaceResolver) ProjectBindingRootFromDirectory(dir, language string
 	if r == nil || !filepath.IsAbs(dir) || isWindowsUNCPath(dir) || strings.TrimSpace(language) == "" {
 		return "", ErrInvalidPath
 	}
-	dir, err := api.CanonicalWorkspacePath(dir)
-	if err != nil {
-		return "", err
-	}
 	view, state, err := r.observer.ObserveView()
 	if err != nil || state != "" {
 		return "", fmt.Errorf("project binding registry unavailable (%s)", state)
+	}
+	return r.ProjectBindingRootFromView(dir, []string{language}, view)
+}
+
+// ProjectBindingRootFromView reuses the caller's selection snapshot. With no
+// language filter, all configured language markers define project boundaries.
+func (r *WorkspaceResolver) ProjectBindingRootFromView(dir string, languages []string, view api.RegistrySnapshotView) (string, error) {
+	if r == nil || !filepath.IsAbs(dir) || isWindowsUNCPath(dir) {
+		return "", ErrInvalidPath
+	}
+	dir, err := api.CanonicalWorkspacePath(dir)
+	if err != nil {
+		return "", err
 	}
 	registered := make(map[string]bool)
 	for i := 0; i < view.LSPCount(); i++ {
@@ -179,7 +189,18 @@ func (r *WorkspaceResolver) ProjectBindingRootFromDirectory(dir, language string
 			registered[clients.CanonicalProjectKey(path)] = true
 		}
 	}
-	markers := append(r.markersFor(language), gitMarker)
+	var markers []string
+	if len(languages) == 0 {
+		for _, configured := range r.markers {
+			markers = append(markers, configured...)
+		}
+		sort.Strings(markers)
+	} else {
+		for _, language := range languages {
+			markers = append(markers, r.markersFor(language)...)
+		}
+	}
+	markers = append(markers, gitMarker)
 	for current := dir; ; current = filepath.Dir(current) {
 		if registered[clients.CanonicalProjectKey(current)] {
 			return current, nil

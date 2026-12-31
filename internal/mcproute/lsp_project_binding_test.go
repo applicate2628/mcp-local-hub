@@ -132,7 +132,7 @@ func newProjectLSPFixture(t *testing.T, readOnly bool) projectLSPFixture {
 	parent := apitest.HardenedTempDir(t)
 	registryPath := filepath.Join(parent, "workspaces.yaml")
 	registry := api.NewRegistry(registryPath)
-	scope := func(path, language, backend string, port int) (api.WorkspaceEntry, string) {
+	scope := func(path, language, backend string, port int, bound bool) api.WorkspaceEntry {
 		t.Helper()
 		path = filepath.Join(parent, path)
 		if err := os.MkdirAll(path, 0700); err != nil {
@@ -142,23 +142,25 @@ func newProjectLSPFixture(t *testing.T, readOnly bool) projectLSPFixture {
 		if err != nil {
 			t.Fatal(err)
 		}
-		selector, err := api.ProjectBindingSelector(canonical)
-		if err != nil {
-			t.Fatal(err)
-		}
 		row := api.WorkspaceEntry{
 			WorkspacePath: canonical, WorkspaceKey: api.WorkspaceKey(canonical),
 			Language: language, Backend: backend, Port: port,
 		}
+		if bound {
+			row.ProjectSelector, err = api.ProjectBindingSelector(canonical)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
 		if err := registry.PutLSP(row); err != nil {
 			t.Fatal(err)
 		}
-		return row, selector
+		return row
 	}
-	alpha, selector := scope("alpha", "go", "gopls-mcp", 41001)
-	beta, other := scope("beta", "go", "gopls-mcp", 41002)
-	scope("alpha", "python", "mcp-language-server", 41003)
-	scope(filepath.Join("alpha", "registered-child"), "go", "gopls-mcp", 41004)
+	alpha := scope("alpha", "go", "gopls-mcp", 41001, true)
+	beta := scope("beta", "go", "gopls-mcp", 41002, true)
+	scope("alpha", "python", "mcp-language-server", 41003, false)
+	scope(filepath.Join("alpha", "registered-child"), "go", "gopls-mcp", 41004, false)
 	for _, dir := range []string{alpha.WorkspacePath, filepath.Join(alpha.WorkspacePath, "marked-child"), beta.WorkspacePath} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
@@ -181,7 +183,7 @@ func newProjectLSPFixture(t *testing.T, readOnly bool) projectLSPFixture {
 	} else {
 		routes.SetLSPRouterProduction(lsp_routing.NewWorkspaceResolver(registry, registryPath, languages), sessions, languages)
 	}
-	return projectLSPFixture{registry, sessions, routes.lspRouterDepsProd(), workspaceTestMux(routes), alpha, beta, selector, other}
+	return projectLSPFixture{registry, sessions, routes.lspRouterDepsProd(), workspaceTestMux(routes), alpha, beta, alpha.ProjectSelector, beta.ProjectSelector}
 }
 
 func scopedLSPRequest(handler http.Handler, method, path string, body []byte, sessionIDs ...string) *httptest.ResponseRecorder {
@@ -291,10 +293,15 @@ func TestLSPRouter_ProjectBindingSessionIsolationAndRegistryRecheck(t *testing.T
 	path := "/lsp/go/mcp/project/" + f.selector
 	id := initializeScopedLSP(t, f.handler, path)
 	list := rpcBody("tools/list", "2", "")
+	init := rpcBody("initialize", "1", "")
+	unbound := "/lsp/python/mcp/project/" + f.selector
+	if w := scopedLSPRequest(f.handler, http.MethodPost, unbound, init); w.Code != http.StatusNotFound || w.Header().Get("Mcp-Session-Id") != "" {
+		t.Fatalf("unbound language initialized = %d %s", w.Code, w.Body)
+	}
 	for _, endpoint := range []string{
 		"/lsp/go/mcp",
 		"/lsp/go/mcp/project/" + f.other,
-		"/lsp/python/mcp/project/" + f.selector,
+		unbound,
 	} {
 		for _, method := range []string{http.MethodPost, http.MethodDelete} {
 			if w := scopedLSPRequest(f.handler, method, endpoint, list, id); w.Code != http.StatusNotFound {
@@ -337,7 +344,7 @@ func TestLSPRouter_ProjectBindingSessionIsolationAndRegistryRecheck(t *testing.T
 	if err := f.registry.Save(); err != nil {
 		t.Fatal(err)
 	}
-	if w := scopedLSPRequest(f.handler, http.MethodPost, path, rpcBody("initialize", "1", "")); w.Code != http.StatusNotFound || w.Header().Get("Mcp-Session-Id") != "" {
+	if w := scopedLSPRequest(f.handler, http.MethodPost, path, init); w.Code != http.StatusNotFound || w.Header().Get("Mcp-Session-Id") != "" {
 		t.Fatalf("ambiguous binding initialized = %d %s", w.Code, w.Body)
 	}
 	if f.sessions.Len() != 0 {

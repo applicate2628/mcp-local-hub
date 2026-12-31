@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -21,6 +22,9 @@ const (
 	errProjectBindingRegistry            projectBindingError = "project binding registry unavailable"
 	errProjectBindingNotFound            projectBindingError = "no registered project matches the binding"
 	errProjectBindingAmbiguous           projectBindingError = "project binding registration is ambiguous"
+	errOrphanProjectRegistration         projectBindingError = "a managed LSP proxy or task exists without a registration; clear it through its owner before registering again"
+	errUnverifiedProjectRegistration     projectBindingError = "existing LSP registration has no verified project directory; unregister the language and register it again"
+	errRegisteredProjectChanged          projectBindingError = "registered project directory changed; unregister the old project before registering this directory"
 	errProjectBindingWorkspaceKey        projectBindingError = "project binding workspace key is inconsistent or ambiguous"
 )
 
@@ -54,22 +58,82 @@ func NewProjectBindingObserver() (*RegistrySnapshotObserver, error) {
 	return NewRegistrySnapshotObserver(registry, path, true), nil
 }
 
-// ResolveProjectBinding resolves a selector against one registry generation.
-// A nonempty language selects one exact registered row. An empty language
-// accepts registrations for several languages of the same project; callers
-// using that mode should use only the returned workspace identity fields.
+// ResolveProjectBinding resolves one exact language. An empty language picks
+// the first proved registration in registry order for workspace identity only.
 func ResolveProjectBinding(observer *RegistrySnapshotObserver, selector, language string) (*WorkspaceEntry, error) {
-	if len(selector) != sha256.Size*2 || selector != strings.ToLower(selector) {
+	var requested []string
+	if language != "" {
+		requested = []string{language}
+	}
+	view, err := observeProjectBindingRegistry(observer, selector)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := resolveProjectBindingRows(view, selector, requested)
+	if err != nil {
+		return nil, err
+	}
+	return &rows[0], nil
+}
+
+// ResolveProjectBindings resolves all requested languages in one registry
+// generation. Any missing registration fails the whole lookup. An empty
+// language list returns all proved registrations for the project.
+func ResolveProjectBindings(observer *RegistrySnapshotObserver, selector string, languages []string) (map[string]WorkspaceEntry, error) {
+	view, err := observeProjectBindingRegistry(observer, selector)
+	if err != nil {
+		return nil, err
+	}
+	return ResolveProjectBindingsInView(view, selector, languages)
+}
+
+// ResolveProjectBindingsInView uses a retained generation for a lookup whose
+// discovery and final resolution both depend on the registry.
+func ResolveProjectBindingsInView(view RegistrySnapshotView, selector string, languages []string) (map[string]WorkspaceEntry, error) {
+	if !validProjectBindingSelector(selector) {
 		return nil, errProjectBindingSelector
 	}
-	if _, err := hex.DecodeString(selector); err != nil {
-		return nil, errProjectBindingSelector
+	if view.generation == nil {
+		return nil, errProjectBindingRegistry
+	}
+	rows, err := resolveProjectBindingRows(view, selector, languages)
+	if err != nil {
+		return nil, err
+	}
+	selected := make(map[string]WorkspaceEntry, len(rows))
+	for _, row := range rows {
+		selected[row.Language] = row
+	}
+	return selected, nil
+}
+
+func validProjectBindingSelector(selector string) bool {
+	if len(selector) != sha256.Size*2 || selector != strings.ToLower(selector) {
+		return false
+	}
+	_, err := hex.DecodeString(selector)
+	return err == nil
+}
+
+func observeProjectBindingRegistry(observer *RegistrySnapshotObserver, selector string) (RegistrySnapshotView, error) {
+	if !validProjectBindingSelector(selector) {
+		return RegistrySnapshotView{}, errProjectBindingSelector
+	}
+	if observer == nil {
+		return RegistrySnapshotView{}, errProjectBindingRegistry
 	}
 	view, state, err := observer.ObserveView()
 	if err != nil || state != "" {
-		return nil, errProjectBindingRegistry
+		return RegistrySnapshotView{}, errProjectBindingRegistry
 	}
+	return view, nil
+}
 
+func resolveProjectBindingRows(view RegistrySnapshotView, selector string, languages []string) ([]WorkspaceEntry, error) {
+	requested := make(map[string]bool, len(languages))
+	for _, language := range languages {
+		requested[language] = true
+	}
 	roots := make(map[string]projectBindingRoot)
 	rootFor := func(path string) projectBindingRoot {
 		root, checked := roots[path]
@@ -80,17 +144,16 @@ func ResolveProjectBinding(observer *RegistrySnapshotObserver, selector, languag
 		return root
 	}
 
-	var selected RegistrySnapshotCandidate
+	var selected []RegistrySnapshotCandidate
 	var target projectBindingRoot
-	languages := make(map[string]bool)
+	matched := make(map[string]bool)
 	keys := make(map[string]bool)
 	hint := selector[:projectBindingPathHintSize]
 	for i := 0; i < view.LSPCount(); i++ {
 		candidate, _ := view.LSPCandidate(i)
-		if candidate.Language == "" || (language != "" && candidate.Language != language) {
-			continue
-		}
-		if !strings.HasPrefix(projectBindingPathIdentity(candidate.WorkspacePath), hint) {
+		if candidate.ProjectSelector != selector || candidate.Language == "" ||
+			(len(requested) > 0 && !requested[candidate.Language]) ||
+			!strings.HasPrefix(projectBindingPathIdentity(candidate.WorkspacePath), hint) {
 			continue
 		}
 		root := rootFor(candidate.WorkspacePath)
@@ -100,7 +163,7 @@ func ResolveProjectBinding(observer *RegistrySnapshotObserver, selector, languag
 		if root.selector != selector {
 			continue
 		}
-		if languages[candidate.Language] {
+		if matched[candidate.Language] {
 			return nil, errProjectBindingAmbiguous
 		}
 		canonicalKey := WorkspaceKey(root.path)
@@ -110,42 +173,126 @@ func ResolveProjectBinding(observer *RegistrySnapshotObserver, selector, languag
 				return nil, errProjectBindingWorkspaceKey
 			}
 		}
-		if target.selector == "" {
-			selected, target = candidate, root
+		if len(selected) == 0 {
+			target = root
 		}
-		languages[candidate.Language] = true
+		selected = append(selected, candidate)
+		matched[candidate.Language] = true
 		keys[canonicalKey] = true
 		keys[candidate.WorkspaceKey] = true
 	}
-	if target.selector == "" {
+	if len(selected) == 0 || (len(requested) > 0 && len(matched) != len(requested)) {
 		return nil, errProjectBindingNotFound
 	}
 
-	// The workspace key is shorter than the selector. Check that every use of
-	// the selected key(s), even in another language, names the same project.
+	// An unbound sibling may share the project key, but can neither lend
+	// authority to a selection nor make the same key/language ambiguous.
 	pathIdentity := projectBindingPathIdentity(target.path)
+	type registryKey struct{ workspace, language string }
+	seen := make(map[registryKey]bool)
 	for i := 0; i < view.LSPCount(); i++ {
 		candidate, _ := view.LSPCandidate(i)
-		if keys[candidate.WorkspaceKey] && (projectBindingPathIdentity(candidate.WorkspacePath) != pathIdentity ||
-			rootFor(candidate.WorkspacePath).selector != selector) {
+		if !keys[candidate.WorkspaceKey] {
+			continue
+		}
+		if projectBindingPathIdentity(candidate.WorkspacePath) != pathIdentity ||
+			(candidate.ProjectSelector != "" && candidate.ProjectSelector != selector) ||
+			rootFor(candidate.WorkspacePath).selector != selector {
 			return nil, errProjectBindingWorkspaceKey
 		}
+		key := registryKey{candidate.WorkspaceKey, candidate.Language}
+		if seen[key] {
+			return nil, errProjectBindingAmbiguous
+		}
+		seen[key] = true
 	}
-	// The registry view cannot protect the filesystem. Recheck the directory
-	// behind the winning registration before handing its canonical path out.
-	current := observeProjectBindingRoot(selected.WorkspacePath)
-	if current.err != nil {
-		return nil, current.err
+	// A retained registry view does not pin the filesystem. Recheck the
+	// directory behind each selected path before returning any entries.
+	checked := make(map[string]bool)
+	rows := make([]WorkspaceEntry, 0, len(selected))
+	for _, candidate := range selected {
+		if !checked[candidate.WorkspacePath] {
+			if err := verifyProjectBindingRoot(candidate.WorkspacePath, selector); err != nil {
+				return nil, err
+			}
+			checked[candidate.WorkspacePath] = true
+		}
+		entry, ok := view.Materialize(candidate)
+		if !ok {
+			return nil, errProjectBindingRegistry
+		}
+		entry.WorkspacePath = target.path
+		rows = append(rows, entry)
 	}
-	if current.path != target.path || current.selector != target.selector {
-		return nil, errProjectBindingRoot
+	return rows, nil
+}
+
+func verifyProjectBindingRoot(path, selector string) error {
+	if selector == "" {
+		return nil
 	}
-	entry, ok := view.Materialize(selected)
+	root := observeProjectBindingRoot(path)
+	if root.err != nil {
+		return root.err
+	}
+	if root.selector != selector {
+		return errProjectBindingRoot
+	}
+	return nil
+}
+
+// A filesystem without persistent directory identity can still serve unscoped
+// calls. Only an explicit registration attempts to establish a new binding.
+func explicitLSPProjectSelector(path string) (string, error) {
+	selector, err := ProjectBindingSelector(path)
+	if errors.Is(err, errProjectBindingIdentityUnavailable) {
+		return "", nil
+	}
+	return selector, err
+}
+
+// checkLSPRegistrationProject runs with the current registry loaded under its
+// transaction lock, before reusing a workspace key or publishing a row.
+func (r *Registry) checkLSPRegistrationProject(key, path, expected string) error {
+	for _, row := range r.Workspaces {
+		if row.WorkspaceKey != key || row.Language == SerenaLanguageSentinel || row.ProjectSelector == "" {
+			continue
+		}
+		if expected != "" && row.ProjectSelector != expected {
+			return errRegisteredProjectChanged
+		}
+		expected = row.ProjectSelector
+		if err := registrationStoredWorkspaceMatches(row.TaskName, row.WorkspacePath, path); err != nil {
+			return errRegisteredProjectChanged
+		}
+	}
+	if err := verifyProjectBindingRoot(path, expected); err != nil {
+		return errors.Join(errRegisteredProjectChanged, err)
+	}
+	return nil
+}
+
+// An existing row without directory provenance must go through explicit
+// unregister before it may acquire scoped authority. Path and readiness do
+// not identify the directory object originally served by a live proxy.
+func (r *Registry) checkLSPProjectEnrollment(key, language, selector string) error {
+	if selector != "" {
+		if row, ok := r.Get(key, language); ok && row.ProjectSelector == "" {
+			return errUnverifiedProjectRegistration
+		}
+	}
+	return nil
+}
+
+func (r *Registry) checkLSPRegistrationContinuation(entry WorkspaceEntry) error {
+	current, ok := r.Get(entry.WorkspaceKey, entry.Language)
 	if !ok {
-		return nil, errProjectBindingRegistry
+		return fmt.Errorf("registry entry disappeared before client updates for %s/%s", entry.WorkspaceKey, entry.Language)
 	}
-	entry.WorkspacePath = target.path
-	return &entry, nil
+	if current.ProjectSelector != entry.ProjectSelector {
+		return errRegisteredProjectChanged
+	}
+	return r.checkLSPRegistrationProject(entry.WorkspaceKey, entry.WorkspacePath, entry.ProjectSelector)
 }
 
 func observeProjectBindingRoot(root string) projectBindingRoot {
