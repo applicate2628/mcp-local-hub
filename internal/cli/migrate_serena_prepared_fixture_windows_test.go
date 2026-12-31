@@ -106,6 +106,23 @@ func migrateSerenaPreparedTestEnv(t *testing.T) (ctx context.Context, stateDir, 
 	return ctx, stateDir, manifestDir
 }
 
+// Exercise the same register, IPC and repeat assertions using an admitted
+// publisher and the separate, held Product of the exact same source epoch.
+// This does not stand in for native Product self-admission.
+func TestWorkspaceRegisterSerena_SourceQualifiedPublisherToTerminalFrame(t *testing.T) {
+	_, root, manifests := migrateSerenaPreparedTestEnv(t)
+	manifest, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSerenaManifest(t, manifests, manifest)
+	product, err := api.RuntimeMcphubExecutable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runWorkspaceRegisterSerenaPrepared(t, product, root)
+}
+
 func migrateSerenaPreparedWorkspace(t *testing.T, stateDir string) string {
 	t.Helper()
 	workspace, err := os.MkdirTemp(stateDir, "w-")

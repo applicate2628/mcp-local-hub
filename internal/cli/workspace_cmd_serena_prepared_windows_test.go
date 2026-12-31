@@ -23,6 +23,11 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
+	runWorkspaceRegisterSerenaPrepared(t, image, "")
+}
+
+func runWorkspaceRegisterSerenaPrepared(t *testing.T, image, retainedRoot string) {
+	t.Helper()
 	before := &api.SupervisorIntentFile{Version: 1, IntentGeneration: 15, OwnerMode: api.OwnerModeSupervise}
 	// The admitted packet shape has eight unrelated native rows and route-front.
 	for i := 0; i < 8; i++ {
@@ -32,8 +37,13 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		})
 	}
 	before.Daemons = append(before.Daemons, api.BuildBuiltinRouteDaemon(image, DefaultRouteDaemonPort))
-	fx := newReconcileTestFixture(t, before)
-	before, err = api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
+	var fx *reconcileTestFixture
+	if retainedRoot == "" {
+		fx = newReconcileTestFixture(t, before)
+	} else {
+		fx = newReconcileTestFixtureInStateDir(t, retainedRoot, before)
+	}
+	before, err := api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
 	if err != nil || before.HasRuntimeSpecRow() {
 		t.Fatal("original absence capture failed")
 	}

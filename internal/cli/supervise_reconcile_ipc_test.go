@@ -198,6 +198,12 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 	// supervisor-intent.json so both resolvers agree.
 	t.Setenv("LOCALAPPDATA", tmpHome)
 	t.Setenv("XDG_STATE_HOME", tmpHome)
+	return newReconcileTestFixtureInStateDir(t, tmpHome, intent)
+}
+
+// The caller owns the isolated state and the separate registry environment.
+func newReconcileTestFixtureInStateDir(t *testing.T, tmpHome string, intent *api.SupervisorIntentFile) *reconcileTestFixture {
+	t.Helper()
 	intentPath := filepath.Join(tmpHome, "supervisor-intent.json")
 	if intent == nil {
 		intent = &api.SupervisorIntentFile{Version: 1}

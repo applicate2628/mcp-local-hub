@@ -55,7 +55,10 @@ type windowsSerenaOwnedTree struct {
 
 func serenaTreeHandleIdentity(h windows.Handle, relative []string) (SerenaTreeObject, error) {
 	var info windows.ByHandleFileInformation
-	if err := windows.GetFileInformationByHandle(h, &info); err != nil {
+	return serenaTreeHandleIdentityWithInfo(h, relative, &info)
+}
+func serenaTreeHandleIdentityWithInfo(h windows.Handle, relative []string, info *windows.ByHandleFileInformation) (SerenaTreeObject, error) {
+	if err := windows.GetFileInformationByHandle(h, info); err != nil {
 		return SerenaTreeObject{}, err
 	}
 	if info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
@@ -90,17 +93,7 @@ func acquireSerenaTreePlatformMode(ctx context.Context, r SerenaOwnedTreeRequest
 	if !filepath.IsAbs(r.Namespace) || filepath.Clean(r.Namespace) != r.Namespace {
 		return nil, errors.New("SERENA_TREE_NAMESPACE_INVALID")
 	}
-	branch := "generations"
-	leaf := r.GenerationID
-	if r.Kind == "attempt" {
-		branch = "attempts"
-		leaf = r.OperationID
-	}
-	if r.Kind == "qualification" {
-		branch = "qualifications"
-		leaf = r.QualificationID
-	}
-	parentPath := filepath.Join(r.Namespace, r.PackageIdentitySHA256, branch)
+	parentPath, leaf := serenaOwnedTreeLocation(r)
 	exists, parentPolicy, parentErr := SecureConfigLockParentPolicyObserved(ctx, parentPath, !readExisting)
 	if validationErr := parentPolicy.Validate(ctx, parentPath, !readExisting); parentErr != nil || validationErr != nil || !exists {
 		return nil, errors.Join(parentErr, validationErr, errors.New("SERENA_TREE_PARENT_POLICY_UNQUALIFIED"))
@@ -154,14 +147,8 @@ func acquireSerenaTreePlatformMode(ctx context.Context, r SerenaOwnedTreeRequest
 	return result, err
 }
 func (w *windowsSerenaOwnedTree) parentPath() string {
-	branch := "generations"
-	if w.request.Kind == "attempt" {
-		branch = "attempts"
-	}
-	if w.request.Kind == "qualification" {
-		branch = "qualifications"
-	}
-	return filepath.Join(w.request.Namespace, w.request.PackageIdentitySHA256, branch)
+	parent, _ := serenaOwnedTreeLocation(w.request)
+	return parent
 }
 
 func (w *windowsSerenaOwnedTree) checkRoot(ctx context.Context, policy *ConfigParentPolicyObservation, cleanup bool) error {
@@ -181,6 +168,10 @@ func (w *windowsSerenaOwnedTree) checkRoot(ctx context.Context, policy *ConfigPa
 	}
 	if w.creation == nil || !w.creation.finalized || !w.creation.view.OwnedResourcesComplete || !w.creation.view.BorrowedResourcesComplete {
 		return errors.New("SERENA_TREE_ACQUISITION_RESOURCES_PENDING")
+	}
+	_, leaf := serenaOwnedTreeLocation(w.request)
+	if leaf != w.rootName {
+		return errors.New("SERENA_TREE_ROOT_DRIFT")
 	}
 	if err := policy.Validate(ctx, w.parentPath(), !w.readExisting && !cleanup); err != nil {
 		return err
@@ -209,9 +200,10 @@ func (w *windowsSerenaOwnedTree) workingDirectory(ctx context.Context) (string, 
 	return filepath.Join(w.parentPath(), w.rootName), nil
 }
 
-// The original acquisition remains evidence for this retained capability. A
-// fresh, read-only observation receives cleanup's separate bounded context;
-// neither the original observation nor its work deadline is renewed.
+// The original acquisition remains evidence for this retained capability.
+// A fresh observation checks the parent without creating missing components,
+// using cleanup's separate bounded context. Policy evaluation may emit audit
+// events; neither the original observation nor its work deadline is renewed.
 func (w *windowsSerenaOwnedTree) observeCleanupParent(ctx context.Context) (policy *ConfigParentPolicyObservation, retErr error) {
 	if w.readExisting {
 		return nil, errors.New("SERENA_PUBLISHED_READ_HAS_NO_CLEANUP_AUTHORITY")
@@ -350,7 +342,10 @@ func (w *windowsSerenaOwnedTree) directoryNames(ctx context.Context, h windows.H
 	sort.Strings(names)
 	return names, nil
 }
-func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string) (*serenaTreeHandle, error) {
+func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string, forRemoval bool) (*serenaTreeHandle, error) {
+	if forRemoval && w.readExisting {
+		return nil, errors.New("SERENA_PUBLISHED_READ_HAS_NO_DELETE_AUTHORITY")
+	}
 	if !serenaTreeName(name) {
 		return nil, errors.New("SERENA_TREE_NAME_INVALID")
 	}
@@ -358,11 +353,21 @@ func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string) (
 	if !w.readExisting {
 		access |= windows.DELETE
 	}
+
 	h, err := ntOpenStateReadRelativeMode(parent, name, access, nil, windows.FILE_OPEN, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil)
 	if err != nil {
 		return nil, err
 	}
 	return &serenaTreeHandle{handle: h}, nil
+}
+
+// Unlink owned readonly Git objects without clearing shared inode attributes.
+// No POSIX or ON_CLOSE modifier is used: ordinary close/absence checks remain.
+
+func setSerenaOwnedTreeEntryDeleteOnClose(handle windows.Handle) error {
+	flags := uint32(windows.FILE_DISPOSITION_DELETE | windows.FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE)
+	var iosb windows.IO_STATUS_BLOCK
+	return windows.NtSetInformationFile(handle, &iosb, (*byte)(unsafe.Pointer(&flags)), uint32(unsafe.Sizeof(flags)), windows.FileDispositionInformationEx)
 }
 
 func (w *windowsSerenaOwnedTree) observeStreams(ctx context.Context, handle windows.Handle) ([]SerenaTreeStream, error) {
@@ -461,7 +466,7 @@ func (w *windowsSerenaOwnedTree) inventoryWithParentPolicy(ctx context.Context, 
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			h, err := w.openEntry(parent, name)
+			h, err := w.openEntry(parent, name, false)
 			if err != nil {
 				return err
 			}
@@ -641,11 +646,12 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 				}
 				want.Links -= removed
 			}
-			h, err := w.openEntry(parent, name)
+			h, err := w.openEntry(parent, name, true)
 			if err != nil {
 				return err
 			}
-			actual, err := serenaTreeHandleIdentity(h.handle, relative)
+			var info windows.ByHandleFileInformation
+			actual, err := serenaTreeHandleIdentityWithInfo(h.handle, relative, &info)
 			if err == nil && !sameSerenaTreeObject(actual, want) {
 				err = errors.New("SERENA_TREE_ENTRY_DRIFT")
 			}
@@ -653,14 +659,18 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 				err = walk(h.handle, relative)
 			}
 			if err == nil {
-				err = receipt.markDelete(ctx, w.request.AbsoluteCleanupDeadline, h.handle, time.Now, setFileDeleteOnClose)
+				mark := setFileDeleteOnClose
+				if w.request.Kind == "attempt" && !actual.Directory && info.FileAttributes&windows.FILE_ATTRIBUTE_READONLY != 0 {
+					mark = setSerenaOwnedTreeEntryDeleteOnClose
+				}
+				err = receipt.markDelete(ctx, w.request.AbsoluteCleanupDeadline, h.handle, time.Now, mark)
 			}
 			closed, closeErr := h.closeOnce()
 			receipt.Closes = append(receipt.Closes, closed)
 			if err = errors.Join(err, closeErr); err != nil {
 				return err
 			}
-			probe, probeErr := w.openEntry(parent, name)
+			probe, probeErr := w.openEntry(parent, name, false)
 			if probeErr == nil {
 				c, e := probe.closeOnce()
 				receipt.Closes = append(receipt.Closes, c)
@@ -694,7 +704,7 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 		return receipt, err
 	}
 	receipt.Removed = true
-	probe, probeErr := w.openEntry(w.parent.handle, w.rootName)
+	probe, probeErr := w.openEntry(w.parent.handle, w.rootName, false)
 	if probeErr == nil {
 		c, e := probe.closeOnce()
 		receipt.Closes = append(receipt.Closes, c)
@@ -713,6 +723,7 @@ func (w *windowsSerenaOwnedTree) close() (SerenaTreeClose, error) {
 		return w.closeResult, w.closeResult.Error
 	}
 	w.closeResult.Attempted = true
+
 	_, a := w.root.closeOnce()
 	_, b := w.parent.closeOnce()
 	w.closeResult.Error = errors.Join(a, b, w.inventoryCloseError, w.cleanupParentErr)
