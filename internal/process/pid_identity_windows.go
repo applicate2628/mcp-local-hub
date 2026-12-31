@@ -629,16 +629,18 @@ const (
 )
 
 type pidObservationError struct {
-	stage   pidObservationStage
-	code    uint32
-	hasCode bool
-	cause   error
+	// Set only for a direct native image lookup on this PID.
+	imagePID int
+	stage    pidObservationStage
+	code     uint32
+	hasCode  bool
+	cause    error
 }
 
 func (e *pidObservationError) Error() string { return e.cause.Error() }
 func (e *pidObservationError) Unwrap() error { return e.cause }
 
-func pidObservationFailure(stage pidObservationStage, cause, prior error) error {
+func pidObservationFailure(stage pidObservationStage, cause, prior error) *pidObservationError {
 	var native windows.Errno
 	hasCode := errors.As(cause, &native) && native != 0 && windows.Errno(uint32(native)) == native
 	if prior != nil {
@@ -853,10 +855,18 @@ func verifyHandleIdentity(proof PIDIdentityProof, h windows.Handle) error {
 	return nil
 }
 
+func pidImageLookupFailure(pid int, err error) error {
+	failure := pidObservationFailure(pidObservationImage, fmt.Errorf("process: query PID %d image path: %w", pid, err), nil)
+	if _, native := err.(windows.Errno); native {
+		failure.imagePID = pid
+	}
+	return failure
+}
+
 func identityFromHandle(pid int, h windows.Handle) (processHandleIdentity, error) {
 	exe, err := queryProcessImagePath(h)
 	if err != nil {
-		return processHandleIdentity{}, pidObservationFailure(pidObservationImage, fmt.Errorf("process: query PID %d image path: %w", pid, err), nil)
+		return processHandleIdentity{}, pidImageLookupFailure(pid, err)
 	}
 	var creation, exit, kernel, user windows.Filetime
 	if err := windows.GetProcessTimes(h, &creation, &exit, &kernel, &user); err != nil {
