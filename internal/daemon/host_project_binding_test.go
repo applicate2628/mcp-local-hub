@@ -55,7 +55,7 @@ func newProjectTestHost(t *testing.T) (*StdioHost, *api.Registry, []api.Workspac
 		}
 		paths = append(paths, projectMCPPath+selector)
 		if err := registry.PutLSP(api.WorkspaceEntry{
-			WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root,
+			WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, ProjectSelector: selector,
 			Language: "cpp", Backend: "mcp-language-server", Port: 9300 + i,
 		}); err != nil {
 			t.Fatal(err)

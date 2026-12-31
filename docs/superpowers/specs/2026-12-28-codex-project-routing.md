@@ -1,12 +1,14 @@
 # Codex project routing
 
-`mcphub workspace codex-profile` prepares a Codex project configuration for one existing workspace. Codex uses it to route CBuild and language server calls automatically when it runs in that project. Two checkouts with the same directory name can use the same tool names and reach different workspaces.
+Project-scoped CBuild and language server endpoints let MCP clients select one registered workspace. Two checkouts with the same directory name can use the same tool names and reach different workspaces. The client needs a project configuration pointing at the URLs for its own checkout.
 
-## Profile creation
+## Endpoint discovery and client configuration
 
-The command is read-only by default. `--apply` creates `.codex/config.toml` only when the file is absent. An identical profile is a successful no-op. A different file, including an empty one, is preserved and the command reports a conflict. The command uses existing workspace registrations and leaves Codex project trust and user configuration to their owners.
+Use `mcphub workspace endpoints` to get JSON URLs for ready Hub listeners. Configure those URLs at the project level in a client that supports HTTP MCP endpoints. Discovery runs headlessly, reads the Hub registry and Supervisor status, and leaves client configuration, registration, and service state untouched. The result is a point-in-time observation of the shared listeners. A language backend may still start on the first tool call and can fail then if its executable is missing.
 
-A profile uses the following endpoints on the existing Hub loopback listeners.
+For Codex, `mcphub workspace codex-profile` prints TOML for CBuild and one language. It can use configured or explicitly supplied ports to prepare a profile before startup. With `--apply`, it creates the project's `.codex/config.toml` when absent. Identical contents succeed without a write. Different contents, including an empty file, are preserved and reported as a conflict. If the file already contains settings, review the generated TOML and update the project entries yourself. Load the configuration from a trusted Codex project. See the [CLI reference](../../cli-reference.md#project-endpoints-and-codex-profiles) for command flags.
+
+Both commands use the following paths on the Hub's loopback listeners.
 
 | Tool | Project endpoint |
 | --- | --- |
@@ -17,7 +19,7 @@ A selector is a 64-character lowercase hexadecimal value. Its prefix narrows loo
 
 ## Request handling
 
-The Hub resolves the selector through the existing read-only workspace registry. Language server routing requires an exact language registration. CBuild can use a project registered for several languages when those rows identify the same root. A malformed selector, an unavailable registry, a missing or replaced root, and ambiguous or conflicting registrations are refusals. The Hub does not register or trust a project as a consequence of a tool request.
+An explicit language server registration records the selector after the lazy proxy is ready. The Hub resolves the selector against that stored binding in the workspace registry and checks the physical directory again. Language server routing requires an exact language registration. CBuild can use a project registered for several languages when the verified rows identify the same root. A malformed selector, an unavailable registry, a missing or replaced root, and ambiguous or conflicting registrations are refusals. The Hub does not register or trust a project as a consequence of a tool request.
 
 The selected route and root belong to the existing HTTP session from initialization through close. A request using a mismatched endpoint or session is refused. Closing one session releases its association with the root while other sessions keep theirs. A delayed response cannot restore a closed association.
 
@@ -29,9 +31,11 @@ CBuild retains one pending slot for an admitted operation if the HTTP waiter dis
 
 ## Compatibility and removal
 
-The existing unscoped URLs and standalone CBuild launch-directory default remain available. Existing registrations and global client settings require no migration. The project endpoint limits which root a call can select. CMake and its scripts still run with their existing permissions. The routing check provides no filesystem sandbox or guarantee against filesystem changes after admission.
+The existing unscoped URLs and standalone CBuild launch-directory default remain available. Existing path-only registrations, including ones created by automatic language server registration, can continue serving unscoped routes. To use them with project URLs, explicitly unregister each affected language with `mcphub unregister <workspace> <language>`, then register it again with `mcphub register <workspace> <language>`. Use a Hub build and workspace proxy that support project routing. The registration commands manage the proxy, the registry row, and the associated managed client entries. On filesystems that lack the required directory identity, unscoped routing remains available.
 
-To retire a profile, close its Codex sessions and remove its project entries from `.codex/config.toml`. An unmodified file created solely for this profile can be removed. Keep other settings if the file has since been edited. To adopt a new selector after moving or replacing a directory, use the normal registration workflow and update the project entries. Profile removal leaves the shared Hub listeners and workspace registrations available.
+After a project directory moves or is replaced, unregister the stale rows using the previously registered path, register the intended directory, then refresh the project URLs in each affected client. A Codex profile can be previewed again and the affected entries updated in place. Global client configuration is outside the project profile workflow. CMake and its scripts still run with their existing permissions. The routing check selects the project root and provides no filesystem sandbox or guarantee against filesystem changes after admission.
+
+To retire a Codex profile, close its sessions and remove its project entries from `.codex/config.toml`. An unmodified file created solely for this profile can be removed. Keep other settings if the file has since been edited. Profile removal leaves the shared Hub listeners and workspace registrations available.
 
 ## Terms and Abbreviations
 

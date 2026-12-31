@@ -378,7 +378,11 @@ type supervisorController struct {
 	// portGateInFlight): at most one reallocation is queued/processing per task
 	// at a time, so the armed fallback timer + a re-firing bind-refused exit
 	// cannot pile up duplicate reallocations.
-	reallocInFlight sync.Map // canonical taskName -> struct{}
+	reallocInFlight    sync.Map // canonical task -> unique ticket (legacy tasks use struct{})
+	reallocPending     sync.Map // task -> latest unconfirmed LSP move
+	reallocWake        chan struct{}
+	reallocReadCurrent func(api.SupervisorDaemon) (*api.SupervisorIntentFile, *api.LSPRegistrationLease, error)
+	reallocHeldFn      func(api.SupervisorDaemon, func() bool) (int, *api.LSPRegistrationLease, error)
 	// reallocFn performs the OFF-LOOP atomic port move for one descriptor:
 	// resolve the pool PER descriptor, then under the registry flock
 	// AllocatePort → write the registry row (new port) → write the
@@ -2912,6 +2916,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		// cadence + loop goroutine (both mutate loop-owned in-memory maps only).
 		c.runReallocDwellTick(now)
 		return
+	case evLSPRefresh:
+		c.consumeLSPRefresh(ev)
+		return
 	case evReallocApplied:
 		// L1 self-heal: apply the off-loop reallocation worker's outcome ON the
 		// loop (intent-cache refresh + respawn, or the pool-exhausted quarantine).
@@ -2970,6 +2977,12 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 			if !ok || generation == 0 || !present || !typed || currentGeneration != generation {
 				return
 			}
+		}
+		if c.retryLSPRefreshOnTimer(routeKey) {
+			if d, ok := c.intentCache.LookupCanonical(routeKey); ok && d != nil && c.smStateIs(routeKey, api.StBackoffWaiting) {
+				c.armRespawnBackoffTimer(*d, routeKey, squatterForeignHoldDelay)
+			}
+			return
 		}
 	}
 	// P2-A / P2-ii (Codex PR-3): loop-side stop re-check for EVERY automatic-trigger
@@ -4282,6 +4295,7 @@ const (
 // snapshot + selfPID) so nothing mutable is shared across the loop/worker
 // boundary except this immutable value.
 type portGateReq struct {
+	ticket   *reallocTicket
 	d        api.SupervisorDaemon
 	ownerPID int
 }
@@ -4326,8 +4340,16 @@ func (c *supervisorController) preSpawnPortGateHold(d *api.SupervisorDaemon, ev 
 	// audit body records the port F1 gated on (classifyPortSquatter ignores Port).
 	dResolved := *d
 	dResolved.Port = port
-	c.tryDispatchPortGate(portGateReq{d: dResolved, ownerPID: ownerPID})
-	return c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	held := c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	request := portGateReq{d: dResolved, ownerPID: ownerPID}
+	if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+		request.ticket = c.newReallocTicket(*d)
+		if request.ticket == nil {
+			return held
+		}
+	}
+	c.tryDispatchPortGate(request)
+	return held
 }
 
 // tryDispatchPortGate hands a port-gate request to the off-loop worker WITHOUT
@@ -4504,8 +4526,12 @@ func (c *supervisorController) handlePortGateReq(ctx context.Context, req portGa
 		// the reallocInFlight dedup there guards double-dispatch across the armed 30s
 		// re-probe cadence.
 		if isDynamicPoolProxyDescriptor(req.d) && c.eventLoop != nil {
+			var body map[string]any
+			if req.ticket != nil {
+				body = map[string]any{reallocResultHeldBodyKey: req.ticket}
+			}
 			_ = c.eventLoop.PostCtx(ctx, api.LoopEvent{
-				Kind:     evPreSpawnRealloc,
+				Kind: evPreSpawnRealloc, Body: body,
 				TaskName: task,
 			})
 		}

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 )
 
 // --- test doubles -----------------------------------------------------------
@@ -62,33 +63,84 @@ func TestLazyProxyProjectIdentityBeforeDispatch(t *testing.T) {
 	if err := os.Mkdir(root, 0700); err != nil {
 		t.Fatal(err)
 	}
+	root, err := api.CanonicalWorkspacePath(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	selector, err := api.ProjectBindingSelector(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := NewLazyProxy(LazyProxyConfig{WorkspacePath: root, Language: "go", BackendKind: "gopls-mcp"})
-	h := p.Handler()
-	serve := func(method, language, selector, origin string) int {
+	registryPath := filepath.Join(apitest.HardenedTempDir(t), "workspaces.yaml")
+	registry := api.NewRegistry(registryPath)
+	row := api.WorkspaceEntry{
+		WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root,
+		Language: "go", Backend: "gopls-mcp", Port: 9300,
+	}
+	saveRow := func() {
+		t.Helper()
+		registry.Put(row)
+		if err := registry.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	saveRow()
+	const listenerPort = 9300
+	startProxy := func() (http.Handler, *fakeLifecycle) {
+		backend := &fakeLifecycle{kind: row.Backend}
+		p := NewLazyProxy(LazyProxyConfig{
+			WorkspaceKey: row.WorkspaceKey, WorkspacePath: root,
+			ProjectSelector: row.ProjectSelector, Language: row.Language,
+			BackendKind: row.Backend, Port: listenerPort,
+			Lifecycle: backend, RegistryPath: registryPath,
+		})
+		stopProxyOnCleanup(t, p)
+		return p.Handler(), backend
+	}
+	h, backend := startProxy()
+	check := func(label, method, language, selector, origin string, want int) {
+		t.Helper()
 		r := httptest.NewRequest(method, "http://127.0.0.1"+LSPProjectProxyPathPrefix+language+"/"+selector,
-			strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+			strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"test_tool"}}`))
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Origin", origin)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
-		return w.Code
+		if w.Code != want {
+			t.Fatalf("%s: status=%d, want %d (%s)", label, w.Code, want, w.Body)
+		}
 	}
-	if got := serve(LSPProjectProxyMethod, "go", selector, ""); got != http.StatusOK {
-		t.Fatalf("matching project status=%d", got)
+	check("unbound row at startup", LSPProjectProxyMethod, "go", selector, "", http.StatusNotFound)
+	if got := postRPC(t, h, "ping", 1).Code; got != http.StatusOK {
+		t.Fatalf("ordinary ping with unbound row status=%d", got)
 	}
-	if got := serve(LSPProjectProxyMethod, "python", selector, ""); got != http.StatusNotFound {
-		t.Fatalf("wrong language status=%d", got)
+	row.ProjectSelector = selector
+	saveRow()
+	check("original directory explicitly bound after startup", LSPProjectProxyMethod, "go", selector, "", http.StatusOK)
+	check("wrong language", LSPProjectProxyMethod, "python", selector, "", http.StatusNotFound)
+	check("public MCP method on private route", http.MethodPost, "go", selector, "", http.StatusMethodNotAllowed)
+	check("foreign Origin", LSPProjectProxyMethod, "go", selector, "https://external.invalid", http.StatusForbidden)
+	row.Port++
+	saveRow()
+	check("registry port changed", LSPProjectProxyMethod, "go", selector, "", http.StatusNotFound)
+	row.Port = listenerPort
+	row.ProjectSelector = ""
+	saveRow()
+	check("registration binding withdrawn", LSPProjectProxyMethod, "go", selector, "", http.StatusNotFound)
+	row.ProjectSelector = selector
+	saveRow()
+	check("registry proof restored", LSPProjectProxyMethod, "go", selector, "", http.StatusOK)
+	if err := os.WriteFile(registryPath, []byte("workspaces: ["), 0600); err != nil {
+		t.Fatal(err)
 	}
-	if got := serve(http.MethodPost, "go", selector, ""); got != http.StatusMethodNotAllowed {
-		t.Fatalf("public MCP method on private route status=%d", got)
+	check("invalid registry after a successful lookup", LSPProjectProxyMethod, "go", selector, "", http.StatusNotFound)
+	if got := backend.sendCount.Load(); got != 2 {
+		t.Fatalf("backend received %d calls, want the two authorized calls", got)
 	}
-	if got := serve(LSPProjectProxyMethod, "go", selector, "https://external.invalid"); got != http.StatusForbidden {
-		t.Fatalf("foreign Origin status=%d", got)
-	}
+	saveRow()
+	h, backend = startProxy()
+	check("bound directory at startup", LSPProjectProxyMethod, "go", selector, "", http.StatusOK)
+
 	if err := os.Rename(root, root+"-old"); err != nil {
 		t.Fatal(err)
 	}
@@ -103,9 +155,29 @@ func TestLazyProxyProjectIdentityBeforeDispatch(t *testing.T) {
 		t.Fatal("test fixture reused the prior native directory identity")
 	}
 	for _, candidate := range []string{selector, newSelector} {
-		if got := serve(LSPProjectProxyMethod, "go", candidate, ""); got != http.StatusNotFound {
-			t.Fatalf("replaced directory status=%d", got)
-		}
+		check("replaced directory during proxy lifetime", LSPProjectProxyMethod, "go", candidate, "", http.StatusNotFound)
+	}
+	if got := backend.sendCount.Load(); got != 1 {
+		t.Fatalf("backend received %d calls after replacement, want only the original call", got)
+	}
+
+	h, backend = startProxy()
+	for _, candidate := range []string{selector, newSelector} {
+		check("replaced directory after proxy restart", LSPProjectProxyMethod, "go", candidate, "", http.StatusNotFound)
+	}
+	row.ProjectSelector = newSelector
+	saveRow()
+	check("replacement proof cannot take over a stale proxy", LSPProjectProxyMethod, "go", newSelector, "", http.StatusNotFound)
+	if got := backend.sendCount.Load(); got != 0 {
+		t.Fatalf("stale proxy delivered %d scoped calls", got)
+	}
+	if got := postRPC(t, h, "ping", 1).Code; got != http.StatusOK {
+		t.Fatalf("ordinary ping after restart status=%d", got)
+	}
+	h, backend = startProxy()
+	check("new proxy after explicit re-registration", LSPProjectProxyMethod, "go", newSelector, "", http.StatusOK)
+	if got := backend.sendCount.Load(); got != 1 {
+		t.Fatalf("new proxy delivered %d scoped calls, want 1", got)
 	}
 }
 
@@ -1625,8 +1697,8 @@ func TestLazyProxy_ConfiguredStateOnStartup(t *testing.T) {
 	seed.Put(api.WorkspaceEntry{
 		WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws",
 		Language: "python", Backend: "mcp-language-server",
-		TaskName:  "mcp-local-hub-lsp-abcd1234-python",
-		Lifecycle: "",
+		TaskName: "mcp-local-hub-lsp-abcd1234-python",
+		Port:     port, LSPRegistrationID: "current", Lifecycle: "",
 	})
 	if err := seed.Save(); err != nil {
 		t.Fatalf("seed registry: %v", err)
@@ -1637,6 +1709,7 @@ func TestLazyProxy_ConfiguredStateOnStartup(t *testing.T) {
 		Language:            "python",
 		BackendKind:         "mcp-language-server",
 		Port:                port,
+		LSPRegistrationID:   "current",
 		Lifecycle:           f,
 		RegistryPath:        regPath,
 		InflightMinRetryGap: 20 * time.Millisecond,

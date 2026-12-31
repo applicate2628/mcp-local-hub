@@ -275,6 +275,8 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			proxy := daemon.NewLazyProxy(daemon.LazyProxyConfig{
 				WorkspaceKey:          activeWSKey,
 				WorkspacePath:         canonical,
+				ProjectSelector:       entry.ProjectSelector,
+				LSPRegistrationID:     entry.LSPRegistrationID,
 				Language:              languageFlag,
 				BackendKind:           spec.Backend,
 				Port:                  portFlag,

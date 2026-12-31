@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -34,6 +35,7 @@ func TestRegistrationDiagnosticRegistryExactAndUnique(t *testing.T) {
 		RegistrationCodeUnregisterClientRemoveFailed,
 		RegistrationCodeUnregisterClientPreserved,
 		RegistrationCodeUnregisterClientReadFailed,
+		RegistrationCodeLSPProjectRegistrationUnverified,
 		RegistrationCodeLSPEnsureFailed,
 		RegistrationCodeUnknown,
 	}
@@ -57,25 +59,28 @@ func TestRegistrationDiagnosticRegistryExactAndUnique(t *testing.T) {
 }
 
 func TestRegistrationDiagnosticUnknownSanitizesContextAndRetainsLocalCause(t *testing.T) {
-	const raw = `D:\secret\project --password=hunter2`
+	const marker = "sensitive-option"
+	const raw = "private/work --password=" + marker
 	cause := errors.New(raw)
 	diagnostic := NewRegistrationDiagnostic(RegistrationDiagnosticCode(raw), raw, raw, cause)
 	if diagnostic.Code() != RegistrationCodeUnknown || diagnostic.Severity() != RegistrationSeverityError {
 		t.Fatalf("unknown diagnostic=%q/%q", diagnostic.Code(), diagnostic.Severity())
 	}
 	if strings.Contains(diagnostic.PlanIdentity(), raw) || strings.Contains(diagnostic.Participant(), raw) ||
-		strings.Contains(diagnostic.PlanIdentity(), "hunter2") || strings.Contains(diagnostic.Participant(), "hunter2") {
+		strings.Contains(diagnostic.PlanIdentity(), marker) || strings.Contains(diagnostic.Participant(), marker) {
 		t.Fatalf("diagnostic context was not sanitized: plan=%q participant=%q", diagnostic.PlanIdentity(), diagnostic.Participant())
 	}
 	if !errors.Is(diagnostic.Cause(), cause) {
 		t.Fatalf("local cause=%v, want original sentinel", diagnostic.Cause())
 	}
-	if public := RegistrationCompatibilityText(diagnostic); strings.Contains(public, raw) || strings.Contains(public, "hunter2") {
+	if public := RegistrationCompatibilityText(diagnostic); strings.Contains(public, raw) || strings.Contains(public, marker) {
 		t.Fatalf("compatibility projection leaked raw cause: %q", public)
 	}
 }
 
 func TestRegistrationReportCompatibilityProjectionPreservesWireShape(t *testing.T) {
+	const marker = "local-cause-marker"
+	privatePath := filepath.Join("private", "workspace-marker")
 	entry := WorkspaceEntry{Language: "go"}
 	for _, tc := range []struct {
 		name      string
@@ -92,7 +97,7 @@ func TestRegistrationReportCompatibilityProjectionPreservesWireShape(t *testing.
 			name: "warning string array",
 			configure: func(report *RegisterReport) {
 				report.addDiagnostic(NewRegistrationDiagnostic(
-					RegistrationCodeTrustedRootRecordFailed, `D:\secret\root`, "register", errors.New("password=hunter2"),
+					RegistrationCodeRelayStdioSkipped, privatePath, "register", errors.New(marker),
 				))
 			},
 			wantKeys:  []string{"entries", "warnings", "workspace", "workspace_key"},
@@ -125,7 +130,7 @@ func TestRegistrationReportCompatibilityProjectionPreservesWireShape(t *testing.
 					t.Fatalf("warnings=%T/%v", decoded["warnings"], decoded["warnings"])
 				}
 			}
-			if strings.Contains(string(raw), "hunter2") || strings.Contains(string(raw), `D:\secret`) {
+			if strings.Contains(string(raw), marker) || strings.Contains(string(raw), "workspace-marker") {
 				t.Fatalf("wire report leaked private cause: %s", raw)
 			}
 		})
@@ -133,6 +138,8 @@ func TestRegistrationReportCompatibilityProjectionPreservesWireShape(t *testing.
 }
 
 func TestUnregisterReportCompatibilityProjectionPreservesWireShape(t *testing.T) {
+	const marker = "local-cause-marker"
+	privatePath := filepath.Join("private", "workspace-marker")
 	for _, tc := range []struct {
 		name      string
 		configure func(*UnregisterReport)
@@ -147,7 +154,7 @@ func TestUnregisterReportCompatibilityProjectionPreservesWireShape(t *testing.T)
 			name: "warning string array",
 			configure: func(report *UnregisterReport) {
 				report.addDiagnostic(NewRegistrationDiagnostic(
-					RegistrationCodeUnregisterTaskDeleteFailed, "task", "go", errors.New(`D:\secret\task password=hunter2`),
+					RegistrationCodeUnregisterTaskDeleteFailed, privatePath, "go", errors.New(marker),
 				))
 			},
 			wantKeys: []string{"removed", "warnings", "workspace", "workspace_key"},
@@ -173,7 +180,7 @@ func TestUnregisterReportCompatibilityProjectionPreservesWireShape(t *testing.T)
 			if !slices.Equal(keys, tc.wantKeys) {
 				t.Fatalf("keys=%v want=%v raw=%s", keys, tc.wantKeys, raw)
 			}
-			if strings.Contains(string(raw), "hunter2") || strings.Contains(string(raw), `D:\secret`) {
+			if strings.Contains(string(raw), marker) || strings.Contains(string(raw), "workspace-marker") {
 				t.Fatalf("wire report leaked private cause: %s", raw)
 			}
 		})
@@ -202,6 +209,15 @@ func TestRegistrationWarningWriteOwnerSourceGuard(t *testing.T) {
 	} {
 		if strings.Contains(string(source), forbidden) {
 			t.Fatalf("production report warnings bypass compatibility projector: %q", forbidden)
+		}
+	}
+}
+
+func TestClassifyLSPProjectRegistrationRefusal(t *testing.T) {
+	for _, cause := range []error{errUnverifiedProjectRegistration, errOrphanProjectRegistration, errRegisteredProjectChanged} {
+		diagnostic := ClassifyLSPEnsureError(errors.Join(cause, errors.New("private detail")), "python", "lsp-register")
+		if diagnostic.Code() != RegistrationCodeLSPProjectRegistrationUnverified || diagnostic.Severity() != RegistrationSeverityError {
+			t.Fatalf("project registration refusal %v classified as %s/%s", cause, diagnostic.Code(), diagnostic.Severity())
 		}
 	}
 }

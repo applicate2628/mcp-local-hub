@@ -2,6 +2,7 @@ package mcproute
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
@@ -42,19 +45,29 @@ type projectOverlapResult struct {
 }
 
 func TestLSPRouter_ProjectBindingOverlapAndLateReply(t *testing.T) {
+	runLSPProjectOverlapModes(t, false)
+}
+
+func TestLSPRouter_ProjectBindingMixedConsumerCloseWithPeer(t *testing.T) {
+	runLSPProjectOverlapModes(t, true)
+}
+
+func runLSPProjectOverlapModes(t *testing.T, mixedConsumers bool) {
+	t.Helper()
 	for _, reopenBeforeReply := range []bool{false, true} {
 		name := "reply-before-reopen"
 		if reopenBeforeReply {
 			name = "reply-after-reopen"
 		}
 		t.Run(name, func(t *testing.T) {
-			testLSPProjectOverlap(t, reopenBeforeReply)
+			testLSPProjectOverlap(t, reopenBeforeReply, mixedConsumers)
 		})
 	}
 }
 
-func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
+func testLSPProjectOverlap(t *testing.T, reopenBeforeReply, mixedConsumers bool) {
 	const timeout = 10 * time.Second
+	const wireProtocol = "2024-11-05"
 
 	parent := apitest.ShortHardenedTempDir(t)
 	registryPath := filepath.Join(parent, "workspaces.yaml")
@@ -86,7 +99,6 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 	// port and selector rather than a test override of its upstream resolver.
 	type project struct {
 		row      api.WorkspaceEntry
-		selector string
 		filePath string
 		contents []byte
 	}
@@ -114,14 +126,15 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 			row: api.WorkspaceEntry{
 				WorkspacePath: root, WorkspaceKey: api.WorkspaceKey(root),
 				Language: languages[0].Name, Backend: languages[0].Backend,
+				ProjectSelector: selector,
 			},
-			selector: selector, filePath: filePath, contents: contents,
+			filePath: filePath, contents: contents,
 		}
 	}
 	publish := func(p project, symbol string, gate *projectReplyGate) (*atomic.Int32, func()) {
 		t.Helper()
 		calls := &atomic.Int32{}
-		path := daemon.LSPProjectProxyPathPrefix + p.row.Language + "/" + p.selector
+		path := daemon.LSPProjectProxyPathPrefix + p.row.Language + "/" + p.row.ProjectSelector
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			calls.Add(1)
 			var call struct {
@@ -152,9 +165,12 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 				}
 			}
 			w.Header().Set("Content-Type", "application/json")
+			var result any = projectOverlapResult{p.filePath, symbol}
+			if mixedConsumers {
+				result = &mcp.CallToolResult{Content: []mcp.Content{}, StructuredContent: result}
+			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"jsonrpc": "2.0", "id": call.ID,
-				"result": projectOverlapResult{p.filePath, symbol},
+				"jsonrpc": "2.0", "id": call.ID, "result": result,
 			})
 		}))
 		closeProxy := closeProjectOverlapListener(t, server)
@@ -201,8 +217,11 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 		return server, sessions, closeProjectOverlapListener(t, server)
 	}
 	router, sessions, closeRouter := newRouter()
+	endpoint := func(p project) string {
+		return router.URL + "/lsp/" + p.row.Language + "/mcp/project/" + p.row.ProjectSelector
+	}
 	request := func(method string, p project, session string, body []byte) projectOverlapReply {
-		req, err := http.NewRequest(method, router.URL+"/lsp/"+p.row.Language+"/mcp/project/"+p.selector, bytes.NewReader(body))
+		req, err := http.NewRequest(method, endpoint(p), bytes.NewReader(body))
 		if err != nil {
 			return projectOverlapReply{err: err}
 		}
@@ -210,6 +229,9 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 		req.Header.Set("Accept", "application/json, text/event-stream")
 		if session != "" {
 			req.Header.Set("Mcp-Session-Id", session)
+			if mixedConsumers {
+				req.Header.Set("MCP-Protocol-Version", wireProtocol)
+			}
 		}
 		resp, err := client.Do(req)
 		if err != nil {
@@ -225,15 +247,36 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 			t.Fatalf("status=%d, want %d, body=%s, err=%v", reply.status, status, reply.body, reply.err)
 		}
 	}
+	initialize := func(p project) projectOverlapReply {
+		var params string
+		if mixedConsumers {
+			params = fmt.Sprintf("{\"protocolVersion\":%q,\"capabilities\":{},\"clientInfo\":{\"name\":\"wire-project-consumer\",\"version\":\"1\"}}", wireProtocol)
+		}
+		return request(http.MethodPost, p, "", rpcBody("initialize", "1", params))
+	}
 	opened := make(map[string]bool)
 	open := func(p project) string {
 		t.Helper()
-		reply := request(http.MethodPost, p, "", rpcBody("initialize", "1", ""))
+		reply := initialize(p)
 		wantStatus(reply, http.StatusOK)
 		if !lsp_routing.IsProjectSessionID(reply.session) || opened[reply.session] {
 			t.Fatalf("initialize did not produce a fresh scoped session: %q", reply.session)
 		}
 		opened[reply.session] = true
+		if mixedConsumers {
+			var initialized struct {
+				ID     int
+				Result struct {
+					ProtocolVersion string
+				}
+			}
+			if err := json.Unmarshal(reply.body, &initialized); err != nil ||
+				initialized.ID != 1 || initialized.Result.ProtocolVersion != wireProtocol {
+				t.Fatal("wire client did not negotiate the expected MCP protocol version")
+			}
+			notification := []byte("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}")
+			wantStatus(request(http.MethodPost, p, reply.session, notification), http.StatusAccepted)
+		}
 		return reply.session
 	}
 	deleteSession := func(p project, session string) {
@@ -269,11 +312,23 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 		wantStatus(reply, http.StatusOK)
 		var parsed struct {
 			ID     int
-			Result projectOverlapResult
+			Result json.RawMessage
 		}
+		if err := json.Unmarshal(reply.body, &parsed); err != nil {
+			t.Fatalf("call %d envelope: %v", id, err)
+		}
+		result := parsed.Result
+		if mixedConsumers {
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(result, &fields); err != nil {
+				t.Fatalf("call %d tool result: %v", id, err)
+			}
+			result = fields["structuredContent"]
+		}
+		var observed projectOverlapResult
 		want := projectOverlapResult{p.filePath, symbol}
-		if err := json.Unmarshal(reply.body, &parsed); err != nil || parsed.ID != id ||
-			parsed.Result != want || reply.session != "" {
+		if err := json.Unmarshal(result, &observed); err != nil || parsed.ID != id ||
+			observed != want || reply.session != "" {
 			t.Fatalf("call %d: result=%s, want %+v, session=%q, err=%v", id, reply.body, want, reply.session, err)
 		}
 	}
@@ -284,16 +339,108 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 		}
 	}
 
-	a1, a2, b1 := open(a), open(a), open(b)
+	var a1 string
+	var warmA1, closeA1 func()
+	if mixedConsumers {
+		// Use the same endpoint as the independent HTTP consumer below. This
+		// client owns its own connection pool, handshake, tools call and DELETE.
+		ctx, cancel := context.WithTimeout(t.Context(), timeout)
+		t.Cleanup(cancel)
+		target := endpoint(a)
+		transport := &http.Transport{}
+		t.Cleanup(transport.CloseIdleConnections)
+		type closeReceipt struct {
+			session string
+			status  int
+		}
+		var receiptMu sync.Mutex
+		var receipts []closeReceipt
+		sdkHTTP := &http.Client{
+			Timeout: timeout,
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+			Transport: projectLSPRoundTrip(func(req *http.Request) (*http.Response, error) {
+				if req.URL.String() != target {
+					return nil, errors.New("SDK request left its fixture endpoint")
+				}
+				resp, err := transport.RoundTrip(req)
+				if err != nil || req.Method != http.MethodDelete {
+					return resp, err
+				}
+				receiptMu.Lock()
+				receipts = append(receipts, closeReceipt{req.Header.Get("Mcp-Session-Id"), resp.StatusCode})
+				receiptMu.Unlock()
+				// The SDK owns the DELETE. The instrumentation closes its
+				// finite response body after recording the actual HTTP status.
+				if err := resp.Body.Close(); err != nil {
+					return nil, err
+				}
+				resp.Body = http.NoBody
+				return resp, nil
+			}),
+		}
+		sdk := mcp.NewClient(&mcp.Implementation{Name: "go-sdk-project-consumer", Version: "1"}, nil)
+		session, err := sdk.Connect(ctx, &mcp.StreamableClientTransport{
+			Endpoint: target, HTTPClient: sdkHTTP, MaxRetries: -1, DisableStandaloneSSE: true,
+		}, nil)
+		if err != nil {
+			t.Fatalf("SDK initialize: %v", err)
+		}
+		t.Cleanup(func() {
+			if err := session.Close(); err != nil {
+				t.Errorf("SDK cleanup: %v", err)
+			}
+		})
+		a1 = session.ID()
+		if !lsp_routing.IsProjectSessionID(a1) || session.InitializeResult() == nil ||
+			session.InitializeResult().ProtocolVersion != wireProtocol {
+			t.Fatal("SDK did not receive a scoped session with the expected MCP protocol version")
+		}
+		opened[a1] = true
+		warmA1 = func() {
+			result, err := session.CallTool(ctx, &mcp.CallToolParams{
+				Name: "hover", Arguments: map[string]any{"filePath": relativeFile},
+			})
+			if err != nil || result == nil || result.IsError {
+				t.Fatalf("SDK scoped tool call failed: %v", err)
+			}
+			raw, err := json.Marshal(result.StructuredContent)
+			var observed projectOverlapResult
+			if err != nil || json.Unmarshal(raw, &observed) != nil ||
+				observed != (projectOverlapResult{a.filePath, "a_symbol"}) {
+				t.Fatal("SDK call did not receive the registered project result")
+			}
+		}
+		closeA1 = func() {
+			if err := session.Close(); err != nil {
+				t.Fatalf("SDK close: %v", err)
+			}
+			receiptMu.Lock()
+			defer receiptMu.Unlock()
+			if len(receipts) != 1 || receipts[0] != (closeReceipt{a1, http.StatusNoContent}) {
+				t.Fatal("SDK close did not produce exactly one DELETE 204 for its scoped session")
+			}
+			t.Log("SDK close returned; one DELETE 204 matched its original scoped session")
+		}
+	} else {
+		a1 = open(a)
+		warmA1 = func() { wantResult(call(a, a1, 2), 2, a, "a_symbol") }
+		closeA1 = func() { deleteSession(a, a1) }
+	}
+	a2, b1 := open(a), open(b)
 	wantSessions(3)
-	wantResult(call(a, a1, 2), 2, a, "a_symbol")
+	warmA1()
 	activeA2 := callAsync(a, a2, 3)
 	await(aGate.entered, "A2 did not reach its proxy")
 	activeB1 := callAsync(b, b1, 4)
 	await(bGate.entered, "B1 did not reach its proxy")
-	deleteSession(a, a1)
+	closeA1()
 	wantSessions(2)
 	wantStatus(call(a, a1, 13), http.StatusNotFound)
+	if mixedConsumers {
+		t.Log("closed SDK session is stale; same-root and other-root requests remain admitted")
+	}
 	releaseB()
 	wantResult(receive(activeB1), 4, b, "b_symbol")
 	releaseA()
@@ -333,9 +480,46 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 	}
 	wantSessions(3)
 	wantResult(call(c, c2, 11), 11, c, "temporary_new_symbol")
+	// Leave the registered port and selector unchanged while a different
+	// directory takes the same pathname.
+	root := c.row.WorkspacePath
+	original := root + "-original"
+	if err := os.Rename(root, original); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	replacement := c
+	replacementSelector, err := api.ProjectBindingSelector(root)
+	if err != nil || replacementSelector == c.row.ProjectSelector {
+		t.Fatalf("replacement did not get a different selector: %q, err=%v", replacementSelector, err)
+	}
+	replacement.row.ProjectSelector = replacementSelector
+	wantStatus(call(c, c2, 18), http.StatusNotFound)
+	for _, candidate := range []project{c, replacement} {
+		reply := initialize(candidate)
+		wantStatus(reply, http.StatusNotFound)
+		if reply.session != "" {
+			t.Fatalf("rejected selector initialized a session %q", reply.session)
+		}
+	}
+	if n := newCalls.Load(); n != 2 {
+		t.Fatalf("replacement check forwarded a call: C new got %d calls, want 2", n)
+	}
+	wantSessions(2)
 	wantResult(call(b, b1, 12), 12, b, "b_symbol")
 
-	deleteSession(c, c2)
+	if err := os.Rename(root, root+"-replacement"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(original, root); err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(call(c, c2, 19), http.StatusNotFound)
+	restored := open(c)
+	wantResult(call(c, restored, 20), 20, c, "temporary_new_symbol")
+	deleteSession(c, restored)
 	deleteSession(a, a2)
 	deleteSession(b, b1)
 	wantSessions(0)
@@ -372,7 +556,7 @@ func testLSPProjectOverlap(t *testing.T, reopenBeforeReply bool) {
 		want  int32
 	}{
 		{"A", aCalls, 3}, {"B", bCalls, 4}, {"C old", oldCalls, 1},
-		{"C new", newCalls, 2}, {"unused", quietCalls, 0},
+		{"C new", newCalls, 3}, {"unused", quietCalls, 0},
 	} {
 		if n := peer.calls.Load(); n != peer.want {
 			t.Errorf("%s received %d calls, want %d", peer.name, n, peer.want)

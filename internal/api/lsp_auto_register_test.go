@@ -64,6 +64,8 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 		err   error
 	}
 	results := make(chan result, 2)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	start := make(chan struct{})
 	var wg sync.WaitGroup
 	for range 2 {
@@ -71,7 +73,7 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 		go func() {
 			defer wg.Done()
 			<-start
-			entry, err := NewAPI().EnsureLSPRegistered(context.Background(), wsKey, canonical, "python")
+			entry, err := NewAPI().EnsureLSPRegistered(ctx, wsKey, canonical, "python")
 			results <- result{entry: entry, err: err}
 		}()
 	}
@@ -129,8 +131,8 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 	if err := reg.Load(); err != nil {
 		t.Fatalf("load registry: %v", err)
 	}
-	if rows := reg.ListByWorkspaceLSP(wsKey); len(rows) != 1 {
-		t.Fatalf("registry rows for %s = %d, want 1: %+v", wsKey, len(rows), rows)
+	if rows := reg.ListByWorkspaceLSP(wsKey); len(rows) != 1 || rows[0].ProjectSelector != "" {
+		t.Fatalf("automatic first touch must write one unscoped row: %+v", rows)
 	}
 }
 
@@ -155,11 +157,8 @@ func TestEnsureLSPRegistered_ExistingReadySupervisorOwnedRowReturnsWithoutReconc
 	}
 	defer func() { proxyReadinessFn = origReadiness }()
 
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
+	base := t.TempDir()
+	canonical := projectBindingFixtureDir(t, filepath.Join(base, "project"))
 	wsKey := WorkspaceKey(canonical)
 	want := WorkspaceEntry{
 		WorkspaceKey:  wsKey,
@@ -197,6 +196,42 @@ func TestEnsureLSPRegistered_ExistingReadySupervisorOwnedRowReturnsWithoutReconc
 	}
 	if calls := readinessCalls.Load(); calls != 1 {
 		t.Fatalf("existing ready row readiness probes = %d, want 1", calls)
+	}
+	if got.ProjectSelector != "" {
+		t.Fatal("implicit Ensure enrolled the legacy registration")
+	}
+	if _, err := NewAPI().RegisterLSPProject(context.Background(), wsKey, canonical, "python"); !errors.Is(err, errUnverifiedProjectRegistration) {
+		t.Fatalf("explicit enrollment of an unproved ready row: %v", err)
+	}
+	if calls := readinessCalls.Load(); calls != 1 {
+		t.Fatalf("unproved row reached prior-port readiness probe; calls=%d", calls)
+	}
+	// Seed the state produced by a fresh explicit registration for the
+	// remaining same-object and replacement cases.
+	want.ProjectSelector = projectBindingFixtureSelector(t, canonical)
+	if err := reg.PutLSP(want); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got, err = NewAPI().RegisterLSPProject(context.Background(), wsKey, canonical, "python")
+	if err != nil || got.ProjectSelector != want.ProjectSelector || got.Port != want.Port {
+		t.Fatalf("same-object explicit registration: entry=%+v err=%v", got, err)
+	}
+	if err := os.Rename(canonical, filepath.Join(base, "original")); err != nil {
+		t.Fatal(err)
+	}
+	projectBindingFixtureDir(t, canonical)
+	for _, register := range []func(context.Context, string, string, string) (WorkspaceEntry, error){
+		NewAPI().EnsureLSPRegistered, NewAPI().RegisterLSPProject,
+	} {
+		if _, err := register(context.Background(), wsKey, canonical, "python"); !errors.Is(err, errRegisteredProjectChanged) {
+			t.Fatalf("replacement reused the original supervised registration: %v", err)
+		}
+	}
+	if calls := readinessCalls.Load(); calls != 2 {
+		t.Fatalf("replacement reached prior-port readiness probe; calls=%d", calls)
 	}
 }
 
@@ -1299,4 +1334,111 @@ func TestEnsureLSPRegistered_AuditContractUnchanged(t *testing.T) {
 		}
 		assertNoWorkspaceRegistered(t, recorder)
 	})
+}
+
+func TestLSPRegistrationLeaseCallerProjectAdmission(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
+	defer restoreState()
+
+	canonical := projectBindingFixtureDir(t, filepath.Join(t.TempDir(), "project"))
+	key := WorkspaceKey(canonical)
+	reg := NewRegistry(h.regPath)
+
+	var reconcileCalls, readinessCalls int
+	oldReconcile := registerSupervisorReconcileFn
+	registerSupervisorReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
+		reconcileCalls++
+		return ReconcileResponse{}, nil
+	}
+	defer func() { registerSupervisorReconcileFn = oldReconcile }()
+
+	oldReadiness := proxyReadinessFn
+	proxyReadinessFn = func(int, time.Duration) error {
+		readinessCalls++
+		return nil
+	}
+	defer func() { proxyReadinessFn = oldReadiness }()
+
+	oldContended := contendedLSPReadiness
+	contendedLSPReadiness = func(ctx context.Context, port int, timeout time.Duration, _ map[string]struct{}) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return proxyReadinessFn(port, timeout)
+	}
+	defer func() { contendedLSPReadiness = oldContended }()
+	leaseKey := LSPRegistrationKey{WorkspaceKey: key, Language: "python"}
+	takeLease := func() *LSPRegistrationLease {
+		t.Helper()
+		lease, acquired, err := reg.TryLSPRegistrationLease(leaseKey)
+		if err != nil || !acquired || lease == nil {
+			t.Fatal("could not acquire the LSP registration lease")
+		}
+		return lease
+	}
+	release := func(lease *LSPRegistrationLease) {
+		t.Helper()
+		if err := lease.Release(); err != nil {
+			t.Fatal("could not release the LSP registration lease")
+		}
+	}
+
+	lease := takeLease()
+	defer release(lease)
+
+	api := NewAPI()
+	ctx := context.Background()
+	if _, err := api.RegisterLSPProject(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("RegisterLSPProject must report a busy lease with no row")
+	}
+	if _, err := api.EnsureLSPRegistered(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("EnsureLSPRegistered must report a busy lease with no row")
+	}
+
+	canceled, cancel := context.WithTimeout(ctx, time.Minute)
+	cancel()
+	if _, err := api.RegisterLSPProject(canceled, key, canonical, "python"); !errors.Is(err, context.Canceled) {
+		t.Fatal("RegisterLSPProject must propagate cancellation")
+	}
+	if _, err := api.EnsureLSPRegistered(canceled, key, canonical, "python"); !errors.Is(err, context.Canceled) {
+		t.Fatal("EnsureLSPRegistered must propagate cancellation")
+	}
+	if reconcileCalls != 0 {
+		t.Fatalf("calls with no row reconciled %d times; want 0", reconcileCalls)
+	}
+
+	release(lease)
+	seeded, err := api.RegisterLSPProject(ctx, key, canonical, "python")
+	if err != nil {
+		t.Fatal("could not seed a ready LSP registration")
+	}
+	if seeded.ProjectSelector == "" || seeded.LSPRegistrationID == "" {
+		t.Fatal("seeded registration lacks a project selector or registration ID")
+	}
+	if reconcileCalls == 0 || readinessCalls == 0 {
+		t.Fatal("seeding did not exercise reconciliation and readiness")
+	}
+
+	held := takeLease()
+	defer release(held)
+	before := reconcileCalls
+
+	got, err := api.EnsureLSPRegistered(ctx, key, canonical, "python")
+	if err != nil {
+		t.Fatal("EnsureLSPRegistered must succeed for the ready row while the lease is held")
+	}
+	if got.ProjectSelector != seeded.ProjectSelector || got.LSPRegistrationID != seeded.LSPRegistrationID {
+		t.Fatal("EnsureLSPRegistered did not return the seeded scoped registration")
+	}
+	if reconcileCalls != before {
+		t.Fatal("EnsureLSPRegistered reconciled despite the ready row")
+	}
+	if _, err := api.RegisterLSPProject(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("RegisterLSPProject must report a busy lease even with a ready row")
+	}
+	if reconcileCalls != before {
+		t.Fatal("RegisterLSPProject reconciled while the lease was held")
+	}
 }
