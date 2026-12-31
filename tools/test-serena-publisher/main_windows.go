@@ -447,10 +447,20 @@ func pinOrdinaryPath(path string, directory bool) (held []windows.Handle, return
 		}
 		leaf := i == len(parts)-1
 		access := uint32(windows.READ_CONTROL | windows.FILE_READ_ATTRIBUTES)
-		if leaf && !directory {
-			access |= windows.GENERIC_READ
+		share := uint32(windows.FILE_SHARE_READ)
+		if leaf {
+			if directory {
+				// A metadata-only handle permits a rename despite missing
+				// delete sharing. Keep the selected directory at this path.
+				access |= windows.FILE_LIST_DIRECTORY
+				// The owner must still be able to publish children atomically.
+				// Never allow deletion of the pinned directory itself.
+				share |= windows.FILE_SHARE_WRITE
+			} else {
+				access |= windows.GENERIC_READ
+			}
 		}
-		handle, err := windows.CreateFile(name, access, windows.FILE_SHARE_READ, nil, windows.OPEN_EXISTING,
+		handle, err := windows.CreateFile(name, access, share, nil, windows.OPEN_EXISTING,
 			windows.FILE_FLAG_OPEN_REPARSE_POINT|windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
 		if err != nil {
 			return held, err

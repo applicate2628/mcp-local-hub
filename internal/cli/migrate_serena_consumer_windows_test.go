@@ -36,6 +36,10 @@ func exercisePreparedMigrationConsumer(ctx context.Context, installer *api.API, 
 	if err = os.WriteFile(filepath.Join(profile, "serena_config.yml"), []byte("projects: []\nweb_dashboard: false\ngui_log_window: false\n"), 0600); err != nil {
 		return err
 	}
+	return exerciseObservedSerenaConsumer(ctx, installer, workspace, dir, "native-consumer.log")
+}
+
+func exerciseObservedSerenaConsumer(ctx context.Context, installer *api.API, workspace, dir, logName string) (retErr error) {
 	task := api.SerenaTaskNameForWorkspace(workspace)
 	launch, err := installer.ObservePreparedSerenaLaunch(ctx, task)
 	if err != nil || launch == nil {
@@ -74,7 +78,7 @@ func exercisePreparedMigrationConsumer(ctx context.Context, installer *api.API, 
 	if err != nil || owner == nil {
 		return errors.Join(err, errors.New("original prepared consumer owner is unavailable"))
 	}
-	cfg, err := preparedSerenaHTTPHostConfig(start, launch, descriptor, filepath.Join(dir, "native-consumer.log"))
+	cfg, err := preparedSerenaHTTPHostConfig(start, launch, descriptor, filepath.Join(dir, logName))
 	if err != nil {
 		return err
 	}
