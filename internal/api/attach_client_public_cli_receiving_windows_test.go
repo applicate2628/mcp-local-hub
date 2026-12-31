@@ -213,6 +213,7 @@ func TestAttachExisting_PublicCLIReceiving(t *testing.T) {
 		cmd.Env = os.Environ()
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		process.NoConsole(cmd)
 		if err := cmd.Start(); err != nil {
 			t.Fatalf("%s CLI start: %v", step, err)
 		}

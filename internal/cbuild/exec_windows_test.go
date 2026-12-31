@@ -3,25 +3,33 @@
 package cbuild
 
 import (
+	"context"
+	"fmt"
 	"os"
-	"os/exec"
 	"testing"
+	"time"
 )
 
-func TestProcGroupStartDisablesJobAfterOpenProcessFailure(t *testing.T) {
-	pg := newProcGroup()
-	pg.configure(&exec.Cmd{})
-	if pg.job == 0 {
-		t.Skip("Windows Job Objects unavailable")
+func TestRunCommandPreservesCombinedStreamOrder(t *testing.T) {
+	const helper = "cbuild-combined-stream-fixture"
+	if len(os.Args) > 1 && os.Args[len(os.Args)-1] == helper {
+		for i := 0; i < 12; i++ {
+			fmt.Fprintf(os.Stdout, "stdout %d\n", i)
+			fmt.Fprintf(os.Stderr, "stderr %d\n", i)
+		}
+		os.Exit(7)
 	}
-	defer pg.close()
-
-	pg.start(&exec.Cmd{Process: &os.Process{Pid: -1}})
-
-	pg.mu.Lock()
-	job := pg.job
-	pg.mu.Unlock()
-	if job != 0 {
-		t.Error("failed job assignment left a live empty job; kill would skip the direct-process fallback")
+	image, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := runCommand(context.Background(), 10*time.Second, t.TempDir(), image,
+		[]string{"-test.run=^TestRunCommandPreservesCombinedStreamOrder$", "--", helper})
+	want := ""
+	for i := 0; i < 12; i++ {
+		want += fmt.Sprintf("stdout %d\nstderr %d\n", i, i)
+	}
+	if res.startErr != nil || res.ExitCode != 7 || res.Combined != want {
+		t.Fatalf("result: %+v, want ordered output %q", res, want)
 	}
 }

@@ -1,25 +1,25 @@
 schema_version: 2
 server_id: sequential-thinking
 upstream_repository: https://github.com/modelcontextprotocol/servers
-version: "2.2.0"
-source_commit: c799c8552b0f27b7a33a7b9233773da144dddcf5
+version: "2.2.2"
+source_commit: 27190e142ff46b7795382ebdb54bff916d751726
 readme_path: src/sequentialthinking/README.md
 runtime:
   command: npx
   args:
     - -y
-    - "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+    - "@modelcontextprotocol/server-sequential-thinking@2.2.2"
 artifacts:
-  package_integrity: sha512-Tv3AniI/gc+X2J4YjJmZ0BCP/82clUTvOt7Z9z8PWHEdE4/123iHUyJJk0dRMCE/mlskmOuBAgHv+pDq6KvBDA==
+  package_integrity: sha512-FcVD6RQVKQ0Pn80eb4Ju/5jxFVW4nRoa9OXT5RXht2EurhOlAauHkFi6v14/DPyFSqJWxA9Mv2kRCIOaoz7wOg==
   node_engine: ">=24"
 lock:
   lockfile_version: 3
-  package_count: 388
-  sha256: 923d2b0e484e31e1fdeb103bb8dbec2637df3bb14fdc41a02836f1e1ecb712a7
+  package_count: 374
+  sha256: 59f9daad4ccbc6d30f511b84f6340135ea84b3789545c7f3c5b17c4c4c384374
   resolved_protocol_dependencies:
     "@modelcontextprotocol/node":
       version: "2.1.2"
       integrity: sha512-IIcIqBpr6NCQQs5DgJTgvbSOAw+3iaR/uquqg+e0nXCdudfjPg/80x0TseUnQx14AUAtE4fsJCEpJKPyb6WPVA==
     "@modelcontextprotocol/server":
-      version: "2.4.0"
-      integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==
+      version: "2.5.0"
+      integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==

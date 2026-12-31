@@ -191,29 +191,37 @@ func (c *codexCLI) PrepareProjectHTTPAttachment(logical string, entry MCPEntry, 
 		p.originalToken = append([]byte(nil), token.memberBytes...)
 		p.schema, p.operation = "project-client-attachment-plan-v2", "replace-enable-override"
 	}
-	global, err := decodeCodexTOMLBytes(globalBytes)
+	selected, err := codexLayerServersFromBytes(globalBytes)
 	if err != nil {
 		return nil, err
 	}
-	selected, _ := global["mcp_servers"].(map[string]any)
 	if _, collision := selected[entry.Name]; collision {
 		return nil, ErrProjectClientEntryConflict
 	}
-	var fields map[string]any
-	switch policySource {
-	case "inherited-global":
-		if selected == nil {
-			return nil, ErrProjectClientInvalid
+	if policySource != "inherited-global" && policySource != "native-defaults" {
+		return nil, ErrProjectClientInvalid
+	}
+	source, hasSource, err := codexRawLayerEntry(selected, logical)
+	if err != nil {
+		return nil, err
+	}
+	// A policy-only row need not declare a transport. If declared, validate it
+	// for either policy because the selected global entry is retained.
+	_, hasCommand := source["command"]
+	_, hasURL := source["url"]
+	if hasCommand || hasURL {
+		if _, _, err := codexTransportOfEntry(source, logical); err != nil {
+			return nil, err
 		}
-		source, ok := selected[logical].(map[string]any)
-		if !ok {
+	}
+	var fields map[string]any
+	if policySource == "inherited-global" {
+		if !hasSource {
 			return nil, ErrProjectClientInvalid
 		}
 		fields = codexHTTPReplacement(source, entry)
-	case "native-defaults":
+	} else {
 		fields = codexNewHTTPEntryFields(entry)
-	default:
-		return nil, ErrProjectClientInvalid
 	}
 	if present {
 		fields["enabled"] = true

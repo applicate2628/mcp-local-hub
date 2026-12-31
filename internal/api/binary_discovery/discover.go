@@ -24,6 +24,7 @@ package binary_discovery
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -33,16 +34,20 @@ import (
 // each requested binary stem to the absolute path where it was found, or
 // "" if the binary was not present in any hint.
 //
-// The function never returns an error for missing binaries; the only
-// error returned is ctx.Err() if the caller's context is cancelled during
-// the walk.
+// Absent candidates are ordinary misses. Cancellation or an unreadable
+// candidate leaves the ordered scan incomplete. Callers must discard the
+// partial result before reconciling any previously discovered paths.
 func Discover(ctx context.Context, requiredBinaries []string, hints []string) (map[string]string, error) {
 	out := make(map[string]string, len(requiredBinaries))
 	for _, bin := range requiredBinaries {
 		if err := ctx.Err(); err != nil {
 			return out, err
 		}
-		out[bin] = resolveOne(bin, hints)
+		path, err := resolveOne(bin, hints)
+		if err != nil {
+			return out, err
+		}
+		out[bin] = path
 	}
 	return out, nil
 }
@@ -50,7 +55,7 @@ func Discover(ctx context.Context, requiredBinaries []string, hints []string) (m
 // resolveOne walks hints in order and returns the first absolute path
 // where bin (or its platform-specific variants) is found. Empty string if
 // nothing matches.
-func resolveOne(bin string, hints []string) string {
+func resolveOne(bin string, hints []string) (string, error) {
 	for _, hint := range hints {
 		expanded := os.ExpandEnv(hint)
 		if expanded == "" {
@@ -58,12 +63,19 @@ func resolveOne(bin string, hints []string) string {
 		}
 		for _, candidate := range candidateNames(bin) {
 			full := filepath.Join(expanded, candidate)
-			if fi, err := os.Stat(full); err == nil && !fi.IsDir() {
-				return full
+			fi, err := os.Stat(full)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				return "", err
+			}
+			if !fi.IsDir() {
+				return full, nil
 			}
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // candidateNames returns the platform-specific filename variants to try

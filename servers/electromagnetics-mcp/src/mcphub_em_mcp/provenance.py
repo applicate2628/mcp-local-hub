@@ -3,9 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Iterable
+import shutil
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from json.encoder import _make_iterencode
+from os import replace
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
 
 
@@ -76,6 +80,27 @@ def artifact_record(path: Path, root: Path, *, media_type: str) -> dict[str, Any
         "bytes": resolved.stat().st_size,
         "media_type": media_type,
     }
+
+
+@contextmanager
+def export_generation(root: Path, *, prefix: str) -> Iterator[Path]:
+    """Keep each successful export in its own directory and discard unpublished failures."""
+    generation = Path(mkdtemp(prefix=prefix, dir=root))
+    try:
+        yield generation
+    except Exception as error:
+        try:
+            shutil.rmtree(generation)
+        except OSError:
+            error.add_note(f"Could not remove the unpublished {prefix.rstrip('_')} generation.")
+        raise
+
+
+def publish_latest_manifest(manifest: Path, latest: Path) -> None:
+    """Replace a latest-path alias while retaining the manifest used by the receipt."""
+    staged = manifest.with_name("latest.json")
+    shutil.copyfile(manifest, staged)
+    replace(staged, latest)
 
 
 def canonical_mesh_hash(

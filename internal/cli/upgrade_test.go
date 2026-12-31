@@ -94,6 +94,39 @@ func TestUpgradeCmd_CommittedRecoveryBypassesOrdinaryDispatcher(t *testing.T) {
 	}
 }
 
+func TestUpgradeCmd_AdoptedSupervisorRepairRequiresExclusiveCommittedRecovery(t *testing.T) {
+	resetUpgradeRoutingSeams(t)
+	priorPending, priorCommitted := pendingRecoveryFn, committedRecoveryFn
+	t.Cleanup(func() { pendingRecoveryFn, committedRecoveryFn = priorPending, priorCommitted })
+	pendingRecoveryFn = func(*cobra.Command) error { t.Fatal("repair entered pending recovery"); return nil }
+	upgradeDispatcher = func(*cobra.Command) error { t.Fatal("repair entered ordinary upgrade"); return nil }
+	calls := 0
+	committedRecoveryFn = func(cmd *cobra.Command) error {
+		repair, _ := cmd.Flags().GetBool("repair-adopted-supervisor")
+		if !repair {
+			t.Fatal("repair flag lost")
+		}
+		calls++
+		return nil
+	}
+	const commit = "--complete-committed-recovery"
+	for _, args := range [][]string{
+		{}, {"--recover-pending-transaction"}, {commit, "--recover-pending-transaction"},
+		{commit, "--terminate-gui-for-upgrade"}, {commit, "--stop-gui-owned-fleet-for-upgrade"},
+		{commit, "--terminate-gui-for-upgrade=false"}, {commit, "unexpected"}, {commit},
+	} {
+		root := NewRootCmd()
+		root.SetArgs(append([]string{"upgrade", "--repair-adopted-supervisor"}, args...))
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		err := root.Execute()
+		valid := len(args) == 1 && args[0] == commit
+		if valid && (err != nil || calls != 1) || !valid && (err == nil || calls != 0) {
+			t.Fatalf("args=%v calls=%d error=%v", args, calls, err)
+		}
+	}
+}
+
 func TestUpgradeCmd_PendingRecoveryExclusiveAndEarly(t *testing.T) {
 	resetUpgradeRoutingSeams(t)
 	resetUpgradeSeams(t)

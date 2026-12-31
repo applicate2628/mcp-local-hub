@@ -73,3 +73,81 @@ func TestReadWmicCSVRecords_UnmatchedQuoteDoesNotFoldFollowingRows(t *testing.T)
 		t.Fatalf("third normal row folded or changed: got %q want %q", records[3], row3)
 	}
 }
+
+func TestReadWmicCSVRecords_OrphanedContinuationDoesNotFoldFollowingRows(t *testing.T) {
+	const header = "Node,CommandLine,CreationDate,ExecutablePath,ParentProcessId,ProcessId,WorkingSetSize"
+	const firstLine = `HOST,tool.exe unquoted argument`
+	const orphanedContinuation = `continuation, with one " and a malformed tail`
+	const nextRow = `HOST,helper.exe child,20260707090000.000000+000,C:\Tools\helper.exe,7000,8123,4096`
+	sample := strings.Join([]string{header, firstLine, orphanedContinuation, nextRow}, "\n")
+
+	records, err := ReadWmicCSVRecords(strings.NewReader(sample))
+	if err != nil {
+		t.Fatalf("ReadWmicCSVRecords: %v", err)
+	}
+	if len(records) != 4 || records[3] != nextRow {
+		t.Fatalf("records = %#v, want the next process row intact", records)
+	}
+}
+
+func TestReadWmicCSVRecords_UncorroboratedPrefixDoesNotSplitQuotedRow(t *testing.T) {
+	const header = "Node,CommandLine,CreationDate,ExecutablePath,ParentProcessId,ProcessId,WorkingSetSize"
+	const fragment = "fragment, without process fields"
+	const row = "HOST,\"helper.exe child\nfragment, inside the quoted argument\",20260707090000.000000+000,C:\\Tools\\helper.exe,7000,8123,4096"
+	sample := strings.Join([]string{header, fragment, row}, "\n")
+
+	records, err := ReadWmicCSVRecords(strings.NewReader(sample))
+	if err != nil {
+		t.Fatalf("ReadWmicCSVRecords: %v", err)
+	}
+	if len(records) != 3 || records[2] != row {
+		t.Fatalf("records = %#v, want the quoted process row intact", records)
+	}
+}
+
+func TestReadWmicCSVRecords_QuotedContentDoesNotEstablishSourceNode(t *testing.T) {
+	const orphan = `continuation, with one " and a malformed tail`
+	cases := []struct {
+		name     string
+		header   string
+		firstRow string
+		nextRow  string
+	}{
+		{
+			name:     "command line before process ID",
+			header:   "Node,CommandLine,CreationDate,ExecutablePath,ParentProcessId,ProcessId,WorkingSetSize",
+			firstRow: "HOST,\"helper.exe child\nOTHER,example.exe,20260707090000.000000+000,C:\\Tools\\example.exe,7000,8122,4096\ncontinued\",20260707090000.000000+000,C:\\Tools\\helper.exe,7000,8123,4096",
+			nextRow:  `HOST,helper.exe child,20260707090100.000000+000,C:\Tools\helper.exe,7000,8124,4096`,
+		},
+		{
+			name:     "process ID before command line",
+			header:   "Node,ProcessId,CommandLine,WorkingSetSize",
+			firstRow: "HOST,8123,\"helper.exe child\nOTHER,8122,example.exe,4096\ncontinued\",4096",
+			nextRow:  "HOST,8124,\"helper.exe child\ncontinued\",4096",
+		},
+		{
+			name:     "quoted Windows executable",
+			header:   "Node,ProcessId,CommandLine,WorkingSetSize",
+			firstRow: `HOST,8123,"""C:\Program Files\helper.exe"" child` + "\nOTHER,8122,example.exe,4096\ncontinued\",4096",
+			nextRow:  "HOST,8124,helper.exe child,4096",
+		},
+		{
+			name:     "same node inside command line",
+			header:   "Node,ProcessId,CommandLine,WorkingSetSize",
+			firstRow: "HOST,8123,\"helper.exe child\nHOST,8122,example.exe,4096\ncontinued\",4096",
+			nextRow:  "HOST,8124,helper.exe child,4096",
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			sample := strings.Join([]string{tt.header, tt.firstRow, orphan, tt.nextRow}, "\n")
+			records, err := ReadWmicCSVRecords(strings.NewReader(sample))
+			if err != nil {
+				t.Fatalf("ReadWmicCSVRecords: %v", err)
+			}
+			if len(records) != 4 || records[1] != tt.firstRow || records[2] != orphan || records[3] != tt.nextRow {
+				t.Fatalf("records = %#v, want the quoted and following rows intact", records)
+			}
+		})
+	}
+}

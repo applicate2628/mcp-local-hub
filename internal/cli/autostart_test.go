@@ -251,16 +251,9 @@ func TestAutostartOwnerModeSequence_PlainEnableAndStatusPreserveSupervise(t *tes
 		t.Fatalf("plain status task probe=%+v, want supervise,true", last)
 	}
 
-	prevTaskState := ensureAliveOwnerTaskStateFn
-	ensureAliveOwnerTaskStateFn = func(opts autostart.Options) (autostart.State, error) {
-		if opts.OwnerMode != autostart.OwnerModeSupervise || !opts.StrictMode {
-			t.Fatalf("ensure-alive verification options=%+v, want supervise,true", opts)
-		}
-		return autostart.StateEnabledRunning, nil
-	}
-	t.Cleanup(func() { ensureAliveOwnerTaskStateFn = prevTaskState })
-	if mode, err := resolveEnsureAliveOwnerMode(stateDir); err != nil || mode != api.OwnerModeSupervise {
-		t.Fatalf("ensure-alive mode=%q err=%v, want verified supervise", mode, err)
+	ownerTask, err := resolveEnsureAliveOwnerMode(stateDir)
+	if err != nil || ownerTask.OwnerMode != autostart.OwnerModeSupervise || !ownerTask.StrictMode {
+		t.Fatalf("ensure-alive task=%+v err=%v, want strict supervise", ownerTask, err)
 	}
 }
 

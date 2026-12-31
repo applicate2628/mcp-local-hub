@@ -428,7 +428,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	preparedHostStream(p.outRead, stdout, &p.out)
 	preparedHostStream(p.errRead, stderr, &p.stderr)
 	if p.original.Created() {
-		go func() { p.rootWait = p.original.WaitOriginal(); close(h.childExited) }()
+		go func() { p.rootWait = p.original.WaitOriginal(); h.signalGETShutdown(h.childExited) }()
 	}
 	close(p.acquisitionDone)
 	if err != nil {
@@ -478,7 +478,7 @@ func (h *HTTPHost) StopObserved(ctx context.Context) (HTTPHostTerminalReceipt, e
 		h.mu.Lock()
 		if !h.stopped {
 			h.stopped = true
-			close(h.done)
+			h.signalGETShutdown(h.done)
 		}
 		h.mu.Unlock()
 		var native process.ContainedNativeSnapshot

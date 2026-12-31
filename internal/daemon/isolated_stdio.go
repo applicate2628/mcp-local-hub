@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"runtime"
 	"strconv"
@@ -49,6 +50,8 @@ type IsolatedStdioSessions struct {
 	authorize func(*http.Request) IsolatedStdioRole
 	protocol  *StdioHost
 
+	settlementDiagnostics *isolatedStdioDiagnostics
+
 	mu           sync.Mutex
 	closed       bool
 	reserved     int
@@ -56,6 +59,10 @@ type IsolatedStdioSessions struct {
 	sessions     map[string]*isolatedStdioSession
 	changed      chan struct{}
 	stopLifetime func() bool
+
+	// Tests can register completion while admission is locked. The returned
+	// function is called after that worker has returned from run.
+	testRegisterSessionWorker func(*isolatedStdioSession) func()
 }
 
 type isolatedStdioSession struct {
@@ -147,7 +154,7 @@ func (p *IsolatedStdioSessions) serveMCP(w http.ResponseWriter, r *http.Request)
 			p.initialize(w, r, role, post)
 			return
 		}
-		s := p.current(w, r, role, version, false)
+		s := p.current(w, r, role, version)
 		if s == nil {
 			return
 		}
@@ -159,24 +166,36 @@ func (p *IsolatedStdioSessions) serveMCP(w http.ResponseWriter, r *http.Request)
 		defer cancel()
 		s.host.handleParsedPOST(w, r.WithContext(ctx), post)
 	case http.MethodGet:
-		s := p.current(w, r, role, version, false)
-		if s != nil {
-			if role != IsolatedStdioHub {
-				http.Error(w, "stream forbidden for discovery session", http.StatusForbidden)
-				return
-			}
-			s.host.serveStdioSSE(w, r)
+		s := p.current(w, r, role, version)
+		if s == nil {
+			return
+		}
+		if role != IsolatedStdioHub {
+			http.Error(w, "stream forbidden for discovery session", http.StatusForbidden)
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-s.revoked:
+			http.Error(w, "unknown session id", http.StatusNotFound)
+		case <-s.host.done:
+			http.Error(w, "host shutting down", http.StatusServiceUnavailable)
+		case <-s.host.childExited:
+			http.Error(w, "subprocess died unexpectedly", http.StatusBadGateway)
+		default:
+			writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
 		}
 	case http.MethodDelete:
-		if p.current(w, r, role, version, true) != nil {
+		if p.current(w, r, role, version) != nil {
 			w.WriteHeader(http.StatusNoContent)
 		}
 	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeMCPMethodNotAllowed(w, stdioHTTPAllowedMethods)
 	}
 }
 
-func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, role IsolatedStdioRole, version string, retire bool) *isolatedStdioSession {
+func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, role IsolatedStdioRole, version string) *isolatedStdioSession {
 	sid := r.Header.Get("Mcp-Session-Id")
 	if sid == "" {
 		http.Error(w, "missing session id", http.StatusBadRequest)
@@ -194,9 +213,10 @@ func (p *IsolatedStdioSessions) current(w http.ResponseWriter, r *http.Request, 
 		http.Error(w, "protocol version does not match session", http.StatusBadRequest)
 		return nil
 	}
-	if retire {
+	switch r.Method {
+	case http.MethodDelete:
 		s.retireLocked(time.Now())
-	} else {
+	case http.MethodPost:
 		s.refreshLocked()
 	}
 	p.mu.Unlock()
@@ -246,9 +266,20 @@ func (p *IsolatedStdioSessions) initialize(w http.ResponseWriter, r *http.Reques
 	host.private, host.stderrMode, host.testStdout = s, stdioStderrPrivate, nil
 	p.sessions[sid] = s
 	p.reserved += p.limits.TreeCost
+	var testWorkerDone func()
+	if p.testRegisterSessionWorker != nil {
+		testWorkerDone = p.testRegisterSessionWorker(s)
+	}
 	p.mu.Unlock()
 
-	go s.run()
+	if testWorkerDone == nil {
+		go s.run()
+	} else {
+		go func() {
+			s.run()
+			testWorkerDone()
+		}()
+	}
 	defer func() {
 		p.mu.Lock()
 		if s.version == "" {
@@ -321,6 +352,14 @@ func (s *isolatedStdioSession) retire() {
 	s.owner.mu.Unlock()
 }
 
+// Production owners share the daemon writer and its single in-flight slot.
+var daemonIsolatedStdioDiagnostics isolatedStdioDiagnostics
+
+type isolatedStdioDiagnostics struct {
+	mu     sync.Mutex
+	writer io.Writer
+}
+
 func (s *isolatedStdioSession) run() {
 	p := s.owner
 	select {
@@ -362,23 +401,43 @@ func (s *isolatedStdioSession) run() {
 			WritersJoined: true, WatcherJoined: true, LifetimeJoined: true, LogClosed: true,
 		}
 	}
-	terminalAction := "unreceived"
-	if s.receipt.NativeSettlement != nil {
-		terminalAction = s.receipt.NativeSettlement.Snapshot().TerminalAction
-	}
-	fmt.Fprintf(daemonDiagWriter(),
-		"stdio mode=private stage=settlement session=%d no_start=%t pending=%t native_action=%s exit_known=%t exit_code=%d stderr_bytes=%d stderr_eof=%t stderr_read_failed=%t stdout_read_failed=%t stdout_protocol_invalid=%t\n",
-		s.sequence, s.receipt.NoNativeAttempt, s.receipt.Pending, terminalAction, s.receipt.RootWait.Known, s.receipt.RootWait.ExitCode,
-		s.receipt.PrivateStderrBytes, s.receipt.PrivateStderrEOF, s.receipt.PrivateStderrReadFailed, s.receipt.StdoutReadFailed, s.receipt.StdoutProtocolInvalid)
 	p.mu.Lock()
-	close(s.receiptDone)
 	if !s.receipt.Pending {
 		p.reserved -= p.limits.TreeCost
 		delete(p.sessions, s.sid)
 	}
+	close(s.receiptDone)
 	close(p.changed)
 	p.changed = make(chan struct{})
 	p.mu.Unlock()
+
+	// The receipt and reservation accounting are already available when
+	// the best-effort writer is called.
+	diagnostics := p.settlementDiagnostics
+	if diagnostics == nil {
+		diagnostics = &daemonIsolatedStdioDiagnostics
+	}
+	diagnostics.write(s.sequence, s.receipt)
+}
+
+func (d *isolatedStdioDiagnostics) write(sequence uint64, receipt StdioHostSettlement) {
+	// A blocked writer can retain at most one worker across its providers.
+	if !d.mu.TryLock() {
+		return
+	}
+	defer d.mu.Unlock()
+	writer := d.writer
+	if writer == nil {
+		writer = daemonDiagWriter()
+	}
+	terminalAction := "unreceived"
+	if receipt.NativeSettlement != nil {
+		terminalAction = receipt.NativeSettlement.Snapshot().TerminalAction
+	}
+	fmt.Fprintf(writer,
+		"stdio mode=private stage=settlement session=%d no_start=%t pending=%t native_action=%s exit_known=%t exit_code=%d stderr_bytes=%d stderr_eof=%t stderr_read_failed=%t stdout_read_failed=%t stdout_protocol_invalid=%t\n",
+		sequence, receipt.NoNativeAttempt, receipt.Pending, terminalAction, receipt.RootWait.Known, receipt.RootWait.ExitCode,
+		receipt.PrivateStderrBytes, receipt.PrivateStderrEOF, receipt.PrivateStderrReadFailed, receipt.StdoutReadFailed, receipt.StdoutProtocolInvalid)
 }
 
 // Retirement returns the existing receipt holder for an exact SID. The

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
 
 func TestSerenaOwnedTreeCleanupDeadline(t *testing.T) {
@@ -45,6 +47,113 @@ func TestSerenaOwnedTreeCleanupDeadline(t *testing.T) {
 			}
 		})
 	}
+	t.Run("cleanup completion", func(t *testing.T) {
+		bound := time.Unix(100, 0)
+		pathErr, closeErr := errors.New("path failure"), errors.New("close failure")
+		original := errors.Join(pathErr, closeErr)
+		for _, tc := range []struct {
+			name               string
+			deadline, finished time.Time
+			cancelAtSample     bool
+			prior, want        error
+		}{
+			{"before bound", bound, bound.Add(-time.Nanosecond), false, nil, nil},
+			{"at bound", bound, bound, false, nil, context.DeadlineExceeded},
+			{"after bound", bound, bound.Add(time.Nanosecond), false, nil, context.DeadlineExceeded},
+			{"after shorter deadline", bound.Add(-time.Second), bound.Add(-time.Nanosecond), false, nil, context.DeadlineExceeded},
+			{"cancellation after snapshot", bound, bound.Add(-time.Nanosecond), true, nil, nil},
+			{"retains original failures", bound, bound.Add(time.Nanosecond), false, original, pathErr},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				parent, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				ctx := serenaCleanupDeadlineTestContext{Context: parent, deadline: tc.deadline}
+				closeFact := SerenaTreeClose{Attempted: true, Closed: tc.prior == nil}
+				if tc.prior != nil {
+					closeFact.Error = closeErr
+				}
+				r := SerenaTreeCleanupReceipt{Removed: true, Absent: true, DeleteAttempts: 1, Closes: []SerenaTreeClose{closeFact}}
+				samples := 0
+				err := r.finishCleanup(ctx, bound, func() time.Time {
+					samples++
+					if tc.cancelAtSample {
+						cancel()
+					}
+					return tc.finished
+				}, tc.prior)
+				if (tc.prior == nil && samples != 1) || (tc.prior != nil && samples != 0) {
+					t.Fatalf("unexpected clock samples: %d (original error %v)", samples, tc.prior)
+				}
+				if !errors.Is(err, tc.want) || !errors.Is(r.Error, tc.want) || r.Complete() != (tc.want == nil) {
+					t.Fatalf("completion error = %v, receipt error = %v, complete = %v; want error %v", err, r.Error, r.Complete(), tc.want)
+				}
+				if tc.prior != nil && (err != tc.prior || r.Error != tc.prior) {
+					t.Fatalf("completion replaced original path/close error: %v, receipt error %v", err, r.Error)
+				}
+				if !r.Removed || !r.Absent || r.DeleteAttempts != 1 || len(r.Closes) != 1 || r.Closes[0] != closeFact {
+					t.Fatalf("completion changed observed cleanup facts: %+v", r)
+				}
+			})
+		}
+	})
+}
+
+func TestSerenaOwnedTreeDeleteAdmissionAtEffect(t *testing.T) {
+	bound := time.Unix(100, 0)
+	shorter := bound.Add(-time.Second)
+	nativeErr := errors.New("unit native disposition failure")
+	for _, tc := range []struct {
+		name                        string
+		deadline, atEffect          time.Time
+		cancelBefore, cancelAtClock bool
+		want                        error
+		wantMark                    bool
+	}{
+		{name: "before bound", deadline: bound, atEffect: bound.Add(-time.Nanosecond), want: nativeErr, wantMark: true},
+		{name: "at original bound", deadline: bound, atEffect: bound, want: context.DeadlineExceeded},
+		{name: "at shorter bound", deadline: shorter, atEffect: shorter, want: context.DeadlineExceeded},
+		{name: "caller canceled during identity check", deadline: bound, atEffect: shorter, cancelBefore: true, want: context.Canceled},
+		{name: "caller canceled at clock sample", deadline: bound, atEffect: shorter, cancelAtClock: true, want: context.Canceled},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			ctx := serenaCleanupDeadlineTestContext{Context: parent, deadline: tc.deadline}
+			if err := validateSerenaTreeCleanupContext(ctx, bound); err != nil {
+				t.Fatalf("earlier identity-check admission failed: %v", err)
+			}
+			if tc.cancelBefore {
+				cancel()
+			}
+			const handle windows.Handle = 42 // Synthetic. The callback never calls Windows.
+			r := SerenaTreeCleanupReceipt{}
+			marked := false
+			err := r.markDelete(ctx, bound, handle, func() time.Time {
+				if tc.cancelAtClock {
+					cancel()
+				}
+				return tc.atEffect
+			}, func(h windows.Handle) error {
+				marked = true
+				if h != handle || r.DeleteAttempts != 1 {
+					t.Fatalf("native disposition received handle=%v, attempts=%d", h, r.DeleteAttempts)
+				}
+				return nativeErr
+			})
+			if !errors.Is(err, tc.want) || marked != tc.wantMark || (r.DeleteAttempts == 1) != tc.wantMark {
+				t.Fatalf("disposition called=%t, attempts=%d, err=%v; want called=%t, err=%v", marked, r.DeleteAttempts, err, tc.wantMark, tc.want)
+			}
+		})
+	}
+}
+
+type serenaCleanupDeadlineTestContext struct {
+	context.Context
+	deadline time.Time
+}
+
+func (c serenaCleanupDeadlineTestContext) Deadline() (time.Time, bool) {
+	return c.deadline, true
 }
 
 type serenaCleanupParentBindingUnit struct {

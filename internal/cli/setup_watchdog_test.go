@@ -181,6 +181,11 @@ func setupWatchdogTestHelper(t *testing.T) (string, *setupFakeScheduler) {
 		return "test-user", nil
 	})
 	t.Cleanup(restoreUser)
+	if runtime.GOOS != "windows" {
+		t.Cleanup(api.SetTestLivenessPrincipalSIDFn(func() (string, error) {
+			return "S-1-5-21-101-202-303-404", nil
+		}))
+	}
 
 	prevElev := setupIsElevatedFn
 	prevReg := setupRegisterEventLogFn
@@ -277,9 +282,13 @@ func TestSetup_LivenessReadbackDriftRestoresPriorTaskAndFailsClosed(t *testing.T
 			return raw
 		}
 		firstImport = false
-		return scheduler.EncodeXMLUTF16LEBOM(strings.Replace(
-			scheduler.BuildLivenessXML(`C:\fake\mcphub.exe`, `C:\fake`, "S-1-5-21-test", "test-user"),
-			"<Interval>PT1M</Interval>", "<Interval>PT5M</Interval>", 1))
+		// Encode scalar fragments without the document's leading UTF-16 BOM.
+		before := scheduler.EncodeXMLUTF16LEBOM("<Interval>PT1M</Interval>")[2:]
+		after := scheduler.EncodeXMLUTF16LEBOM("<Interval>PT5M</Interval>")[2:]
+		if count := bytes.Count(raw, before); count != 1 {
+			t.Fatalf("liveness XML contains %d one-minute intervals, want one", count)
+		}
+		return bytes.Replace(raw, before, after, 1)
 	}
 
 	out := &bytes.Buffer{}
@@ -290,6 +299,9 @@ func TestSetup_LivenessReadbackDriftRestoresPriorTaskAndFailsClosed(t *testing.T
 	var fe interface{ ExitCode() int }
 	if !errors.As(err, &fe) || fe.ExitCode() != 12 {
 		t.Fatalf("setup exit=%v, want force exit 12", err)
+	}
+	if !strings.Contains(out.String(), "trigger.calendar.repetition.interval") {
+		t.Fatalf("setup did not report the changed liveness interval: %q", out.String())
 	}
 	if got := fakeSch.tasks[api.LivenessTaskName]; !bytes.Equal(got, prior) {
 		t.Fatalf("setup left drifted liveness task: got %q, want exact prior XML %q", got, prior)

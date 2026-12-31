@@ -71,7 +71,7 @@ func setupGUIAdoptTestEnv(t *testing.T, entryName, codexBody string) (codexPath,
 	}
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", manifestRoot)
 
-	stateRoot = apitest.HardenedTempDir(t)
+	stateRoot = apitest.ShortHardenedTempDir(t)
 	t.Cleanup(api.SetDaemonStateRootForTest(stateRoot))
 	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(manifestRoot, entryName)) })
 	return codexPath, manifestRoot, stateRoot
@@ -328,6 +328,46 @@ func TestProjectServiceRoutesAreExplicitAndRejectUnknownSelectors(t *testing.T) 
 			s.mux.ServeHTTP(missingOwner, httptest.NewRequest(http.MethodPost, test.path, strings.NewReader(`{"project_service":"graft","intent":"define-stopped"}`)))
 			if missingOwner.Code != http.StatusInternalServerError {
 				t.Fatal("common route substituted a fresh API for its missing original lifetime owner")
+			}
+		})
+	}
+}
+
+func TestProjectServiceGuidanceSurvivesRedactedHTTPFailure(t *testing.T) {
+	const private = "synthetic-private-token C:/private/profile/config.toml"
+	err := &adoptOpaqueFailureFixture{cause: errors.New(private)}
+	hint := projectServiceSourceHint{clients.CodexSourceInstallLayoutUnsupported}
+	const wantHint = "Hub could not verify the installation layout of the selected Codex executable."
+	for _, test := range []struct {
+		name         string
+		write        func(http.ResponseWriter)
+		status       int
+		code         string
+		wantGuidance bool
+	}{
+		{"explicit plan", func(w http.ResponseWriter) { writeAdoptPlanError(w, err, hint) }, http.StatusBadRequest, "BAD_INPUT", true},
+		{"explicit execute", func(w http.ResponseWriter) {
+			writeAdoptExecuteErrorWithGuidance(w, err, http.StatusInternalServerError, "ADOPT_FAILED", hint,
+				map[string]bool{"project_service_uncommitted": true})
+		}, http.StatusInternalServerError, "ADOPT_FAILED", true},
+		{"legacy plan", func(w http.ResponseWriter) { writeAdoptPlanError(w, err) }, http.StatusBadRequest, "BAD_INPUT", false},
+		{"legacy execute", func(w http.ResponseWriter) {
+			writeAdoptExecuteError(w, err, http.StatusInternalServerError, "ADOPT_FAILED")
+		}, http.StatusInternalServerError, "ADOPT_FAILED", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			test.write(rec)
+			body := decodeAdoptJSON(t, rec)
+			if rec.Code != test.status || body["code"] != test.code || body["error"] != "internal error" ||
+				strings.Contains(rec.Body.String(), "synthetic-private-token") || strings.Contains(rec.Body.String(), "C:/private/") {
+				t.Fatalf("redacted response changed: status=%d body=%s", rec.Code, rec.Body)
+			}
+			if text, present := body["project_source_guidance"]; present != test.wantGuidance || (present && text != wantHint) {
+				t.Fatalf("unexpected guidance in response: %s", rec.Body)
+			}
+			if test.name == "explicit execute" && body["project_service_uncommitted"] != true {
+				t.Fatalf("guidance displaced existing facts: %s", rec.Body)
 			}
 		})
 	}

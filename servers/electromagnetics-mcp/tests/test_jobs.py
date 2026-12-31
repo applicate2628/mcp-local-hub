@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
+
+import pytest
 
 from mcphub_em_mcp.jobs import JobManager
 
@@ -89,3 +92,56 @@ def test_job_timeout_calls_stop_and_is_distinct(tmp_path: Path) -> None:
     assert terminal["state"] == "timed_out"
     assert terminal["error"]["code"] == "timeout"
     assert stopped == [True]
+
+
+@pytest.mark.parametrize("request_kind", ["cancel", "timeout", "late_cancel"])
+def test_job_terminal_transition(tmp_path: Path, request_kind: str) -> None:
+    manager = JobManager("fixture")
+    committing = threading.Event()
+    release = threading.Event()
+
+    def runner(ctx):
+        record = ctx.record
+        lock = record.lock
+        worker = threading.current_thread()
+
+        class CommitLock:
+            def __enter__(self):
+                if threading.current_thread() is worker:
+                    committing.set()
+                    assert release.wait(5)
+                lock.acquire()
+
+            def __exit__(self, *args):
+                lock.release()
+
+        record.lock = CommitLock()
+        return {"answer": 42}
+
+    started = manager.start(
+        project_path=tmp_path / "model.dat",
+        output_root=tmp_path,
+        settings={},
+        timeout_s=60,
+        runner=runner,
+    )
+    job_id = started["job_id"]
+    try:
+        assert committing.wait(5)
+        if request_kind == "cancel":
+            assert manager.cancel(job_id)["stage"] == "cancellation_requested"
+        elif request_kind == "timeout":
+            manager._expire(manager._record(job_id))
+            assert manager.snapshot(job_id)["stage"] == "timeout_requested"
+    finally:
+        release.set()
+        manager._executor.shutdown()
+    terminal = manager.snapshot(job_id, include_result=True)
+    if request_kind == "late_cancel":
+        assert terminal["state"] == "succeeded"
+        assert terminal["result"] == {"answer": 42}
+        assert manager.cancel(job_id)["state"] == "succeeded"
+        assert manager.snapshot(job_id, include_result=True) == terminal
+    else:
+        assert terminal["state"] == ("timed_out" if request_kind == "timeout" else "cancelled")
+        assert terminal["result"] is None

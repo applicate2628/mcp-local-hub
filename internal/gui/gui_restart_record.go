@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -18,8 +19,10 @@ import (
 )
 
 const (
-	handoffMarkerFileLeaf = "gui-restart.json"
-	handoffMarkerVersion  = "3.1"
+	handoffMarkerFileLeaf        = "gui-restart.json"
+	handoffMarkerVersion         = "3.1"
+	handoffMarkerBeginOperation  = "begin"
+	handoffMarkerCommitOperation = "commit"
 	// handoffRecordLockRetry is the flock re-poll cadence while acquiring the
 	// record lock under a bounded RecordLock budget (matches the repo's
 	// TryLockContext usage in daemon_intent.go / supervisor_events.go).
@@ -118,13 +121,16 @@ const (
 )
 
 var (
-	ErrHandoffMarkerCASMismatch   = errors.New("handoff marker generation or sequence changed")
-	ErrHandoffMarkerStateMismatch = errors.New("handoff marker is not in the operation's required phase")
+	ErrHandoffMarkerCASMismatch    = errors.New("handoff marker generation or sequence changed")
+	ErrHandoffMarkerStateMismatch  = errors.New("handoff marker is not in the operation's required phase")
+	errHandoffMarkerRecordRelease  = errors.New("handoff marker record lock release failed")
+	errHandoffMarkerWriteUncertain = errors.New("handoff marker write outcome is uncertain")
 )
 
 // HandoffMarkerError reports a durable-marker failure without terminating the
 // process. Every such error is fail-closed: callers must not authorize a
 // handoff, recovery write, or operator command from the failed observation.
+// A mutation can separately return a record whose publication it proved.
 type HandoffMarkerError struct {
 	Operation string
 	FailureID HandoffMarkerFailureID
@@ -156,13 +162,25 @@ type HandoffMarkerStore struct {
 	path        string
 	stateDirErr error
 	deadlines   RestartDeadlines
+
+	// The mutation gate serializes native release with the local admission hold.
+	// A failed writer or release can leave the next operation unsafe even when
+	// it can subsequently acquire the native flock in this process.
+	mutationGate  chan struct{}
+	mutationHold  error
+	childSettling atomic.Bool
+
+	// Per-store fault seams for the marker write and record-lock release.
+	writeStateFileLockHeld  func(string, []byte) error
+	removeStateFileLockHeld func(string) error
+	unlockRecordLock        func(*flock.Flock) error
 }
 
 // NewHandoffMarkerStore binds a store to exactly one state directory. The
 // marker path is always <state-dir>/gui-restart.json; the store never searches
 // or falls back to a marker under another state root.
 func NewHandoffMarkerStore(stateDir string, deadlines RestartDeadlines) *HandoffMarkerStore {
-	s := &HandoffMarkerStore{deadlines: deadlines}
+	s := &HandoffMarkerStore{deadlines: deadlines, mutationGate: make(chan struct{}, 1)}
 	if strings.TrimSpace(stateDir) == "" {
 		s.stateDirErr = errors.New("state directory is empty")
 		return s
@@ -177,13 +195,49 @@ func NewHandoffMarkerStore(stateDir string, deadlines RestartDeadlines) *Handoff
 	return s
 }
 
+// DeferBeginUntilChildSettled keeps the replacement from starting its own
+// restart while it is settling the inherited handoff. Completion ends this
+// temporary hold. Any unconfirmed marker mutation keeps its separate hold.
+func (s *HandoffMarkerStore) DeferBeginUntilChildSettled() func() {
+	s.childSettling.Store(true)
+	return func() { s.childSettling.Store(false) }
+}
+
+// CheckRestartAdmission checks admission before the coordinator prepares a new
+// handoff. Begin checks the same state again within its mutation gate.
+func (s *HandoffMarkerStore) CheckRestartAdmission() error {
+	if s == nil {
+		return newHandoffMarkerError(handoffMarkerBeginOperation, HandoffMarkerFailureWrite, errors.New("store is nil"))
+	}
+	select {
+	case s.mutationGate <- struct{}{}:
+		defer func() { <-s.mutationGate }()
+		if err := s.checkMutationAdmissionLockHeld(handoffMarkerBeginOperation); err != nil {
+			return newHandoffMarkerError(handoffMarkerBeginOperation, HandoffMarkerFailureWrite, err)
+		}
+		return nil
+	default:
+		return newHandoffMarkerError(handoffMarkerBeginOperation, HandoffMarkerFailureWrite, errors.New("marker mutation is still settling"))
+	}
+}
+
+func (s *HandoffMarkerStore) checkMutationAdmissionLockHeld(operation string) error {
+	if s.mutationHold != nil {
+		return fmt.Errorf("marker mutations held after unconfirmed settlement: %w", s.mutationHold)
+	}
+	if operation == handoffMarkerBeginOperation && s.childSettling.Load() {
+		return errors.New("restart child is settling the inherited handoff")
+	}
+	return nil
+}
+
 // Read returns nil,nil when no marker exists. Unknown versions, malformed
 // schema, unsafe paths, and I/O failures return no record plus a typed error.
 func (s *HandoffMarkerStore) Read() (*HandoffMarkerRecord, error) {
 	var record *HandoffMarkerRecord
 	err := s.withRecordLock("read", HandoffMarkerFailureRead, func() error {
 		var err error
-		record, err = s.readLockHeld()
+		record, _, err = s.readLockHeld()
 		return err
 	})
 	if err != nil {
@@ -193,19 +247,16 @@ func (s *HandoffMarkerStore) Read() (*HandoffMarkerRecord, error) {
 }
 
 // Begin replaces any prior marker with a new in-progress generation.
+//
+// Like other marker mutations, a non-nil result proves publication even when
+// the writer or record-lock release also reports an error.
 func (s *HandoffMarkerStore) Begin(begin HandoffBegin) (*HandoffMarkerRecord, error) {
-	var written *HandoffMarkerRecord
-	err := s.withRecordLock("begin", HandoffMarkerFailureWrite, func() error {
-		// A new generation may replace a valid prior generation, but an unknown
-		// or unreadable marker must remain fail-closed instead of being erased.
-		if _, err := s.readLockHeld(); err != nil {
-			return err
-		}
+	return s.mutateRecord(handoffMarkerBeginOperation, func(_ *HandoffMarkerRecord) (*HandoffMarkerRecord, error) {
 		now, err := s.nowUTC()
 		if err != nil {
-			return err
+			return nil, err
 		}
-		record := &HandoffMarkerRecord{
+		return &HandoffMarkerRecord{
 			Version:    handoffMarkerVersion,
 			Generation: strings.TrimSpace(begin.Generation),
 			Sequence:   1,
@@ -217,20 +268,8 @@ func (s *HandoffMarkerStore) Begin(begin HandoffBegin) (*HandoffMarkerRecord, er
 			CreatedAt:  now,
 			UpdatedAt:  now,
 			FreshUntil: now.Add(s.deadlines.Freshness),
-		}
-		if err := validateHandoffMarker(record); err != nil {
-			return err
-		}
-		if err := s.writeLockHeld(record); err != nil {
-			return err
-		}
-		written = record
-		return nil
+		}, nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	return written, nil
 }
 
 // Reserve compare-and-swaps the matching in-progress generation and sequence
@@ -255,9 +294,10 @@ func (s *HandoffMarkerStore) Reserve(generation string, expectedSequence uint64,
 }
 
 // Commit records that the matching reserved generation owns the flock and its
-// full GUI is reachable on boundPort.
+// full GUI is reachable on boundPort. A non-nil record proves publication
+// even when Commit also reports a writer or record-lock release error.
 func (s *HandoffMarkerStore) Commit(generation string, boundPort int) (*HandoffMarkerRecord, error) {
-	return s.update("commit", generation, nil, func(record *HandoffMarkerRecord) error {
+	return s.update(handoffMarkerCommitOperation, generation, nil, func(record *HandoffMarkerRecord) error {
 		if record.Phase != HandoffPhaseReserved {
 			return ErrHandoffMarkerStateMismatch
 		}
@@ -290,10 +330,12 @@ func (s *HandoffMarkerStore) InterruptFromOwnedFreeProbe(generation string, expe
 }
 
 // ClearAfterProvedPreReleaseRollback removes the matching in-progress marker
-// after the parent has proved the original full GUI was restored.
-func (s *HandoffMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) error {
-	return s.withRecordLock("clear-after-proved-pre-release-rollback", HandoffMarkerFailureWrite, func() error {
-		record, err := s.readLockHeld()
+// after the parent has proved the original full GUI was restored. A true
+// result proves absence independently from removal and lock-release errors.
+func (s *HandoffMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) (bool, error) {
+	removed := false
+	err := s.withRecordLock("clear-after-proved-pre-release-rollback", HandoffMarkerFailureWrite, func() error {
+		record, before, err := s.readLockHeld()
 		if err != nil {
 			return err
 		}
@@ -303,48 +345,90 @@ func (s *HandoffMarkerStore) ClearAfterProvedPreReleaseRollback(generation strin
 		if record.Phase != HandoffPhaseInProgress {
 			return ErrHandoffMarkerStateMismatch
 		}
-		if err := os.Remove(s.path); err != nil {
-			return fmt.Errorf("remove marker: %w", err)
+		remove := s.removeStateFileLockHeld
+		if remove == nil {
+			remove = os.Remove
 		}
+		if removeErr := remove(s.path); removeErr != nil {
+			_, removed, removeErr = s.reconcileMutationLockHeld(before, nil, fmt.Errorf("remove marker: %w", removeErr))
+			return removeErr
+		}
+		removed = true
 		return nil
 	})
+	return removed, err
 }
 
 func (s *HandoffMarkerStore) update(operation, generation string, expectedSequence *uint64, mutate func(*HandoffMarkerRecord) error) (*HandoffMarkerRecord, error) {
-	var written *HandoffMarkerRecord
-	err := s.withRecordLock(operation, HandoffMarkerFailureWrite, func() error {
-		record, err := s.readLockHeld()
-		if err != nil {
-			return err
-		}
+	return s.mutateRecord(operation, func(record *HandoffMarkerRecord) (*HandoffMarkerRecord, error) {
 		if record == nil || record.Generation != generation {
-			return ErrHandoffMarkerCASMismatch
+			return nil, ErrHandoffMarkerCASMismatch
 		}
 		if expectedSequence != nil && record.Sequence != *expectedSequence {
-			return ErrHandoffMarkerCASMismatch
+			return nil, ErrHandoffMarkerCASMismatch
 		}
 		if err := mutate(record); err != nil {
-			return err
+			return nil, err
 		}
 		now, err := s.nowUTC()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		record.Sequence++
 		record.UpdatedAt = now
+		return record, nil
+	})
+}
+
+func (s *HandoffMarkerStore) mutateRecord(operation string, mutate func(*HandoffMarkerRecord) (*HandoffMarkerRecord, error)) (*HandoffMarkerRecord, error) {
+	var written *HandoffMarkerRecord
+	err := s.withRecordLock(operation, HandoffMarkerFailureWrite, func() error {
+		observed, before, err := s.readLockHeld()
+		if err != nil {
+			return err
+		}
+		record, err := mutate(observed)
+		if err != nil {
+			return err
+		}
 		if err := validateHandoffMarker(record); err != nil {
 			return err
 		}
-		if err := s.writeLockHeld(record); err != nil {
-			return err
+		intended, writeErr := s.writeLockHeld(record)
+		if writeErr != nil {
+			if intended == nil {
+				return writeErr
+			}
+			written, _, writeErr = s.reconcileMutationLockHeld(before, intended, writeErr)
+			return writeErr
 		}
 		written = record
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	return written, err
+}
+
+// HandoffMarkerSettlementUnconfirmed reports a marker outcome that forbids
+// further mutation or recovery advice under the same uncertain observation.
+func HandoffMarkerSettlementUnconfirmed(err error) bool {
+	return errors.Is(err, errHandoffMarkerWriteUncertain) || errors.Is(err, errHandoffMarkerRecordRelease)
+}
+
+// reconcileMutationLockHeld compares one validated reread with the exact
+// preimage and intended bytes under the same record lock. Nil represents
+// absence, and the boolean reports application even when no record remains.
+func (s *HandoffMarkerStore) reconcileMutationLockHeld(before, intended []byte, mutationErr error) (*HandoffMarkerRecord, bool, error) {
+	actual, raw, readErr := s.readLockHeld()
+	switch {
+	case readErr != nil:
+		return nil, false, errors.Join(errHandoffMarkerWriteUncertain, mutationErr, fmt.Errorf("reread marker after mutation error: %w", readErr))
+	case bytes.Equal(raw, intended):
+		return actual, true, mutationErr
+	case bytes.Equal(raw, before):
+		return nil, false, mutationErr
+	default:
+		return nil, false, errors.Join(errHandoffMarkerWriteUncertain, mutationErr, errors.New("marker differs from both the pre-mutation and intended state"))
 	}
-	return written, nil
 }
 
 func (s *HandoffMarkerStore) withRecordLock(operation string, failureID HandoffMarkerFailureID, fn func() error) error {
@@ -363,16 +447,26 @@ func (s *HandoffMarkerStore) withRecordLock(operation string, failureID HandoffM
 	if s.deadlines.RecordLock <= 0 {
 		return newHandoffMarkerError(operation, failureID, errors.New("restart record-lock deadline must be positive"))
 	}
+	// The same acquisition budget covers the local gate and the native lock.
+	lockCtx, cancelLock := context.WithTimeout(context.Background(), s.deadlines.RecordLock)
+	defer cancelLock()
+	if failureID == HandoffMarkerFailureWrite {
+		select {
+		case s.mutationGate <- struct{}{}:
+			defer func() { <-s.mutationGate }()
+		case <-lockCtx.Done():
+			return newHandoffMarkerError(operation, failureID, fmt.Errorf("wait for marker mutation: %w", lockCtx.Err()))
+		}
+		if err := s.checkMutationAdmissionLockHeld(operation); err != nil {
+			return newHandoffMarkerError(operation, failureID, err)
+		}
+	}
 	if err := os.MkdirAll(s.stateDir, 0o700); err != nil {
 		return newHandoffMarkerError(operation, failureID, fmt.Errorf("create state directory: %w", err))
 	}
 
 	lockPath := s.path + ".lock"
 	lock := flock.New(lockPath)
-	// Bounded acquire: a wedged lock holder must fail closed after RecordLock,
-	// not block this caller forever (Phase-I bounded-hold invariant).
-	lockCtx, cancelLock := context.WithTimeout(context.Background(), s.deadlines.RecordLock)
-	defer cancelLock()
 	locked, lockErr := lock.TryLockContext(lockCtx, handoffRecordLockRetry)
 	if lockErr != nil {
 		return newHandoffMarkerError(operation, failureID, fmt.Errorf("acquire record lock %s: %w", lockPath, lockErr))
@@ -382,49 +476,63 @@ func (s *HandoffMarkerStore) withRecordLock(operation string, failureID HandoffM
 	}
 
 	opErr := fn()
-	unlockErr := lock.Unlock()
+	unlock := s.unlockRecordLock
+	if unlock == nil {
+		unlock = (*flock.Flock).Unlock
+	}
+	api.ReleaseAndJoin(&opErr, func() error {
+		if err := unlock(lock); err != nil {
+			return fmt.Errorf("%w: %w", errHandoffMarkerRecordRelease, err)
+		}
+		return nil
+	}, "release record lock "+lockPath)
+	if failureID == HandoffMarkerFailureWrite && HandoffMarkerSettlementUnconfirmed(opErr) {
+		s.mutationHold = opErr
+	}
 	if opErr != nil {
 		return newHandoffMarkerError(operation, failureID, opErr)
-	}
-	if unlockErr != nil {
-		return newHandoffMarkerError(operation, failureID, fmt.Errorf("release record lock %s: %w", lockPath, unlockErr))
 	}
 	return nil
 }
 
-func (s *HandoffMarkerStore) readLockHeld() (*HandoffMarkerRecord, error) {
+func (s *HandoffMarkerStore) readLockHeld() (*HandoffMarkerRecord, []byte, error) {
 	raw, err := api.ReadStateFileInodeAnchored(s.path)
 	if os.IsNotExist(err) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", s.path, err)
+		return nil, nil, fmt.Errorf("read %s: %w", s.path, err)
 	}
 
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	var record HandoffMarkerRecord
 	if err := decoder.Decode(&record); err != nil {
-		return nil, fmt.Errorf("decode v3.1 marker: %w", err)
+		return nil, nil, fmt.Errorf("decode v3.1 marker: %w", err)
 	}
 	if err := ensureJSONEOF(decoder); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := validateHandoffMarker(&record); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return &record, nil
+	return &record, raw, nil
 }
 
-func (s *HandoffMarkerStore) writeLockHeld(record *HandoffMarkerRecord) error {
+func (s *HandoffMarkerStore) writeLockHeld(record *HandoffMarkerRecord) ([]byte, error) {
 	raw, err := json.MarshalIndent(record, "", "  ")
 	if err != nil {
-		return fmt.Errorf("marshal v3.1 marker: %w", err)
+		return nil, fmt.Errorf("marshal v3.1 marker: %w", err)
 	}
-	if err := api.WriteStateFileBytesLockHeld(s.path, raw); err != nil {
-		return fmt.Errorf("write %s: %w", s.path, err)
+	writer := s.writeStateFileLockHeld
+	if writer == nil {
+		writer = api.WriteStateFileBytesLockHeld
 	}
-	return nil
+	// Keep the intended image independent from the writer's input buffer.
+	if err := writer(s.path, bytes.Clone(raw)); err != nil {
+		return raw, fmt.Errorf("write %s: %w", s.path, err)
+	}
+	return raw, nil
 }
 
 func (s *HandoffMarkerStore) nowUTC() (time.Time, error) {

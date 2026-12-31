@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/gofrs/flock"
@@ -77,13 +78,19 @@ func TestPruneContentFailureRemainsBestEffort(t *testing.T) {
 	failPath := backups[2]
 	laterPath := backups[1]
 	var attempts []string
-	pruneOldTimestampedWithRemove(livePath, 1, func(path string) error {
+	removed, failures, err := pruneOldTimestampedWithRemove(livePath, 1, "", func(path string) error {
 		attempts = append(attempts, path)
 		if path == failPath {
 			return errors.New("injected timestamped backup removal failure")
 		}
 		return os.Remove(path)
 	})
+	if err != nil || len(failures) != 1 || failures[0].Path != failPath || failures[0].Err == nil {
+		t.Fatalf("failure report = %v, %v", failures, err)
+	}
+	if !slices.Equal(removed, []string{laterPath, backups[0]}) {
+		t.Fatalf("removed paths = %v, want only successful unlinks in plan order", removed)
+	}
 	failIndex := -1
 	laterIndex := -1
 	for index, attempt := range attempts {
@@ -111,6 +118,48 @@ func TestPruneReleaseFailureIsTyped(t *testing.T) {
 	if err := os.WriteFile(backupPath, []byte("backup"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	releaseCause := injectPruneReleaseFailure(t, livePath)
+	err := PruneBackupsForBackupPath(backupPath, 1)
+	if !errors.Is(err, ErrConfigLockReleaseUnconfirmed) || !errors.Is(err, releaseCause) {
+		t.Fatalf("PruneBackupsForBackupPath error = %v, want lifecycle class and cause", err)
+	}
+	laterCandidate := livePath + backupSuffixPrefix + "20260802-000001"
+	laterNewest := livePath + backupSuffixPrefix + "20260802-000002"
+	if err := os.WriteFile(laterCandidate, []byte("later-candidate"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(laterNewest, []byte("later-newest"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := PruneBackupsForBackupPath(backupPath, 1); !errors.Is(err, ErrConfigLockReleaseUnconfirmed) {
+		t.Fatalf("later prune error = %v, want retained-lock fail-fast", err)
+	}
+	if _, err := os.Stat(laterCandidate); err != nil {
+		t.Fatalf("later retained-lock acquire reached content work: %v", err)
+	}
+}
+
+func TestCleanTimestampedBackupsReportsDeletionAndReleaseFailure(t *testing.T) {
+	live := filepath.Join(t.TempDir(), "client.json")
+	backup := live + backupSuffixPrefix + "20260801-000000"
+	if err := os.WriteFile(backup, []byte("backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cause := injectPruneReleaseFailure(t, live)
+	removed, failures, err := CleanTimestampedBackups(live, 0)
+	if !errors.Is(err, ErrConfigLockReleaseUnconfirmed) || !errors.Is(err, cause) {
+		t.Fatalf("release error = %v, want lifecycle class and cause", err)
+	}
+	if len(removed) != 1 || removed[0] != backup || len(failures) != 0 {
+		t.Fatalf("applied outcome lost: %v, %v", removed, failures)
+	}
+	if _, err := os.Stat(backup); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("reported removal = %v, want absent", err)
+	}
+}
+
+func injectPruneReleaseFailure(t *testing.T, livePath string) error {
+	t.Helper()
 	lockPath := livePath + ".lock"
 	releaseCause := errors.New("injected prune unlock failure")
 	previous := configFlockUnlockFn
@@ -132,22 +181,5 @@ func TestPruneReleaseFailureIsTyped(t *testing.T) {
 		unconfirmedConfigLockReleasesMu.Unlock()
 	})
 
-	err := PruneBackupsForBackupPath(backupPath, 1)
-	if !errors.Is(err, ErrConfigLockReleaseUnconfirmed) || !errors.Is(err, releaseCause) {
-		t.Fatalf("PruneBackupsForBackupPath error = %v, want lifecycle class and cause", err)
-	}
-	laterCandidate := livePath + backupSuffixPrefix + "20260802-000001"
-	laterNewest := livePath + backupSuffixPrefix + "20260802-000002"
-	if err := os.WriteFile(laterCandidate, []byte("later-candidate"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(laterNewest, []byte("later-newest"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := PruneBackupsForBackupPath(backupPath, 1); !errors.Is(err, ErrConfigLockReleaseUnconfirmed) {
-		t.Fatalf("later prune error = %v, want retained-lock fail-fast", err)
-	}
-	if _, err := os.Stat(laterCandidate); err != nil {
-		t.Fatalf("later retained-lock acquire reached content work: %v", err)
-	}
+	return releaseCause
 }

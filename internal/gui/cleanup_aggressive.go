@@ -76,10 +76,12 @@ type aggressiveCleanupRequest struct {
 //   - On apply success (apply=true, token matched): Token is omitted
 //     (the kill happened; there is no further token to honor).
 type aggressiveCleanupResponse struct {
-	Orphans []api.OrphanProcess `json:"orphans"`
-	Killed  int                 `json:"killed"`
-	Skipped int                 `json:"skipped"`
-	Token   string              `json:"token,omitempty"`
+	Orphans            []api.OrphanProcess `json:"orphans"`
+	Killed             int                 `json:"killed"`
+	Skipped            int                 `json:"skipped"`
+	Unconfirmed        *int                `json:"unconfirmed,omitempty"`
+	SettlementComplete *bool               `json:"settlement_complete,omitempty"`
+	Token              string              `json:"token,omitempty"`
 	// Code is set ONLY on the 409 token-mismatch body
 	// (CLEANUP_AGGRESSIVE_TOKEN_MISMATCH) so the GUI can distinguish a
 	// drifted-candidate-set refusal from any other non-200 response and
@@ -91,7 +93,6 @@ type aggressiveCleanupResponse struct {
 // in the 409 token-mismatch body. The GUI keys its "re-Preview" reset on
 // this exact string (bot #373 R2 Finding 1).
 const cleanupAggressiveTokenMismatchCode = "CLEANUP_AGGRESSIVE_TOKEN_MISMATCH"
-
 
 // cleanupAggressiveHandler handles POST /api/cleanup/aggressive. It
 // mirrors cleanupOrphansHandler's method/OS-gate/error contract:
@@ -242,12 +243,9 @@ func (s *Server) cleanupAggressiveHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 	resp := aggressiveCleanupResponse{Orphans: killed}
-	for _, o := range killed {
-		if o.KillErr == "" {
-			resp.Killed++
-		} else {
-			resp.Skipped++
-		}
-	}
+	summary := api.SummarizeCleanup(killed)
+	resp.Killed, resp.Skipped = summary.Killed, summary.Skipped
+	resp.Unconfirmed = &summary.Unconfirmed
+	resp.SettlementComplete = &summary.SettlementComplete
 	writeJSON(w, http.StatusOK, resp)
 }

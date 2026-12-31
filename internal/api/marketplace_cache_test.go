@@ -1,17 +1,139 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 )
+
+func TestMarketplaceKiCadProbeFollowsCuratedRegistryOrigin(t *testing.T) {
+	_ = hubMcpStateTestHelper(t)
+	read := func(path string) []byte {
+		t.Helper()
+		body, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	v2Body := read(v2CatalogPath())
+	v3Body := read(filepath.Join("..", "..", "marketplace", "v3", "catalog.json"))
+	v3Registry := strings.Replace(DefaultMarketplaceRegistryURL, "/v2/", "/v3/", 1)
+	for _, tc := range []struct {
+		name string
+		url  string
+		body []byte
+		want bool
+	}{
+		{"official V2", DefaultMarketplaceRegistryURL, v2Body, true},
+		{"official V3", v3Registry, v3Body, true},
+		{"custom V2", "https://catalog.example/custom/v2.json", v2Body, false},
+		{"custom V3", "https://catalog.example/custom/v3.json", v3Body, false},
+		{"V3 lookalike", v3Registry + "?mirror=1", v3Body, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := kiCadCatalogFixtureClient(t, tc.body, tc.url)
+			check := func(catalog *MarketplaceCatalog, source string) {
+				t.Helper()
+				kiCad := lookupKiCadFixtureEntry(t, catalog)
+				if marked := kiCadMarketplaceInstallGlob(kiCad) != ""; marked != tc.want {
+					t.Errorf("%s: curated install probe = %t, want %t", source, marked, tc.want)
+				}
+				if tc.want {
+					unresolved := *kiCad
+					unresolved.Env = map[string]string{
+						kiCadCLIEnvironment: filepath.Join(t.TempDir(), "missing.exe"),
+					}
+					draft, _, err := GenerateDraftManifest(&unresolved, GenerateOpts{WorkspaceFolder: t.TempDir()})
+					var admission *AdmissionError
+					if draft != "" || !errors.As(err, &admission) || admission.ID != "availability-probe" {
+						t.Errorf("%s: want an availability blocker and empty draft, got draft length %d and error %v", source, len(draft), err)
+					}
+
+					changed := *kiCad
+					changedSource := *changed.VendoredSource
+					changedSource.Repo = "https://github.com/example/other-kicad"
+					changed.VendoredSource = &changedSource
+					if marker := kiCadMarketplaceInstallGlob(&changed); marker != "" {
+						t.Errorf("%s: changed repository gained a curated install probe", source)
+					}
+				}
+			}
+			for _, load := range []struct {
+				name string
+				want MarketplaceSource
+			}{
+				{"fresh fetch", MarketplaceSourceFresh},
+				{"matching cache", MarketplaceSourceCached},
+			} {
+				catalog, src, err := LoadMarketplaceCatalogWithClient(context.Background(), client, tc.url)
+				if err != nil || src != load.want {
+					t.Fatalf("%s: source = %v, error = %v, want source %v", load.name, src, err, load.want)
+				}
+				check(catalog, load.name)
+			}
+			refreshed, err := RefreshMarketplaceCatalogWithClient(context.Background(), client, tc.url)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check(refreshed, "refresh")
+		})
+	}
+	catalog, err := ParseMarketplaceCatalog(v2Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if marker := kiCadMarketplaceInstallGlob(lookupKiCadFixtureEntry(t, catalog)); marker != "" {
+		t.Fatal("the raw parser marked a literal probe for installation discovery")
+	}
+	legacy := *lookupKiCadFixtureEntry(t, catalog)
+	if legacy.VendoredSource == nil {
+		t.Fatal("KiCad fixture is missing vendored_source")
+	}
+	legacySource := *legacy.VendoredSource
+	legacySource.Repo = "https://github.com/oaslananka/kicad-mcp"
+	legacy.VendoredSource = &legacySource
+	legacy.fromCuratedRegistry = true
+	if marker := kiCadMarketplaceInstallGlob(&legacy); marker == "" {
+		t.Fatal("the historical repository alias lost its curated-registry probe compatibility")
+	}
+	legacy.fromCuratedRegistry = false
+	if marker := kiCadMarketplaceInstallGlob(&legacy); marker != "" {
+		t.Fatal("the historical repository alias gained probe scope outside the curated registry")
+	}
+}
+
+func kiCadCatalogFixtureClient(t *testing.T, body []byte, url string) *http.Client {
+	t.Helper()
+	return &http.Client{Transport: healthProbeRoundTripper(func(req *http.Request) (*http.Response, error) {
+		if req.Method != http.MethodGet || req.URL.String() != url {
+			t.Fatalf("unexpected KiCad fixture request %s %s", req.Method, req.URL)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(body))}, nil
+	})}
+}
+
+func lookupKiCadFixtureEntry(t *testing.T, catalog *MarketplaceCatalog) *MarketplaceEntry {
+	t.Helper()
+	for i := range catalog.Entries {
+		if catalog.Entries[i].ID == "kicad" {
+			return &catalog.Entries[i]
+		}
+	}
+	t.Fatal("KiCad row missing from the catalog fixture")
+	return nil
+}
 
 func TestLoadMarketplaceCatalog_FreshFetch(t *testing.T) {
 	_ = hubMcpStateTestHelper(t)

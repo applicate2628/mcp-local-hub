@@ -70,6 +70,7 @@ Examples:
   ./bin/mcphub.exe upgrade --terminate-gui-for-upgrade # opt in to exact GUI/tray force-exit
   ./bin/mcphub.exe upgrade --terminate-gui-for-upgrade --stop-gui-owned-fleet-for-upgrade # opt in to exact GUI-owned fleet stop
   ./bin/mcphub.exe upgrade --complete-committed-recovery # only finish an existing Windows V3 commit_decided transaction
+  ./bin/mcphub.exe upgrade --complete-committed-recovery --repair-adopted-supervisor # restart a verified Job-bound fleet
   ./bin/mcphub.exe upgrade --recover-pending-transaction # only recover an existing pre-decision Windows V3 upgrade
 
   # Equivalent (older form):
@@ -92,6 +93,8 @@ Limitations:
   - --complete-committed-recovery is exclusive, Windows-only, and uses an
     external admitted Product solely to finish an identity-bound committed
     transaction. It never stages or promotes that external executable.
+  - --repair-adopted-supervisor requires --complete-committed-recovery alone.
+    It can interrupt services and close the GUI with unsaved work.
   - --recover-pending-transaction is exclusive, Windows-only, and restores
     only the journal-bound prior state through its existing recovery owner.
     It accepts an already healthy prior GUI and never stages this executor.
@@ -99,6 +102,10 @@ See also: install, setup, restart, stop.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			recovery, _ := cmd.Flags().GetBool("complete-committed-recovery")
 			pending, _ := cmd.Flags().GetBool("recover-pending-transaction")
+			repair, _ := cmd.Flags().GetBool("repair-adopted-supervisor")
+			if repair && (!recovery || len(args) != 0 || cmd.Flags().NFlag() != 2) {
+				return fmt.Errorf("UPGRADE_COMMITTED_RECOVERY_NOT_ADMITTED: --repair-adopted-supervisor requires only --complete-committed-recovery and takes no arguments")
+			}
 			if pending {
 				if recovery || len(args) != 0 || upgradeGUIRequested(cmd) || upgradeGUIOwnedFleetStopRequested(cmd) {
 					return fmt.Errorf("UPGRADE_PENDING_RECOVERY_NOT_ADMITTED: recovery is exclusive and takes no arguments or GUI-stop flags")
@@ -130,6 +137,8 @@ See also: install, setup, restart, stop.`,
 		"with --terminate-gui-for-upgrade: permit a verified GUI-child Job-bound supervisor fleet stop after V3 recovery preimage readback")
 	c.Flags().Bool("complete-committed-recovery", false,
 		"complete only an existing, identity-verified Windows V3 commit_decided Product upgrade; never stage or promote this executable")
+	c.Flags().Bool("repair-adopted-supervisor", false,
+		"with --complete-committed-recovery only: replace a verified adopted Windows Job-bound supervisor; interrupts services and may lose unsaved GUI work")
 	c.Flags().Bool("recover-pending-transaction", false,
 		"recover only an existing pre-decision Windows V3 Product upgrade and prove prior health; never stage or promote this executor")
 	return c

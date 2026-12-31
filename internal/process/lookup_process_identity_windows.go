@@ -3,6 +3,7 @@
 package process
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -44,19 +45,17 @@ var lookupBackendFn = realLookupBackend
 //  1. Primary path: PowerShell Get-CimInstance Win32_Process.
 //     Works on Win11 24H2+ where wmic.exe has been removed.
 //  2. Fallback path: wmic.exe process where ProcessId=<pid>.
-//     Used when PowerShell's CLM probe fails AND wmic is on PATH.
+//     Available only after a fresh restricted language result, before
+//     any FullLanguage or ambiguous PowerShell attempt in this lookup.
 //  3. Retry: up to 3 attempts spaced 1s apart on transient failure.
 //     Covers AV-scanner stalls observed on Win11 24H2+ field reports.
 //
 // Returns ErrProcessNotFound if the PID does not exist; other errors
 // are wrapped with the underlying call context.
 //
-// Input validation: negative or zero PIDs are rejected without
-// shelling out. PID 0 is the Idle Process pseudo-entry on Windows
-// and Win32_Process never returns it; rejecting it here is faster
-// than letting CIM return an empty result set.
+// Input validation rejects negative PIDs without launching a collector.
 // It is a context.Background() delegate of LookupProcessIdentityContext, so the
-// public signature and behavior are unchanged for every existing caller.
+// two entry points use the same dispatch and retry policy.
 func LookupProcessIdentity(pid int) (ProcessIdentity, error) {
 	return LookupProcessIdentityContext(context.Background(), pid)
 }
@@ -76,12 +75,13 @@ func LookupProcessIdentityContext(ctx context.Context, pid int) (ProcessIdentity
 		ctx = context.Background()
 	}
 
+	backend := identityQueryUnselected
 	var lastErr error
 	for attempt := 1; attempt <= lookupRetries; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return ProcessIdentity{}, err
 		}
-		id, err := lookupBackendFn(ctx, pid)
+		selected, id, err := lookupBackendFn(ctx, pid, backend)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ProcessIdentity{}, ctxErr
 		}
@@ -98,6 +98,12 @@ func LookupProcessIdentityContext(ctx context.Context, pid int) (ProcessIdentity
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return ProcessIdentity{}, err
 		}
+		// After WMIC fails, the next attempt needs fresh language evidence.
+		// Once PowerShell has been attempted or its status is ambiguous,
+		// a later restriction cannot authorize WMIC.
+		if selected == identityQueryPowerShell || (selected == identityQueryUnselected && !errors.Is(err, errIdentityCollectorsUnavailable)) {
+			backend = identityQueryPowerShell
+		}
 		lastErr = err
 		if attempt < lookupRetries {
 			// Context-aware backoff: abandon the wait the instant ctx fires.
@@ -111,28 +117,11 @@ func LookupProcessIdentityContext(ctx context.Context, pid int) (ProcessIdentity
 	return ProcessIdentity{}, fmt.Errorf("process: lookup PID %d failed after %d attempts: %w", pid, lookupRetries, lastErr)
 }
 
-// probePowerShellCLMFn is the injectable CLM probe the production
-// dispatcher consults. Tests swap it via swapProbePowerShellCLM to
-// drive the (psOK, err) decision matrix without shelling out to
-// powershell.exe. Defaults to the ctx-bounded probePowerShellCLMContext
-// (ProbePowerShellCLM() is its context.Background() delegate).
-var probePowerShellCLMFn = probePowerShellCLMContext
-
-// lookupViaPowerShellFn and lookupViaWmicFn are the injectable
-// terminal-path backends the production dispatcher fans out to once
-// the probe verdict is known. Tests swap them via
-// swapLookupViaPowerShell / swapLookupViaWmic to assert which path
-// the dispatcher chose without shelling out.
+// These transport seams are replaced only in tests.
 var (
-	lookupViaPowerShellFn = lookupViaPowerShell
-	lookupViaWmicFn       = lookupViaWmic
+	runPowerShellIdentityCommandFn = runPowerShellIdentityCommand
+	lookupViaWmicFn                = lookupViaWmic
 )
-
-// squatterLookupIdentity note: all four seams above now take a context so the
-// shell-outs they front (Get-CimInstance / wmic / the CLM probe) run under
-// exec.CommandContext and are killed on a caller deadline. The public
-// ProbePowerShellCLM() / LookupProcessIdentity() keep their non-ctx signatures
-// as context.Background() delegates.
 
 // wmicPathLookupFn is the injectable PATH probe for wmic.exe. Tests
 // swap it to simulate "wmic present" vs "wmic absent" hosts without
@@ -142,77 +131,47 @@ var wmicPathLookupFn = func() error {
 	return err
 }
 
-// realLookupBackend is the production resolver. Dispatch policy
-// (codex-r2-b-p1, round-1 remains):
-//
-//  1. Probe PowerShell CLM availability FIRST. If the probe itself
-//     errors (transport failure, powershell.exe absent), surface the
-//     error — do NOT silently fall through to wmic. A failed probe
-//     is an environmental defect the operator must see, not a
-//     trigger for a weaker fallback.
-//
-//  2. If CLM is available (probe returns (true, nil)), PowerShell is
-//     the canonical path. Any PS call error (transient AV stall,
-//     transport hang, weird JSON) is returned to the caller; the
-//     outer retry loop handles transient cases. Do NOT fall through
-//     to wmic — wmic is strictly for CLM-locked hosts, not a
-//     general-purpose "PS failed, try something else" alternative.
-//
-//  3. If CLM is locked (probe returns (false, nil)), try wmic.exe
-//     when it is on PATH. If wmic is absent, return a clear error
-//     naming both conditions so operators can either relax the
-//     security policy or install wmic.
-func realLookupBackend(ctx context.Context, pid int) (ProcessIdentity, error) {
-	backend, err := selectIdentityQueryBackend(ctx)
+func realLookupBackend(ctx context.Context, pid int, backend identityQueryBackend) (identityQueryBackend, ProcessIdentity, error) {
+	selected, out, err := queryQualifiedPowerShellIdentity(ctx, backend, scalarPowerShellIdentityScript(pid))
 	if err != nil {
 		if errors.Is(err, errIdentityCollectorsUnavailable) {
-			return ProcessIdentity{}, fmt.Errorf("process: PowerShell CLM-locked AND wmic.exe absent: cannot resolve PID %d", pid)
+			err = fmt.Errorf("resolve PID %d: %w", pid, err)
 		}
-		return ProcessIdentity{}, err
+		return selected, ProcessIdentity{}, err
 	}
-	if backend == identityQueryPowerShell {
-		return lookupViaPowerShellFn(ctx, pid)
+	if selected == identityQueryWMIC {
+		id, err := lookupViaWmicFn(ctx, pid)
+		return selected, id, err
 	}
-	return lookupViaWmicFn(ctx, pid)
+	id, err := parsePowerShellIdentity(out, pid)
+	return selected, id, err
 }
 
-// Scalar attempts and operation-local sets share the same selection policy.
-func selectIdentityQueryBackend(ctx context.Context) (identityQueryBackend, error) {
-	if err := ctx.Err(); err != nil {
-		return 0, err
+// An explicit language restriction can select WMIC before the operation
+// commits to PowerShell. An actual CIM failure cannot select WMIC.
+func queryQualifiedPowerShellIdentity(ctx context.Context, backend identityQueryBackend, query string) (identityQueryBackend, []byte, error) {
+	selected, out, err := runQualifiedPowerShellIdentityCommand(ctx, query)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return identityQueryUnselected, nil, ctxErr
 	}
-	clmAvailable, probeErr := probePowerShellCLMFn(ctx)
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
-	if probeErr != nil {
-		// Probe transport failed (powershell.exe missing, language-mode
-		// shell-out hung, etc.). Do NOT silently fall through to wmic;
-		// the operator needs to see the probe defect, not a downgraded
-		// answer from a fallback they did not opt into.
-		return 0, fmt.Errorf("process: PowerShell CLM probe failed: %w", probeErr)
-	}
-	if clmAvailable {
-		// FullLanguage mode confirmed — PowerShell is canonical.
-		// Any error here is returned as-is; the outer retry loop
-		// covers transient stalls. wmic is intentionally NOT
-		// consulted: it is a CLM-locked-host fallback, not an
-		// alternative path on healthy hosts.
-		return identityQueryPowerShell, nil
-	}
-	// CLM-locked (probe returned (false, nil)). Use wmic.exe if
-	// present; otherwise emit a clear error naming both conditions
-	// so operators know what to change.
-	if err := wmicPathLookupFn(); err == nil {
-		if err := ctx.Err(); err != nil {
-			return 0, err
+	if backend == identityQueryPowerShell && selected != identityQueryPowerShell {
+		if err == nil {
+			err = errors.New("process: PowerShell language mode became restricted during identity lookup")
 		}
-		return identityQueryWMIC, nil
+		return backend, nil, err
 	}
+	if err != nil || selected == identityQueryPowerShell {
+		return selected, out, err
+	}
+
+	wmicErr := wmicPathLookupFn()
 	if err := ctx.Err(); err != nil {
-		return 0, err
+		return identityQueryUnselected, nil, err
 	}
-	return 0, errIdentityCollectorsUnavailable
+	if wmicErr != nil {
+		return identityQueryUnselected, nil, errIdentityCollectorsUnavailable
+	}
+	return identityQueryWMIC, nil, nil
 }
 
 // psCimRecord mirrors the JSON shape produced by ConvertTo-Json
@@ -225,45 +184,20 @@ type psCimRecord struct {
 	CreationDateUnix int64  `json:"CreationDateUnix"`
 }
 
-// lookupViaPowerShell shells out to powershell.exe to fetch the row.
-//
-// The `[DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds()`
-// projection emits Unix seconds as an integer directly, sidestepping
-// the locale-formatted CIM date trap: the spec's original
-// `Get-Date -UFormat %s` snippet returns a culture-formatted float
-// (e.g., `1778981273,47784` on ru-RU hosts where `,` is the decimal
-// separator), and an `[int64]` cast on that string concatenates the
-// digits rather than parsing the float — producing values ~10^14
-// instead of ~10^9. `DateTimeOffset.ToUnixTimeSeconds` is
-// culture-invariant and returns a proper Int64.
-//
-// CIM Win32_Process.CreationDate.Kind == Local, so
-// `[DateTimeOffset]::new(DateTime)` is correct here:
-// DateTimeOffset uses the local timezone offset for Kind=Local
-// DateTimes, then ToUnixTimeSeconds normalizes to UTC epoch.
-//
-// ConvertTo-Json -Compress returns a JSON object for a single match
-// and a JSON array for multiple matches — Win32_Process is keyed on
-// ProcessId so a single-PID filter always returns 0 or 1 rows.
-// Empty result = ConvertTo-Json emits nothing (zero bytes), which we
-// detect and map to ErrProcessNotFound.
-func lookupViaPowerShell(ctx context.Context, pid int) (ProcessIdentity, error) {
-	// Note: the embedded `$_` is a PowerShell automatic variable for
-	// the current pipeline item — must NOT be escaped on the Go side
-	// (no Go string interpolation collides with `$`).
-	script := fmt.Sprintf(
+// CIM exposes local CreationDate values. DateTimeOffset converts them to
+// integral UTC seconds without going through a locale-formatted number.
+const powerShellIdentityCreationDate = "@{Name='CreationDateUnix';Expression={[int64]([System.DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds())}}"
+
+func scalarPowerShellIdentityScript(pid int) string {
+	return fmt.Sprintf(
 		"Get-CimInstance -ClassName Win32_Process -Filter 'ProcessId=%d' | "+
 			"Select-Object Name, CommandLine, ExecutablePath, "+
-			"@{Name='CreationDateUnix';Expression={[int64]([System.DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds())}} | "+
-			"ConvertTo-Json -Compress",
+			powerShellIdentityCreationDate+" | ConvertTo-Json -Compress",
 		pid,
 	)
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	NoConsole(cmd)
-	out, err := cmd.Output()
-	if err != nil {
-		return ProcessIdentity{}, fmt.Errorf("powershell Get-CimInstance: %w", err)
-	}
+}
+
+func parsePowerShellIdentity(out []byte, pid int) (ProcessIdentity, error) {
 	trimmed := strings.TrimSpace(string(out))
 	if trimmed == "" || trimmed == "null" {
 		return ProcessIdentity{}, ErrProcessNotFound
@@ -361,69 +295,91 @@ func parseWmicIdentityCSV(out []byte, pid int) (ProcessIdentity, error) {
 	return identityFromCIMRecord(pid, psCimRecord{Name: name, CommandLine: cmdLine, ExecutablePath: exePath, CreationDateUnix: createdUnix}), nil
 }
 
-// ProbePowerShellCLM verifies PowerShell is available in FullLanguage
-// mode (not Constrained Language Mode).
-//
-// Two-step probe per spec §"Forward migration steps" line 272:
-//
-//  1. $ExecutionContext.SessionState.LanguageMode must equal
-//     `FullLanguage`.
-//  2. Dry-run Get-CimInstance with ProcessId=0 must not error
-//     (covers granular AppLocker/WDAC policies that block CIM
-//     provider DLLs even in FullLanguage mode).
-//
-// Returns (false, nil) when either step rejects PowerShell — the
-// caller distinguishes this from a transport error (returned as
-// (false, err)) to decide whether to fall back to wmic or abort
-// the caller.
-//
-// Implementation note: powershell.exe absent from PATH counts as
-// transport error, not CLM-lock, because the diagnostic is different
-// — the operator needs to know whether to install PS or to relax
-// the security policy.
+const (
+	powerShellIdentityReady      = "MCPHUB_IDENTITY_READY"
+	powerShellIdentityRestricted = "MCPHUB_IDENTITY_RESTRICTED"
+	powerShellIdentityQuerying   = "MCPHUB_IDENTITY_QUERYING"
+
+	powerShellIdentityLanguageGate = `
+if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
+	'` + powerShellIdentityRestricted + `'
+	exit 0
+}
+`
+	powerShellIdentityQualification = powerShellIdentityLanguageGate + `
+try {
+	$null = Get-CimInstance -ClassName Win32_Process -Filter 'ProcessId=0' | Select-Object ProcessId | ConvertTo-Json -Compress
+	if (-not $?) {
+		'` + powerShellIdentityRestricted + `'
+		exit 0
+	}
+} catch {
+	'` + powerShellIdentityRestricted + `'
+	exit 0
+}
+'` + powerShellIdentityReady + `'
+`
+)
+
+// ProbePowerShellCLM checks FullLanguage and CIM capability. An explicit
+// restriction returns (false, nil); a transport failure returns an error.
 func ProbePowerShellCLM() (bool, error) {
-	return probePowerShellCLMContext(context.Background())
+	backend, _, err := runQualifiedPowerShellIdentityCommand(context.Background(), "")
+	return backend == identityQueryPowerShell, err
 }
 
-// probePowerShellCLMContext is the context-bounded probe: both PowerShell
-// shell-outs run under exec.CommandContext so a caller deadline kills a hung
-// language-mode / CIM dry-run probe. ProbePowerShellCLM() delegates here with
-// context.Background(), keeping its public non-ctx signature byte-identical.
-func probePowerShellCLMContext(ctx context.Context) (bool, error) {
-	if _, err := exec.LookPath("powershell.exe"); err != nil {
-		return false, fmt.Errorf("powershell.exe not on PATH: %w", err)
-	}
-
-	// Step (a): language mode probe.
-	cmdLang := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-		"$ExecutionContext.SessionState.LanguageMode")
-	NoConsole(cmdLang)
-	outLang, errLang := cmdLang.Output()
+func runQualifiedPowerShellIdentityCommand(ctx context.Context, query string) (identityQueryBackend, []byte, error) {
 	if err := ctx.Err(); err != nil {
-		return false, err
+		return 0, nil, err
 	}
-	if errLang != nil {
-		return false, fmt.Errorf("powershell language-mode probe: %w", errLang)
+	script := powerShellIdentityQualification
+	if query != "" {
+		// Emit readiness only after both collection and projection complete.
+		// A successful scalar query with no rows emits an explicit JSON null.
+		script = powerShellIdentityLanguageGate + "'" + powerShellIdentityQuerying + "'\n" +
+			"$ErrorActionPreference='Stop'\n$identityPayload = & {\n" + query + "\n}\n" +
+			"if ($null -eq $identityPayload) { $identityPayload = 'null' }\n" +
+			"'" + powerShellIdentityReady + "'\n$identityPayload"
 	}
-	mode := strings.TrimSpace(string(outLang))
-	if !strings.EqualFold(mode, "FullLanguage") {
-		return false, nil
+	out, err := runPowerShellIdentityCommandFn(ctx, script)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return 0, nil, ctxErr
 	}
+	line, payload, hasMarker := bytes.Cut(out, []byte("\n"))
+	if hasMarker {
+		switch string(bytes.TrimSuffix(line, []byte("\r"))) {
+		case powerShellIdentityReady:
+			if query == "" {
+				if err != nil {
+					return identityQueryPowerShell, nil, fmt.Errorf("powershell Get-CimInstance: %w", err)
+				}
+				return identityQueryPowerShell, payload, nil
+			}
+		case powerShellIdentityQuerying:
+			if query != "" {
+				if err != nil {
+					return identityQueryPowerShell, nil, fmt.Errorf("powershell Get-CimInstance Win32_Process after FullLanguage qualification: %w", err)
+				}
+				completion, jsonPayload, ok := bytes.Cut(payload, []byte("\n"))
+				if ok && string(bytes.TrimSuffix(completion, []byte("\r"))) == powerShellIdentityReady && len(bytes.TrimSpace(jsonPayload)) != 0 {
+					return identityQueryPowerShell, jsonPayload, nil
+				}
+				return identityQueryPowerShell, nil, errors.New("process: PowerShell CIM query completion or result missing")
+			}
+		case powerShellIdentityRestricted:
+			if err == nil && len(bytes.TrimSpace(payload)) == 0 {
+				return identityQueryWMIC, nil, nil
+			}
+		}
+	}
+	if err == nil {
+		err = errors.New("missing or invalid capability result")
+	}
+	return 0, nil, fmt.Errorf("process: PowerShell CLM probe failed: %w", err)
+}
 
-	// Step (b): dry-run Get-CimInstance with ProcessId=0 — always
-	// returns empty result set in FullLanguage; any non-zero exit
-	// means the cmdlet itself is blocked.
-	cmdCim := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-		"Get-CimInstance -ClassName Win32_Process -Filter 'ProcessId=0' | "+
-			"Select-Object ProcessId | ConvertTo-Json -Compress")
-	NoConsole(cmdCim)
-	errCim := cmdCim.Run()
-	if err := ctx.Err(); err != nil {
-		return false, err
-	}
-	if errCim != nil {
-		return false, nil
-	}
-
-	return true, nil
+func runPowerShellIdentityCommand(ctx context.Context, script string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	NoConsole(cmd)
+	return cmd.Output()
 }

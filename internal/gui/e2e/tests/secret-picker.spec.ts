@@ -4,9 +4,7 @@
 // AddServer / EditServer env-variable rows.
 //
 // Pattern notes (mirrors edit-server.spec.ts):
-// - seedManifest writes <name>/manifest.yaml into e2e/bin/servers/ so the
-//   GUI binary can serve it via /api/manifest/get?name=<name>. Each test
-//   uses a unique name prefix to avoid parallel-worker collisions.
+// - seedManifest uses the same isolated home as /api/manifest/get.
 // - initVaultAndAdd calls the real server API to initialize the vault and
 //   add secrets into the per-test HOME (LOCALAPPDATA=hub.home on Windows).
 // - Vault is at <hub.home>/mcp-local-hub/secrets.age (Windows) or
@@ -16,25 +14,7 @@
 // - The Environment accordion starts collapsed; tests must click it open
 //   before interacting with env rows.
 
-import { test, expect } from "../fixtures/hub";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// serversDir matches what defaultManifestDir() returns in the E2E env.
-// The binary lives at e2e/bin/mcphub.exe; sibling check wins first.
-const serversDir = resolve(__dirname, "..", "bin", "servers");
-
-// seedManifest writes <name>/manifest.yaml into e2e/bin/servers/ so the
-// GUI binary can serve it via /api/manifest/get?name=<name>.
-function seedManifest(name: string, yaml: string): void {
-  const dir = path.join(serversDir, name);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "manifest.yaml"), yaml, "utf-8");
-}
+import { test, expect, seedManifest } from "../fixtures/hub";
 
 // initVaultAndAdd calls the real server API to initialize the vault (POST
 // /api/secrets/init) and then add each secret (POST /api/secrets). The vault
@@ -206,6 +186,7 @@ test.describe("A3-b SecretPicker E2E", () => {
   }) => {
     const name = "e2e-picker-s4-broken";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -253,6 +234,7 @@ client_bindings:
   }) => {
     const name = "e2e-picker-s5-multi";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -294,6 +276,7 @@ client_bindings:
   }) => {
     const name = "e2e-picker-s6-create";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -354,6 +337,7 @@ client_bindings:
   }) => {
     const name = "e2e-picker-s7-409";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -438,6 +422,7 @@ client_bindings:
   }) => {
     const name = "e2e-picker-s8-decrypt";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -549,6 +534,7 @@ client_bindings:
   }) => {
     const name = "e2e-picker-s10-refresh-fail";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global

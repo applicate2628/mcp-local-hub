@@ -91,7 +91,7 @@ func TestRestartV3_FeatureGateInertMatrix(t *testing.T) {
 
 		exitCalls := 0
 		originalExit := selfRestartExitFn
-		selfRestartExitFn = func() { exitCalls++ }
+		selfRestartExitFn = func(int) { exitCalls++ }
 		t.Cleanup(func() {
 			selfRestartExitFn = originalExit
 		})

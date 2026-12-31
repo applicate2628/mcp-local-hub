@@ -451,27 +451,72 @@ func (a *API) ManifestGetWithHash(name string) (string, string, error) {
 	return a.ManifestGetInWithHash(dir, name)
 }
 
+// ManifestCreatedError confirms publication despite a later cleanup or lock
+// release failure. The caller must not replay creation.
+type ManifestCreatedError struct{ Cause error }
+
+func (e *ManifestCreatedError) Error() string {
+	return "manifest created; cleanup or lock release unconfirmed: " + e.Cause.Error()
+}
+func (e *ManifestCreatedError) Unwrap() error { return e.Cause }
+
 // ManifestCreate writes a new manifest under the canonical servers dir.
 // Rejects if the server name already has a manifest; use ManifestEdit
 // to change existing ones. The per-manifest adopt lease serializes creation
 // with adopt/de-adopt recovery through their final cleanup boundary.
-func (a *API) ManifestCreate(name, yaml string) (err error) {
+func (a *API) ManifestCreate(name, yaml string) error {
+	_, err := a.ManifestCreateWithHash(name, yaml)
+	return err
+}
+
+// ManifestCreateWithHash returns the revision of the exact published bytes.
+// A nonempty hash can accompany ManifestCreatedError when publication succeeded
+// but cleanup or lock release is unconfirmed.
+func (a *API) ManifestCreateWithHash(name, yaml string) (string, error) {
+	return a.manifestCreateWithLeaseOwner(name, yaml, manifestMutationLeaseOwner{})
+}
+
+func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOwner) (string, error) {
+	return a.manifestCreateWithAdmission(name, yaml, owner, nil, nil)
+}
+
+func (a *API) manifestCreateWithAdmission(name, yaml string, owner AdoptLeaseOwner, admit func() error, publish func(string, string) (string, error)) (hash string, err error) {
 	if err := checkManifestName(name); err != nil {
-		return err
+		return "", err
 	}
-	lease, acquired, leaseErr := acquireAdoptLeaseForApply(manifestMutationLeaseOwner{}, name)
+	lease, acquired, leaseErr := acquireAdoptLeaseForApply(owner, name)
 	if leaseErr != nil || !acquired {
 		if leaseErr == nil {
 			leaseErr = newLeaseFailure(adoptLeaseFailureBusy, true, false)
 		}
-		return fmt.Errorf("manifest create: acquire per-manifest lease for %q: %w", name, leaseErr)
+		return "", fmt.Errorf("manifest create: acquire per-manifest lease for %q: %w", name, leaseErr)
 	}
 	defer func() {
 		if unlockErr := lease.Unlock(); unlockErr != nil {
-			err = errors.Join(err, fmt.Errorf("manifest create: release per-manifest lease for %q: %w", name, unlockErr))
+			releaseErr := fmt.Errorf("manifest create: release per-manifest lease for %q: %w", name, unlockErr)
+			if err == nil && hash != "" {
+				err = &ManifestCreatedError{Cause: releaseErr}
+			} else {
+				err = errors.Join(err, releaseErr)
+			}
 		}
 	}()
-	return a.manifestCreateWithAdoptLeaseHeld(name, yaml)
+	if admit != nil {
+		if err := admit(); err != nil {
+			return "", err
+		}
+	}
+	if publish != nil {
+		return publish(name, yaml)
+	}
+	err = a.manifestCreateWithAdoptLeaseHeld(name, yaml)
+	var created *ManifestCreatedError
+	if err == nil || errors.As(err, &created) {
+		// Storage publishes exactly this YAML. A later read could observe
+		// a different writer's revision and cannot certify this one.
+		hash = ManifestHashContent([]byte(yaml))
+	}
+	return hash, err
 }
 
 // manifestCreateWithAdoptLeaseHeld is the canonical-dir write used by callers
@@ -485,9 +530,18 @@ func (a *API) manifestCreateWithAdoptLeaseHeld(name, yaml string) error {
 }
 
 func (a *API) manifestCreateInWithAdoptLeaseHeld(dir, name, yaml string) error {
-	return runManifestMutationUnderVaultLock(name, func() error {
-		return a.ManifestCreateIn(dir, name, yaml)
+	// Capture the write result inside the transaction. Its own unlock can
+	// fail after publication, before the outer manifest lease is released.
+	published := false
+	err := runManifestMutationUnderVaultLock(name, func() error {
+		writeErr := a.ManifestCreateIn(dir, name, yaml)
+		published = writeErr == nil
+		return writeErr
 	})
+	if published && err != nil {
+		return &ManifestCreatedError{Cause: err}
+	}
+	return err
 }
 
 // ManifestExists reports whether the default manifest dir already has the
@@ -554,7 +608,7 @@ func (a *API) ManifestCreateIn(dir, name, yaml string) error {
 	}
 	target := filepath.Join(dir, name, "manifest.yaml")
 	if _, err := os.Stat(target); err == nil {
-		return fmt.Errorf("manifest %q already exists at %s; use edit instead: %w", name, target, ErrManifestNameExists)
+		return manifestNameExists(target)
 	}
 	if warnings := a.validateManifestForStorageName(name, yaml); len(warnings) > 0 {
 		return fmt.Errorf("manifest has validation errors: %s", strings.Join(warnings, "; "))
@@ -569,7 +623,11 @@ func (a *API) ManifestCreateIn(dir, name, yaml string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 		return err
 	}
-	return os.WriteFile(target, []byte(yaml), 0644)
+	storage := a.manifestStorage
+	if storage == nil {
+		storage = &manifestCreateStorage{write: (*os.File).Write, publish: publishManifestNoReplace, remove: os.Remove}
+	}
+	return storage.create(target, []byte(yaml))
 }
 
 // ManifestEdit replaces an existing manifest after validation. Fails if
@@ -783,11 +841,8 @@ func parseManifestForName(name string, data []byte) (*config.ServerManifest, err
 	return m, nil
 }
 
-// ErrManifestHashMismatch is returned by ManifestEditInWithHash when
-// the on-disk manifest's current content hash does not match the
-// client-supplied expectedHash. The GUI maps this to the stale-file
-// banner (A2b D3). Passing an empty expectedHash skips the check —
-// used by Force Save which re-reads at save-time.
+// ErrManifestHashMismatch is returned by a version-bound manifest operation when
+// the selected manifest no longer matches the caller's expected revision.
 var ErrManifestHashMismatch = errors.New("manifest hash mismatch: file changed on disk since it was loaded")
 
 // ManifestEditInWithHash replaces an existing manifest atomically via

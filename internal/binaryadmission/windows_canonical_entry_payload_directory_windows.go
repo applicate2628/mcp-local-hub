@@ -400,6 +400,60 @@ func (o *WindowsCanonicalEntrySetV1) releasePayloadDirectoryBorrow() error {
 	return nil
 }
 
+// openExactMemberDirectory holds the selected directory only after proving its
+// volume, file index, creation time, and ordinary-directory attributes.
+func openExactMemberDirectory(parent windows.Handle, leaf string, access, share uint32, expected WindowsCanonicalEntryDirectoryIdentityV1) (handle windows.Handle, closeErr, err error) {
+	handle, err = canonicalEntryOpenNative(parent, leaf, true, access, share, windows.FILE_OPEN)
+	if err == nil {
+		var actual WindowsCanonicalEntryDirectoryIdentityV1
+		actual, err = canonicalPayloadDirectoryHandleIdentity(handle)
+		if err == nil && actual != expected {
+			err = errors.New("original member directory name no longer selects its created object")
+		}
+	}
+	if err != nil {
+		if handle != 0 {
+			closeErr = windows.CloseHandle(handle)
+		}
+		return 0, closeErr, err
+	}
+	return handle, nil, nil
+}
+
+func (d *WindowsCanonicalEntryPayloadDirectoryV1) openMemberDirectoryDisposalHandle(ctx context.Context, leaf string, expected WindowsCanonicalEntryDirectoryIdentityV1, result *WindowsCanonicalEntryMoveResultV1) (operation windows.Handle, retErr error) {
+	const denyDelete = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE
+	parent := windows.Handle(d.parent.file.Fd())
+	// Access zero requests just the metadata and synchronization rights added by
+	// canonicalEntryOpenNative. The bridge preserves object identity across the
+	// handoff while allowing the separate DELETE handle to deny delete sharing.
+	bridge, closeErr, err := openExactMemberDirectory(parent, leaf, 0, denyDelete|windows.FILE_SHARE_DELETE, expected)
+	result.CloseError = closeErr
+	if err != nil || closeErr != nil {
+		return 0, err
+	}
+	defer func() {
+		if err := windows.CloseHandle(bridge); err != nil {
+			result.CloseError = errors.Join(result.CloseError, err)
+			if operation != 0 {
+				result.CloseError = errors.Join(result.CloseError, windows.CloseHandle(operation))
+				operation = 0
+			}
+		}
+	}()
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	// Keep the registered directory object so borrowers fail closed after the
+	// publication handle is consumed, even if acquiring DELETE later fails.
+	d.ready = false
+	result.CloseError = canonicalEntryCloseOriginalMember(d.guard, d.directory)
+	if result.CloseError != nil {
+		return 0, nil
+	}
+	operation, result.CloseError, retErr = openExactMemberDirectory(parent, leaf, windows.DELETE, denyDelete, expected)
+	return operation, retErr
+}
+
 func (d *WindowsCanonicalEntryPayloadDirectoryV1) DisposeOriginalIfEmpty(ctx context.Context) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
 	result.Member = "payload-directory"
 	result.SourceRelative = canonicalPayloadDirectoryRelativeV1()
@@ -422,6 +476,9 @@ func (d *WindowsCanonicalEntryPayloadDirectoryV1) DisposeOriginalIfEmpty(ctx con
 	defer func() {
 		result.Error = errors.Join(retErr, result.CloseError)
 		retErr = result.Error
+		if d.memberSnapshot != nil && !result.Applied && result.CloseError != nil {
+			d.closeError = errors.Join(d.closeError, result.CloseError)
+		}
 		if result.Applied {
 			copy := result
 			d.disposition = &copy
@@ -439,31 +496,51 @@ func (d *WindowsCanonicalEntryPayloadDirectoryV1) DisposeOriginalIfEmpty(ctx con
 	if d.borrowers != 0 {
 		return result, errors.New("original payload child borrowers are not settled")
 	}
-	h, err := canonicalEntryOpenNative(windows.Handle(d.parent.file.Fd()), leaf, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
-	if err != nil {
-		return result, err
+	var operation windows.Handle
+	if d.memberSnapshot != nil {
+		var err error
+		operation, err = d.openMemberDirectoryDisposalHandle(ctx, leaf, directoryID, &result)
+		if err != nil || result.CloseError != nil {
+			return result, err
+		}
+		defer func() {
+			if operation != 0 {
+				result.CloseError = errors.Join(result.CloseError, windows.CloseHandle(operation))
+			}
+		}()
+	} else {
+		h, err := canonicalEntryOpenNative(windows.Handle(d.parent.file.Fd()), leaf, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
+		if err != nil {
+			return result, err
+		}
+		current, queryErr := canonicalPayloadDirectoryHandleIdentity(h)
+		result.CloseError = windows.CloseHandle(h)
+		if queryErr != nil || result.CloseError != nil {
+			return result, queryErr
+		}
+		if current != directoryID {
+			return result, errors.New("original payload name no longer selects its created object")
+		}
+		operation = windows.Handle(d.directory.file.Fd())
 	}
-	current, queryErr := canonicalPayloadDirectoryHandleIdentity(h)
-	result.CloseError = windows.CloseHandle(h)
-	if queryErr != nil || result.CloseError != nil {
-		return result, queryErr
-	}
-	if current != directoryID {
-		return result, errors.New("original payload name no longer selects its created object")
-	}
-	if err = ctx.Err(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return result, err
 	}
 	remove := byte(1)
 	var iosb windows.IO_STATUS_BLOCK
 	result.Attempted = true
-	err = windows.NtSetInformationFile(windows.Handle(d.directory.file.Fd()), &iosb, &remove, uint32(unsafe.Sizeof(remove)), windows.FileDispositionInformation)
+	err := windows.NtSetInformationFile(operation, &iosb, &remove, uint32(unsafe.Sizeof(remove)), windows.FileDispositionInformation)
 	canonicalEntryReceiveNativeStatus(&result, err)
 	if err != nil {
 		return result, err
 	} // Native directory emptiness is authoritative.
 	result.Applied = true
-	result.CloseError = canonicalEntryCloseOriginalMember(d.guard, d.directory)
+	if d.memberSnapshot != nil {
+		result.CloseError = windows.CloseHandle(operation)
+		operation = 0
+	} else {
+		result.CloseError = canonicalEntryCloseOriginalMember(d.guard, d.directory)
+	}
 	probe, absenceErr := canonicalEntryOpenNative(windows.Handle(d.parent.file.Fd()), leaf, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
 	if absenceErr == nil {
 		result.CloseError = errors.Join(result.CloseError, windows.CloseHandle(probe))
@@ -493,7 +570,7 @@ func (d *WindowsCanonicalEntryPayloadDirectoryV1) Close() error {
 	}
 	d.closed = true
 	if d.guard != nil {
-		d.closeError = d.guard.Close()
+		d.closeError = errors.Join(d.closeError, d.guard.Close())
 	}
 	return d.closeError
 }

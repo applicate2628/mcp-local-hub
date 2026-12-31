@@ -22,6 +22,11 @@ type targetSettlementHarness struct {
 
 func newTargetSettlementHarness(t *testing.T) *targetSettlementHarness {
 	t.Helper()
+	return newTargetSettlementHarnessWithLoop(t, nil)
+}
+
+func newTargetSettlementHarnessWithLoop(t *testing.T, beforeController func(*supervisorController, api.LoopEvent) bool) *targetSettlementHarness {
+	t.Helper()
 	workspace := t.TempDir()
 	registryPath := filepath.Join(t.TempDir(), "workspaces.yaml")
 	registeredAt := time.Date(2026, 8, 2, 10, 11, 12, 123456789, time.UTC)
@@ -64,7 +69,11 @@ func newTargetSettlementHarness(t *testing.T) *targetSettlementHarness {
 			return supervisorLivenessVerdict{Live: true, PortBound: true, OwnershipProof: supervisorLivenessProofPortOwnerPID}
 		},
 	}
-	loop.RegisterHandler(ctrl.handleLoopEvent)
+	loop.RegisterHandler(func(ev api.LoopEvent) {
+		if beforeController == nil || !beforeController(ctrl, ev) {
+			ctrl.handleLoopEvent(ev)
+		}
+	})
 	loopCtx, cancel := context.WithCancel(context.Background())
 	loopDone := make(chan struct{})
 	go func() {
@@ -416,5 +425,121 @@ func TestReconcileIPC_TargetSettlementIsReturnedForExactGeneration(t *testing.T)
 	}
 	if body.TargetSettlement.State != api.ReconcileTargetSettlementReady || body.TargetSettlement.Target != target {
 		t.Fatalf("TargetSettlement = %+v, want ready exact target", body.TargetSettlement)
+	}
+}
+
+func TestSettleReconcileTarget_ExitingActorCannotReady(t *testing.T) {
+	for _, duringProbe := range []bool{false, true} {
+		name := "exit already in flight"
+		if duringProbe {
+			name = "exit started during liveness probe"
+		}
+		t.Run(name, func(t *testing.T) {
+			h := newTargetSettlementHarness(t)
+			task := canonicalSupervisorTaskName(h.target.TaskName)
+			h.ctrl.smStates.Store(task, api.StRunning)
+
+			terminating := make(chan struct{})
+			releaseTerminate := make(chan struct{})
+			defer close(releaseTerminate)
+			h.ctrl.terminate = func(api.SupervisorDaemon) error {
+				close(terminating)
+				if duringProbe {
+					<-releaseTerminate
+				}
+				return errors.New("synthetic termination remains unconfirmed")
+			}
+			requestExit := func() {
+				h.ctrl.eventLoop.Post(api.LoopEvent{Kind: api.EvRequestGraceful, TaskName: h.target.TaskName})
+			}
+			if !duringProbe {
+				requestExit()
+			}
+			probes := 0
+			h.ctrl.targetLivenessProbe = func(ctx context.Context, _ api.SupervisorDaemon, _ DaemonRuntimeEntry, _ time.Time) supervisorLivenessVerdict {
+				probes++
+				if duringProbe {
+					requestExit()
+					select {
+					case <-terminating:
+					case <-ctx.Done():
+						t.Fatalf("controller did not enter termination during the probe: %v", ctx.Err())
+					}
+				}
+				return supervisorLivenessVerdict{Live: true, PortBound: true, OwnershipProof: supervisorLivenessProofPortOwnerPID}
+			}
+			h.ctrl.targetSettlementWait = func(context.Context) error { return context.DeadlineExceeded }
+
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			got := h.ctrl.settleReconcileTarget(ctx, h.target)
+			current, _ := h.ctrl.tracker.Get(h.target.TaskName)
+			state, _ := h.ctrl.GetSMState(task)
+			if state != api.StExiting || current.State != daemonRuntimeStateRunning || current.CurrentPID != 4812 {
+				t.Fatalf("fixture lost the terminating actor: controller=%v tracker=%+v", state, current)
+			}
+			if got.State != api.ReconcileTargetSettlementIncomplete || got.Reason != api.ReconcileTargetReasonSettlementTimeout || got.CurrentPID != current.CurrentPID {
+				t.Fatalf("an exiting actor with a live listener cannot settle Ready: %+v", got)
+			}
+			wantProbes := 0
+			if duringProbe {
+				wantProbes = 1
+			}
+			if probes != wantProbes {
+				t.Fatalf("liveness probes = %d, want %d", probes, wantProbes)
+			}
+		})
+	}
+}
+
+func TestSettleReconcileTarget_StopReceiptDuringProbeCannotReady(t *testing.T) {
+	h := newTargetSettlementHarness(t)
+	task := canonicalSupervisorTaskName(h.target.TaskName)
+	h.ctrl.smStates.Store(task, api.StRunning)
+	statePath := filepath.Join(t.TempDir(), "supervisor-state.json")
+	h.ctrl.targetLivenessProbe = func(context.Context, api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+		port := h.target.ExpectedPort
+		_, err := h.ctrl.tracker.BeginStopSettlementBatch(statePath, api.StopBatchCommandV1{
+			ProtocolVersion: 1,
+			BatchID:         "selected-proxy-stop",
+			Targets:         []api.StopBatchTargetV1{{TaskName: task, ExpectedPort: port}},
+		}, map[string]int{task: port})
+		if err != nil {
+			t.Fatalf("persist original stop registration: %v", err)
+		}
+		return supervisorLivenessVerdict{Live: true, PortBound: true, OwnershipProof: supervisorLivenessProofPortOwnerPID}
+	}
+	h.ctrl.targetSettlementWait = func(context.Context) error { return context.DeadlineExceeded }
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	got := h.ctrl.settleReconcileTarget(ctx, h.target)
+	receipt, pending := h.ctrl.tracker.StopSettlementReceipt(task)
+	if !pending || receipt.PID != 4812 || receipt.PIDGeneration != 1 {
+		t.Fatalf("fixture has no stop registration for the original actor: %+v", receipt)
+	}
+	if got.State != api.ReconcileTargetSettlementIncomplete || got.Reason != api.ReconcileTargetReasonSettlementTimeout || got.CurrentPID != receipt.PID {
+		t.Fatalf("a live actor with an unresolved stop registration cannot settle Ready: %+v", got)
+	}
+}
+
+func TestSettleReconcileTarget_CanceledAfterPositiveLivenessCannotReady(t *testing.T) {
+	h := newTargetSettlementHarness(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	h.ctrl.targetLivenessProbe = func(probeCtx context.Context, _ api.SupervisorDaemon, _ DaemonRuntimeEntry, _ time.Time) supervisorLivenessVerdict {
+		if err := probeCtx.Err(); err != nil {
+			t.Fatalf("liveness probe started with an invalid context: %v", err)
+		}
+		cancel()
+		return supervisorLivenessVerdict{Live: true, PortBound: true, OwnershipProof: supervisorLivenessProofPortOwnerPID}
+	}
+
+	got := h.ctrl.settleReconcileTarget(ctx, h.target)
+	if got.State != api.ReconcileTargetSettlementIncomplete || got.Reason != api.ReconcileTargetReasonSettlementCancelled || got.Error != context.Canceled.Error() {
+		t.Fatalf("settlement after cancellation = %+v, want incomplete/cancelled", got)
+	}
+	if got.Target != h.target || got.CurrentPID != 4812 || got.PIDGeneration != 1 {
+		t.Fatalf("cancellation lost the observed target identity: %+v", got)
 	}
 }

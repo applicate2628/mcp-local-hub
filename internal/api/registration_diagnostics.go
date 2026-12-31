@@ -2,6 +2,7 @@ package api
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -37,8 +38,9 @@ const (
 	RegistrationCodeUnregisterClientPreserved      RegistrationDiagnosticCode = "UNREG_CLIENT_ENTRY_PRESERVED"
 	RegistrationCodeUnregisterClientReadFailed     RegistrationDiagnosticCode = "UNREG_CLIENT_ENTRY_READ_FAILED"
 
-	RegistrationCodeLSPEnsureFailed RegistrationDiagnosticCode = "LSP_ENSURE_FAILED"
-	RegistrationCodeUnknown         RegistrationDiagnosticCode = "REG_UNKNOWN"
+	RegistrationCodeLSPProjectRegistrationUnverified RegistrationDiagnosticCode = "LSP_PROJECT_REGISTRATION_UNVERIFIED"
+	RegistrationCodeLSPEnsureFailed                  RegistrationDiagnosticCode = "LSP_ENSURE_FAILED"
+	RegistrationCodeUnknown                          RegistrationDiagnosticCode = "REG_UNKNOWN"
 )
 
 // RegistrationDiagnosticSeverity is deliberately small: callers decide
@@ -56,31 +58,32 @@ type registrationDiagnosticDefinition struct {
 
 // registrationDiagnosticRegistry is the single owner of every admitted code.
 var registrationDiagnosticRegistry = map[RegistrationDiagnosticCode]registrationDiagnosticDefinition{
-	RegistrationCodeSchedulerUnavailable:           {severity: RegistrationSeverityWarning},
-	RegistrationCodeRelayStdioSkipped:              {severity: RegistrationSeverityWarning},
-	RegistrationCodeWeeklyRefreshFailed:            {severity: RegistrationSeverityWarning},
-	RegistrationCodeTrustedRootRecordFailed:        {severity: RegistrationSeverityWarning},
-	RegistrationCodePostCommitObserverFailed:       {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupUnsupported:             {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupScanFailed:              {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupSurvivorScanFailed:      {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupCASConflict:             {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupBackupFailed:            {severity: RegistrationSeverityWarning},
-	RegistrationCodeCleanupRemoveFailed:            {severity: RegistrationSeverityWarning},
-	RegistrationCodeRouterProofFailed:              {severity: RegistrationSeverityWarning},
-	RegistrationCodeRouteProofFailed:               {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterSchedulerUnavailable: {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterLanguageMissing:      {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterIntentRemoveFailed:   {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterReconcileFailed:      {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterProxyForeignOwner:    {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterProxyKillFailed:      {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterTaskDeleteFailed:     {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterClientRemoveFailed:   {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterClientPreserved:      {severity: RegistrationSeverityWarning},
-	RegistrationCodeUnregisterClientReadFailed:     {severity: RegistrationSeverityWarning},
-	RegistrationCodeLSPEnsureFailed:                {severity: RegistrationSeverityError},
-	RegistrationCodeUnknown:                        {severity: RegistrationSeverityError},
+	RegistrationCodeSchedulerUnavailable:             {severity: RegistrationSeverityWarning},
+	RegistrationCodeRelayStdioSkipped:                {severity: RegistrationSeverityWarning},
+	RegistrationCodeWeeklyRefreshFailed:              {severity: RegistrationSeverityWarning},
+	RegistrationCodeTrustedRootRecordFailed:          {severity: RegistrationSeverityWarning},
+	RegistrationCodePostCommitObserverFailed:         {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupUnsupported:               {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupScanFailed:                {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupSurvivorScanFailed:        {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupCASConflict:               {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupBackupFailed:              {severity: RegistrationSeverityWarning},
+	RegistrationCodeCleanupRemoveFailed:              {severity: RegistrationSeverityWarning},
+	RegistrationCodeRouterProofFailed:                {severity: RegistrationSeverityWarning},
+	RegistrationCodeRouteProofFailed:                 {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterSchedulerUnavailable:   {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterLanguageMissing:        {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterIntentRemoveFailed:     {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterReconcileFailed:        {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterProxyForeignOwner:      {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterProxyKillFailed:        {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterTaskDeleteFailed:       {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterClientRemoveFailed:     {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterClientPreserved:        {severity: RegistrationSeverityWarning},
+	RegistrationCodeUnregisterClientReadFailed:       {severity: RegistrationSeverityWarning},
+	RegistrationCodeLSPProjectRegistrationUnverified: {severity: RegistrationSeverityError},
+	RegistrationCodeLSPEnsureFailed:                  {severity: RegistrationSeverityError},
+	RegistrationCodeUnknown:                          {severity: RegistrationSeverityError},
 }
 
 // RegistrationDiagnostic carries private causal data. Only read-only accessors
@@ -122,6 +125,9 @@ func ClassifyLSPEnsureError(err error, planIdentity, participant string) Registr
 	if err == nil {
 		return RegistrationDiagnostic{}
 	}
+	if errors.Is(err, errUnverifiedProjectRegistration) || errors.Is(err, errOrphanProjectRegistration) || errors.Is(err, errRegisteredProjectChanged) {
+		return NewRegistrationDiagnostic(RegistrationCodeLSPProjectRegistrationUnverified, planIdentity, participant, err)
+	}
 	return NewRegistrationDiagnostic(RegistrationCodeLSPEnsureFailed, planIdentity, participant, err)
 }
 
@@ -161,6 +167,7 @@ func RegisteredRegistrationDiagnosticCodes() []RegistrationDiagnosticCode {
 		RegistrationCodeUnregisterClientRemoveFailed,
 		RegistrationCodeUnregisterClientPreserved,
 		RegistrationCodeUnregisterClientReadFailed,
+		RegistrationCodeLSPProjectRegistrationUnverified,
 		RegistrationCodeLSPEnsureFailed,
 		RegistrationCodeUnknown,
 	}
@@ -225,6 +232,8 @@ func RegistrationCompatibilityText(d RegistrationDiagnostic) string {
 		return "preserved client entry because ownership could not be proven" + context
 	case RegistrationCodeUnregisterClientReadFailed:
 		return "preserved client entry because current configuration could not be read" + context
+	case RegistrationCodeLSPProjectRegistrationUnverified:
+		return "existing LSP project registration could not be verified; unregister the language or clear the leftover managed proxy, then register again"
 	case RegistrationCodeLSPEnsureFailed:
 		return "LSP registration failed" + context
 	case RegistrationCodeUnknown:

@@ -196,7 +196,27 @@ func (p receivingReadinessPortV1) Await(parent context.Context, request Receivin
 		if err := ctx.Err(); err != nil {
 			return receivingReadinessContextSettlement(request, last, err)
 		}
-		rows, bindings, err := p.deps.Reader.Read(ctx, request.BindingExpectations)
+		var rows []DaemonStatus
+		var bindings []BindingObservationV1
+		var err error
+		if request.directBindingsOnly {
+			reader, ok := p.deps.Reader.(interface {
+				readBindings(context.Context, []bindingExpectationV1) ([]BindingObservationV1, error)
+			})
+			if !ok {
+				return receivingReadinessFailureSettlement(request, last,
+					&ReadinessErrorV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_unreadable"})
+			}
+			bindings, err = reader.readBindings(ctx, request.BindingExpectations)
+			if err == nil && !hasFrozenBindingObservations(bindings, request.BindingExpectations) {
+				err = &ReadinessErrorV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_missing"}
+			}
+		} else {
+			rows, bindings, err = p.deps.Reader.Read(ctx, request.BindingExpectations)
+		}
+		if err := ctx.Err(); err != nil {
+			return receivingReadinessContextSettlement(request, last, err)
+		}
 		if err != nil {
 			return receivingReadinessFailureSettlement(request, last, receivingReadinessReadFailure(err))
 		}
@@ -204,6 +224,10 @@ func (p receivingReadinessPortV1) Await(parent context.Context, request Receivin
 			Selectors: request.ExpectedTasks, Mode: ReadinessModeAwaitSettled,
 			RequireBinding: request.RequireBindings, CanMigrate: request.CanMigrate, Now: p.deps.Clock.NowUTC(),
 		})
+		if request.directBindingsOnly {
+			readinessRequest.RequireBinding = true
+			readinessRequest.requireDirectBinding = true
+		}
 		last, err = NewAPI().AssessReadiness(ctx, readinessRequest)
 		applyReadinessSnapshotToDaemonStatuses(rows, last)
 		if err != nil {
@@ -222,6 +246,18 @@ func (p receivingReadinessPortV1) Await(parent context.Context, request Receivin
 			return receivingReadinessFailureSettlement(request, last, &ReadinessErrorV1{Stage: ReadinessStageSupervisorBootstrap, FailureID: "supervisor_bootstrap_failed"})
 		}
 	}
+}
+
+func hasFrozenBindingObservations(bindings []BindingObservationV1, expectations []bindingExpectationV1) bool {
+	if len(expectations) == 0 || len(bindings) != len(expectations) {
+		return false
+	}
+	for i, binding := range bindings {
+		if !binding.Requested || binding.Client != expectations[i].Client {
+			return false
+		}
+	}
+	return true
 }
 
 func receivingReadinessReadFailure(err error) *ReadinessErrorV1 {
@@ -270,7 +306,7 @@ var incompleteReadinessFailureIDsV1 = map[ReadinessStageV1]string{
 }
 
 func receivingReadinessTimeoutSettlement(request ReceivingReadinessRequestV1, snapshot ReadinessSnapshotV1) (CommandSettlementV1, error) {
-	failures := incompleteReadinessFailuresV1(snapshot)
+	failures := incompleteReadinessFailuresV1(snapshot, request.directBindingsOnly)
 	if len(failures) == 0 {
 		return receivingReadinessFailureSettlement(request, snapshot, &ReadinessErrorV1{Stage: ReadinessStageSupervisorBootstrap, FailureID: "readiness_timeout"})
 	}
@@ -279,10 +315,10 @@ func receivingReadinessTimeoutSettlement(request ReceivingReadinessRequestV1, sn
 	primary := snapshot.Failures[0]
 	snapshot.PrimaryFailure = &primary
 	snapshot.Settled = false
-	return commandSettlementV1(request.Operation, "committed_unverified", nil, snapshot), &ReadinessErrorV1{Stage: primary.Stage, FailureID: primary.FailureID}
+	return commandSettlementV1(request.Operation, CommandCommitStateCommittedUnverified, nil, snapshot), &ReadinessErrorV1{Stage: primary.Stage, FailureID: primary.FailureID}
 }
 
-func incompleteReadinessFailuresV1(snapshot ReadinessSnapshotV1) []ReadinessFailureV1 {
+func incompleteReadinessFailuresV1(snapshot ReadinessSnapshotV1, directBindingsOnly bool) []ReadinessFailureV1 {
 	failures := make([]ReadinessFailureV1, 0, len(snapshot.Bindings)+len(snapshot.Daemons))
 	for _, binding := range snapshot.Bindings {
 		if !binding.Requested {
@@ -296,11 +332,15 @@ func incompleteReadinessFailuresV1(snapshot ReadinessSnapshotV1) []ReadinessFail
 			failures = append(failures, ReadinessFailureV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_unreadable", Client: binding.Client})
 			continue
 		}
-		if !binding.Enabled || binding.Disabled || binding.Route != BindingRouteHub || !binding.ExactHubRoute {
+		if !expectedBindingReadiness(binding, directBindingsOnly) {
 			failures = append(failures, ReadinessFailureV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_mismatch", Client: binding.Client})
 		}
 	}
 	for _, daemon := range snapshot.Daemons {
+		if daemon.ServiceState == ServiceStateAbsent {
+			failures = append(failures, ReadinessFailureV1{Stage: ReadinessStageTaskIntent, FailureID: "task_intent_missing", TaskName: daemon.TaskName})
+			continue
+		}
 		if daemon.Settled {
 			continue
 		}
@@ -324,7 +364,7 @@ func receivingReadinessFailureSettlement(request ReceivingReadinessRequestV1, sn
 	snapshot.PrimaryFailure = &failure
 	snapshot.Failures = append([]ReadinessFailureV1{failure}, snapshot.Failures...)
 	snapshot.Settled = false
-	return commandSettlementV1(request.Operation, "committed_unverified", nil, snapshot), err
+	return commandSettlementV1(request.Operation, CommandCommitStateCommittedUnverified, nil, snapshot), err
 }
 
 type systemUTCClockV1 struct{}
@@ -363,20 +403,28 @@ func (r apiReceivingStateReaderV1) Read(ctx context.Context, expectations []bind
 	if err != nil {
 		return nil, nil, err
 	}
+	bindings, err := r.readBindings(ctx, expectations)
+	return rows, bindings, err
+}
+
+func (r apiReceivingStateReaderV1) readBindings(ctx context.Context, expectations []bindingExpectationV1) ([]BindingObservationV1, error) {
 	allClients := clients.AllClients()
 	bindings := make([]BindingObservationV1, 0, len(expectations))
 	for _, expectation := range expectations {
+		if err := ctx.Err(); err != nil {
+			return bindings, err
+		}
 		client := allClients[expectation.Client]
 		if client == nil {
-			return rows, bindings, &ReadinessErrorV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_unreadable"}
+			return bindings, &ReadinessErrorV1{Stage: ReadinessStageClientBinding, FailureID: "client_binding_unreadable"}
 		}
 		binding, readErr := readBindingExpectationV1(expectation, client)
 		if readErr != nil {
-			return rows, bindings, readErr
+			return bindings, readErr
 		}
 		bindings = append(bindings, binding)
 	}
-	return rows, bindings, nil
+	return bindings, nil
 }
 
 // readReceivingSupervisorStatusV1 obtains state-file failure evidence from the

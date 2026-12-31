@@ -57,6 +57,80 @@
 // behind a non-existent short-circuit.
 package api
 
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"mcp-local-hub/internal/clients"
+)
+
+// SecureCreateCodexProjectProfile binds creation to the original registered
+// directory object, and creates only .codex/config.toml and its immediate
+// parent when missing. An existing regular file is left in place; the caller
+// must verify whether its bytes match the requested profile.
+func SecureCreateCodexProjectProfile(ctx context.Context, root, selector string, contents []byte) error {
+	if ctx == nil || !filepath.IsAbs(root) || filepath.Clean(root) != root || selector == "" {
+		return errProjectBindingRoot
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return secureCreateCodexProjectProfile(ctx, root, selector, contents)
+}
+
+func verifyCodexProjectProfileRoot(root, selector, objectIdentity string) error {
+	selected, err := projectBindingSelectorForIdentity(root, objectIdentity)
+	if err != nil || selected != selector {
+		return errors.New("registered project root changed before opening .codex")
+	}
+	global, err := clients.NewCodexCLI()
+	if err != nil {
+		return fmt.Errorf("resolve global Codex config location: %w", err)
+	}
+	projectPath := filepath.Join(root, ".codex", "config.toml")
+	globalPath, err := CanonicalWorkspacePathForCleanup(global.ConfigPath())
+	if err != nil {
+		return fmt.Errorf("resolve global Codex config location: %w", err)
+	}
+	overlap, err := codexConfigPathsOverlap(projectPath, globalPath)
+	if err != nil {
+		return fmt.Errorf("verify global and project Codex config locations: %w", err)
+	}
+	if overlap {
+		return errors.New("project .codex/config.toml overlaps the global Codex config")
+	}
+	return nil
+}
+
+// Missing leaves coincide when they have the same suffix under physically
+// identical directories. Checking existing objects also catches filesystem
+// aliases that retain different spellings after symlink resolution.
+func codexConfigPathsOverlap(a, b string) (bool, error) {
+	for {
+		if sameInstallPath(a, b) {
+			return true, nil
+		}
+		ai, aerr := os.Stat(a)
+		bi, berr := os.Stat(b)
+		if aerr != nil && !errors.Is(aerr, os.ErrNotExist) {
+			return false, aerr
+		}
+		if berr != nil && !errors.Is(berr, os.ErrNotExist) {
+			return false, berr
+		}
+		if aerr == nil || berr == nil {
+			return aerr == nil && berr == nil && os.SameFile(ai, bi), nil
+		}
+		if !sameInstallPath(filepath.Base(a), filepath.Base(b)) || filepath.Dir(a) == a || filepath.Dir(b) == b {
+			return false, nil
+		}
+		a, b = filepath.Dir(a), filepath.Dir(b)
+	}
+}
+
 // SecureCreateClientConfigIfMissing is the exported entry point.
 // The OS-specific implementation lives in secure_create_client_config_{windows,posix}.go.
 // Runs with the parent-dir DACL/mode gate ENFORCED.

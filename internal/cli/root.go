@@ -54,14 +54,25 @@ func RouteInvocationArgs(args []string) []string {
 }
 
 func NewRootCmd() *cobra.Command {
-	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{}, RootDependencies{})
 }
 
 // NewRootCmdWithWindowsCanonicalEntryBinding captures immutable build inputs
 // only in the commands that can publish a Windows canonical entry set. A
 // constructor error is retained until one of those operations is requested.
 func NewRootCmdWithWindowsCanonicalEntryBinding(binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, bindingErr error) *cobra.Command {
-	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{binding: binding, bindingErr: bindingErr})
+	return NewRootCmdWithDependencies(binding, bindingErr, RootDependencies{})
+}
+
+// RootDependencies contains the services explicitly supplied by the application.
+type RootDependencies struct {
+	WorkspaceProfile func() WorkspaceProfileReads
+}
+
+// NewRootCmdWithDependencies builds the production command tree with the
+// application-owned read service and the original Windows entry inputs.
+func NewRootCmdWithDependencies(binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, bindingErr error, deps RootDependencies) *cobra.Command {
+	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{binding: binding, bindingErr: bindingErr}, deps)
 }
 
 type windowsCanonicalEntryCommandInput struct {
@@ -69,7 +80,7 @@ type windowsCanonicalEntryCommandInput struct {
 	bindingErr error
 }
 
-func newRootCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
+func newRootCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput, deps RootDependencies) *cobra.Command {
 	version, _, _ := buildinfo.Get()
 	root := &cobra.Command{
 		Use:   "mcphub",
@@ -115,7 +126,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newLSPRouterCmd(),
 		newRegisterCmd(),
 		newUnregisterCmd(),
-		newWorkspaceCmd(),
+		newWorkspaceCmd(deps.WorkspaceProfile),
 		newWorkspacesCmd(),
 		newTrustCmd(),
 		newUntrustCmd(),

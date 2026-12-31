@@ -101,7 +101,7 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected 
 	}
 	stderrReader := h.stderrReader(p.files[4].file)
 	h.stdoutScan = bufio.NewScanner(p.files[2].file)
-	h.stdoutScan.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	h.stdoutScan.Buffer(make([]byte, 0, 64*1024), maxStdioResponseFrameBytes)
 	h.wg.Add(1)
 	go func() {
 		if ops.beforeStdout != nil {
@@ -110,6 +110,15 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected 
 		h.readStdoutLoop()
 		p.stdoutError = h.stdoutScan.Err()
 		close(p.stdoutDone)
+		if failure := h.stdoutFailure.Load(); failure != nil {
+			if h.private != nil {
+				// The private session owns the original child's teardown budget.
+				h.private.retire()
+				return
+			}
+			h.beginOriginalStop(context.Background(), failure)
+			h.LogSupervisorEvent(failure.Error())
+		}
 	}()
 	go func() {
 		defer close(p.stderrDone)

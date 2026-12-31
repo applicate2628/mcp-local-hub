@@ -9,9 +9,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
+
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // HTTPToStdioRelay forwards JSON-RPC messages between a stdio MCP client
@@ -35,16 +39,28 @@ type HTTPToStdioRelay struct {
 	// HTTPClient is optional; a sensible default is used if nil.
 	HTTPClient *http.Client
 
-	// sessionID is minted by the server on the first POST response
-	// (InitializeResult) and echoed on every subsequent request.
+	// InterruptStdin is an optional capability granted by the input owner.
+	// Run joins it and never infers ownership from a borrowed reader.
+	InterruptStdin func() error
+
+	// An initialize POST owns its candidate until its valid reply is delivered.
+	// Only an accepted session ID is echoed on subsequent requests.
 	sessionMu       sync.Mutex
-	sessionID       string // "" until minted
+	sessionID       string
+	protocolVersion string
+	initializing    bool
 	qualificationMu sync.Mutex
 	qualification   *mcpHTTPQualificationOwner
 
-	// stdoutMu serializes writes from both stdin-pump and sse-listener
-	// goroutines so interleaved JSON lines never corrupt the wire.
-	stdoutMu sync.Mutex
+	// stdoutMu serializes output frames and owns the first failure and its
+	// signal to the current Run.
+	stdoutMu     sync.Mutex
+	stdoutErr    error
+	stdoutCancel context.CancelFunc
+
+	postMu     sync.Mutex
+	postErr    error
+	postCancel context.CancelFunc
 }
 
 // jsonrpcMeta captures the three fields relay needs to route/synthesize
@@ -57,8 +73,13 @@ type jsonrpcMeta struct {
 }
 
 const (
-	mcpSessionIDHeader = "MCP-Session-Id"
-	lastEventIDHeader  = "Last-Event-ID"
+	mcpSessionIDHeader       = "MCP-Session-Id"
+	lastEventIDHeader        = "Last-Event-ID"
+	mcpProtocolVersionHeader = "MCP-Protocol-Version"
+
+	// A project stdio cancellation can miss while the MCP session stays live.
+	mcpCancelOutcomeHeader  = "MCPHub-Cancellation-Outcome"
+	mcpCancelUnknownRequest = "unknown-request"
 
 	// Default HTTP timeout matches what Claude Code uses against our
 	// Serena daemon (60 s total). Individual SSE streams are read
@@ -71,32 +92,22 @@ const (
 	// without rejecting any real MCP payload.
 	maxStdinLineBytes = 1 << 20 // 1 MiB
 
-	// Upper bound on concurrent POST workers spawned from stdinPump after
-	// session establishment. Provides backpressure against untrusted or
-	// buggy stdio clients that can otherwise enqueue unbounded work.
+	// Bound ordinary POST workers; the input owner sends controls independently.
 	maxConcurrentPOSTs = 64
+
+	// Finite responses and each pending SSE event share the HTTP host body envelope.
+	maxRelayResponseBytes = maxHTTPHostBodyBytes
 )
 
 var errStdinLineTooLong = errors.New("stdin line exceeds maxStdinLineBytes")
+var errRelaySessionLost = errors.New("HTTP session expired; restart the transport and initialize a new session; earlier calls may have executed and were not replayed")
+var errRelayRedirectRefused = errors.New("relay HTTP redirect refused")
 
-// Run starts the relay. It returns when stdin reaches EOF (client detached)
-// or ctx is canceled, whichever comes first, after issuing a best-effort
-// DELETE /mcp to the server for graceful session termination.
-//
-// Errors from either goroutine propagate; the first error wins. Context
-// cancellation is not an error — clean client detach returns nil.
-//
-// Lifecycle rules:
-//   - stdin pump reads lines and dispatches POSTs in parallel goroutines
-//     tracked by postWG.
-//   - When stdin returns (EOF or read error), Run first waits for all
-//     in-flight POSTs to drain so the last response reaches stdout before
-//     the SSE listener is canceled and DELETE /mcp is sent.
-//   - If external ctx cancels, SSE listener exits immediately and POST
-//     goroutines either complete (if their HTTP response was already
-//     in flight) or abort with ctx.Canceled. In-flight responses from
-//     concurrent POSTs race with cancel but we prefer clean shutdown
-//     over forcing completion.
+// Run keeps borrowed stdin on the calling goroutine. After input settles it
+// drains accepted POSTs, cancels and joins ordinary GET, then sends best-effort
+// DELETE /mcp. A failed stdout frame cancels the lifetime; Run returns material
+// errors after joining its workers. Only an explicit InterruptStdin grant can
+// wake an otherwise blocked reader.
 func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	if r.URL == "" {
 		return errors.New("relay: URL is required")
@@ -114,43 +125,96 @@ func (r *HTTPToStdioRelay) Run(ctx context.Context) error {
 	}
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	r.stdoutMu.Lock()
+	r.stdoutErr = nil
+	r.stdoutCancel = cancel
+	r.stdoutMu.Unlock()
+	r.postMu.Lock()
+	r.postErr = nil
+	r.postCancel = cancel
+	r.postMu.Unlock()
 
+	err := r.runRelayIO(runCtx, cancel, r.sseListener)
+	r.terminateSession()
+	r.postMu.Lock()
+	postErr := r.postErr
+	r.postCancel = nil
+	r.postMu.Unlock()
+	r.stdoutMu.Lock()
+	stdoutErr := r.stdoutErr
+	r.stdoutCancel = nil
+	r.stdoutMu.Unlock()
+	if stdoutErr != nil && !errors.Is(err, stdoutErr) && !errors.Is(postErr, stdoutErr) {
+		err = errors.Join(err, stdoutErr)
+	}
+	return errors.Join(err, postErr)
+}
+
+func (r *HTTPToStdioRelay) runRelayIO(runCtx context.Context, cancel context.CancelFunc, listen func(context.Context) error) error {
 	var postWG sync.WaitGroup
 	sseErrCh := make(chan error, 1)
-
 	go func() {
-		sseErrCh <- r.sseListener(runCtx)
+		err := listen(runCtx)
+		if errors.Is(err, errRelaySessionLost) || errors.Is(err, errRelayRedirectRefused) {
+			cancel()
+		}
+		sseErrCh <- err
 	}()
 
-	stdinErr := r.stdinPump(runCtx, &postWG)
+	stdinErr, interruptErr := r.pumpInput(runCtx, &postWG)
 
 	// Drain in-flight POSTs before canceling SSE — we don't want to
 	// drop the last responses the client is waiting for.
 	postWG.Wait()
 
-	// Shut down SSE listener by canceling runCtx, then wait for it.
+	// Cancellation stops context-aware GET; the result arrives after its owned
+	// response body is settled. Failed output can cancel this lifetime earlier.
 	cancel()
-	<-sseErrCh
-
-	// Best-effort session termination — don't block caller on failure.
-	r.terminateSession()
-
-	if stdinErr != nil && !errors.Is(stdinErr, io.EOF) && !errors.Is(stdinErr, context.Canceled) {
-		return stdinErr
+	sseErr := <-sseErrCh
+	if relayGETOnly(stdinErr, func(cause error) bool { return cause == io.EOF || cause == context.Canceled }) {
+		stdinErr = nil
 	}
-	return nil
+	return errors.Join(stdinErr, sseErr, interruptErr)
 }
 
-// stdinPump reads JSON-RPC lines from stdin and POSTs each to /mcp.
-//
-// Messages sent before the session is established (before the server
-// responds to `initialize` with a `MCP-Session-Id` header) are
-// processed SYNCHRONOUSLY — one at a time, in stdin order. This
-// prevents the race where a goroutine carrying `notifications/initialized`
-// wins the CAS slot and arrives at the server before `initialize`.
-//
-// After the session is established, messages are dispatched in parallel
-// goroutines tracked by wg so Run can wait for them to drain.
+// pumpInput attaches only the interruption capability explicitly granted by
+// the input owner. Reading stays on the Run goroutine; no reader is abandoned.
+// Disarm before draining accepted POSTs so normal EOF does not later interrupt
+// settled input when Run cancels its HTTP context. If interruption already
+// started, join it and retain its outcome independently of the read outcome.
+func (r *HTTPToStdioRelay) pumpInput(ctx context.Context, wg *sync.WaitGroup) (error, error) {
+	if err := ctx.Err(); err != nil {
+		return err, nil
+	}
+	interrupt := r.InterruptStdin
+	if interrupt == nil {
+		return r.stdinPump(ctx, wg), nil
+	}
+	done := make(chan struct{})
+	var interruptErr error
+	stop := context.AfterFunc(ctx, func() {
+		defer close(done)
+		interruptErr = interrupt()
+	})
+	stdinErr := r.stdinPump(ctx, wg)
+	if !stop() {
+		<-done
+		if interruptErr != nil {
+			interruptErr = fmt.Errorf("relay stdin interruption: %w", interruptErr)
+		}
+	}
+	// Interruption may end the read with EOF, Canceled or an independent
+	// native error. None of those replaces an expired operation deadline.
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		stdinErr = errors.Join(ctx.Err(), stdinErr)
+	}
+	return stdinErr, interruptErr
+}
+
+// stdinPump keeps initialization synchronous. Afterwards bounded workers
+// own requests; an ordinary request with no available slot is refused locally.
+// Valid notifications and client replies use the input owner's synchronous
+// POST outside those slots. Other frames keep their existing route.
 func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) error {
 	reader := bufio.NewReaderSize(r.Stdin, maxStdinLineBytes)
 	postSem := make(chan struct{}, maxConcurrentPOSTs)
@@ -161,36 +225,47 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 		}
 		line, err := readJSONRPCLine(reader)
 		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return io.EOF
-			}
 			return fmt.Errorf("stdin read: %w", err)
 		}
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
 
-		// Synchronous path until session established — guarantees
-		// message ordering (initialize first) and session-id capture
-		// before any parallel dispatch.
-		if r.getSessionID() == "" {
-			r.handlePOST(ctx, line)
+		frame, _ := mcpcompat.InspectRPCAdmissionFrame(line)
+		sid, version := r.getSession()
+		if sid == "" && version == "" {
+			r.handlePOSTFrame(ctx, line, frame)
 			continue
 		}
 
-		// Session known — safe to parallelize.
+		direct := frame.Kind == mcpcompat.RPCReply || frame.Kind == mcpcompat.RPCNotification
+		if direct || (sid == "" && frame.Kind != mcpcompat.RPCRequest) {
+			r.handlePOSTFrame(ctx, line, frame)
+			continue
+		}
+
 		select {
 		case postSem <- struct{}{}:
 		case <-ctx.Done():
 			return ctx.Err()
+		default:
+			if frame.Kind == mcpcompat.RPCRequest {
+				r.sendCapacityRefusal(ctx, frame.ID)
+				continue
+			}
+			select {
+			case postSem <- struct{}{}:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
 		}
 
 		wg.Add(1)
-		go func(body []byte) {
+		go func() {
 			defer wg.Done()
 			defer func() { <-postSem }()
-			r.handlePOST(ctx, body)
-		}(line)
+			r.handlePOSTFrame(ctx, line, frame)
+		}()
 	}
 }
 
@@ -199,84 +274,190 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 // (has id), synthesizes a JSON-RPC error response so the client does
 // not hang awaiting a reply.
 func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
-	meta, metaErr := decodeJSONRPCMeta(body)
+	frame, _ := mcpcompat.InspectRPCAdmissionFrame(body)
+	r.handlePOSTFrame(ctx, body, frame)
+}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", r.URL, bytes.NewReader(body))
+func (r *HTTPToStdioRelay) handlePOSTFrame(ctx context.Context, body []byte, frame mcpcompat.RPCAdmissionFrame) {
+	if ctx.Err() != nil {
+		return
+	}
+	cancelNotification := frame.Kind == mcpcompat.RPCNotification && frame.Method == "notifications/cancelled"
+	var meta *jsonrpcMeta
+	var expected json.RawMessage
+	if frame.Method != "" && mcpcompat.HasRPCIDType(frame.ID) {
+		meta = &jsonrpcMeta{Method: frame.Method, ID: frame.ID}
+		expected = frame.ID
+	}
+	initializes := meta != nil && meta.Method == "initialize"
+	if initializes {
+		if !r.beginInitialize() {
+			r.sendSyntheticError(meta, errors.New("a relay session is already admitted or initializing"))
+			return
+		}
+		defer r.endInitialize()
+	}
+
+	// One deadline owns POST and any continuation. Preserve a caller's
+	// unlimited client policy and respect an earlier Run deadline.
+	client := r.directSessionClient()
+	requestCtx := ctx
+	if client.Timeout > 0 {
+		var cancel context.CancelFunc
+		requestCtx, cancel = context.WithTimeout(ctx, client.Timeout)
+		defer cancel()
+	}
+	req, err := http.NewRequestWithContext(requestCtx, http.MethodPost, r.URL, bytes.NewReader(body))
 	if err != nil {
 		r.logErr("build POST request: %v", err)
-		r.sendSyntheticError(meta, metaErr, err)
+		r.sendSyntheticError(meta, err)
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
-	if sid := r.getSessionID(); sid != "" {
-		req.Header.Set(mcpSessionIDHeader, sid)
-	}
+	sid, version := r.getSession()
+	setRelaySessionHeaders(req, sid, version)
 
-	resp, err := r.HTTPClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return // shutting down; do not synthesize a response
+			return
 		}
 		r.logErr("POST %s: %v", r.URL, err)
-		r.sendSyntheticError(meta, metaErr, err)
+		r.sendSyntheticError(meta, err)
 		return
 	}
-	defer resp.Body.Close()
-
-	// Capture session ID minted by the server on first initialize.
-	if sid := resp.Header.Get(mcpSessionIDHeader); sid != "" {
-		r.setSessionID(sid)
+	candidate, cleanupVersion := "", ""
+	closeResponse := true
+	if initializes && resp.StatusCode == http.StatusOK {
+		candidate = resp.Header.Get(mcpSessionIDHeader)
+	}
+	defer func() {
+		if closeResponse {
+			if err := resp.Body.Close(); err != nil {
+				r.logErr("close POST response: %v", err)
+			}
+		}
+		if candidate != "" && candidate != r.getSessionID() {
+			r.deleteSession(candidate, cleanupVersion)
+		}
+	}()
+	forwardReply := func(payload []byte) error {
+		if initializes {
+			cleanupVersion = relayInitializeVersion(payload)
+		}
+		if err := r.writeLine(payload); err != nil {
+			return err
+		}
+		if cleanupVersion != "" && r.setSession(candidate, cleanupVersion) {
+			candidate = ""
+		}
+		return nil
 	}
 
 	switch resp.StatusCode {
-	case http.StatusAccepted: // 202 — no body for notifications/responses
-		return
+	case http.StatusAccepted:
+		r.sendSyntheticError(meta, errors.New("POST returned HTTP 202 without a JSON-RPC response"))
 	case http.StatusOK:
-		contentType := resp.Header.Get("Content-Type")
-		if strings.HasPrefix(contentType, "text/event-stream") {
-			if err := r.pipeSSE(ctx, resp.Body); err != nil {
-				r.logErr("POST SSE pipe: %v", err)
+		if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+			closeResponse = false
+			received, err := r.pipePOSTSSE(requestCtx, &client, req, resp, expected, forwardReply)
+			shuttingDown := ctx.Err() != nil
+			if err != nil {
+				r.recordPOSTFailure(ctx, fmt.Errorf("POST SSE pipe: %w", err))
+				if !shuttingDown {
+					r.logErr("POST SSE pipe: %v", err)
+				}
+			}
+			if !received && !shuttingDown {
+				r.sendSyntheticError(meta, errors.Join(mcpcompat.ErrRPCResponseUnpaired, err))
 			}
 			return
 		}
-		// application/json (or anything else) — single message body.
-		msg, err := io.ReadAll(resp.Body)
-		if err != nil {
-			r.logErr("read POST response body: %v", err)
-			r.sendSyntheticError(meta, metaErr, err)
+		if meta == nil {
 			return
 		}
-		r.writeLine(msg)
+		msg, err := readAllWithLimit(resp.Body, maxRelayResponseBytes)
+		if err != nil {
+			r.logErr("read POST response body: %v", err)
+			r.sendSyntheticError(meta, err)
+			return
+		}
+		if err := mcpcompat.CheckRPCReply(msg, expected); err != nil {
+			r.sendSyntheticError(meta, err)
+			return
+		}
+		if err := forwardReply(msg); err != nil {
+			r.logErr("POST reply output: %v", err)
+		}
 	case http.StatusNotFound:
-		// Session dropped by server; relay could re-initialize automatically,
-		// but for v1 we surface the error to the client. Antigravity will
-		// spawn a fresh relay if it retries.
-		r.logErr("session lost (server returned 404)")
-		r.sendSyntheticError(meta, metaErr, fmt.Errorf("session lost"))
+		if cancelNotification && sid != "" {
+			outcomes := resp.Header.Values(mcpCancelOutcomeHeader)
+			sessionIDs := resp.Header.Values(mcpSessionIDHeader)
+			if len(outcomes) == 1 && outcomes[0] == mcpCancelUnknownRequest &&
+				len(sessionIDs) == 1 && sessionIDs[0] == sid {
+				r.logErr("POST cancellation: unknown pending request (HTTP 404)")
+				return
+			}
+		}
+		failure := errRelaySessionLost
+		if sid == "" {
+			failure = errors.New("POST endpoint returned HTTP 404")
+		}
+		r.recordPOSTFailure(ctx, failure)
+		r.logErr("POST: %v", failure)
+		r.sendSyntheticError(meta, failure)
 	default:
-		msg, _ := io.ReadAll(resp.Body)
-		r.logErr("POST non-2xx: status=%d body=%q", resp.StatusCode, msg)
-		r.sendSyntheticError(meta, metaErr, fmt.Errorf("HTTP %d", resp.StatusCode))
+		msg, readErr := readAllWithLimit(resp.Body, maxRelayResponseBytes)
+		statusErr := fmt.Errorf("HTTP %d", resp.StatusCode)
+		if readErr != nil {
+			r.logErr("POST non-2xx: status=%d body read: %v", resp.StatusCode, readErr)
+		} else {
+			r.logErr("POST non-2xx: status=%d body=%q", resp.StatusCode, msg)
+		}
+		r.sendSyntheticError(meta, errors.Join(statusErr, readErr))
 	}
 }
 
+// recordPOSTFailure ends the affected relay lifetime. Run joins workers and
+// keeps independent failures acquired before cancellation.
+func (r *HTTPToStdioRelay) recordPOSTFailure(ctx context.Context, err error) {
+	if err == nil || (ctx.Err() == context.Canceled && relayGETDetached(err, ctx.Err())) {
+		return
+	}
+	r.postMu.Lock()
+	r.postErr = errors.Join(r.postErr, err)
+	cancel := r.postCancel
+	r.postMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (r *HTTPToStdioRelay) directSessionClient() http.Client {
+	client := *r.HTTPClient
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return client
+}
+
 // sseListener opens a long-lived GET /mcp SSE stream and forwards each
-// event's JSON payload to stdout. Reconnects once after a 1 s pause on
-// stream drop.
+// event's JSON payload to stdout. A settled response can be resumed; a
+// material response-body failure ends this listener.
 func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
+	const maxAttempts = 3
+	client := r.directSessionClient()
 	var lastEventID string
-	attempts := 0
+	attempts, failedBodies := 0, 0
 
 	for {
 		if ctx.Err() != nil {
 			return nil
 		}
-		attempts++
 
 		// Wait for session before first SSE request; server requires
 		// MCP-Session-Id on GET.
-		if r.getSessionID() == "" {
+		sid, version := r.getSession()
+		if sid == "" {
 			select {
 			case <-ctx.Done():
 				return nil
@@ -285,23 +466,24 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			}
 		}
 
+		attempts++
 		req, err := http.NewRequestWithContext(ctx, "GET", r.URL, nil)
 		if err != nil {
 			return fmt.Errorf("build GET request: %w", err)
 		}
 		req.Header.Set("Accept", "text/event-stream")
-		req.Header.Set(mcpSessionIDHeader, r.getSessionID())
+		setRelaySessionHeaders(req, sid, version)
 		if lastEventID != "" {
 			req.Header.Set(lastEventIDHeader, lastEventID)
 		}
 
-		resp, err := r.HTTPClient.Do(req)
+		resp, err := client.Do(req)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
 			}
 			r.logErr("GET SSE: %v", err)
-			if attempts >= 3 {
+			if attempts >= maxAttempts {
 				return err
 			}
 			if !sleepOrDone(ctx, time.Second) {
@@ -310,13 +492,33 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			continue
 		}
 
+		nextID, framePending, closedLive, err := r.settleGETBody(ctx, resp.Body, resp.StatusCode, lastEventID)
+		switch {
+		case resp.StatusCode == http.StatusNotFound:
+			return errors.Join(errRelaySessionLost, err)
+		case resp.StatusCode >= 300 && resp.StatusCode < 400:
+			return errors.Join(fmt.Errorf("%w: GET HTTP %d", errRelayRedirectRefused, resp.StatusCode), err)
+		}
+		healthy := err == nil
+		if err != nil {
+			if !closedLive || !relayGETOnly(err, relayGETTransientRead) {
+				return err
+			}
+			// A timeout at a frame boundary can be normal idle, unlike a
+			// truncated body or a timeout while assembling a frame.
+			healthy = !framePending && relayGETOnly(err, relayGETReadTimeout)
+			if !healthy {
+				failedBodies++
+				if failedBodies >= maxAttempts {
+					return fmt.Errorf("GET SSE body retry budget exhausted: %w", err)
+				}
+			}
+		}
 		if resp.StatusCode == http.StatusMethodNotAllowed {
 			// Server doesn't support server-initiated SSE (spec §allows).
-			resp.Body.Close()
 			return nil
 		}
 		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
 			r.logErr("GET SSE non-2xx: status=%d", resp.StatusCode)
 			if !sleepOrDone(ctx, time.Second) {
 				return nil
@@ -324,124 +526,318 @@ func (r *HTTPToStdioRelay) sseListener(ctx context.Context) error {
 			continue
 		}
 
-		lastEventID = r.readSSEStream(ctx, resp.Body, lastEventID)
-		resp.Body.Close()
-
-		// Stream ended cleanly (server closed). Reconnect after brief pause.
+		lastEventID = nextID
+		// Resume after a clean EOF or a verified transient read and Close.
 		if !sleepOrDone(ctx, time.Second) {
 			return nil
 		}
-		attempts = 0 // reset on clean close
+		if healthy {
+			attempts, failedBodies = 0, 0
+		}
 	}
 }
 
-// readSSEStream reads an SSE response body until EOF or ctx cancel,
-// forwarding each `data:` event's JSON payload to stdout. Returns the
-// last observed event ID so the caller may resume.
-func (r *HTTPToStdioRelay) readSSEStream(ctx context.Context, body io.Reader, startID string) string {
-	lastID, _ := readRelaySSE(ctx, body, startID, 0, func(payload []byte) (bool, error) {
-		r.writeLine(payload)
-		return false, nil
-	})
-	return lastID
+// settleGETBody closes the response acquired by the ordinary GET listener.
+// It reports the last delimited ID, whether a frame was pending, whether
+// Close succeeded while both phases were live, and any independent error.
+func (r *HTTPToStdioRelay) settleGETBody(ctx context.Context, body io.ReadCloser, status int, startID string) (string, bool, bool, error) {
+	lastID := startID
+	var framePending bool
+	var readErr, readCtxErr error
+	if status == http.StatusOK {
+		lastID, framePending, readErr = r.readSSEStream(ctx, body, startID)
+		readCtxErr = ctx.Err()
+	}
+	closeErr := body.Close()
+	closeCtxErr := ctx.Err()
+	closedLive := closeErr == nil && readCtxErr == nil && closeCtxErr == nil
+
+	if relayGETDetached(readErr, readCtxErr) {
+		readErr = nil
+	}
+	if relayGETDetached(closeErr, closeCtxErr) {
+		closeErr = nil
+	}
+	if readErr != nil {
+		readErr = fmt.Errorf("GET SSE read: %w", readErr)
+	}
+	if closeErr != nil {
+		closeErr = fmt.Errorf("GET SSE close: %w", closeErr)
+	}
+	return lastID, framePending, closedLive, errors.Join(readErr, closeErr)
 }
 
-// The legacy relay and finite observed exchange share the same SSE framing.
-// A matched response can stop an observed POST without claiming body EOF.
+func relayGETTransientRead(err error) bool {
+	return err == io.ErrUnexpectedEOF || relayGETReadTimeout(err)
+}
+
+func relayGETReadTimeout(err error) bool {
+	timeout, ok := err.(interface{ Timeout() bool })
+	return ok && timeout.Timeout()
+}
+
+// relayGETDetached accepts the exact context sentinel observed at the end of
+// this operation, not a distinct timeout that happens to implement Is for it.
+func relayGETDetached(err, phaseErr error) bool {
+	switch phaseErr {
+	case context.Canceled:
+		return relayGETOnly(err, func(leaf error) bool { return leaf == context.Canceled })
+	case context.DeadlineExceeded:
+		return relayGETOnly(err, func(leaf error) bool { return leaf == context.DeadlineExceeded })
+	default:
+		return false
+	}
+}
+
+// relayGETOnly checks every cause before treating an outcome as expected.
+// A joined cancellation or timeout must not hide an independent failure.
+func relayGETOnly(err error, match func(error) bool) bool {
+	if err == nil {
+		return false
+	}
+	if _, ok := err.(*relayStdoutError); ok {
+		return false
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		causes := joined.Unwrap()
+		for _, cause := range causes {
+			if !relayGETOnly(cause, match) {
+				return false
+			}
+		}
+		return len(causes) != 0
+	}
+	if cause := errors.Unwrap(err); cause != nil {
+		return relayGETOnly(cause, match)
+	}
+	return match(err)
+}
+
+// readSSEStream reports the last delimited ID, whether a frame was pending,
+// and the read or delivery outcome. The cursor advances after successful delivery.
+func (r *HTTPToStdioRelay) readSSEStream(ctx context.Context, body io.Reader, startID string) (string, bool, error) {
+	return readRelaySSEFrames(ctx, body, startID, int(maxRelayResponseBytes), relaySSEDelimited, func(payload []byte) (bool, error) {
+		return false, r.writeLine(payload)
+	}, nil)
+}
+
+type relaySSEFramePolicy uint8
+
+const (
+	relaySSELegacyEOF relaySSEFramePolicy = iota
+	relaySSEDelimited
+)
+
+// readRelaySSE retains the finite observed exchange's existing EOF behavior.
+// A matched reply can stop that exchange without claiming body EOF.
 func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventBytes int, receive func([]byte) (bool, error)) (string, error) {
+	lastID, _, err := readRelaySSEFrames(ctx, body, startID, maxEventBytes, relaySSELegacyEOF, receive, nil)
+	return lastID, err
+}
+
+func readRelaySSEFrames(ctx context.Context, body io.Reader, startID string, maxEventBytes int, policy relaySSEFramePolicy, receive func([]byte) (bool, error), replay *relaySSECursor) (string, bool, error) {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxStdinLineBytes)
+	var incompleteLine bool
+	if policy == relaySSEDelimited {
+		scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+			advance, token, err := bufio.ScanLines(data, atEOF)
+			if atEOF && advance > 0 && data[advance-1] != '\n' {
+				// ScanLines also emits trailing fragments, trimming a bare
+				// CR to an empty token. Neither is a complete SSE line.
+				incompleteLine = true
+				token = nil
+			}
+			return advance, token, err
+		})
+	}
 
 	var dataBuf strings.Builder
+	var hasData bool
+	var eventName string
 	lastID := startID
+	pendingID := startID
+	framePending := false
+	explicitID, delivered := false, false
 
 	flush := func() (bool, error) {
-		if dataBuf.Len() == 0 {
+		payload := dataBuf.String()
+		messageEvent := eventName == "" || eventName == "message"
+		dataBuf.Reset()
+		eventName = ""
+		hasData = false
+		if payload == "" || !messageEvent {
 			return false, nil
 		}
-		payload := dataBuf.String()
-		dataBuf.Reset()
-		// SSE `data:` payloads may span multiple lines (joined with \n per spec).
-		// For our use case MCP messages are single JSON objects and never contain
-		// raw newlines, so the joined form equals the JSON bytes.
+		delivered = true
 		return receive([]byte(payload))
 	}
 
 	for scanner.Scan() {
-		if ctx.Err() != nil {
-			return lastID, ctx.Err()
+		if err := ctx.Err(); err != nil {
+			if readErr := scanner.Err(); policy == relaySSEDelimited && readErr != nil {
+				// A read can report both a token and a failure. Don't replace
+				// an already observed ordinary failure with cancellation.
+				return lastID, framePending, readErr
+			}
+			return lastID, framePending, err
 		}
 		line := scanner.Text()
 		switch {
 		case line == "":
-			if stop, err := flush(); stop || err != nil {
-				return lastID, err
+			stop, err := flush()
+			if policy == relaySSEDelimited && err == nil {
+				lastID = pendingID
+				framePending = false
+				if replay != nil {
+					if explicitID {
+						replay.ReplaySafe = pendingID != "" && (pendingID != replay.ID || (replay.ReplaySafe && !delivered))
+					} else if delivered {
+						replay.ReplaySafe = false
+					}
+					replay.ID = pendingID
+				}
+				explicitID, delivered = false, false
+			}
+			if stop || err != nil {
+				if policy == relaySSEDelimited {
+					err = errors.Join(err, scanner.Err())
+				}
+				return lastID, framePending, err
 			}
 		case strings.HasPrefix(line, "data:"):
+			framePending = true
 			// Per SSE spec the value is everything after the first colon,
 			// optionally with one leading space stripped.
 			val := strings.TrimPrefix(line, "data:")
 			val = strings.TrimPrefix(val, " ")
-			if dataBuf.Len() > 0 {
+			additional := len(val)
+			if hasData {
+				additional++
+			}
+			if maxEventBytes > 0 && additional > maxEventBytes-dataBuf.Len() {
+				if policy == relaySSELegacyEOF {
+					return lastID, framePending, errStdinLineTooLong
+				}
+				return lastID, framePending, errors.Join(errBodyTooLarge, scanner.Err())
+			}
+			if hasData {
 				dataBuf.WriteByte('\n')
 			}
 			dataBuf.WriteString(val)
-			if maxEventBytes > 0 && dataBuf.Len() > maxEventBytes {
-				return lastID, errStdinLineTooLong
+			hasData = dataBuf.Len() > 0 || policy == relaySSEDelimited
+		case policy == relaySSEDelimited && (line == "event" || strings.HasPrefix(line, "event:")):
+			_, val, _ := strings.Cut(line, ":")
+			eventName = strings.TrimPrefix(val, " ")
+			framePending = true
+		case strings.HasPrefix(line, "id:") || (policy == relaySSEDelimited && line == "id"):
+			_, val, _ := strings.Cut(line, ":")
+			if policy == relaySSEDelimited {
+				if !strings.ContainsRune(val, '\x00') {
+					pendingID = strings.TrimPrefix(val, " ")
+					explicitID = true
+					framePending = true
+				}
+			} else {
+				lastID = strings.TrimSpace(val)
 			}
-		case strings.HasPrefix(line, "id:"):
-			lastID = strings.TrimSpace(strings.TrimPrefix(line, "id:"))
+		case replay != nil && strings.HasPrefix(line, "retry:"):
+			val := strings.TrimPrefix(strings.TrimPrefix(line, "retry:"), " ")
+			if val != "" && strings.IndexFunc(val, func(r rune) bool { return r < '0' || r > '9' }) == -1 {
+				const maxMillis = uint64((1<<63 - 1) / time.Millisecond)
+				millis, err := strconv.ParseUint(val, 10, 64)
+				if err != nil || millis > maxMillis {
+					return lastID, framePending, errors.Join(errors.New("SSE retry exceeds supported duration"), scanner.Err())
+				}
+				replay.retryDelay = time.Duration(millis) * time.Millisecond
+			}
 		default:
-			// Other SSE field lines (event:, retry:, comment lines starting
-			// with ':', or unrecognized fields) are ignored — the relay is
-			// transport-level and forwards only the data: payload.
+			// Comments and unknown fields do not contribute to a frame.
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return lastID, err
+		if replay != nil && !errors.Is(err, bufio.ErrTooLong) && !errors.Is(err, bufio.ErrNegativeAdvance) &&
+			!errors.Is(err, bufio.ErrAdvanceTooFar) && !errors.Is(err, bufio.ErrBadReadCount) {
+			err = &relaySSEReadError{cause: err}
+		}
+		return lastID, framePending || incompleteLine, err
+	}
+	if replay != nil && (hasData || incompleteLine) && ctx.Err() == nil {
+		return lastID, true, &relaySSEReadError{cause: io.ErrUnexpectedEOF, trailingFrame: true}
+	}
+	if policy == relaySSEDelimited {
+		// A clean EOF discards an unfinished frame and keeps the last
+		// committed ID. Only an actual read failure can be a transport error.
+		return lastID, framePending || incompleteLine, ctx.Err()
 	}
 	_, err := flush()
-	return lastID, err
+	return lastID, false, err
 }
 
-// pipeSSE handles the rare case where POST /mcp returns an SSE stream
-// (long-running request). The payload framing is identical to the GET
-// case, but a separate code path keeps the POST handler focused on
-// request-scoped responses.
-func (r *HTTPToStdioRelay) pipeSSE(ctx context.Context, body io.Reader) error {
-	r.readSSEStream(ctx, body, "")
-	return nil
-}
-
-// terminateSession issues a best-effort DELETE /mcp with the session
-// header. Failures are logged and ignored — relay is shutting down
-// regardless.
-func (r *HTTPToStdioRelay) terminateSession() {
-	sid := r.takeSessionID()
-	if sid == "" {
-		return
+// The caller has already paired and delivered this reply. A successful
+// initialize result must carry a version before a session can be accepted.
+func relayInitializeVersion(payload []byte) string {
+	var reply struct {
+		Result *struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		} `json:"result"`
 	}
+	if json.Unmarshal(payload, &reply) != nil || reply.Result == nil {
+		return ""
+	}
+	version := reply.Result.ProtocolVersion
+	if _, err := time.Parse(time.DateOnly, version); err != nil {
+		return ""
+	}
+	return version
+}
+
+// terminateSession releases the accepted session at relay shutdown.
+func (r *HTTPToStdioRelay) terminateSession() {
+	if sid, version := r.takeSession(); sid != "" {
+		r.deleteSession(sid, version)
+	}
+}
+
+// deleteSession makes one bounded cleanup request to the issuing endpoint.
+func (r *HTTPToStdioRelay) deleteSession(sid, version string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "DELETE", r.URL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, r.URL, nil)
 	if err != nil {
+		r.logErr("build DELETE /mcp: %v", err)
 		return
 	}
-	req.Header.Set(mcpSessionIDHeader, sid)
-	resp, err := r.HTTPClient.Do(req)
+	setRelaySessionHeaders(req, sid, version)
+	client := r.directSessionClient()
+	resp, err := client.Do(req)
+	if err == nil {
+		err = mcpcompat.ConsumeSessionDeleteReply(resp)
+	}
 	if err != nil {
 		r.logErr("DELETE /mcp: %v", err)
-		return
 	}
-	resp.Body.Close()
+}
+
+// sendCapacityRefusal uses the validated ID token exactly as it appeared in
+// a bounded stdin request; the fixed envelope fits within the response limit.
+func (r *HTTPToStdioRelay) sendCapacityRefusal(ctx context.Context, id json.RawMessage) {
+	const prefix = `{"error":{"code":-32603,"message":"mcp-local-hub relay: request capacity exhausted; message was not forwarded"},"id":`
+	const suffix = `,"jsonrpc":"2.0"}`
+	reply := make([]byte, 0, len(prefix)+len(id)+len(suffix))
+	reply = append(reply, prefix...)
+	reply = append(reply, id...)
+	reply = append(reply, suffix...)
+	if err := r.writeLineWithContext(ctx, reply); err != nil && err != ctx.Err() {
+		r.logErr("synthetic reply output: %v", err)
+	}
 }
 
 // sendSyntheticError emits a JSON-RPC error response to stdout so a
-// client awaiting a response does not hang indefinitely. Called when
-// the underlying HTTP POST fails. If the original request had no id
-// (notification), no synthetic response is emitted (none is expected).
-func (r *HTTPToStdioRelay) sendSyntheticError(meta *jsonrpcMeta, metaErr error, cause error) {
-	if metaErr != nil || meta == nil || len(meta.ID) == 0 || string(meta.ID) == "null" {
+// client awaiting a response does not hang indefinitely. Only an original
+// request can receive a synthetic response.
+func (r *HTTPToStdioRelay) sendSyntheticError(meta *jsonrpcMeta, cause error) {
+	if meta == nil {
 		return
 	}
 	// Error code -32603 = JSON-RPC "Internal error" per spec.
@@ -458,46 +854,129 @@ func (r *HTTPToStdioRelay) sendSyntheticError(meta *jsonrpcMeta, metaErr error, 
 		r.logErr("marshal synthetic error: %v", err)
 		return
 	}
-	r.writeLine(raw)
+	if err := r.writeLine(raw); err != nil {
+		r.logErr("synthetic reply output: %v", err)
+	}
 }
 
-// writeLine writes a single JSON-RPC message plus trailing newline under
-// the stdout mutex. The message must be a single-line JSON payload —
-// line-delimited framing per MCP stdio transport spec.
-func (r *HTTPToStdioRelay) writeLine(msg []byte) {
-	msg = bytes.TrimRight(msg, "\r\n")
+// relayStdoutError keeps a delivery failure distinct from a retryable stream read.
+type relayStdoutError struct{ cause error }
+
+func (e *relayStdoutError) Error() string { return "relay stdout: " + e.cause.Error() }
+func (e *relayStdoutError) Unwrap() error { return e.cause }
+
+// writeLine accepts one bounded UTF-8 JSON frame. A failed frame poisons
+// stdout so a second producer cannot append a successful-looking reply.
+func (r *HTTPToStdioRelay) writeLine(msg []byte) error {
+	return r.writeLineWithContext(context.Background(), msg)
+}
+
+func (r *HTTPToStdioRelay) writeLineWithContext(ctx context.Context, msg []byte) error {
 	r.stdoutMu.Lock()
 	defer r.stdoutMu.Unlock()
-	_, _ = r.Stdout.Write(msg)
-	_, _ = r.Stdout.Write([]byte("\n"))
+	if r.stdoutErr != nil {
+		return r.stdoutErr
+	}
+	var frame bytes.Buffer
+	var err error
+	switch {
+	case int64(len(msg)) > maxRelayResponseBytes:
+		err = errBodyTooLarge
+	case !utf8.Valid(msg):
+		err = errors.New("JSON message is not valid UTF-8")
+	default:
+		err = json.Compact(&frame, msg)
+	}
+	// A cancelled refusal never starts writing its frame or marks stdout failed.
+	if cancelErr := ctx.Err(); cancelErr != nil {
+		return cancelErr
+	}
+	if err == nil {
+		for _, part := range [][]byte{frame.Bytes(), []byte("\n")} {
+			var n int
+			n, err = r.Stdout.Write(part)
+			if err == nil && n != len(part) {
+				err = io.ErrShortWrite
+			}
+			if err != nil {
+				break
+			}
+		}
+	}
+	if err != nil {
+		r.stdoutErr = &relayStdoutError{cause: err}
+		if r.stdoutCancel != nil {
+			r.stdoutCancel()
+		}
+	}
+	return r.stdoutErr
 }
 
 func (r *HTTPToStdioRelay) logErr(format string, args ...any) {
 	fmt.Fprintf(r.Stderr, "[relay] "+format+"\n", args...)
 }
 
-func (r *HTTPToStdioRelay) getSessionID() string {
-	r.sessionMu.Lock()
-	defer r.sessionMu.Unlock()
-	return r.sessionID
-}
-
-func (r *HTTPToStdioRelay) setSessionID(sid string) {
-	// Only store the first session id; rotation would happen via
-	// explicit re-initialize which is out of v1 scope.
-	r.sessionMu.Lock()
-	defer r.sessionMu.Unlock()
-	if r.sessionID == "" {
-		r.sessionID = sid
+func setRelaySessionHeaders(req *http.Request, sid, version string) {
+	if sid != "" {
+		req.Header.Set(mcpSessionIDHeader, sid)
+	}
+	if version != "" {
+		req.Header.Set(mcpProtocolVersionHeader, version)
 	}
 }
 
-func (r *HTTPToStdioRelay) takeSessionID() string {
+func (r *HTTPToStdioRelay) getSessionID() string {
+	sid, _ := r.getSession()
+	return sid
+}
+
+func (r *HTTPToStdioRelay) getSession() (sid, version string) {
 	r.sessionMu.Lock()
 	defer r.sessionMu.Unlock()
-	sid := r.sessionID
-	r.sessionID = ""
+	return r.sessionID, r.protocolVersion
+}
+
+func (r *HTTPToStdioRelay) beginInitialize() bool {
+	r.sessionMu.Lock()
+	defer r.sessionMu.Unlock()
+	if r.initializing || r.sessionID != "" || r.protocolVersion != "" {
+		return false
+	}
+	r.initializing = true
+	return true
+}
+
+func (r *HTTPToStdioRelay) endInitialize() {
+	r.sessionMu.Lock()
+	defer r.sessionMu.Unlock()
+	r.initializing = false
+}
+
+func (r *HTTPToStdioRelay) setSessionID(sid string) {
+	r.setSession(sid, "")
+}
+
+func (r *HTTPToStdioRelay) setSession(sid, version string) bool {
+	r.sessionMu.Lock()
+	defer r.sessionMu.Unlock()
+	if r.sessionID != "" || r.protocolVersion != "" {
+		return false
+	}
+	r.sessionID, r.protocolVersion = sid, version
+	return true
+}
+
+func (r *HTTPToStdioRelay) takeSessionID() string {
+	sid, _ := r.takeSession()
 	return sid
+}
+
+func (r *HTTPToStdioRelay) takeSession() (sid, version string) {
+	r.sessionMu.Lock()
+	defer r.sessionMu.Unlock()
+	sid, version = r.sessionID, r.protocolVersion
+	r.sessionID, r.protocolVersion = "", ""
+	return sid, version
 }
 
 // readJSONRPCLine reads up to the next newline from r and returns the

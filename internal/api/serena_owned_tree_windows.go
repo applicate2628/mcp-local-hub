@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf16"
 	"unsafe"
 
@@ -38,27 +39,26 @@ func (h *serenaTreeHandle) closeOnce() (SerenaTreeClose, error) {
 }
 
 type windowsSerenaOwnedTree struct {
-	readExisting                                   bool
-	inventoryCloseError                            error
-	cleanupParentErr                               error
-	request                                        SerenaOwnedTreeRequest
-	parent, root                                   *serenaTreeHandle
-	parentIdentity, rootIdentity                   SerenaTreeObject
-	rootName                                       string
-	closeResult                                    SerenaTreeClose
-	removeAttempted                                bool
-	removeResult                                   SerenaTreeCleanupReceipt
-	parentPolicy                                   *ConfigParentPolicyObservation
-	creation                                       *StateFileReadObservation
-	buildConstraint                                *preparedSerenaBuildConstraint
-	buildConstraintWriter, buildConstraintReader   *serenaTreeHandle
-	buildConstraintCreation                        *StateFileReadObservation
-	buildConstraintAttempted, buildConstraintInUse bool
+	readExisting                 bool
+	inventoryCloseError          error
+	cleanupParentErr             error
+	request                      SerenaOwnedTreeRequest
+	parent, root                 *serenaTreeHandle
+	parentIdentity, rootIdentity SerenaTreeObject
+	rootName                     string
+	closeResult                  SerenaTreeClose
+	removeAttempted              bool
+	removeResult                 SerenaTreeCleanupReceipt
+	parentPolicy                 *ConfigParentPolicyObservation
+	creation                     *StateFileReadObservation
 }
 
 func serenaTreeHandleIdentity(h windows.Handle, relative []string) (SerenaTreeObject, error) {
 	var info windows.ByHandleFileInformation
-	if err := windows.GetFileInformationByHandle(h, &info); err != nil {
+	return serenaTreeHandleIdentityWithInfo(h, relative, &info)
+}
+func serenaTreeHandleIdentityWithInfo(h windows.Handle, relative []string, info *windows.ByHandleFileInformation) (SerenaTreeObject, error) {
+	if err := windows.GetFileInformationByHandle(h, info); err != nil {
 		return SerenaTreeObject{}, err
 	}
 	if info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
@@ -221,7 +221,7 @@ func (w *windowsSerenaOwnedTree) observeCleanupParent(ctx context.Context) (poli
 		return nil, errors.New("SERENA_TREE_PARENT_POLICY_UNQUALIFIED")
 	}
 	defer func() { w.cleanupParentErr = errors.Join(w.cleanupParentErr, retErr) }()
-	exists, policy, err := SecureConfigLockParentPolicyObserved(ctx, w.parentPath(), false)
+	exists, policy, err := observeStrictExistingConfigParent(ctx, w.parentPath(), nil)
 	if validationErr := policy.Validate(ctx, w.parentPath(), false); err != nil || validationErr != nil || !exists {
 		return nil, errors.Join(err, validationErr, errors.New("SERENA_TREE_CLEANUP_PARENT_UNQUALIFIED"))
 	}
@@ -353,9 +353,7 @@ func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string, f
 	if !w.readExisting {
 		access |= windows.DELETE
 	}
-	if forRemoval {
-		access |= windows.FILE_WRITE_ATTRIBUTES
-	}
+
 	h, err := ntOpenStateReadRelativeMode(parent, name, access, nil, windows.FILE_OPEN, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil)
 	if err != nil {
 		return nil, err
@@ -365,7 +363,7 @@ func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string, f
 
 // Unlink owned readonly Git objects without clearing shared inode attributes.
 // No POSIX or ON_CLOSE modifier is used: ordinary close/absence checks remain.
-// The original removal handle must also have FILE_WRITE_ATTRIBUTES access.
+
 func setSerenaOwnedTreeEntryDeleteOnClose(handle windows.Handle) error {
 	flags := uint32(windows.FILE_DISPOSITION_DELETE | windows.FILE_DISPOSITION_IGNORE_READONLY_ATTRIBUTE)
 	var iosb windows.IO_STATUS_BLOCK
@@ -553,6 +551,18 @@ func (w *windowsSerenaOwnedTree) inventoryWithParentPolicy(ctx context.Context, 
 	return v, nil
 }
 
+// markDelete is the final admission for both child and root delete attempts.
+func (r *SerenaTreeCleanupReceipt) markDelete(ctx context.Context, bound time.Time, h windows.Handle, now func() time.Time, mark func(windows.Handle) error) error {
+	if err := validateSerenaTreeCleanupWindow(ctx, bound, now); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	r.DeleteAttempts++
+	return mark(h)
+}
+
 func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSerenaExecutionClosure) (receipt SerenaTreeCleanupReceipt, retErr error) {
 	if w.readExisting {
 		return receipt, errors.New("SERENA_PUBLISHED_READ_HAS_NO_DELETE_AUTHORITY")
@@ -569,7 +579,7 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 				retErr = errors.Join(retErr, e)
 			}
 		}
-		receipt.Error = retErr
+		retErr = receipt.finishCleanup(ctx, w.request.AbsoluteCleanupDeadline, time.Now, retErr)
 		w.removeResult = receipt
 	}()
 	policy, err := w.observeCleanupParent(ctx)
@@ -640,7 +650,8 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 			if err != nil {
 				return err
 			}
-			actual, err := serenaTreeHandleIdentity(h.handle, relative)
+			var info windows.ByHandleFileInformation
+			actual, err := serenaTreeHandleIdentityWithInfo(h.handle, relative, &info)
 			if err == nil && !sameSerenaTreeObject(actual, want) {
 				err = errors.New("SERENA_TREE_ENTRY_DRIFT")
 			}
@@ -648,11 +659,11 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 				err = walk(h.handle, relative)
 			}
 			if err == nil {
-				err = ctx.Err()
-			}
-			if err == nil {
-				receipt.DeleteAttempts++
-				err = setSerenaOwnedTreeEntryDeleteOnClose(h.handle)
+				mark := setFileDeleteOnClose
+				if w.request.Kind == "attempt" && !actual.Directory && info.FileAttributes&windows.FILE_ATTRIBUTE_READONLY != 0 {
+					mark = setSerenaOwnedTreeEntryDeleteOnClose
+				}
+				err = receipt.markDelete(ctx, w.request.AbsoluteCleanupDeadline, h.handle, time.Now, mark)
 			}
 			closed, closeErr := h.closeOnce()
 			receipt.Closes = append(receipt.Closes, closed)
@@ -684,8 +695,7 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 	if err = w.checkRoot(ctx, policy, true); err != nil {
 		return receipt, err
 	}
-	receipt.DeleteAttempts++
-	if err = setFileDeleteOnClose(w.root.handle); err != nil {
+	if err = receipt.markDelete(ctx, w.request.AbsoluteCleanupDeadline, w.root.handle, time.Now, setFileDeleteOnClose); err != nil {
 		return receipt, err
 	}
 	closed, err := w.root.closeOnce()
@@ -713,10 +723,10 @@ func (w *windowsSerenaOwnedTree) close() (SerenaTreeClose, error) {
 		return w.closeResult, w.closeResult.Error
 	}
 	w.closeResult.Attempted = true
-	constraintErr := w.closeBuildConstraint()
+
 	_, a := w.root.closeOnce()
 	_, b := w.parent.closeOnce()
-	w.closeResult.Error = errors.Join(a, b, w.inventoryCloseError, w.cleanupParentErr, constraintErr)
+	w.closeResult.Error = errors.Join(a, b, w.inventoryCloseError, w.cleanupParentErr)
 	if w.creation == nil || !w.creation.finalized || !w.creation.view.OwnedResourcesComplete || !w.creation.view.BorrowedResourcesComplete {
 		w.closeResult.Error = errors.Join(w.closeResult.Error, errors.New("SERENA_TREE_ACQUISITION_RESOURCES_PENDING"))
 	}

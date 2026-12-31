@@ -107,7 +107,7 @@ func (s *Server) projectServiceAdoptHandler(w http.ResponseWriter, r *http.Reque
 		MCPProtocolCompatibilityProfile: req.MCPProtocolCompatibilityProfile, MCPProtocolCompatibilityProfileExplicit: req.MCPProtocolCompatibilityProfileExplicit,
 	})
 	if err != nil {
-		writeAdoptPlanError(w, err)
+		writeAdoptPlanError(w, err, projectServiceSourceHint{clients.CodexConfiguredSourceRefusalGuidance(err)})
 		return
 	}
 	if !execute {
@@ -124,12 +124,11 @@ func (s *Server) projectServiceAdoptHandler(w http.ResponseWriter, r *http.Reque
 	err = s.api.ExecuteAdoptWithOpts(plan, &narration, api.ExecuteAdoptOpts{Context: ctx, LeaseOwner: s.adoptLeaseOwner, ReceivingVerifier: s.adoptReceivingVerifier})
 	if err != nil {
 		facts := projectServiceExecutionFacts(err)
-		if errors.Is(err, clients.ErrCodexProjectSourceChanged) {
-			writeAdoptExecuteError(w, err, http.StatusConflict, "CODEX_PROJECT_SOURCE_CHANGED", facts)
-			return
+		status, code := http.StatusConflict, "CODEX_PROJECT_SOURCE_CHANGED"
+		if !errors.Is(err, clients.ErrCodexProjectSourceChanged) {
+			status, code = adoptExecuteErrorStatus(err)
 		}
-		status, code := adoptExecuteErrorStatus(err)
-		writeAdoptExecuteError(w, err, status, code, facts)
+		writeAdoptExecuteErrorWithGuidance(w, err, status, code, projectServiceSourceHint{clients.CodexConfiguredSourceRefusalGuidance(err)}, facts)
 		return
 	}
 	s.events.PublishOperatorAction("project-service", api.CurrentOSUser(), map[string]any{"name": plan.ManifestName, "port": plan.Port, "service": req.ProjectService, "intent": req.Intent, "state": plan.ProjectService.State})
@@ -331,7 +330,15 @@ func writeH6ActionBudgetError(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-func writeAdoptPlanError(w http.ResponseWriter, err error) {
+type projectServiceSourceHint struct {
+	clients.CodexConfiguredSourceGuidance
+}
+
+func (h projectServiceSourceHint) redactedField() (string, string) {
+	return "project_source_guidance", h.String()
+}
+
+func writeAdoptPlanError(w http.ResponseWriter, err error, hints ...redactedAPIErrorHint) {
 	if writeH6ActionBudgetError(w, err) {
 		return
 	}
@@ -350,7 +357,7 @@ func writeAdoptPlanError(w http.ResponseWriter, err error) {
 		writeAPIError(w, err, status, code)
 		return
 	}
-	writeAPIErrorRedacted(w, err, status, code, "/api/adopt/plan")
+	writeAPIErrorRedactedFields(w, err, status, code, "/api/adopt/plan", nil, hints...)
 }
 
 // adoptPlanErrorIsActionable reports whether a BuildAdoptPlan error is a known
@@ -463,6 +470,10 @@ func projectServiceExecutionFacts(err error) map[string]bool {
 }
 
 func writeAdoptExecuteError(w http.ResponseWriter, err error, status int, code string, optionalFacts ...map[string]bool) {
+	writeAdoptExecuteErrorWithGuidance(w, err, status, code, nil, optionalFacts...)
+}
+
+func writeAdoptExecuteErrorWithGuidance(w http.ResponseWriter, err error, status int, code string, hint redactedAPIErrorHint, optionalFacts ...map[string]bool) {
 	if writeH6ActionBudgetError(w, err) {
 		return
 	}
@@ -524,7 +535,7 @@ func writeAdoptExecuteError(w http.ResponseWriter, err error, status int, code s
 	// error ("... already exists: C:\path") would ride this lane, so redact it
 	// too when a path is present (fable PR #516 P3-B).
 	if status >= http.StatusInternalServerError || code == "BAD_INPUT" || adoptErrorMessageHasPath(err.Error()) {
-		writeAPIErrorRedactedFields(w, err, status, code, "/api/adopt", facts)
+		writeAPIErrorRedactedFields(w, err, status, code, "/api/adopt", facts, hint)
 		return
 	}
 	writePublic(map[string]string{"error": err.Error(), "code": code})

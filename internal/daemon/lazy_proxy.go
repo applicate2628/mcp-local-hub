@@ -28,8 +28,13 @@ type LazyProxyConfig struct {
 	// and as the key used by the inflight gate (`<WorkspaceKey>|<Language>`).
 	WorkspaceKey string
 	// WorkspacePath is the full canonical absolute path of the workspace.
-	// Retained for diagnostics; not used for routing.
+	// Used to verify the directory identity on project-scoped forwards.
 	WorkspacePath string
+	// ProjectSelector is the persisted registration binding at startup. An
+	// unbound row may be bound later if the startup directory still matches.
+	ProjectSelector string
+	// Captured from the same locked row as the selected port.
+	LSPRegistrationID string
 	// Language is the manifest-declared language slug ("python", "go", ...).
 	Language string
 	// BackendKind is "mcp-language-server" | "gopls-mcp". Drives synthetic
@@ -212,20 +217,29 @@ func (e *coldStartSlotsBusyError) Is(target error) bool { return target == errCo
 //   - LastToolsCallAt registry writes are coalesced to the debounce interval
 //     to keep the YAML file churn-free under sustained traffic.
 type LazyProxy struct {
-	cfg       LazyProxyConfig
-	gate      *InflightGate
-	server    *http.Server
-	listener  net.Listener // populated by Bind; consumed by Serve
-	readiness *lazyProxyReadinessPublisher
+	cfg                    LazyProxyConfig
+	gate                   *InflightGate
+	server                 *http.Server
+	listener               net.Listener // populated by Bind; consumed by Serve
+	readiness              *lazyProxyReadinessPublisher
+	startupProjectSelector string
+	projectBindingObserver *api.RegistrySnapshotObserver
 	// reserveMaterializedSlotFn is an invocation-local test seam for the
 	// reservation settlement boundary. Production leaves it nil and uses
 	// reserveMaterializedSlot directly.
 	reserveMaterializedSlotFn func() (bool, error)
 
-	mu       sync.Mutex
-	endpoint MCPEndpoint
-	reaping  bool
-	closed   atomic.Bool
+	// materializeMu fences the entire admitted cold launch and publication
+	// against the final backend stop. Never wait on it while holding mu.
+	materializeMu sync.Mutex
+
+	mu                    sync.Mutex
+	materializeCleanupErr error // disposal outcome of the last admitted launch
+	endpoint              MCPEndpoint
+	reaping               bool
+	closed                atomic.Bool
+	stopDone              chan struct{}
+	stopErr               error // published by closing stopDone
 
 	// warmed reports whether the materialized backend has served at least one
 	// SUCCESSFUL forwarded request since it was published. gopls-style backends
@@ -380,20 +394,39 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 		cfg:      cfg,
 		gate:     NewInflightGate(cfg.InflightMinRetryGap),
 		idleStop: make(chan struct{}),
+		stopDone: make(chan struct{}),
 		docRefs:  make(map[string]int),
+	}
+	if cfg.RegistryPath != "" {
+		// Pin the directory this process will serve. A registered directory
+		// that has been replaced cannot acquire a new pin through restart.
+		// A pin alone grants no scoped access, including for unbound rows.
+		current, err := api.ProjectBindingSelector(cfg.WorkspacePath)
+		if err == nil && (cfg.ProjectSelector == "" || cfg.ProjectSelector == current) {
+			registry := api.NewRegistry(cfg.RegistryPath)
+			registry.SetAuditSink(api.RouteReadOnlyStderrSink)
+			p.startupProjectSelector = current
+			p.projectBindingObserver = api.NewRegistrySnapshotObserver(registry, cfg.RegistryPath, true)
+		}
 	}
 	p.readiness = newLazyProxyReadinessPublisher(cfg.Readiness, p.onBackendExit)
 	p.startIdleReaper()
 	return p
 }
 
+// A private method prevents older workspace proxies with a path catch-all
+// from accepting a scoped forward through their ordinary POST handler.
+const (
+	LSPProjectProxyMethod     = "LSP-PROJECT"
+	LSPProjectProxyPathPrefix = "/mcp/project/"
+)
+
 // Handler returns the http.Handler for the proxy. Exposed for tests so they
 // can fire requests via httptest.NewRecorder without real port binding.
-// Registered routes:
-//   - POST /mcp | /: JSON-RPC over HTTP (primary client path)
-//   - GET  /mcp | /: SSE keepalive stream (reserved for future bridge use)
+// Both /mcp and / accept JSON-RPC over POST and return 405 on GET.
 func (p *LazyProxy) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc(LSPProjectProxyPathPrefix+"{language}/{selector}", p.handleMCPProject)
 	mux.HandleFunc("/mcp", p.handleMCP)
 	mux.HandleFunc("/", p.handleMCP) // accept both /mcp and / for compatibility
 	return mux
@@ -445,34 +478,60 @@ func (p *LazyProxy) Serve() error {
 	return srv.Serve(ln)
 }
 
+func (p *LazyProxy) runtimeRegistration() api.LSPRuntimeRegistration {
+	return api.LSPRuntimeRegistration{
+		WorkspaceKey:   p.cfg.WorkspaceKey,
+		Language:       p.cfg.Language,
+		RegistrationID: p.cfg.LSPRegistrationID,
+		Port:           p.cfg.Port,
+	}
+}
+
+func (p *LazyProxy) runtimeWriter() api.LSPRuntimeWriter {
+	return api.NewLSPRuntimeWriter(p.cfg.RegistryPath, p.runtimeRegistration())
+}
+
 // ListenAndServe writes the initial Configured state, binds, and serves
 // in one call. Retained for callers that don't need the lock-aware
 // Bind/Serve split (tests using httptest, production callers without
 // registry-flock concerns). Production CLI uses the split form so the
 // flock wraps check-plus-bind atomically.
 func (p *LazyProxy) ListenAndServe() error {
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-		p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleConfigured, "")
+	_ = p.runtimeWriter().PutLifecycle(api.LifecycleConfigured, "")
 	if err := p.Bind(); err != nil {
 		return err
 	}
 	return p.Serve()
 }
 
-// Stop closes the materialized endpoint (if any), invokes Lifecycle.Stop to
-// tree-kill the backend subprocess, clears gate state, and shuts down the
-// HTTP listener within ctx's deadline.
-//
-// Safe to call multiple times: subsequent calls return nil immediately.
+// Stop starts a single shutdown and receives its result within ctx's deadline.
+// Expiring a receiver leaves the owned shutdown running. A later caller joins
+// that same shutdown and receives its retained result.
 func (p *LazyProxy) Stop(ctx context.Context) error {
-	if !p.closed.CompareAndSwap(false, true) {
-		return nil
+	if p.closed.CompareAndSwap(false, true) {
+		go p.finishStop(ctx)
 	}
+	select {
+	case <-p.stopDone:
+		return p.stopErr
+	default:
+	}
+	select {
+	case <-p.stopDone:
+		return p.stopErr
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (p *LazyProxy) finishStop(ctx context.Context) {
+	defer close(p.stopDone)
 	p.stopIdleReaper()
 	p.readiness.stop()
 	p.mu.Lock()
+	var endpointErr error
 	if p.endpoint != nil {
-		_ = p.endpoint.Close()
+		endpointErr = p.endpoint.Close()
 		p.endpoint = nil
 	}
 	p.endpointGeneration++
@@ -481,51 +540,44 @@ func (p *LazyProxy) Stop(ctx context.Context) error {
 	p.endpointPublishedAt = time.Time{}
 	p.startingSince = time.Time{}
 	p.lastBackendActivity = time.Time{}
+	srv := p.server
 	p.mu.Unlock()
 	p.resetDocRefs()
-	stopErr := p.stopLifecycleBounded(ctx)
+
+	// Join an admitted launch before asking the backend owner to stop. Shutdown
+	// still closes HTTP within the first caller's budget if that wait runs long.
+	backendDone := make(chan error, 1)
+	go func() {
+		p.materializeMu.Lock()
+		defer p.materializeMu.Unlock()
+		p.mu.Lock()
+		cleanupErr := p.materializeCleanupErr
+		p.mu.Unlock()
+		backendDone <- errors.Join(endpointErr, cleanupErr, p.cfg.Lifecycle.Stop())
+	}()
+	var stopErr error
+	var pending bool
+	select {
+	case stopErr = <-backendDone:
+	case <-ctx.Done():
+		pending = true
+	}
+	var shutdownErr error
+	if srv != nil {
+		shutdownErr = srv.Shutdown(ctx)
+	}
+	if pending {
+		stopErr = <-backendDone
+	}
 	if stopErr != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop: %v\n", stopErr)
 	}
 	p.gate.Forget(p.inflightKey())
-	// Read p.server under p.mu — Bind writes it on a different goroutine under the
-	// same lock (the ListenAndServe-in-a-goroutine + concurrent Stop pattern).
-	p.mu.Lock()
-	srv := p.server
-	p.mu.Unlock()
-	if srv != nil {
-		shutdownErr := srv.Shutdown(ctx)
-		// Codex CLI xhigh re-review on 479cbc3 (P2): embed lifecycle
-		// stop error in the returned err so callers get durable
-		// visibility, not just stderr (which scheduled paths drop).
-		if shutdownErr != nil && stopErr != nil {
-			return fmt.Errorf("%w; lifecycle stop: %v", shutdownErr, stopErr)
-		}
-		if shutdownErr != nil {
-			return shutdownErr
-		}
-		return stopErr
+	if shutdownErr != nil && stopErr != nil {
+		p.stopErr = fmt.Errorf("%w; lifecycle stop: %w", shutdownErr, stopErr)
+		return
 	}
-	return stopErr
-}
-
-// stopLifecycleBounded runs Lifecycle.Stop() on a detached goroutine and waits
-// for it bounded by ctx. BackendLifecycle.Stop takes no context and serializes
-// on the lifecycle impl's own mutex, which a slow Materialize can hold for up to
-// the detached materializeHardCeiling (120s). Blocking the proxy's graceful
-// Stop() on that would make it miss its (typically 5s) shutdown budget (F5).
-// On ctx expiry we return ctx.Err() and let the process-exit / supervisor
-// Job-Object reaper collect the still-materializing backend; the detached
-// goroutine still completes Lifecycle.Stop() once Materialize releases the mutex.
-func (p *LazyProxy) stopLifecycleBounded(ctx context.Context) error {
-	done := make(chan error, 1)
-	go func() { done <- p.cfg.Lifecycle.Stop() }()
-	select {
-	case err := <-done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	p.stopErr = errors.Join(shutdownErr, stopErr)
 }
 
 func (p *LazyProxy) inflightKey() string {
@@ -536,16 +588,25 @@ func (p *LazyProxy) inflightKey() string {
 
 // handleMCP is the per-request dispatch.
 func (p *LazyProxy) handleMCP(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		// SSE path — let the SSE handler apply its own admission
-		// (loopback + Accept) so headers commit cleanly.
-		p.handleSSE(w, r)
-		return
-	}
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		if r.Method == http.MethodGet && rejectUnsafeLoopbackRequest(w, r) {
+			return
+		}
+		writeMCPMethodNotAllowed(w, http.MethodPost)
 		return
 	}
+	p.handleMCPRequest(w, r, false)
+}
+
+func (p *LazyProxy) handleMCPProject(w http.ResponseWriter, r *http.Request) {
+	if r.Method != LSPProjectProxyMethod {
+		writeMCPMethodNotAllowed(w, LSPProjectProxyMethod)
+		return
+	}
+	p.handleMCPRequest(w, r, true)
+}
+
+func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, projectScoped bool) {
 	// Content-Type is a syntactic gate (415 Unsupported Media Type) and
 	// fires before any auth/origin check (403). Browsers issuing
 	// non-JSON cross-origin posts get a clear 415 rather than a
@@ -560,6 +621,20 @@ func (p *LazyProxy) handleMCP(w http.ResponseWriter, r *http.Request) {
 	if !isAllowedOrigin(r.Header.Get("Origin")) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
+	}
+	if projectScoped {
+		selector, language := r.PathValue("selector"), r.PathValue("language")
+		if selector == "" || selector != p.startupProjectSelector || language != p.cfg.Language {
+			http.NotFound(w, r)
+			return
+		}
+		// The shared resolver requires a current registered binding to this
+		// directory. Check that its tuple still belongs to this listener.
+		entry, err := api.ResolveProjectBinding(p.projectBindingObserver, selector, language)
+		if err != nil || entry == nil || entry.WorkspacePath != p.cfg.WorkspacePath || !p.runtimeRegistration().Matches(*entry) {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20)) // 4 MiB cap
 	if err != nil {
@@ -1253,25 +1328,6 @@ func endpointBackendAlive(ep MCPEndpoint) bool {
 	return true
 }
 
-// handleSSE answers GET /mcp. v1 minimal behavior: before materialization,
-// write an empty event stream with a keepalive comment and hold the
-// connection open until the client cancels. Post-materialization a future
-// revision will bridge upstream SSE frames through the endpoint adapter.
-func (p *LazyProxy) handleSSE(w http.ResponseWriter, r *http.Request) {
-	if rejectUnsafeLoopbackRequest(w, r) {
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	flusher, _ := w.(http.Flusher)
-	_, _ = fmt.Fprint(w, ": keepalive\n\n")
-	if flusher != nil {
-		flusher.Flush()
-	}
-	<-r.Context().Done()
-}
-
 // --- materialization -------------------------------------------------------
 
 // ensureMaterialized returns the cached endpoint or materializes a new one
@@ -1371,11 +1427,17 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 
 	key := p.inflightKey()
 	_, err = p.gate.DoBounded(ctx, key, p.cfg.MaterializeWaitBudget, func(fnCtx context.Context) (any, error) {
+		p.materializeMu.Lock()
+		defer p.materializeMu.Unlock()
 		// Finding 2 (tight-race backstop): if a concurrent caller published an
 		// endpoint after we reserved but before this singleflight fn ran, do NOT
 		// re-materialize — return the live endpoint so publishMaterializedEndpoint
 		// is skipped and warmed/generation are preserved.
 		p.mu.Lock()
+		if p.closed.Load() || p.reaping {
+			p.mu.Unlock()
+			return nil, errLazyProxyUnpublishable
+		}
 		if live := p.endpoint; live != nil {
 			// Predicate 2: restore the derived state (Active if the concurrent
 			// publisher already warmed) — this is a load-bearing site for the
@@ -1384,6 +1446,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 			p.mu.Unlock()
 			return live, nil
 		}
+		p.materializeCleanupErr = nil
 		p.mu.Unlock()
 		ep, mErr := p.cfg.Lifecycle.Materialize(fnCtx)
 		if mErr != nil {
@@ -1395,8 +1458,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 			if IsMissingBinaryErr(mErr) {
 				state = api.LifecycleMissing
 			}
-			_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-				p.cfg.WorkspaceKey, p.cfg.Language, state, mErr.Error())
+			_ = p.runtimeWriter().PutLifecycle(state, mErr.Error())
 			return nil, mErr
 		}
 		// Publish from INSIDE the fn too, so an abandoned-but-SUCCESSFUL
@@ -1449,8 +1511,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 		if IsMissingBinaryErr(err) {
 			state = api.LifecycleMissing
 		}
-		_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-			p.cfg.WorkspaceKey, p.cfg.Language, state, err.Error())
+		_ = p.runtimeWriter().PutLifecycle(state, err.Error())
 		return nil, 0, err
 	}
 	// The fn published the endpoint. Re-read it under the lock together with the
@@ -1508,12 +1569,9 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 		// LazyProxy.Stop owns the final state (and clears the marker itself).
 		p.startingSince = time.Time{}
 		p.mu.Unlock()
-		_ = ep.Close()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after unpublishable materialize: %v\n", stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return errLazyProxyUnpublishable
+		return errors.Join(errLazyProxyUnpublishable, cleanupErr)
 	}
 	// Finding 2: a concurrent caller already published an endpoint (and may have
 	// warmed it) while this materialize was in flight. Materialize is idempotent
@@ -1540,29 +1598,24 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	// without p.mu; its worker installs the endpoint-exit watch before releasing
 	// this wait.
 	if err := p.publishReadinessStarting(epoch, endpointBackendExited(ep)); err != nil {
-		_ = ep.Close()
 		p.mu.Lock()
 		if p.endpointGeneration == epoch {
 			p.startingSince = time.Time{}
 		}
 		p.mu.Unlock()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			err = fmt.Errorf("%w; lifecycle stop: %v", err, stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return fmt.Errorf("publish lazy proxy readiness starting: %w", err)
+		return errors.Join(fmt.Errorf("publish lazy proxy readiness starting: %w", err), cleanupErr)
 	}
 
 	p.mu.Lock()
 	if p.closed.Load() || p.reaping || p.endpointGeneration != epoch || p.endpoint != nil {
 		p.startingSince = time.Time{}
 		p.mu.Unlock()
-		_ = ep.Close()
-		if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
-			fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after invalidated readiness publish: %v\n", stopErr)
-		}
+		cleanupErr := p.disposeUnpublishedEndpoint(ep)
 		p.gate.Forget(p.inflightKey())
-		return fmt.Errorf("%w: readiness epoch invalidated before endpoint exposure", errLazyProxyUnpublishable)
+		reason := fmt.Errorf("%w: readiness epoch invalidated before endpoint exposure", errLazyProxyUnpublishable)
+		return errors.Join(reason, cleanupErr)
 	}
 	p.endpoint = ep
 	p.endpointPublishedAt = time.Now().UTC()
@@ -1572,6 +1625,22 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	p.reconcileRegistryLifecycleLocked(epoch)
 	p.mu.Unlock()
 	return nil
+}
+
+// disposeUnpublishedEndpoint closes the wrapper even after shutdown starts.
+// The shutdown worker waits for this flight and then owns the backend stop.
+func (p *LazyProxy) disposeUnpublishedEndpoint(ep MCPEndpoint) error {
+	err := ep.Close()
+	if !p.closed.Load() {
+		err = errors.Join(err, p.cfg.Lifecycle.Stop())
+	}
+	if err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: unpublished endpoint cleanup: %v\n", err)
+		p.mu.Lock()
+		p.materializeCleanupErr = err
+		p.mu.Unlock()
+	}
+	return err
 }
 
 // markStartingReserved records when reserveMaterializedSlot set this row Starting
@@ -1651,13 +1720,11 @@ func (p *LazyProxy) reconcileRegistryLifecycleLocked(gen uint64) {
 	if derived == api.LifecycleActive {
 		// Stamp LastMaterializedAt on the Starting→Active transition; a zero
 		// LastToolsCallAt preserves any existing value.
-		writeErr = api.NewRegistry(p.cfg.RegistryPath).PutLifecycleWithTimestamps(
-			p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleActive, "",
+		writeErr = p.runtimeWriter().PutLifecycleWithTimestamps(api.LifecycleActive, "",
 			time.Now().UTC(), time.Time{},
 		)
 	} else {
-		writeErr = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-			p.cfg.WorkspaceKey, p.cfg.Language, derived, "")
+		writeErr = p.runtimeWriter().PutLifecycle(derived, "")
 	}
 	if writeErr != nil {
 		// F1 (bot r3): do NOT record the shadow on a FAILED write. The shadow is a
@@ -1721,12 +1788,6 @@ func (p *LazyProxy) reserveMaterializedSlot() (_ bool, err error) {
 	reg := api.NewRegistry(p.cfg.RegistryPath)
 	capOn := p.cfg.MaterializedHardCap > 0
 	coldGateOn := p.cfg.ColdStartConcurrency > 0
-	if !capOn && !coldGateOn {
-		if err := reg.PutLifecycle(p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleStarting, ""); err != nil {
-			return false, err
-		}
-		return true, nil
-	}
 	unlock, err := reg.Lock()
 	if err != nil {
 		return false, fmt.Errorf("reserve materialized LSP backend slot: %w", err)
@@ -1737,50 +1798,54 @@ func (p *LazyProxy) reserveMaterializedSlot() (_ bool, err error) {
 	}
 	entry, ok := reg.Get(p.cfg.WorkspaceKey, p.cfg.Language)
 	if !ok {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: registry entry missing for %s/%s",
-			p.cfg.WorkspaceKey, p.cfg.Language)
+		return false, fmt.Errorf("reserve materialized LSP backend slot: registry entry missing for %s/%s", p.cfg.WorkspaceKey, p.cfg.Language)
 	}
-	// Count OTHER live LSP rows under the same flock: `active` (Starting|Active)
-	// for the total-materialized hard cap, `startingLive` (Starting only) for the
-	// cold-start-concurrency gate. Both exclude stale rows from crashed daemons
-	// via the port-live self-heal. Because the row stays Starting through indexing
-	// (probation), the cold-start gate bounds the expensive index window.
-	active := 0
-	startingLive := 0
-	for _, e := range reg.LSPEntries() {
-		if e.WorkspaceKey == p.cfg.WorkspaceKey && e.Language == p.cfg.Language {
-			continue
-		}
-		// Predicate 3: only Starting/Active rows contribute to the cap/gate, so
-		// gate the 300ms port dial behind the Lifecycle filter — a Configured /
-		// Failed / Missing row's dial is pure waste that lengthens the workspaces.yaml
-		// flock hold. This bounds the flock hold to (#Starting|Active) × 300ms.
-		if e.Lifecycle != api.LifecycleStarting && e.Lifecycle != api.LifecycleActive {
-			continue
-		}
-		live := e.Port > 0 && materializedSlotPortLiveFn != nil && materializedSlotPortLiveFn(e.Port)
-		if !live {
-			continue
-		}
-		active++
-		if e.Lifecycle == api.LifecycleStarting {
-			startingLive++
-		}
+	if !p.runtimeRegistration().Matches(entry) {
+		return false, fmt.Errorf("reserve materialized LSP backend slot: stale runtime registration")
 	}
-	if capOn && active >= p.cfg.MaterializedHardCap {
-		return false, fmt.Errorf("materialized LSP backend cap reached: %d active/starting backends, cap %d",
-			active, p.cfg.MaterializedHardCap)
-	}
-	// Cold-start-concurrency gate: refuse to ENTER the materialize path (no
-	// spawn, no gate) when too many other backends are already warming. The
-	// client retry IS the queue — no in-process waiting, no held connection.
-	// EXCEPTION (F3): skip the gate when this proxy already has its OWN
-	// materialize in flight. A retry after a bounded-wait 503 merely JOINS the
-	// running singleflight (spawns nothing), so refusing it here would starve the
-	// very retry the 503 asked for and keep this backend from ever warming.
-	if coldGateOn && startingLive >= p.cfg.ColdStartConcurrency &&
-		!p.gate.HasActiveFlight(p.inflightKey()) {
-		return false, &coldStartSlotsBusyError{warming: startingLive}
+	if capOn || coldGateOn {
+		// Count OTHER live LSP rows under the same flock: `active` (Starting|Active)
+		// for the total-materialized hard cap, `startingLive` (Starting only) for the
+		// cold-start-concurrency gate. Both exclude stale rows from crashed daemons
+		// via the port-live self-heal. Because the row stays Starting through indexing
+		// (probation), the cold-start gate bounds the expensive index window.
+		active := 0
+		startingLive := 0
+		for _, e := range reg.LSPEntries() {
+			if e.WorkspaceKey == p.cfg.WorkspaceKey && e.Language == p.cfg.Language {
+				continue
+			}
+			// Predicate 3: only Starting/Active rows contribute to the cap/gate, so
+			// gate the 300ms port dial behind the Lifecycle filter — a Configured /
+			// Failed / Missing row's dial is pure waste that lengthens the workspaces.yaml
+			// flock hold. This bounds the flock hold to (#Starting|Active) × 300ms.
+			if e.Lifecycle != api.LifecycleStarting && e.Lifecycle != api.LifecycleActive {
+				continue
+			}
+			live := e.Port > 0 && materializedSlotPortLiveFn != nil && materializedSlotPortLiveFn(e.Port)
+			if !live {
+				continue
+			}
+			active++
+			if e.Lifecycle == api.LifecycleStarting {
+				startingLive++
+			}
+		}
+		if capOn && active >= p.cfg.MaterializedHardCap {
+			return false, fmt.Errorf("materialized LSP backend cap reached: %d active/starting backends, cap %d",
+				active, p.cfg.MaterializedHardCap)
+		}
+		// Cold-start-concurrency gate: refuse to ENTER the materialize path (no
+		// spawn, no gate) when too many other backends are already warming. The
+		// client retry IS the queue — no in-process waiting, no held connection.
+		// EXCEPTION (F3): skip the gate when this proxy already has its OWN
+		// materialize in flight. A retry after a bounded-wait 503 merely JOINS the
+		// running singleflight (spawns nothing), so refusing it here would starve the
+		// very retry the 503 asked for and keep this backend from ever warming.
+		if coldGateOn && startingLive >= p.cfg.ColdStartConcurrency &&
+			!p.gate.HasActiveFlight(p.inflightKey()) {
+			return false, &coldStartSlotsBusyError{warming: startingLive}
+		}
 	}
 	entry.Lifecycle = api.LifecycleStarting
 	entry.LastError = ""
@@ -1907,8 +1972,7 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 	p.resetDocRefs()
 	if err := p.cfg.Lifecycle.Stop(); err != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: idle lifecycle stop: %v\n", err)
-		_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-			p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed,
+		_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed,
 			fmt.Sprintf("idle reaper lifecycle stop: %v", err))
 		p.publishReadinessInvalidation(gen, "failed")
 		p.mu.Lock()
@@ -2063,10 +2127,10 @@ func (p *LazyProxy) reapWedgedProbation(now time.Time) {
 func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64) {
 	if err := p.cfg.Lifecycle.Stop(); err != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation watchdog lifecycle stop: %v\n", err)
+		reason = fmt.Sprintf("%s; lifecycle stop: %v", reason, err)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-		p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed, reason)
+	_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed, reason)
 	p.publishReadinessInvalidation(epoch, "failed")
 	p.mu.Lock()
 	p.reaping = false
@@ -2086,7 +2150,7 @@ func (p *LazyProxy) registryRowIsStarting() (bool, error) {
 		return false, err
 	}
 	e, ok := reg.Get(p.cfg.WorkspaceKey, p.cfg.Language)
-	return ok && e.Lifecycle == api.LifecycleStarting, nil
+	return ok && p.runtimeRegistration().Matches(e) && e.Lifecycle == api.LifecycleStarting, nil
 }
 
 // onSendFailure handles mid-stream backend death: evict the cached endpoint,
@@ -2096,9 +2160,8 @@ func (p *LazyProxy) registryRowIsStarting() (bool, error) {
 // err.Error() verbatim after truncation.
 //
 // Ordering is load-bearing: Lifecycle.Stop() MUST precede gate.Forget().
-// Stop invalidates the lifecycle impl's cached host (b.host = nil inside
-// mcpLanguageServerStdio / goplsMCPStdio), so the next Materialize spawns
-// fresh. If we Forget first, a concurrent ensureMaterialized caller can
+// Stop retires the lifecycle owner's host. The next Materialize can spawn
+// only after settlement. If we Forget first, a concurrent ensureMaterialized caller can
 // enter the cleared gate, call Materialize on the not-yet-stopped
 // lifecycle, observe b.host != nil, and receive an endpoint wrapping the
 // dying host — producing an extra dead-endpoint round-trip before
@@ -2131,9 +2194,8 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	p.mu.Unlock()
 	p.resetDocRefs()
 	// Tell the lifecycle impl to tear its subprocess down first — safe even
-	// if the child already exited on its own. This invalidates the impl's
-	// cached host so any concurrent Materialize that slips in after the
-	// next Forget() will re-spawn rather than reuse the dead host.
+	// if the child already exited on its own. A concurrent Materialize after
+	// the next Forget() either gets a fresh host or the unsettled result.
 	//
 	// Codex CLI xhigh re-review on 479cbc3 (P2): embed any lifecycle
 	// stop error into the registry message below so it survives where
@@ -2141,11 +2203,10 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	// canonical durable surface for lazy-proxy failure attribution.
 	if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after failure: %v\n", stopErr)
-		err = fmt.Errorf("%w; lifecycle stop: %v", err, stopErr)
+		err = fmt.Errorf("%w; lifecycle stop: %w", err, stopErr)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-		p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed, err.Error())
+	_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed, err.Error())
 	p.publishReadinessInvalidation(epoch, "failed")
 	p.mu.Lock()
 	p.reaping = false
@@ -2180,9 +2241,7 @@ func (p *LazyProxy) debounceWriteToolsCallTimestamp() {
 	// state; a tools/call timestamp refresh must not be a second Active-writer
 	// (which could otherwise overwrite a concurrent Failed on a dying backend).
 	// PutLastToolsCallAt preserves Lifecycle + LastError.
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLastToolsCallAt(
-		p.cfg.WorkspaceKey, p.cfg.Language, now.UTC(),
-	)
+	_ = p.runtimeWriter().PutLastToolsCallAt(now.UTC())
 }
 
 // --- helpers ---------------------------------------------------------------

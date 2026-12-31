@@ -86,12 +86,12 @@ func (s *transientTestState) AddTransientPID(p api.TransientPID) error {
 	return nil
 }
 
-func (s *transientTestState) RemoveTransientPID(pid int) {
+func (s *transientTestState) RemoveTransientPID(row api.TransientPID) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := s.transient[:0]
 	for _, t := range s.transient {
-		if t.PID == pid {
+		if t == row {
 			continue
 		}
 		out = append(out, t)
@@ -101,7 +101,7 @@ func (s *transientTestState) RemoveTransientPID(pid int) {
 	if s.mirror != nil {
 		mirror := (*s.mirror)[:0]
 		for _, t := range *s.mirror {
-			if t.PID == pid {
+			if t == row {
 				continue
 			}
 			mirror = append(mirror, t)
@@ -160,6 +160,8 @@ type fakeSpawner struct {
 	waitCh        map[int]chan struct{}
 	waitErr       map[int]error
 	startError    error
+	killErr       error
+	waitCalls     atomic.Int32
 	startPanic    bool
 	startCallback func(api.MaintenanceTimer) // observation hook, fires AFTER PID assignment, BEFORE return
 	startCount    atomic.Int32               // total Start invocations; used to assert "spawn never attempted"
@@ -174,7 +176,7 @@ func newFakeSpawner() *fakeSpawner {
 	}
 }
 
-func (f *fakeSpawner) Start(t api.MaintenanceTimer) (int, error) {
+func (f *fakeSpawner) Start(t api.MaintenanceTimer, admit func(api.TransientPID) error) (*maintenanceRun, error) {
 	f.startCount.Add(1)
 	f.mu.Lock()
 	if f.startPanic {
@@ -184,7 +186,7 @@ func (f *fakeSpawner) Start(t api.MaintenanceTimer) (int, error) {
 	if f.startError != nil {
 		err := f.startError
 		f.mu.Unlock()
-		return 0, err
+		return nil, err
 	}
 	pid := f.nextPID
 	f.nextPID++
@@ -194,10 +196,13 @@ func (f *fakeSpawner) Start(t api.MaintenanceTimer) (int, error) {
 	if cb != nil {
 		cb(t)
 	}
-	return pid, nil
+	started := time.Date(2026, 6, 1, 4, 0, 0, 0, time.UTC)
+	run := &maintenanceRun{pid: pid, kill: func() error { return f.Kill(pid) }, wait: func() error { return f.Wait(pid) }}
+	return run, admit(api.TransientPID{PID: pid, Kind: t.Kind, StartedAt: started.Format(time.RFC3339Nano), OriginalStartKnown: true})
 }
 
 func (f *fakeSpawner) Wait(pid int) error {
+	f.waitCalls.Add(1)
 	f.mu.Lock()
 	ch := f.waitCh[pid]
 	f.mu.Unlock()
@@ -217,6 +222,10 @@ func (f *fakeSpawner) Wait(pid int) error {
 func (f *fakeSpawner) Kill(pid int) error {
 	f.mu.Lock()
 	f.killedPIDs = append(f.killedPIDs, pid)
+	if f.killErr != nil {
+		f.mu.Unlock()
+		return f.killErr
+	}
 	ch := f.waitCh[pid]
 	f.mu.Unlock()
 	if ch != nil {
@@ -802,10 +811,37 @@ func TestMaintenance_Transient_RealPIDWriteFailureKillsChild(t *testing.T) {
 		sp.mu.Unlock()
 		t.Fatalf("real-PID-write failure must kill the child; killedPIDs=%v", k)
 	}
-	if snap := state.snapshot(); len(snap) != 0 {
-		t.Fatalf("claim must be cleared after the kill; got %+v", snap)
+	if !waitForCondition(time.Second, func() bool { return len(state.snapshot()) == 0 }) {
+		t.Fatalf("claim must be cleared after exit; got %+v", state.snapshot())
 	}
 	if got, _ := state.GetMaintenanceFiredAt("workspace-weekly-refresh"); got != lastWeek {
 		t.Fatalf("real-PID-write failure must NOT advance fired_at; got %q want %q", got, lastWeek)
+	}
+}
+
+func TestMaintenance_Transient_WriteAndKillFailureRetainsReservation(t *testing.T) {
+	timer := api.MaintenanceTimer{Kind: "workspace-weekly-refresh"}
+	state := newTransientTestState()
+	state.addErr = errors.New("synthetic real-PID write failure")
+	state.addErrRealOnly = true
+	sp := newFakeSpawner()
+	sp.killErr = errors.New("synthetic kill failure")
+	sched := NewMaintenanceScheduler(state)
+	sched.SetSpawner(sp)
+
+	sched.Tick(sundayDue(), []api.MaintenanceTimer{timer})
+	sched.Tick(sundayDue(), []api.MaintenanceTimer{timer})
+	if sp.startCount.Load() != 1 {
+		t.Fatalf("spawned %d commands before the first child exited; want one", sp.startCount.Load())
+	}
+	if snap := state.snapshot(); len(snap) != 1 || snap[0].PID != 0 {
+		t.Fatalf("original claim must survive while the child is unresolved: %+v", snap)
+	}
+	sp.finish(1000, nil)
+	if !waitForCondition(time.Second, func() bool { return len(state.snapshot()) == 0 }) {
+		t.Fatalf("late exit did not settle the claim: %+v", state.snapshot())
+	}
+	if calls := sp.waitCalls.Load(); calls != 1 {
+		t.Fatalf("Wait calls = %d; want one", calls)
 	}
 }

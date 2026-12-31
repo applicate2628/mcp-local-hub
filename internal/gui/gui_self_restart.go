@@ -49,12 +49,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	processowner "mcp-local-hub/internal/process"
@@ -111,6 +113,121 @@ func (s *Server) guiSelfRestartHandler(w http.ResponseWriter, r *http.Request) {
 	s.guiRestartV3Handler(w)
 }
 
+const parentLeaseReleaseFailureID = "gui-restart-parent-lease-release-unconfirmed"
+
+// Restart diagnostics expose operation and proof without formatting internal
+// filesystem or process errors. The error wrapper keeps those causes available
+// to protocol callers through errors.Is and errors.As.
+type restartFailureDiagnostic struct {
+	failureID string
+	operation string
+	outcome   string
+}
+
+func (d restartFailureDiagnostic) message() string {
+	return fmt.Sprintf("GUI restart settlement failed (%s, operation %s, outcome %s)", d.failureID, d.operation, d.outcome)
+}
+
+func (d restartFailureDiagnostic) addFields(body map[string]any) {
+	body["error"] = d.message()
+	body["failure_id"] = d.failureID
+	body["operation"] = d.operation
+	body["outcome"] = d.outcome
+}
+
+func (d restartFailureDiagnostic) wrap(cause error) error {
+	return &restartDiagnosticError{diagnostic: d, cause: cause}
+}
+
+type restartDiagnosticError struct {
+	diagnostic restartFailureDiagnostic
+	cause      error
+}
+
+func (e *restartDiagnosticError) Error() string { return e.diagnostic.message() }
+func (e *restartDiagnosticError) Unwrap() error { return e.cause }
+
+func markerRestartDiagnostic(operation string, applied bool, cause error) restartFailureDiagnostic {
+	switch operation {
+	case "begin", "reserve", "commit", "interrupt", "interrupt-from-owned-free-probe", "read", "clear":
+	case "clear-after-proved-pre-release-rollback":
+		operation = "clear"
+	default:
+		operation = "marker"
+	}
+	d := restartFailureDiagnostic{failureID: string(HandoffMarkerFailureWrite), operation: operation, outcome: "not-applied"}
+	switch {
+	case errors.Is(cause, errHandoffMarkerRecordRelease):
+		d.failureID = "gui-restart-marker-release-unconfirmed"
+	case errors.Is(cause, errHandoffMarkerWriteUncertain):
+		d.failureID = "gui-restart-marker-write-unconfirmed"
+	case errors.Is(cause, ErrHandoffMarkerCASMismatch):
+		d.failureID = string(HandoffMarkerFailureCAS)
+	case operation == "read":
+		d.failureID = string(HandoffMarkerFailureRead)
+	}
+	if applied {
+		d.outcome = "applied"
+	} else if errors.Is(cause, errHandoffMarkerWriteUncertain) || operation == "read" {
+		d.outcome = "unconfirmed"
+	}
+	return d
+}
+
+// RestartMarkerSettlementError projects a marker error while preserving the
+// original cause. The caller supplies whether the store proved the mutation.
+func RestartMarkerSettlementError(operation string, applied bool, cause error) error {
+	return markerRestartDiagnostic(operation, applied, cause).wrap(cause)
+}
+
+// RestartProbeLeaseReleaseError distinguishes the ensure-alive probe lease
+// from the restart parent's lease and the marker record lock.
+func RestartProbeLeaseReleaseError(cause error) error {
+	return restartFailureDiagnostic{
+		failureID: "gui-restart-owner-lease-release-unconfirmed",
+		operation: "release-owned-probe-lease",
+		outcome:   "unconfirmed",
+	}.wrap(cause)
+}
+
+// RestartDiagnosticFields projects a typed restart error for a visible event.
+// Unrelated errors are left to the calling surface's existing diagnostics.
+func RestartDiagnosticFields(body map[string]any, cause error) bool {
+	diagnostic, ok := restartDiagnosticFor(cause)
+	if ok {
+		diagnostic.addFields(body)
+	}
+	return ok
+}
+
+func parentLeaseReleaseDiagnostic() restartFailureDiagnostic {
+	return restartFailureDiagnostic{
+		failureID: parentLeaseReleaseFailureID,
+		operation: "release-parent-lease",
+		outcome:   "unconfirmed",
+	}
+}
+
+func restartDiagnosticFor(err error) (restartFailureDiagnostic, bool) {
+	var presentation *restartDiagnosticError
+	if errors.As(err, &presentation) {
+		return presentation.diagnostic, true
+	}
+	var marker *HandoffMarkerError
+	if errors.As(err, &marker) {
+		return markerRestartDiagnostic(marker.Operation, false, marker), true
+	}
+	var probe *GUIOwnerLeaseUnknownError
+	if errors.As(err, &probe) {
+		return restartFailureDiagnostic{
+			failureID: "gui-restart-owner-probe-unconfirmed",
+			operation: "probe-owner-lease",
+			outcome:   "unconfirmed",
+		}, true
+	}
+	return restartFailureDiagnostic{}, false
+}
+
 func (s *Server) guiRestartV3Handler(w http.ResponseWriter) {
 	resp := guiSelfRestartResponse{}
 	if s.restartCoordinator == nil {
@@ -122,10 +239,15 @@ func (s *Server) guiRestartV3Handler(w http.ResponseWriter) {
 	started, err := s.restartCoordinator.Start()
 	alreadyInProgress := errors.Is(err, ErrRestartAlreadyInProgress) && started.HandoffID != ""
 	if err != nil && !alreadyInProgress {
-		resp.SpawnError = err.Error()
-		_ = api.LogHubMcpEvent("error", "gui-self-restart-v3-spawn-failed", map[string]any{
-			"error": err.Error(),
-		})
+		fields := make(map[string]any)
+		if diagnostic, ok := restartDiagnosticFor(err); ok {
+			diagnostic.addFields(fields)
+			resp.SpawnError = diagnostic.message()
+		} else {
+			resp.SpawnError = err.Error()
+			fields["error"] = resp.SpawnError
+		}
+		_ = api.LogHubMcpEvent("error", "gui-self-restart-v3-spawn-failed", fields)
 		w.Header().Set("Content-Type", "application/json")
 		// The current frontend reads spawn_error only after fetch has accepted
 		// a 2xx response. Keep pre-accept failures on the established 200 body.
@@ -169,7 +291,7 @@ func (s *Server) guiRestartV3Handler(w http.ResponseWriter) {
 // coordinator can exercise the release boundary without terminating the test
 // binary. The v3 spawn seam is restartV3ParentRuntime.Spawn, whose production
 // implementation is SpawnRestartV3GUI.
-var selfRestartExitFn = func() { os.Exit(0) }
+var selfRestartExitFn = os.Exit
 
 // RequestSelfRestartExit crosses the self-restart-specific process boundary.
 // The production seam is os.Exit, intentionally bypassing normal-return
@@ -193,7 +315,82 @@ var selfRestartExitFn = func() { os.Exit(0) }
 // supervisor-events.log during `go test`.
 func RequestSelfRestartExit() {
 	emitExitReasonEventFn(GUIExitReasonSelfRestart, nil)
-	selfRestartExitFn()
+	selfRestartExitFn(0)
+}
+
+// ReportRestartParentLeaseReleaseFailure attempts delivery before the process
+// exit boundary. It uses one shared deadline for the primary log and the
+// captured fallback, independent of first-wins GUI exit attribution.
+func ReportRestartParentLeaseReleaseFailure(fallback io.Writer) error {
+	deadline := time.Now().Add(guiExitReasonEmitTimeout)
+	primaryDeadline := deadline
+	writer, fallbackErr := armRestartReleaseDiagnosticFallback(fallback, deadline)
+	if fallbackErr == nil {
+		// Keep the majority of the existing exit budget for the append and
+		// reserve the last quarter for one short, deadline-armed notice.
+		primaryDeadline = deadline.Add(-guiExitReasonEmitTimeout / 4)
+	}
+	diagnostic := parentLeaseReleaseDiagnostic()
+	body := make(map[string]any)
+	diagnostic.addFields(body)
+	logErr := emitGUIExitLifecycleEvent(api.SupervisorEvent{
+		Severity: api.SupervisorEventSeverityError,
+		Source:   api.SupervisorEventSourceLifecycle,
+		Event:    parentLeaseReleaseFailureID,
+		Body:     body,
+	}, primaryDeadline)
+	if logErr == nil {
+		return nil
+	}
+	if fallbackErr == nil {
+		// The primary append may already have taken effect. Report unknown
+		// log settlement independently, without replaying the original event.
+		failureID := "gui-restart-diagnostic-log-delivery-unconfirmed"
+		operation := "settle-diagnostic-log-append"
+		if errors.Is(logErr, api.ErrSupervisorEventReleaseFailed) {
+			failureID = "gui-restart-diagnostic-log-release-unconfirmed"
+			operation = "release-diagnostic-log-lock"
+		}
+		notice := fmt.Sprintf("GUI restart diagnostic log settlement unconfirmed (%s, operation %s, outcome unconfirmed, incident %s)",
+			failureID, operation, parentLeaseReleaseFailureID)
+		fallbackErr = writeRestartReleaseDiagnosticBefore(writer, notice, deadline)
+	}
+	if fallbackErr != nil {
+		return errors.Join(errors.New("restart release diagnostic delivery unconfirmed"), logErr, fallbackErr)
+	}
+	return fmt.Errorf("restart release diagnostic log settlement unconfirmed: %w", logErr)
+}
+
+func armRestartReleaseDiagnosticFallback(fallback io.Writer, deadline time.Time) (io.Writer, error) {
+	writer, ok := fallback.(interface {
+		io.Writer
+		SetWriteDeadline(time.Time) error
+	})
+	if !ok {
+		return nil, errors.New("restart diagnostic fallback has no write deadline")
+	}
+	if err := writer.SetWriteDeadline(deadline); err != nil {
+		return nil, err
+	}
+	return writer, nil
+}
+
+func writeRestartReleaseDiagnosticBefore(writer io.Writer, message string, deadline time.Time) error {
+	if time.Until(deadline) <= 0 {
+		return context.DeadlineExceeded
+	}
+	line := []byte(message + "\n")
+	n, err := writer.Write(line)
+	if err == nil && n != len(line) {
+		return io.ErrShortWrite
+	}
+	return err
+}
+
+// RequestSelfRestartReleaseFailureExit exits after the caller receives the
+// independent diagnostic delivery result.
+func RequestSelfRestartReleaseFailureExit() {
+	selfRestartExitFn(1)
 }
 
 // RetainedGUIProcess owns the exact process handle returned by one detached GUI

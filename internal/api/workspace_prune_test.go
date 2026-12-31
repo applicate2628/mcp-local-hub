@@ -56,6 +56,9 @@ func TestWorkspaceDirDeleted(t *testing.T) {
 	if WorkspaceDirDeleted("") {
 		t.Fatalf("WorkspaceDirDeleted(\"\") = true; want false")
 	}
+	if WorkspaceDirDeleted("missing-relative-workspace") {
+		t.Fatal("a relative path must not provide evidence of deletion")
+	}
 }
 
 // writeGitFile writes a `.git` regular FILE under dir containing a single
@@ -128,6 +131,16 @@ func TestIsDeadGitWorktreePath(t *testing.T) {
 		{"deleted workspace dir is NOT a dead-worktree (deleted-dir owns it)",
 			filepath.Join(t.TempDir(), "no-such", "ws"), false},
 	}
+	t.Run("regular file beneath dead worktree is not a workspace", func(t *testing.T) {
+		path := filepath.Join(deadWT, "file")
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if IsDeadGitWorktreePath(path) {
+			t.Fatal("a regular file must not classify as a dead workspace")
+		}
+	})
+
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			if got := IsDeadGitWorktreePath(c.path); got != c.want {

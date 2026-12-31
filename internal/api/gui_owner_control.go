@@ -22,6 +22,7 @@ const (
 )
 
 var ErrGUIStoppedByUser = errors.New("GUI_STOPPED_BY_USER: run mcphub gui --resume to start the GUI")
+var ErrGUIAutorunDisabled = errors.New("GUI_AUTORUN_DISABLED: autostart task disabled by policy")
 var ErrGUIControlConflict = errors.New("GUI_CONTROL_CONFLICT")
 var ErrBootPolicyProjectionUnsupported = errors.New("BOOT_POLICY_PROJECTION_UNSUPPORTED")
 
@@ -144,9 +145,19 @@ func (e *GUIAutomaticStartError) Error() string {
 }
 func (e *GUIAutomaticStartError) Unwrap() error { return e.Cause }
 
-// AdmitGUIAutomaticStart serializes the FINAL scheduler admission against Quit.
-// The callback may start a queued Task but must not await child readiness.
+// AdmitGUIAutomaticStart serializes final automatic start admission against Quit.
+// The callback may dispatch work but must not await child readiness.
 func (a *API) AdmitGUIAutomaticStart(fn func() error) error {
+	return a.admitGUIAutomaticStart(fn, false)
+}
+
+// AdmitGUIAutomaticTaskStart also requires that the persisted autorun policy
+// permits using the autostart task. A legacy unset policy permits admission.
+func (a *API) AdmitGUIAutomaticTaskStart(fn func() error) error {
+	return a.admitGUIAutomaticStart(fn, true)
+}
+
+func (a *API) admitGUIAutomaticStart(fn func() error, requireAutorun bool) error {
 	if fn == nil {
 		return errors.New("GUI start operation is required")
 	}
@@ -154,6 +165,9 @@ func (a *API) AdmitGUIAutomaticStart(fn func() error) error {
 	err := a.WithGUIOwnerControl(func(c GUIOwnerControl) error {
 		if err := c.ValidateAutomaticStart(); err != nil {
 			return err
+		}
+		if requireAutorun && c.AutorunEnabled != nil && !*c.AutorunEnabled {
+			return ErrGUIAutorunDisabled
 		}
 		if err := fn(); err != nil {
 			return err

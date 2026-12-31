@@ -34,9 +34,8 @@
 // see internal/oneapi/setvars_windows.go. This direct enumeration is kept for
 // the speed/runtime-only consumers above, independent of that capture.)
 //
-// Platform scope: Windows-focused. On Linux / other platforms this is a
-// no-op (DetectRoot returns ("", false), so DLLDirs is never reached with
-// a real root; the supervisor never injects).
+// Direct DLL enumeration is Windows-focused. Setvars discovery has its
+// own platform-specific requirements.
 //
 // Failure posture: every failure mode (root missing, no component bin
 // dirs) is a CLEAN no-op — the supervisor injects nothing and (when a root
@@ -45,17 +44,19 @@
 package oneapi
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // DisableEnvVar, when set to "1" in the supervisor's process
-// environment, globally opts out of oneAPI PATH injection: DetectRoot
-// still locates the root for diagnostics, but the supervisor wiring skips
-// both DLLDirs and the inject step. Documented in CLAUDE.md "Supervisor"
+// environment, opts out of supervisor DLL detection and PATH injection.
+// Documented in CLAUDE.md "Supervisor"
 // notes.
 const DisableEnvVar = "MCPHUB_DISABLE_ONEAPI_PATH"
 
@@ -99,11 +100,10 @@ var listComponentDirs = func(root string) []string { return realListComponentDir
 //  2. "%ProgramFiles(x86)%\Intel\oneAPI"
 //  3. "%ProgramFiles%\Intel\oneAPI"
 //
-// Returns (root, true) for the FIRST candidate that exists on disk as a
-// directory; else ("", false). On non-Windows it always returns ("",
-// false) (the platform rootProbePaths returns no candidates).
+// Returns the first existing install directory. Setvars detection uses
+// this even when that installation provides no runtime DLL directories.
 func DetectRoot() (string, bool) {
-	for _, cand := range rootProbePaths() {
+	for _, cand := range RootProbePaths() {
 		if cand == "" {
 			continue
 		}
@@ -117,6 +117,24 @@ func DetectRoot() (string, bool) {
 // ---------------------------------------------------------------------------
 // DLL-dir enumeration (pure + fast — no subprocess).
 // ---------------------------------------------------------------------------
+
+// DetectDLLDirs selects the first absolute install root with runtime DLL
+// directories. If none qualify, return the first existing absolute root
+// for diagnostics. Never mix components across installations.
+func DetectDLLDirs() (root string, dirs []string) {
+	for _, candidate := range RootProbePaths() {
+		if !filepath.IsAbs(candidate) || !dirExists(candidate) {
+			continue
+		}
+		if root == "" {
+			root = candidate
+		}
+		if dirs := DLLDirs(candidate); len(dirs) != 0 {
+			return candidate, dirs
+		}
+	}
+	return root, nil
+}
 
 // DLLDirs enumerates "<root>\<component>\latest\bin" for every component
 // directory under root that EXISTS and contains at least one *.dll file,
@@ -233,6 +251,81 @@ func PrependEnvList(env []string, key string, dirs []string) []string {
 // ---------------------------------------------------------------------------
 // Full-environment overlay (build-tool consumers: clang-tidy / iwyu).
 
+// SetvarsEnv returns the cached full oneAPI build/run capture, or nil, false
+// when the vendor initialization script is unavailable or fails.
+func SetvarsEnv() ([]string, bool) {
+	_, env, ok := SetvarsEnvWithRoot()
+	return env, ok
+}
+
+// SetvarsEnvWithRoot reports the root of the script used for the successful
+// capture. The environment and its root are cached together for the process
+// lifetime; a later discovery change must not relabel an earlier capture.
+func SetvarsEnvWithRoot() (root string, env []string, ok bool) {
+	return SetvarsEnvWithRootContext(context.Background())
+}
+
+// SetvarsEnvWithRootContext waits for the process-owned capture. A request
+// may stop waiting without invalidating the capture for the next request.
+func SetvarsEnvWithRootContext(ctx context.Context) (root string, env []string, ok bool) {
+	return setvarsInventory.await(ctx, loadSetvars)
+}
+
+type setvarsSnapshot struct {
+	root string
+	env  []string
+	ok   bool
+}
+
+type setvarsCache struct {
+	once     sync.Once
+	ready    chan struct{}
+	snapshot setvarsSnapshot
+}
+
+func (c *setvarsCache) await(ctx context.Context, load func() setvarsSnapshot) (string, []string, bool) {
+	if ctx.Err() != nil {
+		return "", nil, false
+	}
+	c.once.Do(func() {
+		go func() {
+			defer close(c.ready)
+			c.snapshot = load()
+		}()
+	})
+	select {
+	case <-ctx.Done():
+		return "", nil, false
+	case <-c.ready:
+		if ctx.Err() != nil {
+			return "", nil, false
+		}
+		return c.snapshot.root, c.snapshot.env, c.snapshot.ok
+	}
+}
+
+var setvarsInventory = setvarsCache{ready: make(chan struct{})}
+
+// setvars is vendor initialization, slower than a version query. Bound it
+// independently of each request so one canceled waiter cannot cache failure.
+const setvarsCaptureTimeout = 30 * time.Second
+
+func loadSetvars() setvarsSnapshot {
+	setvars, found := findSetvars()
+	if !found {
+		return setvarsSnapshot{}
+	}
+	setvars, err := filepath.Abs(setvars)
+	if err != nil {
+		return setvarsSnapshot{}
+	}
+	env, ok := captureSetvarsEnv(setvars)
+	if !ok {
+		return setvarsSnapshot{}
+	}
+	return setvarsSnapshot{root: filepath.Dir(setvars), env: env, ok: true}
+}
+
 // EnvOverlay returns the LIVE process environment (os.Environ()) with the
 // captured oneAPI setvars environment merged ON TOP — the oneAPI build/run
 // vars (the complete PATH, plus INCLUDE / LIB / MKLROOT / CMPLR_ROOT / CPATH /
@@ -284,7 +377,11 @@ var buildOnlyEnvKeys = map[string]bool{
 // EnvOverlay, which keeps the FULL build env for clang-tidy / iwyu (those DO
 // compile). This is the single owner of the runtime-env trim.
 func RuntimeEnv() []string {
-	full, ok := SetvarsEnv()
+	return runtimeEnv(context.Background())
+}
+
+func runtimeEnv(ctx context.Context) []string {
+	_, full, ok := SetvarsEnvWithRootContext(ctx)
 	if !ok || len(full) == 0 {
 		return nil
 	}
@@ -296,6 +393,25 @@ func RuntimeEnv() []string {
 		out = append(out, e)
 	}
 	return out
+}
+
+// RuntimeEnvOrFallback supplies the runtime environment for prebuilt
+// profiling and instrumentation targets. Prefer the complete runtime
+// capture, then prepend discovered DLL dirs to the inherited environment.
+func RuntimeEnvOrFallback() []string {
+	return RuntimeEnvOrFallbackContext(context.Background())
+}
+
+// RuntimeEnvOrFallbackContext lets a caller stop waiting on shared setvars.
+func RuntimeEnvOrFallbackContext(ctx context.Context) []string {
+	if env := runtimeEnv(ctx); env != nil {
+		return env
+	}
+	if ctx.Err() != nil {
+		return nil
+	}
+	_, dirs := DetectDLLDirs()
+	return PrependEnvList(os.Environ(), PathKey, dirs)
 }
 
 // mergeEnv returns base with every overlay entry applied on top: an overlay

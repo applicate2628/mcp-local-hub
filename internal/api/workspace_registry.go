@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -53,14 +55,19 @@ const SerenaLanguageSentinel = "@serena"
 // (membership UI, weekly-refresh index, `mcphub stop --daemon`, register's
 // ListByWorkspace lookup) must filter sentinel rows.
 type WorkspaceEntry struct {
-	WorkspaceKey  string            `yaml:"workspace_key"`
-	WorkspacePath string            `yaml:"workspace_path"`
-	Language      string            `yaml:"language"`
-	Backend       string            `yaml:"backend"` // "mcp-language-server", "gopls-mcp", or "serena"
-	Port          int               `yaml:"port"`
-	TaskName      string            `yaml:"task_name"`
-	ClientEntries map[string]string `yaml:"client_entries"` // client-name -> entry-name-in-that-config
-	WeeklyRefresh bool              `yaml:"weekly_refresh"`
+	WorkspaceKey    string            `yaml:"workspace_key"`
+	WorkspacePath   string            `yaml:"workspace_path"`
+	ProjectSelector string            `yaml:"project_selector,omitempty" json:"-"` // directory identity proved by explicit LSP registration
+	Language        string            `yaml:"language"`
+	Backend         string            `yaml:"backend"` // "mcp-language-server", "gopls-mcp", or "serena"
+	Port            int               `yaml:"port"`
+	TaskName        string            `yaml:"task_name"`
+	ClientEntries   map[string]string `yaml:"client_entries"` // client-name -> entry-name-in-that-config
+	WeeklyRefresh   bool              `yaml:"weekly_refresh"`
+
+	// LSPRegistrationID distinguishes same-key registration writes across an
+	// unlocked interval. Runtime lifecycle writers preserve it.
+	LSPRegistrationID string `yaml:"lsp_registration_id,omitempty" json:"-"`
 
 	// Lazy-mode fields. All omitempty so earlier schemas round-trip safely.
 	Lifecycle          string    `yaml:"lifecycle,omitempty"`
@@ -256,6 +263,26 @@ func (r *Registry) Save() error {
 		return fmt.Errorf("write registry: %w", err)
 	}
 	return nil
+}
+
+// saveUnregisterRows settles the attempted batch while the registry lock is
+// still held. An error alone does not tell whether the atomic save published.
+func (r *Registry) saveUnregisterRows() (committed bool, err error) {
+	if err := r.Save(); err != nil {
+		data, readErr := ReadStateFileInodeAnchoredWithAuditSink(r.path, r.auditSink)
+		if readErr != nil {
+			return false, errors.Join(err, fmt.Errorf("verify registry after unregister save: %w", readErr))
+		}
+		version, rows, decodeErr := decodeRegistryBytes(data, r.path)
+		if decodeErr != nil {
+			return false, errors.Join(err, decodeErr)
+		}
+		matches := len(data) > 0 && version == r.Version && slices.EqualFunc(rows, r.Workspaces, func(a, b WorkspaceEntry) bool {
+			return reflect.DeepEqual(a, b)
+		})
+		return matches, err
+	}
+	return true, nil
 }
 
 // RemoveSerenaRowsAndSave removes the named Serena rows and persists the
@@ -578,13 +605,23 @@ func (r *Registry) BeginSerenaPendingRemoval(wsKey, legacyWSKey, generation stri
 	if generation != "" && !validSerenaRemovalFenceGeneration(generation) {
 		return nil, fmt.Errorf("begin pending serena removal generation: malformed generation")
 	}
+	return r.beginSerenaPendingRemoval(wsKey, legacyWSKey, func(*Registry) (string, error) {
+		return generation, nil
+	})
+}
 
+// prepare runs under the registry lock immediately before marking any row.
+func (r *Registry) beginSerenaPendingRemoval(wsKey, legacyWSKey string, prepare func(*Registry) (string, error)) (rollback func() error, err error) {
 	unlock, err := r.Lock()
 	if err != nil {
 		return nil, err
 	}
 	defer ReleaseAndJoin(&err, unlock, "begin pending serena removal: release registry lock")
 	if err := r.Load(); err != nil {
+		return nil, err
+	}
+	generation, err := prepare(r)
+	if err != nil {
 		return nil, err
 	}
 
@@ -662,33 +699,94 @@ func (r *Registry) savePendingRemoval() error {
 	return r.Save()
 }
 
-// PutLifecycle loads the registry under lock, updates the lifecycle state +
-// LastError for (workspaceKey, language), and saves. LastError is truncated
-// to MaxLastErrorBytes. For transitions that need to stamp a timestamp
-// (e.g., -> Active), use PutLifecycleWithTimestamps instead.
-//
-// Implementation note: delegates to PutLifecycleWithTimestamps with zero
-// timestamps; the zero-time guards inside skip the timestamp assignments,
-// preserving the "state + error only" contract.
-func (r *Registry) PutLifecycle(workspaceKey, language, state, lastError string) error {
-	return r.PutLifecycleWithTimestamps(workspaceKey, language, state, lastError, time.Time{}, time.Time{})
+// LSPRuntimeRegistration identifies the registry row observed under the startup lock.
+// An empty legacy ID matches only an empty ID. A moved port retires the old owner.
+type LSPRuntimeRegistration struct {
+	WorkspaceKey, Language, RegistrationID string
+	Port                                   int
 }
 
-// PutLastToolsCallAt loads the registry under lock, updates only
-// LastToolsCallAt for (workspaceKey, language), and saves. It preserves
-// Lifecycle and LastError because callers may stamp successful activity without
-// implying a lifecycle transition or clearing a diagnostic. A zero timestamp is
-// a no-op, and a missing row is silently ignored to match PutLifecycle's
-// unregistered-late-write behavior.
-func (r *Registry) PutLastToolsCallAt(workspaceKey, language string, toolsCallAt time.Time) (err error) {
+func (owner LSPRuntimeRegistration) Matches(e WorkspaceEntry) bool {
+	return owner.WorkspaceKey != "" &&
+		owner.Language != "" &&
+		owner.Language != SerenaLanguageSentinel &&
+		!strings.HasPrefix(owner.Language, "@") &&
+		owner.WorkspaceKey == e.WorkspaceKey &&
+		owner.Language == e.Language &&
+		owner.RegistrationID == e.LSPRegistrationID &&
+		owner.Port == e.Port
+}
+
+// LSPRuntimeWriter only updates telemetry for the original registration.
+type LSPRuntimeWriter struct {
+	path  string
+	owner LSPRuntimeRegistration
+}
+
+func NewLSPRuntimeWriter(path string, owner LSPRuntimeRegistration) LSPRuntimeWriter {
+	return LSPRuntimeWriter{path: path, owner: owner}
+}
+
+func (w LSPRuntimeWriter) PutLifecycle(state, lastError string) error {
+	return NewRegistry(w.path).putLifecycle(w.owner.WorkspaceKey, w.owner.Language, &w.owner, state, lastError, time.Time{}, time.Time{})
+}
+
+func (w LSPRuntimeWriter) PutLifecycleWithTimestamps(state, lastError string, materializedAt, toolsCallAt time.Time) error {
+	return NewRegistry(w.path).putLifecycle(w.owner.WorkspaceKey, w.owner.Language, &w.owner, state, lastError, materializedAt, toolsCallAt)
+}
+
+func (w LSPRuntimeWriter) PutLastToolsCallAt(toolsCallAt time.Time) error {
+	return NewRegistry(w.path).putLastToolsCallAt(w.owner.WorkspaceKey, w.owner.Language, &w.owner, toolsCallAt)
+}
+
+// PutLifecycle updates lifecycle and diagnostics, retaining existing timestamps.
+func (r *Registry) PutLifecycle(workspaceKey, language, state, lastError string) error {
+	return r.putLifecycle(workspaceKey, language, nil, state, lastError, time.Time{}, time.Time{})
+}
+
+// PutLifecycleWithTimestamps updates state and nonzero timestamps in one save.
+func (r *Registry) PutLifecycleWithTimestamps(workspaceKey, language, state, lastError string, materializedAt, toolsCallAt time.Time) error {
+	return r.putLifecycle(workspaceKey, language, nil, state, lastError, materializedAt, toolsCallAt)
+}
+
+// PutLastToolsCallAt preserves lifecycle and diagnostics. A zero time is a no-op.
+func (r *Registry) PutLastToolsCallAt(workspaceKey, language string, toolsCallAt time.Time) error {
+	return r.putLastToolsCallAt(workspaceKey, language, nil, toolsCallAt)
+}
+
+func (r *Registry) putLifecycle(workspaceKey, language string, owner *LSPRuntimeRegistration, state, lastError string, materializedAt, toolsCallAt time.Time) error {
+	return r.updateTimeline(workspaceKey, language, owner, "put lifecycle", func(e *WorkspaceEntry) {
+		e.Lifecycle = state
+		if len(lastError) > MaxLastErrorBytes {
+			lastError = lastError[:MaxLastErrorBytes]
+		}
+		e.LastError = lastError
+		if !materializedAt.IsZero() {
+			e.LastMaterializedAt = materializedAt.UTC()
+		}
+		if !toolsCallAt.IsZero() {
+			e.LastToolsCallAt = toolsCallAt.UTC()
+		}
+	})
+}
+
+func (r *Registry) putLastToolsCallAt(workspaceKey, language string, owner *LSPRuntimeRegistration, toolsCallAt time.Time) error {
 	if toolsCallAt.IsZero() {
 		return nil
 	}
+	return r.updateTimeline(workspaceKey, language, owner, "put last tools-call timestamp", func(e *WorkspaceEntry) {
+		e.LastToolsCallAt = toolsCallAt.UTC()
+	})
+}
+
+func (r *Registry) updateTimeline(workspaceKey, language string, owner *LSPRuntimeRegistration, operation string, update func(*WorkspaceEntry)) (err error) {
 	unlock, err := r.Lock()
 	if err != nil {
 		return err
 	}
-	defer ReleaseAndJoin(&err, unlock, "put last tools-call timestamp for "+workspaceKey+"/"+language+": write stands, but could not release the registry lock")
+	what := operation + " for " + workspaceKey + "/" + language + ": write stands, but could not release the registry lock"
+	defer ReleaseAndJoin(&err, unlock, what)
+
 	if err := r.Load(); err != nil {
 		return err
 	}
@@ -696,15 +794,19 @@ func (r *Registry) PutLastToolsCallAt(workspaceKey, language string, toolsCallAt
 	if !ok {
 		return nil
 	}
-	e.LastToolsCallAt = toolsCallAt.UTC()
+	if owner != nil && !owner.Matches(e) {
+		// Discard stale runtime telemetry without saving the row.
+		return nil
+	}
+
+	update(&e)
 	r.Put(e)
 	return r.Save()
 }
 
-// ErrSerenaActivityTargetStale means the workspace generation or its matching
-// supervisor descriptor changed before a route-originated activity commit could
-// acquire the registry lock. The caller must not forward as that activity no
-// longer belongs to the resolved daemon generation.
+// ErrSerenaActivityTargetStale means the resolved generation no longer admits
+// routed calls. A matching pending-removal row stays unavailable until registry
+// deletion, rollback, or repair settles the mark.
 var ErrSerenaActivityTargetStale = errors.New("serena activity target stale")
 
 // CommitSerenaActivity performs the complete Serena activity decision under
@@ -796,7 +898,7 @@ func (r *Registry) CommitSerenaActivity(intentPath string, request SerenaActivit
 }
 
 func serenaActivityTargetMatches(entry WorkspaceEntry, request SerenaActivityCommitRequestV1) bool {
-	return entry.Language == SerenaLanguageSentinel && entry.Backend == SerenaServerName &&
+	return !entry.PendingSerenaRemoval && entry.Language == SerenaLanguageSentinel && entry.Backend == SerenaServerName &&
 		entry.WorkspaceKey == request.WorkspaceKey && entry.WorkspacePath == request.WorkspacePath &&
 		entry.TaskName == request.TaskName && entry.Port == request.ExpectedPort &&
 		((request.LegacyGenerationUnspecified && entry.RegisteredAt.IsZero()) || (!request.LegacyGenerationUnspecified && entry.RegisteredAt.Equal(request.RegisteredAt)))
@@ -812,41 +914,4 @@ func serenaActivityIntentMatches(intent *SupervisorIntentFile, request SerenaAct
 		}
 	}
 	return false
-}
-
-// PutLifecycleWithTimestamps is the richer variant used by the proxy at
-// materialization edges: state transition + timestamps in one atomic save.
-// Zero-valued materializedAt / toolsCallAt leave the existing stored values
-// unchanged; non-zero values are coerced to UTC before write.
-func (r *Registry) PutLifecycleWithTimestamps(workspaceKey, language, state, lastError string, materializedAt, toolsCallAt time.Time) (err error) {
-	unlock, err := r.Lock()
-	if err != nil {
-		return err
-	}
-	defer ReleaseAndJoin(&err, unlock, "put lifecycle for "+workspaceKey+"/"+language+": write stands, but could not release the registry lock")
-	if err := r.Load(); err != nil {
-		return err
-	}
-	e, ok := r.Get(workspaceKey, language)
-	if !ok {
-		// Silent no-op: Unregister removed the row while the proxy
-		// process was still running and now emits a late lifecycle
-		// write. Resurrecting a bare entry (no port/task/bindings)
-		// would leave a ghost record in workspaces.yaml and status
-		// output — breaks the Unregister contract.
-		return nil
-	}
-	e.Lifecycle = state
-	if len(lastError) > MaxLastErrorBytes {
-		lastError = lastError[:MaxLastErrorBytes]
-	}
-	e.LastError = lastError
-	if !materializedAt.IsZero() {
-		e.LastMaterializedAt = materializedAt.UTC()
-	}
-	if !toolsCallAt.IsZero() {
-		e.LastToolsCallAt = toolsCallAt.UTC()
-	}
-	r.Put(e)
-	return r.Save()
 }

@@ -65,7 +65,8 @@ type BackendLifecycle interface {
 	// On a missing wrapper binary, the returned error satisfies IsMissingBinaryErr.
 	Materialize(ctx context.Context) (MCPEndpoint, error)
 	// Stop terminates the subprocess and all derived resources. Safe to call
-	// multiple times; safe to call before Materialize.
+	// multiple times; safe to call before Materialize. If settlement fails,
+	// retain the error and refuse replacement while ownership is unresolved.
 	Stop() error
 }
 
@@ -147,12 +148,18 @@ func (h *StdioHost) SendRPC(ctx context.Context, body []byte) ([]byte, error) {
 			return []byte(resp), nil
 		default:
 		}
+		if failure := h.stdoutFailure.Load(); failure != nil {
+			return nil, failure
+		}
 		return nil, errors.New("backend host stopped")
 	case <-h.childExited:
 		select {
 		case resp := <-respCh:
 			return []byte(resp), nil
 		default:
+		}
+		if failure := h.stdoutFailure.Load(); failure != nil {
+			return nil, failure
 		}
 		return nil, errors.New("backend subprocess exited")
 	case <-ctx.Done():
@@ -253,6 +260,82 @@ func performMCPHandshake(ctx context.Context, h *StdioHost) error {
 	return nil
 }
 
+// stdioBackend keeps custody of the exact host until Stop proves settlement.
+// A failed start or handshake never makes an unsettled host reusable.
+type stdioBackend struct {
+	mu      sync.Mutex
+	host    *StdioHost
+	stopErr error
+}
+
+// cachedEndpointLocked is called under mu. A retained stop failure refuses
+// a replacement before any command lookup or process acquisition.
+func (b *stdioBackend) cachedEndpointLocked() (MCPEndpoint, error) {
+	if b.host == nil {
+		return nil, nil
+	}
+	if b.stopErr != nil {
+		return nil, b.stopErr
+	}
+	return newStdioHostEndpoint(b.host), nil
+}
+
+func (b *stdioBackend) startLocked(ctx context.Context, cfg HostConfig, handshakeTimeout time.Duration) (MCPEndpoint, error) {
+	host, err := NewStdioHost(cfg)
+	if err != nil {
+		return nil, err
+	}
+	b.stopErr = nil
+	if err := host.Start(context.WithoutCancel(ctx)); err != nil {
+		// Start already receives its partial acquisition through the original
+		// host owner. Keep only an unresolved receipt from that same host.
+		var settlement *stdioOriginalSettlementError
+		if errors.As(err, &settlement) && settlement.host == host && !settlement.settlement.Complete() {
+			b.host, b.stopErr = host, settlement
+		}
+		return nil, wrapInitErr(err)
+	}
+	b.host = host
+	return b.handshakeLocked(ctx, handshakeTimeout)
+}
+
+func (b *stdioBackend) handshakeLocked(ctx context.Context, timeout time.Duration) (MCPEndpoint, error) {
+	if timeout == 0 {
+		timeout = 10 * time.Second
+	}
+	// A backend cannot serve tools/call before this MCP session is initialized.
+	handshakeCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	if err := performMCPHandshake(handshakeCtx, b.host); err != nil {
+		return nil, errors.Join(wrapInitErr(err), b.stopLocked())
+	}
+	return newStdioHostEndpoint(b.host), nil
+}
+
+func (b *stdioBackend) Stop() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.stopLocked()
+}
+
+func (b *stdioBackend) stopLocked() error {
+	if b.stopErr != nil || b.host == nil {
+		return b.stopErr
+	}
+	err := b.host.Stop()
+	if err != nil {
+		// A root wait error can coexist with a complete original receipt.
+		// A legacy Stop error has no such receipt and remains unresolved.
+		var settlement *stdioOriginalSettlementError
+		if !errors.As(err, &settlement) || settlement.host != b.host || !settlement.settlement.Complete() {
+			b.stopErr = err
+			return err
+		}
+	}
+	b.host, b.stopErr = nil, err
+	return err
+}
+
 // --- mcp-language-server stdio impl ------------------------------------------
 
 // McpLanguageServerStdioConfig configures a stdio-hosted
@@ -278,9 +361,8 @@ type McpLanguageServerStdioConfig struct {
 }
 
 type mcpLanguageServerStdio struct {
-	cfg  McpLanguageServerStdioConfig
-	mu   sync.Mutex
-	host *StdioHost
+	stdioBackend
+	cfg McpLanguageServerStdioConfig
 }
 
 // NewMcpLanguageServerStdio returns a BackendLifecycle that spawns
@@ -297,8 +379,8 @@ func (b *mcpLanguageServerStdio) Kind() string { return "mcp-language-server" }
 func (b *mcpLanguageServerStdio) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.host != nil {
-		return newStdioHostEndpoint(b.host), nil
+	if ep, err := b.cachedEndpointLocked(); ep != nil || err != nil {
+		return ep, err
 	}
 	if _, err := exec.LookPath(b.cfg.WrapperCommand); err != nil {
 		return nil, fmt.Errorf("%w: %s", errMissingBinary, b.cfg.WrapperCommand)
@@ -313,45 +395,12 @@ func (b *mcpLanguageServerStdio) Materialize(ctx context.Context) (MCPEndpoint, 
 			return nil, fmt.Errorf("%w: %s (wrapped by %s)", errMissingBinary, b.cfg.LSPCommand, b.cfg.WrapperCommand)
 		}
 	}
-	h, err := NewStdioHost(HostConfig{
+	return b.startLocked(ctx, HostConfig{
 		Command:    b.cfg.WrapperCommand,
 		Args:       b.cfg.WrapperArgs,
 		WorkingDir: b.cfg.Workspace,
 		LogPath:    b.cfg.LogPath,
-	})
-	if err != nil {
-		return nil, err
-	}
-	startCtx := context.WithoutCancel(ctx)
-	if err := h.Start(startCtx); err != nil {
-		return nil, wrapInitErr(err)
-	}
-	// Bootstrap the backend's MCP session BEFORE publishing the endpoint.
-	// Backends refuse tools/call before initialize; leaving the session
-	// uninitialized causes client-facing tools/call to hang until timeout.
-	hsTimeout := b.cfg.HandshakeTimeout
-	if hsTimeout == 0 {
-		hsTimeout = 10 * time.Second
-	}
-	hsCtx, cancel := context.WithTimeout(ctx, hsTimeout)
-	defer cancel()
-	if err := performMCPHandshake(hsCtx, h); err != nil {
-		_ = h.Stop()
-		return nil, wrapInitErr(err)
-	}
-	b.host = h
-	return newStdioHostEndpoint(h), nil
-}
-
-func (b *mcpLanguageServerStdio) Stop() error {
-	b.mu.Lock()
-	host := b.host
-	b.host = nil
-	b.mu.Unlock()
-	if host == nil {
-		return nil
-	}
-	return host.Stop()
+	}, b.cfg.HandshakeTimeout)
 }
 
 // --- gopls-mcp stdio impl ----------------------------------------------------
@@ -368,9 +417,8 @@ type GoplsMCPStdioConfig struct {
 }
 
 type goplsMCPStdio struct {
-	cfg  GoplsMCPStdioConfig
-	mu   sync.Mutex
-	host *StdioHost
+	stdioBackend
+	cfg GoplsMCPStdioConfig
 }
 
 // NewGoplsMCPStdio returns a BackendLifecycle that spawns `gopls mcp` over
@@ -385,8 +433,8 @@ func (b *goplsMCPStdio) Kind() string { return "gopls-mcp" }
 func (b *goplsMCPStdio) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.host != nil {
-		return newStdioHostEndpoint(b.host), nil
+	if ep, err := b.cachedEndpointLocked(); ep != nil || err != nil {
+		return ep, err
 	}
 	if _, err := exec.LookPath(b.cfg.WrapperCommand); err != nil {
 		return nil, fmt.Errorf("%w: %s", errMissingBinary, b.cfg.WrapperCommand)
@@ -395,44 +443,12 @@ func (b *goplsMCPStdio) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	if len(args) == 0 {
 		args = []string{"mcp"}
 	}
-	h, err := NewStdioHost(HostConfig{
+	return b.startLocked(ctx, HostConfig{
 		Command:    b.cfg.WrapperCommand,
 		Args:       args,
 		WorkingDir: b.cfg.Workspace,
 		LogPath:    b.cfg.LogPath,
-	})
-	if err != nil {
-		return nil, err
-	}
-	startCtx := context.WithoutCancel(ctx)
-	if err := h.Start(startCtx); err != nil {
-		return nil, wrapInitErr(err)
-	}
-	// Bootstrap the backend's MCP session BEFORE publishing the endpoint.
-	// See mcpLanguageServerStdio.Materialize for rationale.
-	hsTimeout := b.cfg.HandshakeTimeout
-	if hsTimeout == 0 {
-		hsTimeout = 10 * time.Second
-	}
-	hsCtx, cancel := context.WithTimeout(ctx, hsTimeout)
-	defer cancel()
-	if err := performMCPHandshake(hsCtx, h); err != nil {
-		_ = h.Stop()
-		return nil, wrapInitErr(err)
-	}
-	b.host = h
-	return newStdioHostEndpoint(h), nil
-}
-
-func (b *goplsMCPStdio) Stop() error {
-	b.mu.Lock()
-	host := b.host
-	b.host = nil
-	b.mu.Unlock()
-	if host == nil {
-		return nil
-	}
-	return host.Stop()
+	}, b.cfg.HandshakeTimeout)
 }
 
 // --- endpoint adapter --------------------------------------------------------
@@ -456,6 +472,9 @@ func (e *stdioHostEndpoint) SendRequest(ctx context.Context, req *JSONRPCRequest
 	// clear, immediate error instead of a racy write-then-fail on stdin.
 	select {
 	case <-e.host.done:
+		if failure := e.host.stdoutFailure.Load(); failure != nil {
+			return nil, failure
+		}
 		return nil, errors.New("endpoint closed: backend host stopped")
 	default:
 	}

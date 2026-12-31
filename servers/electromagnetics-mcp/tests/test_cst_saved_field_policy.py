@@ -14,6 +14,196 @@ def _policy():
     return __import__(name, fromlist=["*"])
 
 
+def test_held_directory_failed_close_is_quarantined_without_retry() -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    attempts: list[int] = []
+
+    def fail_close(handle: int) -> bool:
+        attempts.append(handle)
+        return False
+
+    held = module.HeldDirectoryCapability(path, evidence, True, 17, fail_close)
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        held.close()
+    assert raised.value.reason == "cleanup_failed"
+    assert raised.value.uncertain_handles == (17,)
+    assert held._closed is False
+    with pytest.raises(PrivateDirectoryFailure):
+        held.close()
+    platform = module.WindowsPolicyPlatform()
+    for operation in (
+        lambda: platform.create_restricted_child(held, "child"),
+        lambda: platform.revalidate_held_directory(held),
+        lambda: platform.delete_restricted_tree(held),
+    ):
+        with pytest.raises(PrivateDirectoryFailure) as refused:
+            operation()
+        assert refused.value.reason == "cleanup_failed"
+    assert attempts == [17]
+
+
+def test_cst_tree_delete_failure_still_closes_borrowed_root(monkeypatch) -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    attempts: list[int] = []
+    held = module.HeldDirectoryCapability(
+        path, evidence, True, 19, lambda handle: attempts.append(handle) or True
+    )
+    nested = PrivateDirectoryFailure("cleanup_failed")
+
+    def fail_nested(_handle: int) -> None:
+        raise nested
+
+    monkeypatch.setattr(module, "_delete_tree_from_handle", fail_nested)
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        module.WindowsPolicyPlatform().delete_restricted_tree(held)
+    assert raised.value.reason == "cleanup_failed"
+    assert attempts == [19]
+    assert held._closed is True
+
+
+@pytest.mark.parametrize("nested_close_uncertain", [False, True])
+def test_cst_delete_failure_is_retained_after_confirmed_root_close(
+    monkeypatch, nested_close_uncertain: bool
+) -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure, _UncertainClose
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    close_attempts: list[int] = []
+    delete_attempts: list[int] = []
+    held = module.HeldDirectoryCapability(
+        path, evidence, True, 19, lambda handle: close_attempts.append(handle) or True
+    )
+    delete_cause = OSError("tree delete fault")
+    nested = PrivateDirectoryFailure(
+        "cleanup_failed",
+        uncertain_closes=(
+            (_UncertainClose("tree_child", 23, OSError("nested close fault")),)
+            if nested_close_uncertain else ()
+        ),
+        delete_error=delete_cause,
+    )
+
+    def fail_delete(handle: int) -> None:
+        delete_attempts.append(handle)
+        raise nested
+
+    monkeypatch.setattr(module, "_delete_tree_from_handle", fail_delete)
+    platform = module.WindowsPolicyPlatform()
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        platform.delete_restricted_tree(held)
+    assert raised.value.reason == "cleanup_failed"
+    assert raised.value.delete_error is nested
+    assert raised.value.uncertain_handles == ((23,) if nested_close_uncertain else ())
+    assert held._closed is True
+    for operation in (lambda: platform.delete_restricted_tree(held), held.close, held.require_open):
+        with pytest.raises(PrivateDirectoryFailure) as repeated:
+            operation()
+        assert repeated.value is raised.value
+    assert close_attempts == [19]
+    assert delete_attempts == [19]
+
+
+def test_cst_plain_delete_failure_latches_without_invented_uncertain_close(monkeypatch) -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    attempts: list[int] = []
+    held = module.HeldDirectoryCapability(
+        path, evidence, True, 19, lambda handle: attempts.append(handle) or True
+    )
+    delete_cause = OSError("plain delete fault")
+
+    def fail_delete(_handle: int) -> None:
+        raise delete_cause
+
+    monkeypatch.setattr(module, "_delete_tree_from_handle", fail_delete)
+    platform = module.WindowsPolicyPlatform()
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        platform.delete_restricted_tree(held)
+    assert raised.value.delete_error is delete_cause
+    assert raised.value.uncertain_handles == ()
+    with pytest.raises(PrivateDirectoryFailure) as repeated:
+        platform.delete_restricted_tree(held)
+    assert repeated.value is raised.value
+    assert attempts == [19]
+
+
+def test_cst_nested_and_root_close_failures_are_one_quarantine(monkeypatch) -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure, _UncertainClose
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    attempts: list[int] = []
+    held = module.HeldDirectoryCapability(
+        path, evidence, True, 19, lambda handle: attempts.append(handle) or False
+    )
+    nested = PrivateDirectoryFailure(
+        "cleanup_failed",
+        uncertain_closes=(_UncertainClose("tree_child", 23, OSError("nested close")),),
+        delete_error=OSError("nested delete"),
+    )
+
+    def fail_nested(_handle: int) -> None:
+        raise nested
+
+    monkeypatch.setattr(module, "_delete_tree_from_handle", fail_nested)
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        module.WindowsPolicyPlatform().delete_restricted_tree(held)
+    assert raised.value.reason == "cleanup_failed"
+    assert raised.value.uncertain_handles == (23, 19)
+    assert raised.value.delete_error is nested
+    assert held._closed is False
+    with pytest.raises(PrivateDirectoryFailure):
+        held.close()
+    assert attempts == [19]
+
+
+def test_cst_child_create_failure_retains_delete_and_close_causes(monkeypatch) -> None:
+    module = _policy()
+    from mcphub_em_mcp.windows_private_directory import PrivateDirectoryFailure
+
+    path = Path(r"C:\synthetic")
+    evidence = module.WindowsPathIdentityV1(path.as_posix(), 1, "1" * 32, 1, False, (), True, False)
+    held = module.HeldDirectoryCapability(path, evidence, True, 19, lambda _handle: True)
+    attempts: list[int] = []
+
+    monkeypatch.setattr(module, "_open_relative_native", lambda *_args, **_kwargs: 23)
+
+    def fail_proof(_handle: int) -> None:
+        raise OSError("proof fault")
+
+    def fail_delete(_handle: int) -> None:
+        raise OSError("delete fault")
+
+    def fail_close(_kernel32, handle: int) -> None:
+        attempts.append(handle)
+        raise module.PathIdentityFailure("open")
+
+    monkeypatch.setattr(module, "_harden_owner_access_handle", fail_proof)
+    monkeypatch.setattr(module, "_delete_tree_from_handle", fail_delete)
+    monkeypatch.setattr(module, "_close_handle", fail_close)
+    with pytest.raises(PrivateDirectoryFailure) as raised:
+        module.WindowsPolicyPlatform().create_restricted_child(held, "child")
+    assert raised.value.reason == "cleanup_failed"
+    assert raised.value.uncertain_handles == (23,)
+    assert str(raised.value.original_error) == "proof fault"
+    assert str(raised.value.delete_error) == "delete fault"
+    assert attempts == [23]
+
+
 class _Platform:
     def __init__(self, module, *, restricted: bool = True, local: bool = True) -> None:
         self.module = module

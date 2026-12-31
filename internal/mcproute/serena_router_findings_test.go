@@ -553,13 +553,33 @@ func TestSerenaRouter_ToolCall_NoRouterSessionUsesRequestHeader(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------
-// Finding H — notifications/cancelled is FORWARDED to the bound workspace
-// daemon (carrying the daemon-issued session id + the verbatim body) so an
+// Finding H — notifications/cancelled is FORWARDED to the active request's workspace
+// daemon (carrying the daemon-issued session id and matching request id) so an
 // in-flight tool call is actually cancelled. With no bound daemon session
 // it keeps the local 202; an id-bearing notifications/cancelled stays a
 // -32600 malformed request (covered by
 // TestSerenaRouter_NotificationWithID_ReturnsInvalidRequest).
 // ---------------------------------------------------------------------
+// recordSerenaCancellationTarget supplies an in-flight request for focused
+// cancellation tests which exercise forwarding independently of tool dispatch.
+func recordSerenaCancellationTarget(t *testing.T, s *WorkspaceRoutes, sid string, workspace *api.WorkspaceEntry, url string) {
+	t.Helper()
+	_, daemonSID, version, ok := s.serenaDaemonSessions.bindingFor(sid)
+	if !ok {
+		t.Fatal("expected daemon session for cancellation fixture")
+	}
+	binding, _ := s.serenaRouterSessions.peekSessionState(sid)
+	route := &serenaInFlightRoute{
+		session: binding, workspace: workspace, upstreamURL: url,
+		daemonSessionID: daemonSID, protocolVersion: version, requestID: json.RawMessage("7"),
+	}
+	const id = "n:7"
+	if status := s.serenaRouterSessions.beginInFlight(sid, id, route); status != http.StatusOK {
+		t.Fatalf("register cancellation target: status = %d", status)
+	}
+	t.Cleanup(func() { s.serenaRouterSessions.finishInFlight(sid, id, route) })
+}
+
 func TestSerenaRouter_NotificationCancelled_ForwardsToBoundDaemon(t *testing.T) {
 	daemon := newFakeSerenaDaemon("alpha")
 	ts := httptest.NewServer(daemon.handler())
@@ -585,6 +605,8 @@ func TestSerenaRouter_NotificationCancelled_ForwardsToBoundDaemon(t *testing.T) 
 	}
 
 	// notifications/cancelled (id-less) on that client session.
+	recordSerenaCancellationTarget(t, s, clientSID, ws, ts.URL)
+
 	cancelBody, _ := json.Marshal(map[string]any{
 		"jsonrpc": "2.0",
 		"method":  "notifications/cancelled",
@@ -1637,6 +1659,8 @@ func TestSerenaRouter_NotificationCancelled_RejectsCrossVersionWithoutForwarding
 		t.Fatalf("precondition: no daemon binding after tool call")
 	}
 
+	recordSerenaCancellationTarget(t, s, sid, ws, ts.URL)
+
 	cancelBody, _ := json.Marshal(map[string]any{
 		"jsonrpc": "2.0",
 		"method":  "notifications/cancelled",
@@ -1699,6 +1723,8 @@ func TestSerenaRouter_NotificationCancelled_OmittedHeaderForwards(t *testing.T) 
 	if rr := postSerena(t, s, buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/alpha/x"}), map[string]string{"Mcp-Session-Id": sid}); rr.Code != http.StatusOK {
 		t.Fatalf("setup tool call status = %d; body=%s", rr.Code, rr.Body.String())
 	}
+
+	recordSerenaCancellationTarget(t, s, sid, ws, ts.URL)
 
 	cancelBody, _ := json.Marshal(map[string]any{
 		"jsonrpc": "2.0",
@@ -1935,22 +1961,40 @@ func TestSerenaRouter_ToolsList_EmptyPoolBypassesStaleCache(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------
-// Finding 2 — the router strips any pagination cursor (result.nextCursor)
-// from a proxied tools/list result before returning/caching it, so it never
-// advertises a cursor it cannot honor across its one-shot upstream sessions.
-// A daemon that returns BOTH a tools array AND a nextCursor must reach the
-// client as a single complete page: the tools array intact, NO nextCursor.
-// (For serena, whose surface is single-page, this is a no-op; this test models
-// a hypothetical paginating daemon to lock in the strip.)
-// ---------------------------------------------------------------------
-func TestSerenaRouter_ToolsList_StripsUpstreamNextCursor(t *testing.T) {
+func TestSerenaRouter_ToolsList_DrainsSessionPages(t *testing.T) {
 	daemon := newFakeSerenaDaemon("alpha")
+	daemon.negotiatedVersionOverride = "2025-06-18"
+	var ids sync.Map
 	daemon.tool = func(w http.ResponseWriter, r *http.Request, b []byte) {
+		if r.Header.Get("Mcp-Session-Id") != "alpha-daemon-session-1" || r.Header.Get("MCP-Protocol-Version") != "2025-06-18" {
+			t.Errorf("wrong pagination session or protocol")
+		}
+		var req struct {
+			ID     json.RawMessage
+			Params struct {
+				Cursor *string
+				Meta   json.RawMessage `json:"_meta"`
+			}
+		}
+		if err := json.Unmarshal(b, &req); err != nil || string(req.Params.Meta) != `{"trace":123}` {
+			t.Errorf("bad request %s", b)
+		}
+		if _, used := ids.LoadOrStore(string(req.ID), true); used {
+			t.Errorf("reused ID %s", req.ID)
+		}
+		var result string
+		switch c := req.Params.Cursor; {
+		case c == nil:
+			result = `{"tools":[{"name":"find_symbol"}],"nextCursor":"","_meta":{"first":true}}`
+		case *c == "":
+			result = `{"tools":[],"nextCursor":"opaque"}`
+		case *c == "opaque":
+			result = `{"tools":[{"name":"list_dir"}]}`
+		default:
+			t.Errorf("unexpected cursor %q", *c)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		// A first-page result carrying a nextCursor the one-shot model cannot
-		// honor on a follow-up request.
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"find_symbol"},{"name":"list_dir"}],"nextCursor":"opaque-page-2-token"}}`))
+		fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":%s}`, req.ID, result)
 	}
 	ts := httptest.NewServer(daemon.handler())
 	t.Cleanup(ts.Close)
@@ -1965,15 +2009,12 @@ func TestSerenaRouter_ToolsList_StripsUpstreamNextCursor(t *testing.T) {
 	s := newSerenaTestServer(t, deps)
 
 	sid := mintRouterSession(t, s, "2025-11-25")
-	rr := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{}), map[string]string{"Mcp-Session-Id": sid})
+	rr := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{"_meta": map[string]int{"trace": 123}}), map[string]string{"Mcp-Session-Id": sid})
 	if rr.Code != http.StatusOK {
-		t.Fatalf("tools/list status = %d, want 200; body=%s", rr.Code, rr.Body.String())
+		t.Fatal(rr.Code)
 	}
-
-	// The tools array is intact...
 	assertToolsListNames(t, rr.Body.Bytes(), []string{"find_symbol", "list_dir"})
 
-	// ...and the router's response carries NO nextCursor (Finding 2).
 	var resp struct {
 		Result map[string]json.RawMessage `json:"result"`
 	}
@@ -1981,72 +2022,87 @@ func TestSerenaRouter_ToolsList_StripsUpstreamNextCursor(t *testing.T) {
 		t.Fatalf("decode tools/list result: %v; raw=%s", err, rr.Body.String())
 	}
 	if _, present := resp.Result["nextCursor"]; present {
-		t.Errorf("router response carries nextCursor; Finding 2 requires it be stripped (the one-shot model cannot honor a cross-session cursor). result=%s", rr.Body.String())
+		t.Error("complete catalog exposes an expired session cursor")
 	}
-	if _, present := resp.Result["tools"]; !present {
-		t.Errorf("router response lost the tools array; the strip must preserve every non-cursor field. result=%s", rr.Body.String())
+	if string(resp.Result["_meta"]) != `{"first":true}` {
+		t.Error("missing first page metadata")
+	}
+	daemon.mu.Lock()
+	defer daemon.mu.Unlock()
+	if daemon.mintCount != 1 || daemon.toolHits != 3 || daemon.deleteHits != 1 {
+		t.Errorf("init/list/delete = %d/%d/%d", daemon.mintCount, daemon.toolHits, daemon.deleteHits)
 	}
 }
 
-// Finding 2 (unit) — stripToolsListNextCursor removes only nextCursor and
-// preserves every other field byte-faithfully; a result with no nextCursor is
-// returned verbatim; a non-object result is returned unchanged.
-func TestStripToolsListNextCursor(t *testing.T) {
-	cases := []struct {
-		name          string
-		in            string
-		wantNoCursor  bool // assert nextCursor absent in output
-		wantToolNames []string
+// ---------------------------------------------------------------------
+func TestSerenaRouter_ToolsList_FailedContinuationIsNotCached(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		status  int
+		payload string
+		want    string
 	}{
-		{
-			name:          "strips nextCursor keeps tools",
-			in:            `{"tools":[{"name":"a"},{"name":"b"}],"nextCursor":"tok"}`,
-			wantNoCursor:  true,
-			wantToolNames: []string{"a", "b"},
-		},
-		{
-			name:          "no nextCursor returned verbatim",
-			in:            `{"tools":[{"name":"a"}]}`,
-			wantNoCursor:  true,
-			wantToolNames: []string{"a"},
-		},
-	}
-	for _, tc := range cases {
+		{"staleSuccess", 200, `{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"foreign"}]}}`, "-32603"},
+		{"staleError", 400, `{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"foreign"}}`, "-32603"},
+		{"loop", 200, `{"jsonrpc":"2.0","id":REQUEST_ID,"result":{"tools":[],"nextCursor":"again"}}`, "-32603"},
+		{"invalidCursor", 400, `{"jsonrpc":"2.0","id":REQUEST_ID,"error":{"code":-32602,"message":"invalid cursor","data":{"token":1}}}`, "-32602"},
+		{"malformed", 200, `{"jsonrpc":"2.0","id":REQUEST_ID,"result":{"tools":null}}`, "-32603"},
+		{"jsonOverflow", 200, `{"jsonrpc":"2.0","id":REQUEST_ID,"result":{"tools":[]}}` + strings.Repeat(" ", upstreamRPCResponseLimit), "-32603"},
+		{"framing", 200, ":" + strings.Repeat("x", upstreamRPCResponseLimit/2) + "\n\ndata: " + `{"jsonrpc":"2.0","id":REQUEST_ID,"result":{"tools":[]}}` + "\n\n", "-32603"},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := stripToolsListNextCursor([]byte(tc.in))
-			if err != nil {
-				t.Fatalf("stripToolsListNextCursor: %v", err)
+			daemon := newFakeSerenaDaemon("alpha")
+			daemon.tool = func(w http.ResponseWriter, r *http.Request, b []byte) {
+				if r.Header.Get("Mcp-Session-Id") != "alpha-daemon-session-1" {
+					fmt.Fprint(w, `{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"complete"}]}}`)
+					return
+				}
+				if !strings.Contains(string(b), `"cursor"`) {
+					w.Header().Set("Content-Type", "text/event-stream")
+					fmt.Fprintf(w, ":%s\n\ndata: %s\n\n", strings.Repeat("x", upstreamRPCResponseLimit/2), `{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"partial"}],"nextCursor":"again"}}`)
+					return
+				}
+				if tc.name == "framing" {
+					w.Header().Set("Content-Type", "text/event-stream")
+				} else {
+					w.Header().Set("Content-Type", "application/json")
+				}
+				w.WriteHeader(tc.status)
+				var req struct{ ID json.RawMessage }
+				if err := json.Unmarshal(b, &req); err != nil {
+					t.Error(err)
+					return
+				}
+				fmt.Fprint(w, strings.Replace(tc.payload, "REQUEST_ID", string(req.ID), 1))
 			}
-			var got struct {
-				Tools []struct {
-					Name string `json:"name"`
-				} `json:"tools"`
-				NextCursor *string `json:"nextCursor"`
+			ts := httptest.NewServer(daemon.handler())
+			t.Cleanup(ts.Close)
+
+			ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+			deps := &serenaRouterDeps{
+				Resolver:      &listerStubResolver{list: []*api.WorkspaceEntry{ws}},
+				Sessions:      NewInMemorySessionRouter(),
+				UpstreamURLFn: func(ws *api.WorkspaceEntry) string { return ts.URL },
+				AuditFn:       func(level, event string, fields map[string]any) error { return nil },
 			}
-			if err := json.Unmarshal(out, &got); err != nil {
-				t.Fatalf("decode stripped result: %v; raw=%s", err, string(out))
+			s := newSerenaTestServer(t, deps)
+
+			sid := mintRouterSession(t, s, "2025-11-25")
+
+			call := func() *httptest.ResponseRecorder {
+				return postSerena(t, s, buildLifecycleBody(t, "tools/list", nil), map[string]string{"Mcp-Session-Id": sid})
 			}
-			if tc.wantNoCursor && got.NextCursor != nil {
-				t.Errorf("nextCursor present after strip: %s", string(out))
+			failed := call()
+			if !strings.Contains(failed.Body.String(), tc.want) || strings.Contains(failed.Body.String(), "partial") {
+				t.Errorf("invalid failure: %s", failed.Body.String())
 			}
-			names := make([]string, 0, len(got.Tools))
-			for _, tool := range got.Tools {
-				names = append(names, tool.Name)
-			}
-			if strings.Join(names, ",") != strings.Join(tc.wantToolNames, ",") {
-				t.Errorf("tool names = %v, want %v", names, tc.wantToolNames)
+			assertToolsListNames(t, call().Body.Bytes(), []string{"complete"})
+			daemon.mu.Lock()
+			defer daemon.mu.Unlock()
+			if daemon.mintCount != 2 || daemon.toolHits != 3 || daemon.deleteHits != 2 {
+				t.Errorf("init/list/delete = %d/%d/%d", daemon.mintCount, daemon.toolHits, daemon.deleteHits)
 			}
 		})
-	}
-
-	// A non-object result is returned unchanged (no-op, no error).
-	nonObj := []byte(`[1,2,3]`)
-	out, err := stripToolsListNextCursor(nonObj)
-	if err != nil {
-		t.Fatalf("stripToolsListNextCursor(non-object): %v", err)
-	}
-	if string(out) != string(nonObj) {
-		t.Errorf("non-object result mutated: got %s, want %s", string(out), string(nonObj))
 	}
 }
 

@@ -22,6 +22,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/serena_routing"
 	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/mcpcompat"
 )
 
 // ErrWorkspaceNotFound re-exports the A1 package sentinel so callers
@@ -704,16 +705,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 		s.handleNotificationOrPing(w, &tb)
 		return
 	case tb.Method == "notifications/cancelled":
-		// Finding H (mirror internal/api/hub_mcp_handler.go's
-		// notifications/cancelled fan-out): an id-less notifications/cancelled
-		// must reach the workspace daemon so an in-flight serena tool call is
-		// actually cancelled. The generic notification branch below would
-		// answer a local 202 and never forward it, silently ignoring the
-		// cancellation. Route it through the client session's
-		// serenaDaemonSessions binding instead. An id-bearing
-		// notifications/cancelled stays a -32600 malformed-request (handled
-		// inside handleSerenaCancelled), and a cancel with no bound daemon
-		// session keeps the local 202.
+		// Cancellation follows the matching active dispatch across workspace switches.
 		s.handleSerenaCancelled(w, r, deps, &tb, body, httpClient, upstreamURLFn, auditFn, sessionID)
 		return
 	case isNotificationMethod(tb.Method):
@@ -1071,7 +1063,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 			// keep today's behavior: routerSessionKnown stays false, the raw header drives
 			// a fresh handshake. On routerSessionLive, today's behavior (the version gate
 			// + post-gate touch below run for the known session).
-			sessionVersion, sessionState := s.serenaRouterSessions.peekVersionState(sessionID)
+			routerSession, sessionState := s.serenaRouterSessions.peekSessionState(sessionID)
 			if sessionState == routerSessionExpired {
 				s.coordinateExpiredRouterSessionUnbind(sessionID, deps.Sessions)
 				writeJSONRPCErrorStatus(w, tb.ID, http.StatusBadRequest, jsonrpcInvalidRequest,
@@ -1080,6 +1072,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 			}
 			if sessionState == routerSessionLive {
 				routerSessionKnown = true
+				sessionVersion := routerSession.negotiatedVersion
 				if clientProtocolVersion != "" && clientProtocolVersion != sessionVersion {
 					writeJSONRPCErrorStatus(w, tb.ID, http.StatusBadRequest, jsonrpcInvalidRequest,
 						"protocol-version mismatch", nil)
@@ -1108,7 +1101,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 			// Round-9 (Finding 4): a workspace switch on this client session no
 			// longer eagerly tears down the OLD workspace's daemon session. The
 			// rounds 7+8 displaced-teardown raced a still-in-flight tool call in the
-			// old workspace (the router tracks no per-daemon in-flight requests), so
+			// old workspace, so
 			// per the reviewer's round-9 guidance we revert to TTL-based reclaim:
 			// resolveDaemonSession overwrites the LOCAL binding immediately (no local
 			// leak) and the orphaned UPSTREAM session ages out on the daemon's idle
@@ -1126,9 +1119,13 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 			var sessionLive func() bool
 			if routerSessionKnown {
 				sid := sessionID
-				sessionLive = func() bool { return s.serenaRouterSessions.known(sid) }
+				sessionLive = func() bool {
+					current, state := s.serenaRouterSessions.peekSessionState(sid)
+					return state == routerSessionLive && current == routerSession
+				}
 			}
-			daemonSessionID, daemonProtocolVersion, daemonSessionCached, hsErr := s.serenaDaemonSessions.resolveDaemonSession(r.Context(), httpClient, upstreamURL, sessionID, ws, clientProtocolVersion, upstreamTimeout, sessionLive)
+			attempt := s.backendLossSnapshot()
+			daemonSessionID, daemonProtocolVersion, daemonSessionCached, hsErr := s.serenaDaemonSessions.resolveDaemonSession(r.Context(), httpClient, upstreamURL, sessionID, ws, clientProtocolVersion, upstreamTimeout, sessionLive, &attempt)
 			if hsErr != nil {
 				// Finding 4: the router session was DELETEd/swept during the handshake.
 				// resolveDaemonSession already best-effort-released the just-minted daemon
@@ -1182,7 +1179,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// of all three stores so the next request fails loud (-32600 / 503) and
 				// the client re-initializes, instead of a zombie.
 				if isConnectionLossErr(hsErr) {
-					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, hsErr, auditFn)
+					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, attempt, hsErr, auditFn)
 				}
 				http.Error(w, fmt.Sprintf("upstream serena daemon at port %d MCP handshake failed: %s", ws.Port, hsErr.Error()), http.StatusBadGateway)
 				return
@@ -1202,7 +1199,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// rebuild serenaBackendLastPID without this (not-yet-bound) workspace,
 				// dropping the just-seeded baseline (PR #288 r5 adversarial review).
 				//
-				s.serenaRouterSessions.bindWorkspace(sessionID, ws.WorkspaceKey)
+				attempt.routeGeneration = s.serenaRouterSessions.recordWorkspace(sessionID, ws.WorkspaceKey, daemonSessionCached)
 				s.seedSerenaBackendPIDBaseline(r.Context(), ws)
 			}
 
@@ -1354,6 +1351,23 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				upstreamReq.Header.Set("Content-Type", "application/json")
 			}
 
+			if requestID, idErr := mcpcompat.NewRequestIDKey(tb.ID); sessionID != "" && idErr == nil {
+				workspace := *ws
+				route := &serenaInFlightRoute{
+					session: routerSession, workspace: &workspace, upstreamURL: upstreamURL,
+					daemonSessionID: daemonSessionID, protocolVersion: forwardVersion, requestID: tb.ID,
+				}
+				switch s.serenaRouterSessions.beginInFlight(sessionID, requestID, route) {
+				case http.StatusBadRequest:
+					writeJSONRPCErrorStatus(w, tb.ID, http.StatusBadRequest, jsonrpcInvalidRequest, "session terminated", nil)
+					return
+				case http.StatusConflict:
+					writeJSONRPCErrorStatus(w, tb.ID, http.StatusConflict, jsonrpcInvalidRequest, "request id already in use", nil)
+					return
+				}
+				defer s.serenaRouterSessions.finishInFlight(sessionID, requestID, route)
+			}
+
 			upstreamResp, doErr := httpClient.Do(upstreamReq)
 			if doErr != nil {
 				if isTimeoutErr(doErr) {
@@ -1382,7 +1396,7 @@ func (s *WorkspaceRoutes) serenaRouterHandler(w http.ResponseWriter, r *http.Req
 				// a genuine connection loss so a non-connection transport error does not
 				// over-eagerly evict a workspace's sessions.
 				if isConnectionLossErr(doErr) {
-					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, doErr, auditFn)
+					s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sessionID, attempt, doErr, auditFn)
 				}
 				http.Error(w, fmt.Sprintf("upstream serena daemon at port %d unreachable: %s", ws.Port, doErr.Error()), http.StatusBadGateway)
 				return
@@ -2033,29 +2047,8 @@ func (s *WorkspaceRoutes) forwardSerenaDeleteUpstream(ctx context.Context, httpC
 	}
 }
 
-// handleSerenaCancelled forwards an id-less notifications/cancelled to the
-// workspace daemon the client session is bound to, so an in-flight serena
-// tool call is actually cancelled (Finding H). It mirrors the hub's
-// notifications/cancelled handling (internal/api/hub_mcp_handler.go
-// handlePost case "notifications/cancelled"): an id-bearing
-// notifications/cancelled is a malformed request (-32600); an id-less one
-// forwards best-effort to the bound daemon and answers 202.
-//
-// The forward is best-effort and context-detached (like the DELETE
-// teardown): a client that disconnects right after sending the cancel must
-// not cancel the daemon-side forward. When there is no bound daemon session
-// (nothing in flight) the local 202 is kept — there is no daemon to tell.
-//
-// Finding 3 (V-validate): for a KNOWN router session whose incoming
-// MCP-Protocol-Version CONFLICTS with the negotiated version, the cancel is
-// NOT forwarded — it is acknowledged 202 with no upstream forward. This
-// mirrors the hub's gate-7 handling of a version-mismatched notification
-// (internal/api/hub_mcp_handler.go handlePost: a notification on a
-// mismatched version returns 202 and is silently dropped, never dispatched).
-// Forwarding a cross-version cancel would let a stray/buggy client cancel an
-// in-flight daemon request it never legitimately negotiated. A matching or
-// missing header (or an UNKNOWN session — a legacy direct caller) forwards
-// as before with the resolved version (V-forward).
+// handleSerenaCancelled acknowledges a notification immediately. A valid
+// cancellation is sent best-effort to the route of its still-active request.
 func (s *WorkspaceRoutes) handleSerenaCancelled(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -2076,145 +2069,84 @@ func (s *WorkspaceRoutes) handleSerenaCancelled(
 		return
 	}
 
-	// Finding 3 (V-validate) + V-forward: resolve the forward version and
-	// decide whether to forward at all. For a KNOWN session a raw header that
-	// conflicts with the negotiated version suppresses the forward (silent
-	// 202, mirroring the hub); a matching/missing header forwards with the
-	// negotiated version. For an UNKNOWN session the raw header drives the
-	// forward (today's legacy behavior). protocolVersion is the value sent on
-	// the forwarded cancel (resolved below); forward stays false on mismatch.
-	rawProtocolVersion := r.Header.Get("MCP-Protocol-Version")
-	protocolVersion := rawProtocolVersion
-	forward := true
-	// Finding 4: PEEK (no lastSeen refresh) for the pre-gate validation. A
-	// cross-version cancel that is suppressed below must NOT keep the session
-	// alive; lastSeen is refreshed via touch only on the ACCEPTED (forwarded)
-	// path.
-	if sessionVersion, known := s.serenaRouterSessions.peekNegotiatedVersion(sessionID); known {
-		if rawProtocolVersion != "" && rawProtocolVersion != sessionVersion {
-			// Cross-version cancel on a known session: do NOT forward.
-			forward = false
-		} else if !s.serenaRouterSessions.touch(sessionID) {
-			// Round-10 (Finding 1 — re-check liveness AFTER the gate, mirroring
-			// the hub's post-gate Touch, internal/api/hub_mcp_handler.go:402-409).
-			// The peek above was PRE-gate; the cleanup ticker or a client DELETE
-			// can sweep/terminate the session between that peek and now. touch
-			// refreshes lastSeen ONLY for a still-live binding and reports whether
-			// it did. A false return means the session was swept/terminated
-			// mid-flight, so do NOT forward the cancel to the (now-released)
-			// daemon session — the local 202 is kept (notification semantics: a
-			// notifications/cancelled gets no JSON-RPC response, the same posture
-			// the hub takes for a notification on a swept session,
-			// internal/api/hub_mcp_handler.go:403-405).
-			forward = false
-		}
-		// Gate passed AND touch refreshed a live binding (forward stays true): a
-		// forwarded cancel is legitimate session activity. A suppressed
-		// cross-version OR swept-session cancel skipped the touch.
-		protocolVersion = sessionVersion
+	defer w.WriteHeader(http.StatusAccepted)
+	if sessionID == "" {
+		return
+	}
+	var params map[string]json.RawMessage
+	if json.Unmarshal(tb.Params, &params) != nil {
+		return
+	}
+	requestID, err := mcpcompat.NewRequestIDKey(params["requestId"])
+	if err != nil {
+		return
 	}
 
-	if forward && sessionID != "" {
-		if wsKey, daemonSessionID, daemonProtocolVersion, ok := s.serenaDaemonSessions.bindingFor(sessionID); ok {
-			if ws := s.resolveDeleteWorkspace(deps, sessionID, wsKey); ws != nil {
-				if upstreamURL := upstreamURLFn(ws); upstreamURL != "" {
-					// Finding #8 + V-forward: send the version the daemon SESSION
-					// was established under (persisted daemonProtocolVersion);
-					// fall back to the router-client session version
-					// (protocolVersion) for a legacy binding stored before #8.
-					// A strict daemon binds the MCP-Protocol-Version header on a
-					// non-initialize POST to its session's initialized version.
-					forwardVersion := daemonProtocolVersion
-					if forwardVersion == "" {
-						forwardVersion = protocolVersion
-					}
-					// sonnet post-PASS finding 2: forward the cancel ASYNCHRONOUSLY
-					// and write the 202 immediately (below). This handler's own
-					// contract is "the client's 202 must be effectively immediate" —
-					// a notifications/cancelled carries NO response body, so a
-					// strict/pipelined client can observe up-to-cleanup-budget (≤5s)
-					// latency before the 202 if the forward blocks it. The pre-fix
-					// code forwarded SYNCHRONOUSLY (bounded by cleanupContext ≤5s)
-					// and wrote the 202 only after, contradicting that comment. The
-					// fix is semantically identical — still best-effort, still
-					// DETACHED from r.Context() (a client disconnect right after the
-					// cancel must NOT abort the daemon-side forward) and still bounded
-					// by cleanupContext (Invariant D #7) — just non-blocking. The
-					// forward/no-forward decision (the version gate + the round-10
-					// swept-session-touch abort above) already ran SYNCHRONOUSLY, so
-					// launching here cannot resurrect a suppressed/swept cancel.
-					//
-					// Capture-by-value (CAUTION): the goroutine outlives this
-					// request, so it must NOT reference request-scoped state that may
-					// be reused. daemonSessionID / forwardVersion / wsKey / upstreamURL
-					// are block-local copies already; ws / httpClient / auditFn are
-					// stable for the request; body is COPIED into a fresh slice so a
-					// later reuse of the inbound buffer cannot race the forward's
-					// bytes.NewReader. fwdCancel's defer moves INTO the goroutine.
-					cancelBody := append([]byte(nil), body...)
-					fwdWS := ws
-					fwdURL := upstreamURL
-					fwdDaemonSID := daemonSessionID
-					fwdVersion := effectiveHandshakeProtocolVersion(forwardVersion)
-					fwdWSKey := wsKey
-					fwdGateKey := wsKey
-					if fwdGateKey == "" {
-						fwdGateKey = ws.WorkspaceKey
-					}
-					fwdClient := httpClient
-					fwdAudit := auditFn
-					fwdTimeout := deps.UpstreamTimeout
-					fwdDeps := deps
-					go func() {
-						fwdCtx, fwdCancel := cleanupContext(fwdTimeout)
-						defer fwdCancel()
-						resolvedForwardByKey := false
-						_, _, _ = s.withSerenaWorkspaceGate(
-							fwdCtx,
-							fwdGateKey,
-							serenaWorkspaceGatePolicyBlock,
-							func(key string) *api.WorkspaceEntry {
-								if resolved := s.resolveWorkspaceByKey(fwdDeps, key); resolved != nil {
-									resolvedForwardByKey = true
-									return resolved
-								}
-								resolvedForwardByKey = false
-								if key == fwdGateKey {
-									return fwdWS
-								}
-								return nil
-							},
-							upstreamURLFn,
-							nil,
-							func(out *serenaWorkspaceGateOutcome) (err error) {
-								if out.gate.waitedThroughPrune && !resolvedForwardByKey {
-									return
-								}
-								forwardURL := out.upstreamURL
-								if forwardURL == "" && out.ws == fwdWS {
-									forwardURL = fwdURL
-								}
-								if out.ws == nil || forwardURL == "" {
-									return
-								}
-								s.forwardSerenaCancelledUpstream(fwdCtx, fwdClient, forwardURL, fwdDaemonSID, fwdVersion, fwdWSKey, out.ws, cancelBody, fwdAudit)
-								return
-							},
-						)
-					}()
+	binding, state := s.serenaRouterSessions.peekSessionState(sessionID)
+	if state == routerSessionExpired {
+		return
+	}
+	if binding != nil {
+		version := r.Header.Get("MCP-Protocol-Version")
+		if version != "" && version != binding.negotiatedVersion {
+			return
+		}
+	}
+	route := s.serenaRouterSessions.lookupInFlight(sessionID, requestID)
+	// A sessionless daemon has no namespace to disambiguate original
+	// client IDs from concurrent requests by its other clients.
+	if route == nil || route.session != binding || route.daemonSessionID == "" {
+		return
+	}
+	if binding != nil && !s.serenaRouterSessions.touch(sessionID) {
+		return
+	}
+
+	// Preserve the representation originally sent upstream even when the
+	// cancellation used an equivalent numeric or escaped string ID.
+	for key := range params {
+		if strings.EqualFold(key, "requestId") {
+			delete(params, key)
+		}
+	}
+	params["requestId"] = route.requestID
+	var notice map[string]json.RawMessage
+	_ = json.Unmarshal(body, &notice) // already decoded as a JSON-RPC envelope
+	notice["params"], _ = json.Marshal(params)
+	cancelBody, _ := json.Marshal(notice)
+	wsKey := route.workspace.WorkspaceKey
+	go func() {
+		ctx, cancel := cleanupContext(deps.UpstreamTimeout)
+		defer cancel()
+		resolvedByKey := false
+		_, _, _ = s.withSerenaWorkspaceGate(
+			ctx, wsKey, serenaWorkspaceGatePolicyBlock,
+			func(key string) *api.WorkspaceEntry {
+				ws := s.resolveWorkspaceByKey(deps, key)
+				resolvedByKey = ws != nil
+				if ws == nil && key == wsKey {
+					return route.workspace
 				}
-			}
-		}
-	}
-
-	// notifications/* (genuine notification) gets no JSON-RPC response body, and
-	// the upstream cancel forward (if any) was launched detached above — the 202
-	// is written immediately, not after the forward completes (finding 2).
-	w.WriteHeader(http.StatusAccepted)
+				return ws
+			},
+			upstreamURLFn,
+			nil,
+			func(out *serenaWorkspaceGateOutcome) error {
+				// A gate wait may outlive the request or the resolved workspace.
+				// The captured address and session still have to identify its route.
+				if (!out.gate.waitedThroughPrune || resolvedByKey) &&
+					out.ws.WorkspaceKey == wsKey && out.upstreamURL == route.upstreamURL &&
+					s.serenaRouterSessions.lookupInFlight(sessionID, requestID) == route {
+					s.forwardSerenaCancelledUpstream(ctx, httpClient, route.upstreamURL, route.daemonSessionID, route.protocolVersion, wsKey, route.workspace, cancelBody, auditFn)
+				}
+				return nil
+			},
+		)
+	}()
 }
 
-// forwardSerenaCancelledUpstream POSTs the verbatim notifications/cancelled
-// body to a workspace daemon's /mcp carrying the daemon-issued
+// forwardSerenaCancelledUpstream POSTs the notifications/cancelled body
+// to a workspace daemon's /mcp carrying the daemon-issued
 // Mcp-Session-Id + the negotiated MCP-Protocol-Version, so the daemon
 // cancels the matching in-flight tool call. Best-effort: a transport
 // failure or a non-2xx status is audited (warn) but never propagated (a

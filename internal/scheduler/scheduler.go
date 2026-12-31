@@ -74,6 +74,10 @@ const (
 // failures.
 var ErrTaskNotFound = errors.New("scheduler: task not found")
 var ErrTaskNotRunning = errors.New("scheduler: task not running")
+
+// ErrTaskAlreadyStarting reports a verified queued or running task for an opt-in owned run.
+var ErrTaskAlreadyStarting = errors.New("scheduler: task already starting")
+
 var ErrPermissionDenied = errors.New("scheduler: permission denied")
 var ErrTaskCorrupt = errors.New("scheduler: task corrupt")
 var ErrUnavailable = errors.New("scheduler: unavailable")
@@ -137,6 +141,12 @@ type Scheduler interface {
 	// ImportXML re-creates a task from raw Task Scheduler XML. Counterpart
 	// of ExportXML; used for rollback restoration.
 	ImportXML(name string, xml []byte) error
+}
+
+// OwnedWorkspaceTaskStopper stops only a retained instance whose scheduler
+// definition matches the supplied workspace task action.
+type OwnedWorkspaceTaskStopper interface {
+	StopOwnedWorkspaceTask(context.Context, TaskSpec) error
 }
 
 // ContextLister is implemented by scheduler backends that can cancel the

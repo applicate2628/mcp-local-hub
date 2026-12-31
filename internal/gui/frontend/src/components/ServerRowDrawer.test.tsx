@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/preact";
 import { ServerRowDrawer } from "./ServerRowDrawer";
 import type { DaemonStatus } from "../types";
+import { INITIAL_ATTEMPT } from "../../testdata/install-attempts";
 
 // getManifestView is mocked so the drawer's manifest-preview pane resolves
 // deterministically without a real /api/manifest/view round-trip.
@@ -40,7 +41,11 @@ const RUNNING_ROW: DaemonStatus = {
 };
 
 describe("ServerRowDrawer (Flowbite Drawer)", () => {
+  const fetchMock = vi.fn<typeof fetch>();
   beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(Response.json(INITIAL_ATTEMPT));
+    vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => String(url).startsWith("/api/install/attempt?")
+      ? Promise.resolve(Response.json(INITIAL_ATTEMPT)) : fetchMock(url, init));
     (getManifestView as ReturnType<typeof vi.fn>).mockResolvedValue({
       yaml: "name: memory\nport: 9123\n",
     });
@@ -48,6 +53,7 @@ describe("ServerRowDrawer (Flowbite Drawer)", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("renders the Flowbite drawer shell with right-placement classes", () => {

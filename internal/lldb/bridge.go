@@ -31,6 +31,7 @@
 package lldb
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -59,8 +60,10 @@ const (
 // StdinPipe, so without this wrapper the handle could be finalized and
 // closed before we actively close it during teardown.
 type spawnedLldb struct {
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
+	cmd     *exec.Cmd
+	stdin   io.WriteCloser
+	done    chan struct{}
+	waitErr error // published by closing done
 }
 
 // ParseHostPort validates a host:port address EXACTLY as the lldb-bridge
@@ -82,6 +85,12 @@ func parseHostPort(s string) (string, int, error) {
 	if err != nil || port <= 0 || port > 65535 {
 		return "", 0, fmt.Errorf("invalid port %q", portStr)
 	}
+	// Go dials mapped IPv4 loopback as IPv4. Give LLDB the same local
+	// listener family instead of requesting an IPv6-only socket. ParseIP
+	// leaves scoped IPv6 addresses alone.
+	if ip := net.ParseIP(host); ip.Equal(net.IPv4(127, 0, 0, 1)) {
+		host = ip.String()
+	}
 	return host, port, nil
 }
 
@@ -102,7 +111,6 @@ func runLldbBridge(host string, port int, lldbPath string) error {
 
 	// Best-effort connect to an existing server.
 	sock, err := net.DialTimeout("tcp", addr, lldbConnectTimeout)
-	var spawned *spawnedLldb
 	if err != nil {
 		// Nothing listening → spawn our own LLDB and wait for it to bind.
 		// Resolve lldbPath the way exec.Command will at spawn (spawnLldb below):
@@ -115,27 +123,57 @@ func runLldbBridge(host string, port int, lldbPath string) error {
 		if _, lookErr := exec.LookPath(lldbPath); lookErr != nil {
 			return fmt.Errorf("lldb not found (%q must be on PATH or an absolute path; pass --lldb-path): %w", lldbPath, lookErr)
 		}
-		s, spawnErr := spawnLldb(lldbPath, host, port)
-		if spawnErr != nil {
-			return fmt.Errorf("spawn lldb: %w", spawnErr)
-		}
-		spawned = s
-		defer terminateSpawned(spawned)
-
-		sock, err = waitForPort(addr, spawned.cmd)
-		if err != nil {
-			return fmt.Errorf("lldb did not open %s within %s: %w", addr, lldbSpawnTimeout, err)
-		}
 	}
-	defer sock.Close()
 
-	// Honor Ctrl+C / SIGTERM so the spawned LLDB is terminated cleanly.
-	// Without the signal trap, a parent kill would orphan LLDB.
+	// Subscribe after the attach attempt, but before an owned child can exist.
+	// The subscription stays active until the owned cleanup has finished.
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(sigCh)
 
-	return bridge(sock, os.Stdin, os.Stdout, sigCh)
+	var spawned *spawnedLldb
+	if err != nil {
+		if stop := pendingInterrupt(sigCh); stop != nil {
+			return stop
+		}
+		var spawnErr error
+		spawned, spawnErr = spawnLldb(lldbPath, addr)
+		if spawnErr != nil {
+			if stop := pendingInterrupt(sigCh); stop != nil {
+				spawnErr = errors.Join(spawnErr, stop)
+			}
+			return fmt.Errorf("spawn lldb: %w", spawnErr)
+		}
+		defer terminateSpawned(spawned)
+
+		sock, err = waitForPort(addr, spawned, sigCh)
+		if err != nil {
+			return err
+		}
+	}
+	defer sock.Close()
+
+	return spawned.bridgeResultBeforeCleanup(bridge(sock, os.Stdin, os.Stdout, sigCh))
+}
+
+// Only use an already-recorded owned exit before teardown can cause one.
+func (s *spawnedLldb) bridgeResultBeforeCleanup(relayErr error) error {
+	if relayErr != nil || s == nil {
+		return relayErr
+	}
+	select {
+	case <-s.done:
+		if s.waitErr != nil {
+			return fmt.Errorf("lldb exited after readiness: %w", s.waitErr)
+		}
+	default:
+	}
+	return nil
+}
+
+func lldbStartCommand(addr string) string {
+	// LLDB's command reader is line-buffered.
+	return "protocol-server start MCP listen://" + addr + "\n"
 }
 
 // spawnLldb starts LLDB with the MCP protocol-server command piped to its
@@ -145,48 +183,101 @@ func runLldbBridge(host string, port int, lldbPath string) error {
 //
 // stdout/stderr are discarded because LLDB's interactive prompts would
 // otherwise interleave with the MCP wire protocol going through our stdio.
-func spawnLldb(lldbPath, host string, port int) (*spawnedLldb, error) {
+func spawnLldb(lldbPath, addr string) (*spawnedLldb, error) {
 	cmd := exec.Command(lldbPath)
 	applyNoWindow(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
 	}
-	cmd.Stdout = io.Discard
-	cmd.Stderr = io.Discard
+	// Nil stdout and stderr use the null device without copy goroutines.
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
 		return nil, err
 	}
-	// The MCP listen command must end with a newline — LLDB's REPL is
-	// line-buffered and will otherwise sit on the fragment forever.
-	if _, writeErr := fmt.Fprintf(stdin, "protocol-server start MCP listen://%s:%d\n", host, port); writeErr != nil {
+	s := &spawnedLldb{cmd: cmd, stdin: stdin, done: make(chan struct{})}
+	go func() {
+		s.waitErr = cmd.Wait()
+		close(s.done)
+	}()
+
+	if _, writeErr := io.WriteString(stdin, lldbStartCommand(addr)); writeErr != nil {
 		_ = stdin.Close()
 		_ = cmd.Process.Kill()
-		return nil, fmt.Errorf("write protocol-server command: %w", writeErr)
+		<-s.done
+		return nil, fmt.Errorf("write protocol-server command: %w", errors.Join(writeErr, s.waitErr))
 	}
-	return &spawnedLldb{cmd: cmd, stdin: stdin}, nil
+	return s, nil
 }
 
 // waitForPort polls the target address until either the port accepts a
 // connection (returns the live socket) or the deadline elapses. The
 // spawned subprocess is watched in parallel — if LLDB dies before opening
 // its port, we fail fast instead of blocking the full timeout.
-func waitForPort(addr string, cmd *exec.Cmd) (net.Conn, error) {
-	deadline := time.Now().Add(lldbSpawnTimeout)
-	for time.Now().Before(deadline) {
-		// Early exit: subprocess crashed before it could bind. ProcessState
-		// is only populated after Wait, so a live subprocess shows nil here.
-		if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
-			return nil, fmt.Errorf("lldb exited with %s", cmd.ProcessState)
+func waitForPort(addr string, s *spawnedLldb, sigCh <-chan os.Signal) (net.Conn, error) {
+	return waitForPortWithDial(addr, s, sigCh, time.Now, net.DialTimeout)
+}
+
+func waitForPortWithDial(addr string, s *spawnedLldb, sigCh <-chan os.Signal, now func() time.Time, dial func(string, string, time.Duration) (net.Conn, error)) (net.Conn, error) {
+	// An already-published child result wins at each readiness decision.
+	stopped := func(interrupt error) error {
+		select {
+		case <-s.done:
+			return s.startupExit(addr)
+		default:
+			return interrupt
 		}
-		sock, err := net.DialTimeout("tcp", addr, lldbConnectTimeout)
+	}
+	deadline := now().Add(lldbSpawnTimeout)
+	for remaining := deadline.Sub(now()); remaining > 0; remaining = deadline.Sub(now()) {
+		if stop := stopped(pendingInterrupt(sigCh)); stop != nil {
+			return nil, stop
+		}
+		sock, err := dial("tcp", addr, min(lldbConnectTimeout, remaining))
+		remaining = deadline.Sub(now())
+		if remaining <= 0 {
+			if err == nil {
+				_ = sock.Close()
+			}
+			break
+		}
 		if err == nil {
+			if stop := stopped(pendingInterrupt(sigCh)); stop != nil {
+				_ = sock.Close()
+				return nil, stop
+			}
 			return sock, nil
 		}
-		time.Sleep(lldbPollInterval)
+		select {
+		case <-s.done:
+			return nil, s.startupExit(addr)
+		case sig := <-sigCh:
+			return nil, stopped(interruptedBy(sig))
+		case <-time.After(min(lldbPollInterval, remaining)):
+		}
 	}
-	return nil, fmt.Errorf("timeout")
+	if stop := stopped(pendingInterrupt(sigCh)); stop != nil {
+		return nil, stop
+	}
+	return nil, fmt.Errorf("lldb did not open %s within %s: timeout", addr, lldbSpawnTimeout)
+}
+
+func pendingInterrupt(sigCh <-chan os.Signal) error {
+	select {
+	case sig := <-sigCh:
+		return interruptedBy(sig)
+	default:
+		return nil
+	}
+}
+
+func interruptedBy(sig os.Signal) error { return fmt.Errorf("interrupted by %s", sig) }
+
+func (s *spawnedLldb) startupExit(addr string) error {
+	if s.waitErr != nil {
+		return fmt.Errorf("lldb exited before listening on %s: %w", addr, s.waitErr)
+	}
+	return fmt.Errorf("lldb exited before listening on %s", addr)
 }
 
 // bridge runs two concurrent io.Copy loops between the TCP socket and the
@@ -240,7 +331,7 @@ func bridge(sock net.Conn, stdin io.Reader, stdout io.Writer, sigCh <-chan os.Si
 		case <-stdoutDone:
 		default:
 		}
-		return fmt.Errorf("interrupted by %s", sig)
+		return interruptedBy(sig)
 	}
 }
 
@@ -272,15 +363,10 @@ func terminateSpawned(s *spawnedLldb) {
 	// Closing stdin lets LLDB exit on its own when it notices no more input.
 	_ = s.stdin.Close()
 
-	done := make(chan struct{})
-	go func() {
-		_, _ = s.cmd.Process.Wait()
-		close(done)
-	}()
 	select {
-	case <-done:
+	case <-s.done:
 	case <-time.After(2 * time.Second):
 		_ = s.cmd.Process.Kill()
-		<-done
+		<-s.done
 	}
 }

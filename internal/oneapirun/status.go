@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -18,9 +18,8 @@ type statusResult struct {
 	// run: true when env_source is "setvars" or "oneapi-only", false when
 	// "plain" (neither setvars.bat nor any oneAPI runtime DLL dir was found).
 	OneAPIPresent bool `json:"oneapi_present"`
-	// Root is the detected Intel oneAPI install root (oneapi.DetectRoot), or ""
-	// when no install was located. Reported even when EnvSource is "oneapi-only"
-	// (DLL dirs found) so an operator sees where the runtime came from.
+	// Root identifies the setvars capture or the selected fallback installation.
+	// With no capture or component directories it may identify the first existing root.
 	Root string `json:"root"`
 	// EnvSource is the SAME three-way label a real run_in_oneapi_env call would
 	// report for the current host ("setvars" / "oneapi-only" / "plain"),
@@ -76,17 +75,15 @@ func (rs *OneAPIRunServer) oneAPIEnvStatusTool(ctx context.Context, req *mcp.Cal
 		}
 	}()
 
-	root, _ := rs.detectRoot()
-	dllDirs := rs.oneAPIDLLDirs()
-	_, vsOK := rs.captureVSEnv()
-
-	source := envSourceFor(vsOK, len(dllDirs) > 0)
-
+	selected := rs.selectRunEnv(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	res := statusResult{
-		OneAPIPresent: source != envSourcePlain,
-		Root:          root,
-		EnvSource:     source,
-		Components:    componentsFromDLLDirs(dllDirs),
+		OneAPIPresent: selected.source != envSourcePlain,
+		Root:          selected.root,
+		EnvSource:     selected.source,
+		Components:    componentsFromDLLDirs(selected.dllDirs),
 	}
 
 	payload, err := json.Marshal(res)
@@ -120,19 +117,21 @@ func componentsFromDLLDirs(dllDirs []string) []string {
 	return out
 }
 
-// componentOf extracts the "<component>" segment from a
-// "<root>/<component>/latest/bin" DLL dir, normalizing separators so both
-// Windows ("\") and POSIX ("/") layouts resolve. Returns "" when the path is
-// too short or does not end in the expected "latest/<bin>" tail.
+// componentOf extracts the "<component>" segment from a DLL dir ending in
+// "<component>/latest/bin". The result preserves the component spelling.
 func componentOf(dir string) string {
-	cleaned := filepath.ToSlash(filepath.Clean(dir))
-	parts := strings.Split(cleaned, "/")
-	// Expect […, <component>, "latest", "bin"] — at least 3 trailing segments.
-	if len(parts) < 3 {
+	// Explicit Windows roots and backslash-only paths use Windows separators.
+	// Keep literal backslashes in POSIX paths instead of reinterpreting names.
+	const driveLetters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	windowsDrive := len(dir) >= 3 && dir[1] == ':' && (dir[2] == '\\' || dir[2] == '/') &&
+		strings.ContainsRune(driveLetters, rune(dir[0]))
+	if windowsDrive || strings.HasPrefix(dir, `\\`) || !strings.Contains(dir, "/") {
+		dir = strings.ReplaceAll(dir, `\`, "/")
+	}
+	parts := strings.Split(path.Clean(dir), "/")
+	n := len(parts)
+	if n < 3 || !strings.EqualFold(parts[n-2], "latest") || !strings.EqualFold(parts[n-1], "bin") {
 		return ""
 	}
-	if !strings.EqualFold(parts[len(parts)-2], "latest") {
-		return ""
-	}
-	return parts[len(parts)-3]
+	return parts[n-3]
 }

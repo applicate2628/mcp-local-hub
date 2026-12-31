@@ -104,7 +104,6 @@ type InternalReloadHandler struct {
 // race the r10 cycle was supposed to close. Test sites that don't
 // need cancellation can pass context.Background().
 func NewInternalReloadHandler(ctx context.Context) (*InternalReloadHandler, error) {
-	h := &InternalReloadHandler{}
 	tok, err := generateHexToken()
 	if err != nil {
 		_ = LogHubMcpEvent("error", "control-token-generate-failed", map[string]any{
@@ -112,59 +111,20 @@ func NewInternalReloadHandler(ctx context.Context) (*InternalReloadHandler, erro
 		})
 		return nil, fmt.Errorf("generate hub-mcp control token: %w", err)
 	}
-	h.controlTok.Store(&tok)
-	// Persist under flock so the CLI reading the file does not see a
-	// torn write across an atomic-rename. writeHubMcpStateFile uses
-	// SecureWriteClientConfig (handle-relative + DACL-set-before-write
-	// + atomic rename), so concurrent reads see either the old token
-	// or the new token, never a mix.
-	if werr := writeHubMcpControlTokenLockedContext(ctx, tok); werr != nil {
+	if writeErr, cleanupErr := writeHubMcpControlTokenLockedContext(ctx, tok); writeErr != nil {
 		_ = LogHubMcpEvent("error", "control-token-persist-failed", map[string]any{
-			"err": werr.Error(),
+			"err": writeErr.Error(),
 		})
-		// codex deep-sec phase4 r24 P2 closure on PR #158 (lane #3):
-		// SecureWriteClientConfig can fail AFTER the rename has
-		// committed (e.g. post-rename DACL verification fails).
-		// In that case hub-mcp-control.token contains the
-		// generated token but the constructor returns error, so
-		// no handler is wired to that token — the file is a
-		// dangling sensitive artifact. Best-effort remove under
-		// flock; if the remove also fails (state-dir DACL pinned
-		// it read-only), log it — the operator can clean up by
-		// running the rotation CLI which rewrites the file under
-		// the same flock.
-		if rerr := removeHubMcpControlTokenLockedContext(ctx); rerr != nil {
+		if cleanupErr != nil {
 			_ = LogHubMcpEvent("warn", "control-token-cleanup-on-persist-fail", map[string]any{
-				"err": rerr.Error(),
+				"err": cleanupErr.Error(),
 			})
 		}
-		// Clear the in-memory copy too — no longer authoritative.
-		var empty string
-		h.controlTok.Store(&empty)
-		return nil, fmt.Errorf("persist hub-mcp control token: %w", werr)
+		return nil, fmt.Errorf("persist hub-mcp control token: %w", writeErr)
 	}
+	h := &InternalReloadHandler{}
+	h.controlTok.Store(&tok)
 	return h, nil
-}
-
-// removeHubMcpControlTokenLockedContext is the cleanup half used by
-// NewInternalReloadHandler when persistence fails after rename.
-// Idempotent — missing file returns nil. Errors that aren't
-// "file not found" surface to the caller for logging.
-func removeHubMcpControlTokenLockedContext(ctx context.Context) error {
-	lk, err := acquireHubMcpLockContext(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = lk.Unlock() }()
-	dir, err := DaemonStateDir()
-	if err != nil {
-		return err
-	}
-	path := filepath.Join(dir, hubMcpControlTokenFileLeaf)
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return nil
 }
 
 // ReadHubMcpControlToken loads the persisted control token from
@@ -292,35 +252,14 @@ func (h *InternalReloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Shutdown removes <state-dir>/hub-mcp-control.token under flock so
-// the next hub start regenerates rather than reusing a stale on-disk
-// token. Idempotent — a missing file returns nil. Errors that aren't
-// "file not found" surface to the caller for the gui shutdown path
-// to log.
-//
-// Caller (internal/gui/hub_listener.go) invokes Shutdown from the
-// hub-listener teardown branch when ctx is canceled. The on-process
-// control token in h.controlTok also dies with the process; even if
-// the file removal fails, the in-memory token is gone.
-//
-// codex bot phase4 r10 P1 closure on PR #158: lock acquisition is now
-// bounded by ctx (acquireHubMcpLockContext). A sibling process
-// holding hub-mcp.lock cannot freeze gui-server teardown past the
-// caller's 5s budget — when ctx times out, the lock acquisition
-// returns context.DeadlineExceeded and the in-memory controlTok has
-// already been cleared. The on-disk hub-mcp-control.token may
-// remain, but the next hub start regenerates it under flock so a
-// stale file is harmless beyond the rotation-warning telemetry
-// surface. Pass context.Background() if cancellation is not needed
-// (test sites).
+// Shutdown revokes this handler's reload authority and removes its token file
+// if it still owns the published generation. The caller's context bounds the
+// flock wait. A failed removal leaves the handler revoked and is not retried.
 func (h *InternalReloadHandler) Shutdown(ctx context.Context) error {
-	// Drop the in-memory reference first so any racing late ServeHTTP
-	// gets a 401 (controlTok.Load() returns nil → mismatch). Done
-	// BEFORE the lock attempt so the in-memory effect is unconditional
-	// — even if the flock acquisition times out, the live process
-	// stops accepting reloads with the old token.
-	var empty string
-	h.controlTok.Store(&empty)
+	token := h.controlTok.Swap(nil)
+	if token == nil || *token == "" {
+		return nil
+	}
 
 	lk, err := acquireHubMcpLockContext(ctx)
 	if err != nil {
@@ -328,41 +267,58 @@ func (h *InternalReloadHandler) Shutdown(ctx context.Context) error {
 	}
 	defer func() { _ = lk.Unlock() }()
 
-	dir, err := DaemonStateDir()
-	if err != nil {
+	path := filepath.Join(filepath.Dir(lk.Path()), hubMcpControlTokenFileLeaf)
+	return removeOwnedHubMcpControlToken(ctx, path, *token)
+}
+
+// removeOwnedHubMcpControlToken reads and removes only under the caller's
+// hub-mcp flock in the same namespace as path. A valid different token
+// belongs to another generation and is already outside this owner's custody.
+func removeOwnedHubMcpControlToken(ctx context.Context, path, expected string) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	path := filepath.Join(dir, hubMcpControlTokenFileLeaf)
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	raw, err := readStateFileInodeAnchored(path)
+	if err != nil && !isHubMcpStateMissingErr(err) {
+		return fmt.Errorf("read hub-mcp control token for removal: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err != nil {
+		return nil
+	}
+
+	token, terminated := strings.CutSuffix(string(raw), "\n")
+	if !terminated || !isLowerHex64(token) {
+		return fmt.Errorf("hub-mcp control token has invalid persisted format")
+	}
+	if subtle.ConstantTimeCompare([]byte(token), []byte(expected)) != 1 {
+		return nil
+	}
+	if err := os.Remove(path); err != nil && !isHubMcpStateMissingErr(err) {
 		return err
 	}
 	return nil
 }
 
-// writeHubMcpControlTokenLockedContext writes the control token under
-// flock via writeHubMcpStateFile (the secure DACL/atomic-rename
-// pipeline). The flock is acquired via acquireHubMcpLockContext so
-// caller cancellation propagates — without this, NewInternalReloadHandler
-// could hang past gui-server's shutdown budget if a sibling CLI is
-// holding hub-mcp.lock.
-//
-// codex bot phase4 r11 P1 closure on PR #158: the pre-r11 variant
-// (writeHubMcpControlTokenLocked) used blocking acquireHubMcpLock.
-// The startup race that closed in r10 had a symmetric hole here —
-// fixed by routing through acquireHubMcpLockContext so the same
-// 10 ms cancellation cadence applies. Use context.Background() at
-// test sites that don't need cancellation.
-//
-// We split this out of NewInternalReloadHandler so the in-flock half
-// is small enough to audit; the constructor takes the flock once and
-// the file write is a single delegated call.
-func writeHubMcpControlTokenLockedContext(ctx context.Context, tok string) error {
+// Publication and any compensation share one flock, path, and caller context.
+// The secure writer can report an error after rename, so a failed write may
+// need to remove its own generated token. Lock acquisition failure writes
+// nothing and requires no compensation.
+func writeHubMcpControlTokenLockedContext(ctx context.Context, tok string) (writeErr, cleanupErr error) {
 	lk, err := acquireHubMcpLockContext(ctx)
 	if err != nil {
-		return err
+		return err, nil
 	}
 	defer func() { _ = lk.Unlock() }()
-	// Trailing newline matches the spec wording ("64-hex value +
-	// newline"). The CLI reader trims whitespace.
-	return writeHubMcpStateFile(hubMcpControlTokenFileLeaf, []byte(tok+"\n"))
+
+	path := filepath.Join(filepath.Dir(lk.Path()), hubMcpControlTokenFileLeaf)
+	if err := writeHubMcpStateFileAt(path, []byte(tok+"\n")); err != nil {
+		return err, removeOwnedHubMcpControlToken(ctx, path, tok)
+	}
+	return nil, nil
 }

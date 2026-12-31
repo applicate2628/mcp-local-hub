@@ -15,7 +15,9 @@
 // instructional-CTA contract (the command text + clipboard copy), and that
 // no spawn/exec round-trip is issued.
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/preact";
+import { render, screen, cleanup, waitFor, fireEvent, within } from "@testing-library/preact";
+import { ToastContainer } from "../components/Toast";
+import { clearAllToasts } from "../lib/toast-store";
 import { SecretsScreen } from "./Secrets";
 import userEvent from "@testing-library/user-event";
 import type { SecretsEnvelope } from "../lib/secrets-api";
@@ -275,13 +277,17 @@ describe("SecretsScreen — ?key= deep-link prefill (epic area 2)", () => {
 
 describe("SecretsScreen — initialization containment", () => {
   const capability = { schema_version: 1, workflow: "cli_support_readonly", path_free_errors: true };
-  beforeEach(() => { cleanup(); vi.restoreAllMocks(); });
-  afterEach(cleanup);
-  function wire(status: number, body: unknown, cap: unknown = capability) {
+  beforeEach(() => { cleanup(); clearAllToasts(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanup(); clearAllToasts(); });
+  function wire(status: number, body: unknown, cap: unknown = capability, afterInit?: SecretsEnvelope) {
+    let snapshot = missingVault;
     const requests = fetchRouter({
       "/api/secrets/init-capabilities": () => jsonResponse(200, cap),
-      "/api/secrets/init": () => jsonResponse(status, body),
-      "/api/secrets": () => jsonResponse(200, missingVault),
+      "/api/secrets/init": () => {
+        if (afterInit) snapshot = afterInit;
+        return jsonResponse(status, body);
+      },
+      "/api/secrets": () => jsonResponse(200, snapshot),
     });
     vi.spyOn(globalThis, "fetch").mockImplementation(requests as unknown as typeof fetch);
     return requests;
@@ -295,6 +301,29 @@ describe("SecretsScreen — initialization containment", () => {
     fireEvent.click(button);
     expect(requests.mock.calls.some(c => c[1]?.method === "POST")).toBe(false);
     expect(screen.getByText(/unrecoverable/)).toBeTruthy();
+  });
+  it.each([
+    { name: "clean success", warning: undefined, shown: false },
+    { name: "confirmed init with unresolved release", warning: "lock_release_unconfirmed", shown: true },
+    { name: "unknown warning", warning: "private-marker", shown: false },
+  ])("refreshes after $name and presents only the known warning", async ({ warning, shown }) => {
+    const body = { vault_state: "ok", ...(warning !== undefined ? { warning } : {}) };
+    const requests = wire(200, body, capability, { ...missingVault, vault_state: "ok" });
+    render(<><SecretsScreen /><ToastContainer /></>);
+    const button = await screen.findByRole("button", { name: "Initialize secrets vault" });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(button);
+    await screen.findByRole("button", { name: "Add secret" });
+    const notices = screen.queryAllByRole("alert");
+    expect(notices).toHaveLength(shown ? 1 : 0);
+    if (shown) {
+      expect(notices[0].getAttribute("data-toast-variant")).toBe("warning");
+      expect(notices[0].textContent).toContain("recovery lock release could not be confirmed");
+      fireEvent.click(within(notices[0]).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    }
+    expect(document.body.textContent).not.toContain("private-marker");
+    expect(requests.mock.calls.filter(c => c[0] === "/api/secrets/init" && c[1]?.method === "POST")).toHaveLength(1);
   });
   it.each([200, 500])("contains all init output and shows only a safe support reference (%i)", async status => {
     const id = "216980ce5b66faa0cc5363401ea67007";

@@ -82,6 +82,15 @@ func (c *windowsContainedChild) start(
 	stdin containedInputFile,
 	stdout containedWriteFile,
 	stderr containedWriteFile,
+) error {
+	return c.startWithImage(cmd, stdin, stdout, stderr, nil, nil)
+}
+
+func (c *windowsContainedChild) startWithImage(
+	cmd *exec.Cmd,
+	stdin containedInputFile,
+	stdout, stderr containedWriteFile,
+	image, arguments *uint16,
 ) (retErr error) {
 	if c == nil || c.job == nil || c.job.Handle() == 0 || cmd == nil || c.cmd != cmd {
 		return fixedContainedError(ContainedStageContainment, errors.New("invalid Windows containment"))
@@ -110,7 +119,11 @@ func (c *windowsContainedChild) start(
 		windows.Handle(stdout.Fd()),
 		windows.Handle(stderr.Fd()),
 	}
-	for _, handle := range stdHandles {
+	inherited := stdHandles
+	if stdHandles[1] == stdHandles[2] {
+		inherited = stdHandles[:2]
+	}
+	for _, handle := range inherited {
 		if handle == 0 || handle == windows.InvalidHandle {
 			return fixedContainedError(ContainedStagePipeSetup, errors.New("invalid standard handle"))
 		}
@@ -145,8 +158,8 @@ func (c *windowsContainedChild) start(
 	}
 	if err := attrList.Update(
 		windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-		unsafe.Pointer(&stdHandles[0]),
-		uintptr(len(stdHandles))*unsafe.Sizeof(stdHandles[0]),
+		unsafe.Pointer(&inherited[0]),
+		uintptr(len(inherited))*unsafe.Sizeof(inherited[0]),
 	); err != nil {
 		return fixedContainedError(ContainedStageContainment, err)
 	}
@@ -155,13 +168,18 @@ func (c *windowsContainedChild) start(
 	if err != nil {
 		return fixedContainedError(ContainedStageStart, err)
 	}
+	if image != nil {
+		commandLine = arguments
+	}
+	// Keep a later AllocConsole hidden as well as the initial child.
 	si := &procThreadAttributeStartupInfo{
 		StartupInfo: windows.StartupInfo{
-			Cb:        uint32(unsafe.Sizeof(procThreadAttributeStartupInfo{})),
-			Flags:     windows.STARTF_USESTDHANDLES,
-			StdInput:  stdHandles[0],
-			StdOutput: stdHandles[1],
-			StdErr:    stdHandles[2],
+			Cb:         uint32(unsafe.Sizeof(procThreadAttributeStartupInfo{})),
+			Flags:      windows.STARTF_USESTDHANDLES | windows.STARTF_USESHOWWINDOW,
+			ShowWindow: windows.SW_HIDE,
+			StdInput:   stdHandles[0],
+			StdOutput:  stdHandles[1],
+			StdErr:     stdHandles[2],
 		},
 		ProcThreadAttributeList: attrList.List(),
 	}
@@ -169,7 +187,7 @@ func (c *windowsContainedChild) start(
 	var pi windows.ProcessInformation
 	creationFlags := containedWindowsCreationFlags()
 	if err := windows.CreateProcess(
-		nil,
+		image,
 		commandLine,
 		nil,
 		nil,
@@ -239,19 +257,21 @@ func (c *windowsContainedChild) wait() containedWaitResult {
 	}
 	if c.observed {
 		c.waitStarted.Store(true)
+		defer c.waitFinished.Store(true)
 	}
-	event, err := windows.WaitForSingleObject(c.process, windows.INFINITE)
+	return waitContainedWindowsHandle(c.process)
+}
+
+func waitContainedWindowsHandle(handle windows.Handle) containedWaitResult {
+	event, err := windows.WaitForSingleObject(handle, windows.INFINITE)
 	if err != nil {
 		return containedWaitResult{err: err}
 	}
 	if event != uint32(windows.WAIT_OBJECT_0) {
 		return containedWaitResult{err: errors.New("unexpected process wait result")}
 	}
-	if c.observed {
-		c.waitFinished.Store(true)
-	}
 	var code uint32
-	if err := windows.GetExitCodeProcess(c.process, &code); err != nil {
+	if err := windows.GetExitCodeProcess(handle, &code); err != nil {
 		return containedWaitResult{err: err}
 	}
 	return containedWaitResult{exitCode: int(code), exited: true}

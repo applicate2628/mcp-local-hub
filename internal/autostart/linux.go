@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -238,32 +239,41 @@ func (l *linuxBackend) Enable(opts Options) error {
 	return nil
 }
 
-// Disable removes the unit file and runs `systemctl --user disable --now`.
-// Idempotent: missing unit + non-existent service both surface as nil.
+// Disable stops the unit before removing its definition and then confirms
+// absence. The readback does not prevent later changes by another writer.
 func (l *linuxBackend) Disable() error {
 	unitPath, err := unitPathFn()
 	if err != nil {
 		return fmt.Errorf("resolve unit path: %w", err)
 	}
-	// Stop + disable first so the running process is killed before we
-	// delete the unit definition (otherwise systemd loses the link).
-	if _, _, err := systemctlFn([]string{"--user", "disable", "--now", linuxUnitName}); err != nil {
-		if !isSystemctlMissing(err) && !isSystemctlAbsent(err) {
-			// Non-fatal: report through stderr and continue with
-			// unit-file removal so Disable remains best-effort.
-			fmt.Fprintf(os.Stderr, "warning: systemctl disable --now %s: %v\n", linuxUnitName, err)
+	// A combined disable --now can lose the stop result. Retain any
+	// installed definition when stop cannot be confirmed.
+	if _, _, err := systemctlFn([]string{"--user", "stop", linuxUnitName}); err != nil {
+		absent, observeErr := linuxAutostartUnitAbsent(unitPath)
+		if absent {
+			return nil
 		}
+		return errors.Join(fmt.Errorf("systemctl stop %s: %w", linuxUnitName, err), observeErr)
+	}
+	if _, _, err := systemctlFn([]string{"--user", "disable", linuxUnitName}); err != nil {
+		// Keep the definition for inspection and retry without restarting it.
+		return fmt.Errorf("systemctl disable %s after stop: %w", linuxUnitName, err)
 	}
 	if err := os.Remove(unitPath); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove unit: %w", err)
 	}
-	// daemon-reload after removal so systemd drops the stale link.
-	if _, _, err := systemctlFn([]string{"--user", "daemon-reload"}); err != nil {
-		if !isSystemctlMissing(err) {
-			// Non-fatal: removing the unit file is the load-bearing
-			// part; daemon-reload is housekeeping.
-			fmt.Fprintf(os.Stderr, "warning: systemctl daemon-reload: %v\n", err)
+	// Reload after removing the definition, then observe the selected user
+	// scope. A successful stop is not evidence against a later start.
+	_, _, reloadErr := systemctlFn([]string{"--user", "daemon-reload"})
+	absent, observeErr := linuxAutostartUnitAbsent(unitPath)
+	if !absent {
+		if reloadErr != nil {
+			observeErr = errors.Join(observeErr, fmt.Errorf("systemctl daemon-reload: %w", reloadErr))
 		}
+		return errors.Join(errors.New("autostart OFF unconfirmed after unit-file removal"), observeErr)
+	}
+	if reloadErr != nil && !isSystemctlMissing(reloadErr) {
+		fmt.Fprintf(os.Stderr, "warning: systemctl daemon-reload: %v\n", reloadErr)
 	}
 	return nil
 }
@@ -345,13 +355,31 @@ func isSystemctlMissing(err error) bool {
 	return strings.Contains(err.Error(), "systemctl not on PATH") || errors.Is(err, exec.ErrNotFound)
 }
 
-// isSystemctlAbsent returns true when `systemctl --user disable` is
-// reporting "Unit ... does not exist" — the idempotent-disable
-// signal. We swallow that case so re-running Disable is safe.
-func isSystemctlAbsent(err error) bool {
-	if err == nil {
-		return false
+// linuxAutostartUnitAbsent checks the definition on both sides of the
+// manager observation. Neither stderr nor a successful stop proves absence.
+func linuxAutostartUnitAbsent(unitPath string) (bool, error) {
+	unitPathAbsent := func() (bool, error) {
+		if _, err := os.Lstat(unitPath); err == nil {
+			return false, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return false, fmt.Errorf("check autostart unit path: %w", err)
+		}
+		return true, nil
 	}
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "does not exist") || strings.Contains(msg, "not loaded") || strings.Contains(msg, "no such")
+	if absent, err := unitPathAbsent(); !absent {
+		return false, err
+	}
+	out, _, err := systemctlFn([]string{"--user", "show", "--all", "--property=LoadState,ActiveState,Job", linuxUnitName})
+	if err != nil {
+		return false, fmt.Errorf("observe systemd unit: %w", err)
+	}
+	// --all prints an empty Job property when no job is queued. Match complete
+	// lines so that text inside a malformed value cannot become a property.
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(lines) != 3 || !slices.Contains(lines, "LoadState=not-found") ||
+		!slices.Contains(lines, "ActiveState=inactive") || !slices.Contains(lines, "Job=") {
+		return false, nil
+	}
+	// Do not miss a definition recreated while the manager replied.
+	return unitPathAbsent()
 }

@@ -111,31 +111,20 @@ func (ds *DrMemoryServer) runTool(ctx context.Context, req *mcp.CallToolRequest)
 	out, err := ds.run(runCtx, exePath, args.Exe, args.Args, args.Cwd, args.Light, checkUninit)
 	durationMS := time.Since(start).Milliseconds()
 	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(runCtx.Err(), context.DeadlineExceeded) {
-			return structuredErrResult(runResult{
-				ExitCode:     -1,
-				Error:        fmt.Sprintf("drmemory run timed out after %d s (instrumentation is 10-50x slow — raise timeout_sec)", timeoutSec),
-				DrMemoryPath: exePath,
-				DurationMS:   durationMS,
-			}), nil
-		}
-		// Genuine launch failure (drmemory.exe non-executable, DynamoRIO
-		// first-run setup failing, etc.). Encode the error into a STRUCTURED
-		// result and surface every diagnostic the runner captured (stderr +
-		// the exact command line) so a swallowed first-run setup failure is
-		// visible instead of returning empty.
 		res := runResult{
 			ExitCode:     -1,
 			Error:        fmt.Sprintf("drmemory run failed: %v", err),
 			DrMemoryPath: exePath,
 			DurationMS:   durationMS,
 		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			res.Error = fmt.Sprintf("drmemory run timed out after %d s: %v", timeoutSec, err)
+		}
 		if out != nil {
+			res.ExitCode = out.ExitCode
+			res.ResultsPath = out.ResultsPath
 			res.Stderr = out.Stderr
 			res.CommandLine = out.CommandLine
-			if out.ExitCode != 0 {
-				res.ExitCode = out.ExitCode
-			}
 		}
 		return structuredErrResult(res), nil
 	}
@@ -183,7 +172,10 @@ func (ds *DrMemoryServer) runTool(ctx context.Context, req *mcp.CallToolRequest)
 // `<drmemory> -version` (no instrumented target), so it is safe to expose
 // unconditionally. The Go-exec probe works in the console-less daemon.
 func (ds *DrMemoryServer) statusTool(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, version, available := ds.probeVersion()
+	path, version, available := ds.probeVersion(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	body, _ := json.Marshal(map[string]any{
 		"available":     available,
 		"drmemory_path": path,

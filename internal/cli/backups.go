@@ -86,10 +86,10 @@ func newBackupsCleanCmd() *cobra.Command {
 			} else {
 				candidates, err = a.BackupsClean(keep)
 			}
-			if err != nil {
-				return err
-			}
 			if len(candidates) == 0 {
+				if err != nil {
+					return err
+				}
 				fmt.Fprintln(cmd.OutOrStdout(), "Nothing to clean.")
 				return nil
 			}
@@ -105,7 +105,7 @@ func newBackupsCleanCmd() *cobra.Command {
 			} else {
 				fmt.Fprintf(cmd.OutOrStdout(), "\n%d file(s) removed.\n", len(candidates))
 			}
-			return nil
+			return err
 		},
 	}
 	c.Flags().IntVar(&keep, "keep", 5, "number of most recent timestamped backups to retain per client")

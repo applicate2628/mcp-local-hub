@@ -103,6 +103,10 @@ func (h *hermes) readYAML() (map[string]any, error) {
 }
 
 func (h *hermes) writeYAML(m map[string]any) error {
+	return h.writeYAMLWithWriter(m, nil)
+}
+
+func (h *hermes) writeYAMLWithWriter(m map[string]any, writer WriteConfigFileFunc) error {
 	out, err := yaml.Marshal(m)
 	if err != nil {
 		return err
@@ -110,7 +114,7 @@ func (h *hermes) writeYAML(m map[string]any) error {
 	// Route through WriteConfigFile so production gets the
 	// SecureWriteClientConfig pipeline (handle-relative + DACL-bound)
 	// for token-bearing rewrites; tests get the os.WriteFile fallback.
-	return WriteConfigFile(h.path, out)
+	return writeConfigFileWith(writer, h.path, out)
 }
 
 func (h *hermes) AddEntry(entry MCPEntry) error {
@@ -137,6 +141,10 @@ func (h *hermes) AddEntry(entry MCPEntry) error {
 }
 
 func (h *hermes) RemoveEntry(name string) error {
+	return h.removeEntryWithWriter(name, nil)
+}
+
+func (h *hermes) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
 	m, err := h.readYAML()
 	if err != nil {
 		return err
@@ -147,7 +155,7 @@ func (h *hermes) RemoveEntry(name string) error {
 	}
 	delete(servers, name)
 	m["mcp_servers"] = servers
-	return h.writeYAML(m)
+	return h.writeYAMLWithWriter(m, writer)
 }
 
 func (h *hermes) GetEntry(name string) (*MCPEntry, error) {

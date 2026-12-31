@@ -12,6 +12,7 @@ type fixtureSupervisorLaunch struct {
 	bindErr, abortErr, handoffErr error
 	binds, aborts, handoffs       int
 	order                         *[]string
+	verifyIndependent             func(context.Context) error
 }
 
 func (f *fixtureSupervisorLaunch) BindControl(context.Context, SupervisorControlExpectation) (SupervisorControlBinding, error) {
@@ -19,7 +20,7 @@ func (f *fixtureSupervisorLaunch) BindControl(context.Context, SupervisorControl
 	if f.order != nil {
 		*f.order = append(*f.order, "bind-launch")
 	}
-	return SupervisorControlBinding{proof: &supervisorControlProof{issuer: f}}, f.bindErr
+	return SupervisorControlBinding{proof: &supervisorControlProof{issuer: f, verifyIndependent: f.verifyIndependent}}, f.bindErr
 }
 func (f *fixtureSupervisorLaunch) Abort(ctx context.Context) error {
 	f.aborts++

@@ -27,6 +27,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -51,6 +52,42 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 		return false, fmt.Errorf("secure create: open parent %s: %w", parentDir, err)
 	}
 	defer unix.Close(dirFd)
+	return secureCreateClientConfigAt(dirFd, parentDir, base, contents, skipParentGate)
+}
+
+func secureCreateCodexProjectProfile(ctx context.Context, root, selector string, contents []byte) (retErr error) {
+	rootFD, err := openExistingRealDirAt(unix.AT_FDCWD, root)
+	if err != nil {
+		return fmt.Errorf("open registered project root: %w", err)
+	}
+	defer func() { retErr = errors.Join(retErr, unix.Close(rootFD)) }()
+	rootID, err := projectBindingDirectoryIdentityFromFD(rootFD)
+	if err != nil {
+		return fmt.Errorf("identify registered project root: %w", err)
+	}
+	if err := verifyCodexProjectProfileRoot(root, selector, rootID); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	parent := filepath.Join(root, ".codex")
+	parentFD, err := mkdirOrOpenRealDirAt(rootFD, ".codex", parent)
+	if err != nil {
+		return err
+	}
+	defer func() { retErr = errors.Join(retErr, unix.Close(parentFD)) }()
+	if exists, err := secureCreateExistingAt(parentFD, parent, "config.toml"); err != nil || exists {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, err = secureCreateClientConfigAt(parentFD, parent, "config.toml", contents, false)
+	return err
+}
+
+func secureCreateClientConfigAt(dirFd int, parentDir, base string, contents []byte, skipParentGate bool) (bool, error) {
 
 	// skipParentGate=true bypasses ONLY the parent-dir mode/uid gate.
 	// File mode 0o600 (O_CREAT mode + fchmod) is the load-bearing
@@ -61,11 +98,11 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 		}
 	}
 
-	// Pre-flight Lstat: surface clean refusal for non-regular
+	// Pre-flight: surface clean refusal for non-regular
 	// entries (symlink, dir, named pipe). On POSIX, O_EXCL would
 	// otherwise return generic EEXIST and we'd have to re-classify
 	// after the fact anyway.
-	if existed, refusal := lstatRefusingForCreate(path); refusal != nil {
+	if existed, refusal := secureCreateExistingAt(dirFd, parentDir, base); refusal != nil {
 		return false, refusal
 	} else if existed {
 		return false, nil
@@ -113,7 +150,7 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 	if linkErr := unix.Linkat(dirFd, tempName, dirFd, base, 0); linkErr != nil {
 		cleanup()
 		if errors.Is(linkErr, unix.EEXIST) {
-			if existed, refusal := lstatRefusingForCreate(path); refusal != nil {
+			if existed, refusal := secureCreateExistingAt(dirFd, parentDir, base); refusal != nil {
 				return false, refusal
 			} else if existed {
 				return false, nil
@@ -154,28 +191,26 @@ func secureCreateClientConfigIfMissingImpl(path string, contents []byte, skipPar
 	return true, nil
 }
 
-// lstatRefusingForCreate is the POSIX twin of the same-named helper
-// in secure_create_client_config_windows.go. Duplicated under build
-// tags so each leg stays self-contained.
-func lstatRefusingForCreate(path string) (existed bool, err error) {
-	st, statErr := os.Lstat(path)
-	if statErr != nil {
-		if os.IsNotExist(statErr) {
+// Probe relative to the same directory used for publication.
+func secureCreateExistingAt(dirFd int, parentDir, base string) (bool, error) {
+	var st unix.Stat_t
+	if statErr := unix.Fstatat(dirFd, base, &st, unix.AT_SYMLINK_NOFOLLOW); statErr != nil {
+		if errors.Is(statErr, unix.ENOENT) {
 			return false, nil
 		}
 		return false, statErr
 	}
-	if st.Mode()&os.ModeSymlink != 0 {
+	path := filepath.Join(parentDir, base)
+	if st.Mode&unix.S_IFMT == unix.S_IFLNK {
 		return false, fmt.Errorf(
 			"secure create: refuse to initialize through symlink at %s "+
 				"(remove the symlink and retry)",
 			path,
 		)
 	}
-	if !st.Mode().IsRegular() {
+	if st.Mode&unix.S_IFMT != unix.S_IFREG {
 		return false, fmt.Errorf(
-			"secure create: refuse to initialize over non-regular entry at %s (mode %s)",
-			path, st.Mode(),
+			"secure create: refuse to initialize over non-regular entry at %s", path,
 		)
 	}
 	return true, nil

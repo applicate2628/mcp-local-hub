@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestPruneWorkspace_ReleaseOnlyDisarmsZeroRowRollbackAndPreservesResults(t *testing.T) {
@@ -500,5 +501,258 @@ func TestPruneWorkspacePhases_RemovalGenerationCompensationFailurePreservesBothC
 	row, ok := loaded.GetSerena(workspaceKey)
 	if !ok || !row.PendingSerenaRemoval || row.PendingSerenaRemovalAt.IsZero() || !validSerenaRemovalFenceGeneration(row.PendingSerenaRemovalGeneration) {
 		t.Fatalf("failed clear did not leave the complete tuple observable: %+v", row)
+	}
+}
+
+func TestExplicitPruneBackendScopes(t *testing.T) {
+	for _, tc := range []struct {
+		backend    string
+		wantLSP    bool
+		wantSerena bool
+	}{
+		{backend: "all", wantLSP: true, wantSerena: true},
+		{backend: "lsp", wantLSP: true},
+		{backend: "serena", wantSerena: true},
+	} {
+		t.Run(tc.backend, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			t.Cleanup(h.restore)
+			workspace := t.TempDir()
+			canonical := mustCanonical(t, workspace)
+			key := WorkspaceKey(canonical)
+			lsp := WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: "go", Backend: "gopls-mcp",
+				Port: 9424, TaskName: LSPTaskNameForWorkspaceLanguage(key, "go"), Lifecycle: LifecycleConfigured,
+			}
+			serena := WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: SerenaLanguageSentinel, Backend: "serena",
+				Port: 9426, TaskName: SerenaTaskNameForWorkspace(canonical),
+			}
+			reg := NewRegistry(h.regPath)
+			if err := reg.PutLSP(lsp); err != nil {
+				t.Fatalf("PutLSP: %v", err)
+			}
+			if err := reg.PutSerena(serena); err != nil {
+				t.Fatalf("PutSerena: %v", err)
+			}
+			if err := reg.Save(); err != nil {
+				t.Fatalf("registry save: %v", err)
+			}
+
+			report, err := mustNewAPI(t).PruneWorkspace(workspace, tc.backend, PrunePurposeExplicit)
+			if err != nil || report == nil {
+				t.Fatalf("PruneWorkspace(%q) report=%+v err=%v", tc.backend, report, err)
+			}
+			if tc.wantLSP {
+				if len(report.LSPRemoved) != 1 || report.LSPRemoved[0] != "go" {
+					t.Errorf("LSPRemoved=%v, want [go]", report.LSPRemoved)
+				}
+			} else if len(report.LSPRemoved) != 0 {
+				t.Errorf("LSPRemoved=%v, want no LSP rows", report.LSPRemoved)
+			}
+			wantSerenaRemoved := 0
+			if tc.wantSerena {
+				wantSerenaRemoved = 1
+			}
+			if report.SerenaRemoved != wantSerenaRemoved {
+				t.Errorf("SerenaRemoved=%d, want %d", report.SerenaRemoved, wantSerenaRemoved)
+			}
+
+			readback := NewRegistry(h.regPath)
+			if err := readback.Load(); err != nil {
+				t.Fatalf("registry readback: %v", err)
+			}
+			wantLSPRows := 1
+			if tc.wantLSP {
+				wantLSPRows = 0
+			}
+			if got := len(readback.ListByWorkspaceLSP(key)); got != wantLSPRows {
+				t.Errorf("LSP rows remaining=%d, want %d", got, wantLSPRows)
+			}
+			wantSerenaRows := 1
+			if tc.wantSerena {
+				wantSerenaRows = 0
+			}
+			if got := len(readback.SerenaEntries()); got != wantSerenaRows {
+				t.Errorf("Serena rows remaining=%d, want %d", got, wantSerenaRows)
+			}
+		})
+	}
+}
+
+func TestPruneSelectedWorkspaceRejectsStaleRowsAtEachBackendOwner(t *testing.T) {
+	for _, backend := range []string{"all", "lsp", "serena"} {
+		t.Run(backend, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			t.Cleanup(h.restore)
+			workspace, err := CanonicalWorkspacePathForCleanup(filepath.Join(t.TempDir(), "missing"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := WorkspaceKey(workspace)
+			reg := NewRegistry(h.regPath)
+			if err := reg.PutLSP(WorkspaceEntry{WorkspaceKey: key, WorkspacePath: workspace, Language: "go",
+				TaskName: LSPTaskNameForWorkspaceLanguage(key, "go")}); err != nil {
+				t.Fatal(err)
+			}
+			if err := reg.PutSerena(WorkspaceEntry{WorkspaceKey: key, WorkspacePath: workspace, Language: SerenaLanguageSentinel,
+				Backend: "serena", TaskName: SerenaTaskNameForWorkspace(workspace)}); err != nil {
+				t.Fatal(err)
+			}
+			if err := reg.Save(); err != nil {
+				t.Fatal(err)
+			}
+			api := mustNewAPI(t)
+			preview, err := api.PlanWorkspacePrune(false, 0)
+			if err != nil || len(preview) != 1 {
+				t.Fatalf("preview = %+v, %v", preview, err)
+			}
+			if err := reg.PutLastToolsCallAt(key, "go", time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			report, err := api.PruneSelectedWorkspace(preview[0], backend)
+			if !errors.Is(err, ErrWorkspacePruneSelectionChanged) || report == nil || len(report.LSPRemoved) != 0 || report.SerenaRemoved != 0 {
+				t.Fatalf("stale apply: report=%+v, err=%v", report, err)
+			}
+			if err := reg.Load(); err != nil {
+				t.Fatal(err)
+			}
+			serena, ok := reg.GetSerena(key)
+			if !ok || serena.PendingSerenaRemoval || len(reg.ListByWorkspaceLSP(key)) != 1 || len(h.fakeSch.deleteNames) != 0 {
+				t.Fatalf("stale selection produced effects: registry=%+v deletes=%v", reg.Workspaces, h.fakeSch.deleteNames)
+			}
+			preview, err = api.PlanWorkspacePrune(false, 0)
+			if err != nil || len(preview) != 1 {
+				t.Fatalf("refreshed preview = %+v, %v", preview, err)
+			}
+			report, err = api.PruneSelectedWorkspace(preview[0], backend)
+			if err != nil || report == nil || (len(report.LSPRemoved) == 1) != (backend != "serena") || (report.SerenaRemoved == 1) != (backend != "lsp") {
+				t.Fatalf("confirmed apply: report=%+v, err=%v", report, err)
+			}
+			if err := reg.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if len(reg.ListByWorkspace(key)) != 2-len(report.LSPRemoved)-report.SerenaRemoved {
+				t.Fatalf("registry rows = %+v, report = %+v", reg.Workspaces, report)
+			}
+		})
+	}
+}
+
+func TestPruneSerenaSerializesRoutedActivityWithPendingRemoval(t *testing.T) {
+	for _, activityFirst := range []bool{true, false} {
+		name := "pending removal first"
+		if activityFirst {
+			name = "routed activity first"
+		}
+		t.Run(name, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			t.Cleanup(h.restore)
+			workspace := mustCanonical(t, t.TempDir())
+			key := WorkspaceKey(workspace)
+			activityAt := time.Now().UTC()
+			entry := WorkspaceEntry{WorkspaceKey: key, WorkspacePath: workspace, Language: SerenaLanguageSentinel,
+				Backend: SerenaServerName, TaskName: SerenaTaskNameForWorkspace(workspace), Port: 9331,
+				RegisteredAt: activityAt.Add(-96 * time.Hour), LastToolsCallAt: activityAt.Add(-72 * time.Hour)}
+			reg := NewRegistry(h.regPath)
+			if err := reg.PutSerena(entry); err != nil {
+				t.Fatal(err)
+			}
+			if err := reg.Save(); err != nil {
+				t.Fatal(err)
+			}
+			intentPath, err := DefaultSupervisorIntentPath()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := WriteSupervisorIntent(intentPath, &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{{
+				TaskName: entry.TaskName, Workspace: workspace, Port: entry.Port,
+			}}}); err != nil {
+				t.Fatal(err)
+			}
+			request := SerenaActivityCommitRequestV1{ProtocolVersion: 1, WorkspaceKey: key, WorkspacePath: workspace,
+				TaskName: entry.TaskName, ExpectedPort: entry.Port, RegisteredAt: entry.RegisteredAt, ActivityAt: activityAt}
+			activity := func() (SerenaActivityCommitReceiptV1, error) {
+				return NewRegistry(h.regPath).CommitSerenaActivity(intentPath, request)
+			}
+			api := mustNewAPI(t)
+			preview, err := api.PlanWorkspacePrune(false, 48*time.Hour)
+			if err != nil || len(preview) != 1 || preview[0].Reason() != OrphanReasonIdle {
+				t.Fatalf("idle preview = %+v, %v", preview, err)
+			}
+			readLiveRow := func() (WorkspaceEntry, bool) {
+				t.Helper()
+				live := NewRegistry(h.regPath)
+				if err := live.Load(); err != nil {
+					t.Fatal(err)
+				}
+				return live.GetSerena(key)
+			}
+			if activityFirst {
+				receipt, err := activity()
+				if err != nil || receipt.State != "committed" {
+					t.Fatalf("routed activity = %+v, %v", receipt, err)
+				}
+				report, err := api.PruneSelectedWorkspace(preview[0], "serena")
+				if !errors.Is(err, ErrWorkspacePruneSelectionChanged) || report == nil || report.SerenaRemoved != 0 {
+					t.Fatalf("apply after activity = %+v, %v", report, err)
+				}
+				if got, ok := readLiveRow(); !ok || got.PendingSerenaRemoval || !got.LastToolsCallAt.Equal(activityAt) {
+					t.Fatalf("committed activity must survive stale prune: %+v, present=%t", got, ok)
+				}
+				return
+			}
+
+			registryDir := filepath.Dir(h.regPath)
+			td := PruneWorkspaceTeardown{
+				AcquireSerenaRemovalFence: func() (func() error, error) {
+					return AcquireSerenaRemovalFence(registryDir, key)
+				},
+				PublishSerenaRemovalFenceGeneration: func() (string, error) {
+					return PublishSerenaRemovalFenceGeneration(registryDir, key)
+				},
+				BeginSerenaPendingRemoval: func(generation string) (func() error, error) {
+					return reg.BeginSerenaPendingRemoval(key, key, generation)
+				},
+				RemoveSerenaIntent: func(string) (bool, error) {
+					// Enter the competing route at the pending-mark/intent window.
+					receipt, err := activity()
+					if !errors.Is(err, ErrSerenaActivityTargetStale) || receipt.State != "" {
+						t.Errorf("activity while marked = %+v, %v", receipt, err)
+					}
+					if got, ok := readLiveRow(); !ok || !got.PendingSerenaRemoval || !got.LastToolsCallAt.Equal(entry.LastToolsCallAt) {
+						t.Errorf("pending row changed by route: %+v, present=%t", got, ok)
+					}
+					return true, nil
+				},
+				DeleteSerenaRow: func() (result PruneSerenaDeleteResult) {
+					release, err := reg.Lock()
+					if err != nil {
+						result.MutationErr = err
+						return result
+					}
+					defer func() { result.ReleaseErr = release() }()
+					if err := reg.Load(); err != nil {
+						result.MutationErr = err
+						return result
+					}
+					var committed bool
+					result.Removed, committed, err = reg.RemoveSerenaRowsAndSave(key)
+					if committed {
+						result.PostCommitErr = err
+					} else {
+						result.MutationErr = err
+					}
+					return result
+				},
+			}
+			report := &PruneReport{}
+			if err := PruneWorkspacePhases(workspace, workspace, nil, false, true, td, report); err != nil || report.SerenaRemoved != 1 {
+				t.Fatalf("remove marked row = %+v, %v", report, err)
+			}
+			if got, ok := readLiveRow(); ok {
+				t.Errorf("settled row remains present: %+v", got)
+			}
+		})
 	}
 }

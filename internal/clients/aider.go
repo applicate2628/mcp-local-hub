@@ -128,6 +128,10 @@ func (a *aider) readYAML() (map[string]any, error) {
 		}
 		return nil, err
 	}
+	return a.parseYAML(data)
+}
+
+func (a *aider) parseYAML(data []byte) (map[string]any, error) {
 	var m map[string]any
 	if err := yaml.Unmarshal(data, &m); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", a.path, err)
@@ -139,6 +143,10 @@ func (a *aider) readYAML() (map[string]any, error) {
 }
 
 func (a *aider) writeYAML(m map[string]any) error {
+	return a.writeYAMLWithWriter(m, nil)
+}
+
+func (a *aider) writeYAMLWithWriter(m map[string]any, writer WriteConfigFileFunc) error {
 	out, err := yaml.Marshal(m)
 	if err != nil {
 		return err
@@ -146,7 +154,7 @@ func (a *aider) writeYAML(m map[string]any) error {
 	// Route through WriteConfigFile so production gets the
 	// SecureWriteClientConfig pipeline (handle-relative + DACL-bound) for
 	// token-bearing rewrites; tests get the os.WriteFile fallback.
-	return WriteConfigFile(a.path, out)
+	return writeConfigFileWith(writer, a.path, out)
 }
 
 // aiderServerList reads the top-level `mcp-server` value and returns it as the
@@ -246,6 +254,10 @@ func (a *aider) AddEntry(entry MCPEntry) error {
 }
 
 func (a *aider) RemoveEntry(name string) error {
+	return a.removeEntryWithWriter(name, nil)
+}
+
+func (a *aider) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
 	m, err := a.readYAML()
 	if err != nil {
 		return err
@@ -262,7 +274,7 @@ func (a *aider) RemoveEntry(name string) error {
 		out = append(out, raw)
 	}
 	m["mcp-server"] = out
-	return a.writeYAML(m)
+	return a.writeYAMLWithWriter(m, writer)
 }
 
 func (a *aider) GetEntry(name string) (*MCPEntry, error) {

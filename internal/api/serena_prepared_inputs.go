@@ -83,6 +83,21 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if ctx == nil || manifest == nil || manifest.Name != SerenaServerName || !preparedSerenaDigest(rawManifestSHA) || !preparedSerenaID(admission.OperationID) || !preparedSerenaID(admission.GenerationID) || admission.EnvironmentSource == nil {
 		return result, errors.New("SERENA_PREPARATION_INPUT_INVALID")
 	}
+	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
+		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
+	}
+	source := manifest.BaseArgs[1]
+	release, err := bundledSerenaPythonRelease()
+	if err != nil {
+		return result, err
+	}
+	if source != release.sourceArgument {
+		return result, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_SOURCE_MISMATCH")
+	}
+	pythonArgs, err := policy.pythonFindArgs()
+	if err != nil {
+		return result, err
+	}
 	end := time.Now().Add(policy.WorkLimit)
 	if deadline, ok := ctx.Deadline(); ok && deadline.Before(end) {
 		end = deadline
@@ -98,12 +113,12 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if rootErr = rootObservation.Validate(work, namespace); rootErr != nil {
 		return result, rootErr
 	}
-	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
-		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
-	}
 	projection, execution, err := BuildSerenaBuildEnvironmentProjection(ctx, admission.EnvironmentSource, policy)
 	if err != nil {
 		return result, err
+	}
+	if projection.PackageManifestProjectionSHA256 != release.projectionSHA {
+		return result, errors.New("SERENA_PREPARATION_RELEASE_COMPATIBILITY_SOURCE_MISMATCH")
 	}
 	projectionSHA, err := projection.SHA256()
 	if err != nil {
@@ -114,7 +129,6 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if err != nil {
 		return result, err
 	}
-	source := manifest.BaseArgs[1]
 	at := strings.LastIndex(source, "@")
 	if at < 0 {
 		return result, errors.New("SERENA_PREPARED_SOURCE_INVALID")
@@ -141,7 +155,9 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	// Search the qualified build PATH before installation hints. Presence is
 	// only a candidate, followed by anchored hash identity and original-owner
 	// version receiving below.
-	uvPath, err := discoverPreparedSerenaUV(work, execution, binary_discovery.DefaultHints())
+	uvPath, err := discoverPreparedSerenaUV(work, execution, func() []string {
+		return binary_discovery.ResolvedDefaultHints(preparedSerenaUVHintResolver(os.LookupEnv))
+	})
 	if err != nil {
 		return result, err
 	}
@@ -192,7 +208,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if versionErr := validateSerenaUVProbe(version, admission.OperationID, policy, err); versionErr != nil {
 		return result, versionErr
 	}
-	found, err := run(policy.pythonFindArgs())
+	found, err := run(pythonArgs)
 	result.pythonFindProbe = &found
 	if err != nil || !found.Closure.complete(admission.OperationID) || !found.Closure.RootExitKnown || found.Closure.RootExitCode != 0 {
 		return result, errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
@@ -213,7 +229,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if err != nil || !lastClosure.complete(admission.OperationID) || !lastClosure.RootExitKnown || lastClosure.RootExitCode != 0 || abiErr != nil {
 		return result, errors.Join(err, abiErr, errors.New("SERENA_PREPARATION_INTERPRETER_ABI_INVALID"))
 	}
-	if err = policy.validatePythonVersion(abi.VersionInfo); err != nil {
+	if err = policy.validatePythonVersion(abi.VersionInfo, abi.prerelease); err != nil {
 		return result, err
 	}
 	if !filepath.IsAbs(abi.Stdlib) || filepath.Clean(abi.Stdlib) != abi.Stdlib {
@@ -261,7 +277,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 
 // execution is issued by BuildSerenaBuildEnvironmentProjection after bootstrap
 // qualification. Its PATH owns discovery; the ambient PATH is not a fallback.
-func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEnvironment, fallbackHints []string) (string, error) {
+func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEnvironment, fallbackHints func() []string) (string, error) {
 	path := preparedSerenaEnvironmentMap(execution.values)["PATH"]
 	names := []string{"uv"}
 	if runtime.GOOS == "windows" {
@@ -283,15 +299,87 @@ func discoverPreparedSerenaUV(ctx context.Context, execution SerenaPreparationEn
 			}
 		}
 	}
-	discovered, err := binary_discovery.Discover(ctx, []string{"uv"}, fallbackHints)
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	var hints []string
+	if fallbackHints != nil {
+		hints = fallbackHints()
+	}
+	uvPath, err := findPreparedSerenaUVHint(ctx, hints, names, func(candidate string) bool {
+		info, err := os.Stat(candidate)
+		return err == nil && !info.IsDir()
+	})
 	if err != nil {
 		return "", err
 	}
-	uvPath := discovered["uv"]
 	if uvPath == "" {
 		return "", errors.Join(&exec.Error{Name: "uv", Err: exec.ErrNotFound}, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
 	}
-	return filepath.Abs(uvPath)
+	return uvPath, nil
+}
+
+func cleanPreparedSerenaUVHint(path string) bool {
+	return filepath.IsAbs(path) && filepath.Clean(path) == path && !strings.ContainsRune(path, 0)
+}
+
+// preparedSerenaUVHintResolver binds the standard catalog's root variables
+// once, before the platform expands any directory. A missing or unsupported
+// root omits that hint. Substituted values are literal, not new templates.
+func preparedSerenaUVHintResolver(lookup func(string) (string, bool)) func(string) string {
+	roots := make(map[string]string)
+	return func(template string) string {
+		if !strings.HasPrefix(template, "$") {
+			if cleanPreparedSerenaUVHint(template) {
+				return template
+			}
+			return ""
+		}
+		separator := strings.IndexByte(template, os.PathSeparator)
+		if separator < 0 {
+			return ""
+		}
+		suffix := template[separator+1:]
+		if !filepath.IsLocal(suffix) || filepath.Clean(suffix) != suffix {
+			return ""
+		}
+		var root string
+		expanded := 0
+		prefix := os.Expand(template[:separator], func(key string) string {
+			expanded++
+			value, seen := roots[key]
+			if !seen {
+				if candidate, found := lookup(key); found && cleanPreparedSerenaUVHint(candidate) {
+					value = candidate
+				}
+				roots[key] = value
+			}
+			root = value
+			return value
+		})
+		if expanded != 1 || root == "" || prefix != root {
+			return ""
+		}
+		return filepath.Join(root, suffix)
+	}
+}
+
+func findPreparedSerenaUVHint(ctx context.Context, hints, names []string, exists func(string) bool) (string, error) {
+	for _, directory := range hints {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if !cleanPreparedSerenaUVHint(directory) {
+			continue
+		}
+		for _, name := range names {
+			candidate := filepath.Join(directory, name)
+			if exists(candidate) {
+				return candidate, nil
+			}
+		}
+	}
+	return "", ctx.Err()
 }
 
 func preparedSerenaInstallSettings(settings []string, network *serenaPackageNetworkPolicy) ([]string, error) {
@@ -356,9 +444,11 @@ type serenaInterpreterABI struct {
 	Machine     string `json:"machine"`
 	SOABI       string `json:"soabi"`
 	Stdlib      string `json:"stdlib"`
+
+	prerelease bool // Derived from Version; not a second wire field.
 }
 
-var serenaPythonVersion = regexp.MustCompile(`^([0-9]+\.[0-9]+\.[0-9]+)(?:(?:a|b|rc)[0-9]+)?(?:\+[A-Za-z0-9.-]+)?$`)
+var serenaPythonVersion = regexp.MustCompile(`^([0-9]+\.[0-9]+\.[0-9]+)((?:a|b|rc)[0-9]+)?(?:\+[A-Za-z0-9.-]+)?$`)
 
 func decodeSerenaInterpreterABI(raw []byte) (serenaInterpreterABI, error) {
 	var abi serenaInterpreterABI
@@ -397,5 +487,6 @@ func decodeSerenaInterpreterABI(raw []byte) (serenaInterpreterABI, error) {
 	if e != nil || numeric != [3]int{abi.VersionInfo[0], abi.VersionInfo[1], abi.VersionInfo[2]} {
 		return abi, errors.Join(e, errors.New("SERENA_PREPARATION_INTERPRETER_ABI_VERSION_CONTRADICTORY"))
 	}
+	abi.prerelease = match[2] != ""
 	return abi, nil
 }

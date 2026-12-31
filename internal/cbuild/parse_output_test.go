@@ -2,8 +2,10 @@ package cbuild
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -20,7 +22,11 @@ func TestParseCTest(t *testing.T) {
 		"\n" +
 		"50% tests passed, 2 tests failed out of 4\n"
 
-	tests := parseCTest(out)
+	observed := parseCTest(out)
+	tests, complete := observed.tests, observed.complete
+	if !complete {
+		t.Fatal("complete CTest output was flagged as partial")
+	}
 	if len(tests) != 4 {
 		t.Fatalf("got %d tests, want 4: %+v", len(tests), tests)
 	}
@@ -37,8 +43,178 @@ func TestParseCTest(t *testing.T) {
 	}
 }
 
+func TestParseCTestReconcilesSummary(t *testing.T) {
+	const (
+		pass         = "1/5 Test #1: pass .......... Passed 0.01 sec\n"
+		skip         = "2/5 Test #2: skip ..........***Skipped 0.00 sec\n"
+		disabled     = "3/5 Test #3: disabled .......***Not Run (Disabled) 0.00 sec\n"
+		fail         = "4/5 Test #4: fail ..........***Failed 0.02 sec\n"
+		missing      = "5/5 Test #5: missing .......***Not Run 0.00 sec\n"
+		roundingRows = "1/4 Test #1: pass .......... Passed 0.01 sec\n" +
+			"2/4 Test #2: skip ..........***Skipped 0.00 sec\n" +
+			"3/4 Test #3: fail ..........***Failed 0.01 sec\n" +
+			"4/4 Test #4: disabled ......***Not Run (Disabled) 0.00 sec\n"
+	)
+	for _, tc := range []struct {
+		name, raw string
+		complete  bool
+		statuses  []string
+	}{
+		{
+			name: "disabled does not enter the denominator",
+			raw: strings.ReplaceAll(pass+skip+disabled, "/5 Test", "/3 Test") +
+				"100% tests passed out of 2\n",
+			complete: true, statuses: []string{"passed", "skipped", "disabled"},
+		},
+		{
+			name:     "ordinary not run enters failures",
+			raw:      pass + skip + disabled + fail + missing + "50% tests passed, 2 tests failed out of 4\n",
+			complete: true, statuses: []string{"passed", "skipped", "disabled", "failed", "not_run"},
+		},
+		{
+			name: "only disabled tests",
+			raw: "1/1 Test #7: disabled .......***Not Run (Disabled) 0.00 sec\n" +
+				"No tests were found!!!\n",
+			complete: true, statuses: []string{"disabled"},
+		},
+		{
+			name: "only skipped tests",
+			raw: "1/1 Test #7: skip ..........***Skipped 0.00 sec\n" +
+				"100% tests passed out of 1\n",
+			complete: true, statuses: []string{"skipped"},
+		},
+		{
+			name: "missing disabled progress slot",
+			raw: strings.ReplaceAll(pass+skip, "/5 Test", "/3 Test") +
+				"100% tests passed out of 2\n",
+			statuses: []string{"passed", "skipped"},
+		},
+		{
+			name: "duplicate progress slot with distinct IDs",
+			raw: strings.ReplaceAll(pass+strings.Replace(skip, "2/5", "1/5", 1), "/5 Test", "/2 Test") +
+				"100% tests passed out of 2\n",
+			statuses: []string{"passed", "skipped"},
+		},
+		{
+			name: "contradictory failure count",
+			raw: "1/1 Test #1: fail ..........***Failed 0.02 sec\n" +
+				"100% tests passed, 0 tests failed out of 1\n",
+			statuses: []string{"failed"},
+		},
+		{
+			name: "contradictory summaries",
+			raw: "1/1 Test #1: pass .......... Passed 0.02 sec\n" +
+				"0% tests passed, 1 tests failed out of 1\n" +
+				"100% tests passed out of 1\n",
+			statuses: []string{"passed"},
+		},
+		{
+			name: "percentage out of range",
+			raw: "1/1 Test #1: pass .......... Passed 0.01 sec\n" +
+				"101% tests passed, 0 tests failed out of 1\n",
+			statuses: []string{"passed"},
+		},
+		{
+			name: "failures cannot report 100 percent",
+			raw: "1/1 Test #1: fail ..........***Failed 0.01 sec\n" +
+				"100% tests passed, 1 tests failed out of 1\n",
+			statuses: []string{"failed"},
+		},
+		{
+			name: "no failures require 100 percent",
+			raw: "1/1 Test #1: pass .......... Passed 0.01 sec\n" +
+				"99% tests passed, 0 tests failed out of 1\n",
+			statuses: []string{"passed"},
+		},
+		{
+			name: "all failures require zero percent",
+			raw: "1/1 Test #1: fail ..........***Failed 0.01 sec\n" +
+				"1% tests passed, 1 tests failed out of 1\n",
+			statuses: []string{"failed"},
+		},
+		{
+			name: "mixed successes and failures require the matching percentage",
+			raw: "1/2 Test #1: pass .......... Passed 0.01 sec\n" +
+				"2/2 Test #2: fail ..........***Failed 0.01 sec\n" +
+				"1% tests passed, 1 tests failed out of 2\n",
+			statuses: []string{"passed", "failed"},
+		},
+		{
+			name:     "fractional percentage may round down",
+			raw:      roundingRows + "66% tests passed, 1 tests failed out of 3\n",
+			complete: true, statuses: []string{"passed", "skipped", "failed", "disabled"},
+		},
+		{
+			name:     "fractional percentage may round up",
+			raw:      roundingRows + "67% tests passed, 1 tests failed out of 3\n",
+			complete: true, statuses: []string{"passed", "skipped", "failed", "disabled"},
+		},
+		{
+			name: "summary percentages disagree",
+			raw: roundingRows +
+				"66% tests passed, 1 tests failed out of 3\n" +
+				"67% tests passed, 1 tests failed out of 3\n",
+			statuses: []string{"passed", "skipped", "failed", "disabled"},
+		},
+		{
+			name: "bare disabled label is an unknown failure",
+			raw: "1/1 Test #1: unexpected ....***Disabled 0.01 sec\n" +
+				"0% tests passed, 1 tests failed out of 1\n",
+			complete: true, statuses: []string{"unknown"},
+		},
+		{
+			name: "no tests marker with an eligible row",
+			raw: "1/1 Test #1: pass .......... Passed 0.01 sec\n" +
+				"No tests were found!!!\n",
+			statuses: []string{"passed"},
+		},
+		{
+			name:     "no summary",
+			raw:      "1/1 Test #1: pass .......... Passed 0.01 sec\n",
+			statuses: []string{"passed"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			observed := parseCTest(tc.raw)
+			tests, complete := observed.tests, observed.complete
+			if complete != tc.complete || len(tests) != len(tc.statuses) {
+				t.Errorf("complete = %t, tests = %+v, want complete = %t, statuses = %v",
+					complete, tests, tc.complete, tc.statuses)
+			}
+			for i, test := range tests {
+				if i < len(tc.statuses) && test.Status != tc.statuses[i] {
+					t.Errorf("test %s: status = %q, want %q", test.Name, test.Status, tc.statuses[i])
+				}
+			}
+		})
+	}
+}
+
+func TestCTestSummaryPercentageWithLargeCounts(t *testing.T) {
+	summary := ctestSummary{eligible: math.MaxInt, failed: 1, percent: 99}
+	if !summary.validPercentage() {
+		t.Fatal("near-100 percent with one failure was rejected")
+	}
+	summary.percent = 98
+	if summary.validPercentage() {
+		t.Fatal("98 percent with one failure was accepted")
+	}
+}
+
+func TestParseCTestIgnoresNestedProgress(t *testing.T) {
+	out := "1/2 Test #1: outer_first .......... Passed 0.01 sec\n" +
+		"2:    2/2 Test #2: nested_last .......... Passed 0.01 sec\n" +
+		"100% tests passed, 0 tests failed out of 2\n"
+	observed := parseCTest(out)
+	tests, complete := observed.tests, observed.complete
+	if complete || len(tests) != 1 || tests[0].Name != "outer_first" {
+		t.Fatalf("nested progress filled a missing outer result: complete=%t, tests=%+v", complete, tests)
+	}
+}
+
 func TestParseCTestEmpty(t *testing.T) {
-	if got := parseCTest("no tests were found!!!\n"); got == nil || len(got) != 0 {
+	observed := parseCTest("no tests were found!!!\n")
+	if got := observed.tests; got == nil || len(got) != 0 || !observed.complete {
 		t.Errorf("want non-nil empty slice, got %+v", got)
 	}
 }

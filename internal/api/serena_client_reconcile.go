@@ -950,7 +950,8 @@ func reconcileSerenaClientsToRouter(ctx context.Context, opts SerenaReconcileOpt
 		if !ok {
 			report.Failed = append(report.Failed, FailedMigration{
 				Server: serenaEntryName, Client: clientName,
-				Err: "adapter lacks conditional entry mutation capability",
+				Err:    "adapter lacks conditional entry mutation capability",
+				Reason: MigrationFailureConditionalMutationUnsupported,
 			})
 			continue
 		}
@@ -1027,7 +1028,8 @@ func reconcileSerenaClientsToRouter(ctx context.Context, opts SerenaReconcileOpt
 		if observed.PreconditionConflict {
 			report.Failed = append(report.Failed, FailedMigration{
 				Server: serenaEntryName, Client: clientName,
-				Err: clients.ErrEntryMutationPreconditionConflict.Error(),
+				Err:    clients.ErrEntryMutationPreconditionConflict.Error(),
+				Reason: MigrationFailureClientConfigChanged,
 			})
 			continue
 		}
@@ -1081,7 +1083,8 @@ func reconcileSerenaClientsToRouter(ctx context.Context, opts SerenaReconcileOpt
 			report.Applied = append(report.Applied, applied)
 			report.Failed = append(report.Failed, FailedMigration{
 				Server: serenaEntryName, Client: clientName,
-				Err: fmt.Sprintf("router rewrite applied; lock release unconfirmed: %v", mutationReleaseErr),
+				Err:    fmt.Sprintf("router rewrite applied; lock release unconfirmed: %v", mutationReleaseErr),
+				Reason: MigrationFailureLockReleaseUnconfirmed,
 			})
 			continue
 		}

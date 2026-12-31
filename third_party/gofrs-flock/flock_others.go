@@ -29,17 +29,18 @@ func (f *Flock) RLock() error {
 }
 
 func (f *Flock) Unlock() error {
-	return f.unlockLocked()
+	unlockErr, _ := f.unlockLocked()
+	return unlockErr
 }
 
 func (f *Flock) tryLockObserved() (bool, error) { return f.TryLock() }
 
-func (f *Flock) unlockLocked() error {
+func (f *Flock) unlockLocked() (unlockErr, closeErr error) {
 	return &fs.PathError{
 		Op:   "Unlock",
 		Path: f.Path(),
 		Err:  errors.ErrUnsupported,
-	}
+	}, nil
 }
 
 func (f *Flock) TryLock() (bool, error) {

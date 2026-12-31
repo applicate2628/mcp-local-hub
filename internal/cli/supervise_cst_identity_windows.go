@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc/mgr"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/process"
 )
 
 const supervisorCstDaemonServiceName = "McpLocalHubCstDaemon"
@@ -91,9 +91,9 @@ func supervisorCstDaemonPeerIdentity(conn net.Conn) (api.SupervisorProcessIdenti
 	if err := windows.ProcessIdToSessionId(pid, &session); err != nil {
 		return zeroPeer, policy, false, fmt.Errorf("query CST daemon session: %w", err)
 	}
-	integrity, err := supervisorCstTokenIntegrityRID(token)
+	integrity, err := process.QueryWindowsIdentityIntegrityRID(token)
 	if err != nil {
-		return zeroPeer, policy, false, err
+		return zeroPeer, policy, false, fmt.Errorf("CST daemon token integrity: %w", err)
 	}
 	peer := api.SupervisorProcessIdentityV1{
 		PID:           int(pid),
@@ -116,25 +116,6 @@ func querySupervisorCstProcessImage(h windows.Handle) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("query CST daemon image path")
-}
-
-func supervisorCstTokenIntegrityRID(token windows.Token) (uint32, error) {
-	var needed uint32
-	err := windows.GetTokenInformation(token, windows.TokenIntegrityLevel, nil, 0, &needed)
-	if err != windows.ERROR_INSUFFICIENT_BUFFER || needed == 0 {
-		return 0, fmt.Errorf("size CST daemon token integrity: %w", err)
-	}
-	buf := make([]byte, needed)
-	if err := windows.GetTokenInformation(token, windows.TokenIntegrityLevel, &buf[0], needed, &needed); err != nil {
-		return 0, fmt.Errorf("query CST daemon token integrity: %w", err)
-	}
-	ml := (*windows.Tokenmandatorylabel)(unsafe.Pointer(&buf[0]))
-	sid := ml.Label.Sid
-	count := sid.SubAuthorityCount()
-	if count == 0 {
-		return 0, fmt.Errorf("CST daemon token integrity SID has no RID")
-	}
-	return sid.SubAuthority(uint32(count - 1)), nil
 }
 
 // admitAggregateStatusOperator requires a verified interactive user matching

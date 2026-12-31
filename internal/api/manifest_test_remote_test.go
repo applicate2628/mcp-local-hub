@@ -125,9 +125,9 @@ func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *test
 // non-sensitive custom headers (X-API-Key, custom bearer tokens)
 // across host changes, so a single redirect could leak vault
 // secrets to whatever host the upstream chose. The test confirms:
-//   1. The redirect response surfaces as an error (no silent follow).
-//   2. The redirect target endpoint is NEVER contacted (proving the
-//      X-API-Key header could not have leaked).
+//  1. The redirect response surfaces as an error (no silent follow).
+//  2. The redirect target endpoint is NEVER contacted (proving the
+//     X-API-Key header could not have leaked).
 func TestManifestTestRemote_RejectsRedirect(t *testing.T) {
 	var targetHit bool
 	var targetMu sync.Mutex
@@ -299,11 +299,11 @@ func TestConsumeSSE_PicksMatchingEventAcrossStream(t *testing.T) {
 // id we sent.
 func TestFindMatchingRPCReply_RejectsNonJSONRPCBody(t *testing.T) {
 	cases := map[string][]byte{
-		"missing jsonrpc field":       []byte(`{"result":{"protocolVersion":"x"}}`),
-		"wrong jsonrpc version":       []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
-		"id mismatch":                 []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
-		"string id when number sent":  []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
-		"no id":                       []byte(`{"jsonrpc":"2.0","result":{}}`),
+		"missing jsonrpc field":      []byte(`{"result":{"protocolVersion":"x"}}`),
+		"wrong jsonrpc version":      []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
+		"id mismatch":                []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
+		"string id when number sent": []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
+		"no id":                      []byte(`{"jsonrpc":"2.0","result":{}}`),
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -435,10 +435,19 @@ func TestSendRemoteInitialize_DisplayURLScrubsExpandedFromError(t *testing.T) {
 // to distinguish context.DeadlineExceeded / net.Error.Timeout for
 // retry/UX decisions.
 func TestSendRemoteInitialize_ScrubbedErrorPreservesChain(t *testing.T) {
+	releaseHandler := make(chan struct{})
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(2 * time.Second)
+		fallback := time.NewTimer(2 * time.Second)
+		defer fallback.Stop()
+		select {
+		case <-releaseHandler:
+		case <-fallback.C:
+		}
 	}))
-	defer srv.Close()
+	defer func() {
+		close(releaseHandler)
+		srv.Close()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	display := "https://example.com/${secret:TOKEN}/mcp"
@@ -457,11 +466,20 @@ func TestSendRemoteInitialize_ScrubbedErrorPreservesChain(t *testing.T) {
 }
 
 func TestSendRemoteInitialize_RespectsContextDeadline(t *testing.T) {
+	releaseHandler := make(chan struct{})
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(2 * time.Second)
+		fallback := time.NewTimer(2 * time.Second)
+		defer fallback.Stop()
+		select {
+		case <-releaseHandler:
+		case <-fallback.C:
+		}
 		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
 	}))
-	defer srv.Close()
+	defer func() {
+		close(releaseHandler)
+		srv.Close()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start := time.Now()

@@ -38,8 +38,12 @@ export function BackupsList({
   keepN,
   onClientCleaned = () => {},
 }: BackupsListProps): preact.JSX.Element {
-  const [backups, setBackups] = useState<BackupInfo[] | null>(null);
-  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [inventory, setInventory] = useState<{
+    rows: BackupInfo[] | null;
+    tick: number;
+    error: string | null;
+  }>({ rows: null, tick: -1, error: null });
+  const { rows: backups } = inventory;
   const [wouldRemove, setWouldRemove] = useState<Set<string>>(new Set());
   const [previewFailed, setPreviewFailed] = useState(false);
   // Bug-bash B2 closure (#21): per-client clean state. `cleaningClient`
@@ -47,30 +51,43 @@ export function BackupsList({
   // holds the last per-client error keyed by client id.
   const [cleaningClient, setCleaningClient] = useState<string | null>(null);
   const [perClientErr, setPerClientErr] = useState<Record<string, string>>({});
-  // refreshTick bumps when a per-client clean succeeds, so the
-  // backups list re-fetches without depending on the parent's
-  // snapshot.refresh cycle (which is gated on the keepN dirty state).
+  // Inventory reads are owned here, independently of the parent's settings
+  // refresh. A result for an earlier tick cannot unlock stale row actions.
   const [refreshTick, setRefreshTick] = useState(0);
   // #2 per-timestamp restore/delete. Each is gated behind a ConfirmModal:
   // `pending*` holds the {client, row} a dialog is open for (null = closed),
-  // `rowBusy` disables every row action while one is in-flight (avoid
-  // concurrent live-config writes), and `rowErr` keys the last error by
-  // backup path so it renders inline on the offending row.
+  // `rowBusy` serializes row writes. Delete errors belong to their rows;
+  // Restore errors must survive even when the selected backup disappears.
   const [pendingRestore, setPendingRestore] = useState<BackupInfo | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BackupInfo | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
   const [rowErr, setRowErr] = useState<Record<string, string>>({});
   const [rowOk, setRowOk] = useState<string | null>(null);
+  const [restoreNotice, setRestoreNotice] = useState<{ applied: boolean; message: string } | null>(null);
+  const loadErr = inventory.tick === refreshTick ? inventory.error : null;
+  const inventoryReady = inventory.tick === refreshTick && loadErr === null;
+  const rowActionsDisabled = rowBusy || !inventoryReady || cleaningClient !== null;
 
   useEffect(() => {
     let cancelled = false;
     getBackups()
-      .then((rows) => { if (!cancelled) setBackups(rows); })
-      .catch((e) => { if (!cancelled) setLoadErr(String(e?.message ?? e)); });
+      .then((rows) => {
+        if (!cancelled) setInventory({ rows, tick: refreshTick, error: null });
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setInventory((prev) => ({ ...prev, tick: refreshTick, error: String(e?.message ?? e) }));
+        }
+      });
     return () => { cancelled = true; };
   }, [refreshTick]);
 
+  function refreshBackups() {
+    setRefreshTick((n) => n + 1);
+  }
+
   async function cleanThisClient(client: string) {
+    if (rowActionsDisabled) return;
     setCleaningClient(client);
     setPerClientErr((prev) => {
       const next = { ...prev };
@@ -84,7 +101,7 @@ export function BackupsList({
       // the persisted setting and silently pruned nothing when the unsaved
       // slider diverged from it).
       await cleanBackupsForClient(client, keepN);
-      setRefreshTick((n) => n + 1);
+      refreshBackups();
       onClientCleaned(client);
     } catch (e: unknown) {
       const msg =
@@ -108,8 +125,10 @@ export function BackupsList({
   }
 
   async function doRestore(b: BackupInfo) {
+    if (rowActionsDisabled) return;
     setRowBusy(true);
     setRowOk(null);
+    setRestoreNotice(null);
     setRowErr((prev) => {
       const next = { ...prev };
       delete next[b.path];
@@ -117,11 +136,6 @@ export function BackupsList({
     });
     try {
       const res = await restoreBackup(b.client, b.path);
-      setPendingRestore(null);
-      // A restore both rewrites the live config AND (server-side) writes a
-      // fresh safety snapshot of the prior config, so the backup list
-      // changed — re-fetch it.
-      setRefreshTick((n) => n + 1);
       onClientCleaned(b.client);
       setRowOk(
         res.snapshot
@@ -129,14 +143,22 @@ export function BackupsList({
           : `Restored ${b.client}.`,
       );
     } catch (e: unknown) {
-      setPendingRestore(null);
-      setRowErr((prev) => ({ ...prev, [b.path]: rowErrMsg(e) }));
+      const applied = (e as { body?: { applied?: unknown } } | null)?.body?.applied === true;
+      const detail = rowErrMsg(e);
+      setRestoreNotice({
+        applied,
+        message: applied ? detail : `Could not restore ${b.client}: ${detail}`,
+      });
     } finally {
+      setPendingRestore(null);
+      // The safety snapshot can change the inventory before Restore fails.
+      refreshBackups();
       setRowBusy(false);
     }
   }
 
   async function doDelete(b: BackupInfo) {
+    if (rowActionsDisabled) return;
     setRowBusy(true);
     setRowOk(null);
     setRowErr((prev) => {
@@ -147,7 +169,7 @@ export function BackupsList({
     try {
       await deleteBackup(b.client, b.path);
       setPendingDelete(null);
-      setRefreshTick((n) => n + 1);
+      refreshBackups();
       onClientCleaned(b.client);
     } catch (e: unknown) {
       setPendingDelete(null);
@@ -157,7 +179,7 @@ export function BackupsList({
     }
   }
 
-  // Debounced preview refetch on keepN change.
+  // Debounced preview refetch when keepN or the backup inventory changes.
   // Codex pre-push P2: clear `wouldRemove` synchronously when keepN changes
   // AND on fetch failure. Without this, the previous keep_n's eligible-row
   // markers linger across the new keep_n's debounce window OR alongside the
@@ -180,7 +202,7 @@ export function BackupsList({
       }
     }, 250);
     return () => { cancelled = true; clearTimeout(id); };
-  }, [keepN]);
+  }, [keepN, refreshTick]);
 
   const groups = useMemo(() => {
     const m = new Map<string, BackupInfo[]>();
@@ -217,15 +239,24 @@ export function BackupsList({
     return m;
   }, [backups]);
 
-  if (loadErr) {
-    return <p class="error-banner">Could not load backups: {loadErr}</p>;
-  }
+  const loadFailure = loadErr === null ? null : (
+    <div>
+      <p class="error-banner" role="alert">Could not load backups: {loadErr}</p>
+      <button type="button" onClick={refreshBackups}>Retry loading backups</button>
+    </div>
+  );
   if (backups === null) {
-    return <p>Loading backups…</p>;
+    return loadFailure ?? <p>Loading backups…</p>;
   }
 
   return (
     <div class="backups-list">
+      {restoreNotice && (
+        <p class={restoreNotice.applied ? "banner warning" : "error-banner"} role={restoreNotice.applied ? "status" : "alert"}>
+          {restoreNotice.message}
+        </p>
+      )}
+      {loadFailure ?? (!inventoryReady ? <p role="status">Refreshing backups…</p> : null)}
       <p class="backups-group-note">{BACKUPS_COPY.groupNote}</p>
       {previewFailed ? (
         <p class="backups-preview-unavailable" data-testid="preview-unavailable">{BACKUPS_COPY.previewFailureInline}</p>
@@ -233,13 +264,13 @@ export function BackupsList({
       {Array.from(groups.entries()).map(([client, rows]) => {
         // Bug-bash B2 closure (#21): count this client's eligible rows
         // for the per-client Clean button label. Disable when there's
-        // nothing to prune, when ANOTHER client is currently cleaning,
-        // or when the preview hasn't loaded yet.
+        // nothing to prune, when a mutation or inventory refresh is pending,
+        // or when the preview isn't available.
         const clientEligibleCount = rows.filter(
           (b) => b.kind === "timestamped" && wouldRemove.has(b.path),
         ).length;
         const cleanDisabled =
-          cleaningClient !== null ||
+          rowActionsDisabled ||
           clientEligibleCount === 0 ||
           previewFailed;
         const clientErr = perClientErr[client];
@@ -269,7 +300,7 @@ export function BackupsList({
                       <button
                         type="button"
                         class="backups-row-restore"
-                        disabled={rowBusy}
+                        disabled={rowActionsDisabled}
                         data-testid={`restore-backup-${b.path}`}
                         title={`Overwrite ${b.client}'s live config from this backup. Your current config is saved as a new backup first.`}
                         onClick={() => { setRowOk(null); setPendingRestore(b); }}
@@ -279,7 +310,7 @@ export function BackupsList({
                       <button
                         type="button"
                         class="btn-danger backups-row-delete"
-                        disabled={rowBusy}
+                        disabled={rowActionsDisabled}
                         data-testid={`delete-backup-${b.path}`}
                         title={`Permanently delete this backup file for ${b.client}.`}
                         onClick={() => { setRowOk(null); setPendingDelete(b); }}

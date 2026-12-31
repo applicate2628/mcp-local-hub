@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -350,7 +352,58 @@ func TestVTuneRunOwner_CloseDeadlineRetainsLeaseUntilWorkerSettlement(t *testing
 	}
 }
 
+func TestVTuneRunOwner_StartPreservesUnloadedRunID(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		owner := newScriptedOwner(t, &scriptedVTuneDriver{})
+		root := owner.root
+		timestamp := time.Now().UnixNano()
+		used := fmt.Sprintf("vtune-%d", timestamp)
+		base := filepath.Join(root, "durable-runs")
+		if err := os.MkdirAll(base, 0700); err != nil {
+			t.Fatal(err)
+		}
+		// No loadable snapshot owns this entry. New starts must still
+		// preserve it and use a different path for generation one.
+		occupied := filepath.Join(base, used)
+		const original = "fixture"
+		if err := os.WriteFile(occupied, []byte(original), 0600); err != nil {
+			t.Fatal(err)
+		}
+
+		blocked := errors.New("test stops before starting the worker")
+		var attemptedPath string
+		owner.snapshotWriter = func(path string, _ []byte) error {
+			attemptedPath = path
+			return blocked
+		}
+		request := vtuneRunRequest{Target: "target.exe", AnalysisType: "hotspots", TimeoutSec: 60}
+		if _, _, err := owner.Start(request); !errors.Is(err, blocked) {
+			t.Fatalf("start with generated ID: %v", err)
+		}
+		want := filepath.Join(base, fmt.Sprintf("vtune-%d", timestamp+1), "00000001.json")
+		if attemptedPath != want {
+			t.Fatalf("snapshot path %q, want %q", attemptedPath, want)
+		}
+
+		attemptedPath = ""
+		request.RunID = used
+		if _, _, err := owner.Start(request); err == nil || attemptedPath != "" {
+			t.Fatalf("start with occupied ID wrote %q, err=%v", attemptedPath, err)
+		}
+		after, err := os.ReadFile(occupied)
+		if err != nil || string(after) != original {
+			t.Fatalf("existing entry changed: %q, %v", after, err)
+		}
+	})
+}
+
 func TestVTuneRunOwner_CloseSharesCancelledBudgetAcrossRunsAndRetainsLease(t *testing.T) {
+	// The first two starts share a wall-clock tick, as they can on Windows.
+	// There are no timer waits before both IDs have been allocated.
+	synctest.Test(t, testVTuneCloseSharesCancelledBudget)
+}
+
+func testVTuneCloseSharesCancelledBudget(t *testing.T) {
 	root := t.TempDir()
 	d := &closeDeadlineDriver{collectStarted: make(chan struct{}, 2), releaseCollect: make(chan struct{})}
 	o, err := newVTuneRunOwnerV1(root, d)

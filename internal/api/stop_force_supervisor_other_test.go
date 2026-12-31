@@ -2,36 +2,17 @@
 
 package api
 
-// POSIX-only (Linux beta / macOS preview) coverage for the supervisor-owned
-// force-stop path. On non-Windows the Windows-only port-owner lookup hook
-// (lookupProcess, status_enrich.go) is structurally nil — processes.go init only
-// wires it when GOOS=="windows". These tests pin the two sites where a
-// SUCCESSFUL or already-confirmed-dead trusted PID/tree kill must report a
-// SUCCESS row even though the platform cannot supply a Windows-only port-release
-// proof (bot PR #288 r35-1, sites 1 + 2).
-//
-// Both tests exercise forceKillOneSupervisorTarget directly over its function-
-// pointer seams (stopForceKillPIDFn, forceKillByPortFn, lookupProcess,
-// processIdentityByPID) and a caller-supplied pidByTask map. Nothing touches the
-// real state dir, scheduler, supervisor IPC, or any real process — there is no
-// real kill, no schtasks, no IPC, and no port bind.
+// POSIX coverage uses synthetic process and port observations.
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
 
-// TestForceKillOneSupervisorTarget_POSIXSuccessfulPIDKillReportsWarningNotError
-// is the FIX 1 falsifying test. With a descriptor port set, lookupProcess nil
-// (the POSIX reality), and the trusted PID kill SUCCEEDING (stopForceKillPIDFn
-// returns nil), the per-target row must be a SUCCESS (empty Err) carrying a
-// non-empty Warning, and forceKillByPortFn must NOT be consulted (the trusted
-// kill already achieved the force-stop goal).
-//
-// Pre-fix this FAILS: waitPortReleasedAfterPIDKill returned an errPortKillUnsupported
-// error when lookupProcess == nil, so the row carried a non-empty Err.
-func TestForceKillOneSupervisorTarget_POSIXSuccessfulPIDKillReportsWarningNotError(t *testing.T) {
+// A successful PID kill does not make a failed port probe a vacancy.
+func TestForceKillOneSupervisorTarget_POSIXReleasesPIDButReportsPortProbeFailure(t *testing.T) {
 	const (
 		taskName = `\mcp-local-hub-time-default`
 		pid      = 7711
@@ -40,17 +21,16 @@ func TestForceKillOneSupervisorTarget_POSIXSuccessfulPIDKillReportsWarningNotErr
 
 	origPID := stopForceKillPIDFn
 	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
+	origLookup := stopPortPIDProbe
 	origIdentity := processIdentityByPID
 	t.Cleanup(func() {
 		stopForceKillPIDFn = origPID
 		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
+		stopPortPIDProbe = origLookup
 		processIdentityByPID = origIdentity
 	})
 
-	// POSIX reality: no port-owner lookup hook.
-	lookupProcess = nil
+	stopPortPIDProbe = func(int) (int, bool, error) { return 0, false, errors.New("synthetic port observation failure") }
 
 	var killedPIDs []int
 	stopForceKillPIDFn = func(got int) error {
@@ -79,11 +59,8 @@ func TestForceKillOneSupervisorTarget_POSIXSuccessfulPIDKillReportsWarningNotErr
 	if len(killedPIDs) != 1 || killedPIDs[0] != pid {
 		t.Fatalf("trusted PID kills = %v, want exactly [%d]", killedPIDs, pid)
 	}
-	if result.Err != "" {
-		t.Fatalf("result.Err = %q, want empty — a successful trusted PID kill IS the proof on a host with no port-owner lookup", result.Err)
-	}
-	if result.Warning == "" {
-		t.Fatalf("result.Warning is empty, want a warning noting the port-release proof was unavailable but the trusted kill succeeded")
+	if !strings.Contains(result.Err, "synthetic port observation failure") {
+		t.Fatalf("inconclusive port observation = %+v", result)
 	}
 }
 

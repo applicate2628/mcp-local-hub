@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -23,7 +24,203 @@ import (
 
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/gui"
+	"mcp-local-hub/internal/process"
 )
+
+const forceKillFixtureWatchdog = 30 * time.Second
+
+// startForceKillTestSleeper reuses the CLI harness's selected-test child,
+// which does not initialize package state. The original Cmd owns its only Wait.
+func startForceKillTestSleeper(t *testing.T) (*exec.Cmd, func() error, <-chan struct{}) {
+	t.Helper()
+	image, err := os.Executable()
+	if err != nil {
+		t.Fatalf("resolve force-kill fixture image: %v", err)
+	}
+	childCtx, cancelChild := context.WithTimeout(context.Background(), forceKillFixtureWatchdog)
+	cmd := exec.CommandContext(childCtx, image, "-test.run=^TestProductionTerminateFn_HelperSleep$")
+	cmd.Env = append(withoutCLITestHelperEnvironment(cmd.Environ()), "MCPHUB_PRODUCTION_TERMINATE_HELPER=1")
+	process.NoConsole(cmd)
+	if err := cmd.Start(); err != nil {
+		cancelChild()
+		t.Fatalf("start force-kill fixture: %v", err)
+	}
+	done := make(chan struct{})
+	var waitErr error
+	go func() {
+		waitErr = cmd.Wait()
+		close(done)
+	}()
+
+	// The watchdog can still terminate the child through this same Cmd if
+	// an early owned stop fails. Keep both results for failure diagnosis.
+	stopAndWait := sync.OnceValue(func() error {
+		killErr := cmd.Process.Kill()
+		<-done
+		watchdogErr := childCtx.Err()
+		cancelChild()
+		var stopErr error
+		if killErr != nil {
+			stopErr = fmt.Errorf("terminate original fixture: %w", killErr)
+		}
+		var exitErr *exec.ExitError
+		if !errors.As(waitErr, &exitErr) || cmd.ProcessState == nil || cmd.ProcessState.Pid() != cmd.Process.Pid {
+			stopErr = errors.Join(stopErr, fmt.Errorf("original fixture Wait did not record its terminated process: %v", waitErr))
+		}
+		if watchdogErr != nil {
+			stopErr = errors.Join(stopErr, fmt.Errorf("fixture watchdog ended before owned settlement: %w", watchdogErr))
+		}
+		t.Logf("force-kill fixture settled: pid=%d kill=%v wait=%v", cmd.Process.Pid, killErr, waitErr)
+		return stopErr
+	})
+	t.Cleanup(func() {
+		if err := stopAndWait(); err != nil {
+			t.Errorf("force-kill fixture cleanup: %v", err)
+		}
+	})
+	return cmd, stopAndWait, done
+}
+
+type forceKillTestHolder struct {
+	pid, port  int
+	done       <-chan struct{}
+	killCalls  int
+	releaseErr error
+}
+
+func newForceKillTestHolder(t *testing.T, pidport string) *forceKillTestHolder {
+	t.Helper()
+	// Reserve the incumbent's endpoint so force probes only hit this fixture.
+	incumbent := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(incumbent.Close)
+	fl := flock.New(pidport + ".lock")
+	t.Cleanup(func() {
+		if err := fl.Unlock(); err != nil {
+			t.Errorf("release fixture flock: %v", err)
+		}
+	})
+	if ok, err := fl.TryLock(); err != nil || !ok {
+		t.Fatalf("pre-lock original holder: acquired=%v err=%v", ok, err)
+	}
+	cmd, stopHolder, done := startForceKillTestSleeper(t)
+	holder := &forceKillTestHolder{
+		pid: cmd.Process.Pid, port: incumbent.Listener.Addr().(*net.TCPAddr).Port, done: done,
+	}
+	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d %d\n", holder.pid, holder.port)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	prevGate := gui.IdentityGateForTest()
+	prevHook := gui.PostKillHookForTest()
+	gui.SetIdentityGate(func(v gui.Verdict) (bool, string) {
+		return v.PID != holder.pid, "force-kill test owns only its original child"
+	})
+	gui.SetPostKillHook(nil)
+	restoreKill := gui.SetKillProcessForTest(func(pid int) error {
+		if pid != holder.pid {
+			return fmt.Errorf("force-kill requested unowned PID %d", pid)
+		}
+		holder.killCalls++
+		if err := stopHolder(); err != nil {
+			return err
+		}
+		// The parent owns the flock. Model its release only after Cmd.Wait.
+		holder.releaseErr = fl.Unlock()
+		return holder.releaseErr
+	})
+	t.Cleanup(func() {
+		restoreKill()
+		gui.RestorePostKillHook(prevHook)
+		gui.RestoreIdentityGate(prevGate)
+	})
+	return holder
+}
+
+func (holder *forceKillTestHolder) assertKilled(t *testing.T) {
+	t.Helper()
+	select {
+	case <-holder.done:
+	default:
+		t.Error("original holder Cmd.Wait did not complete during force-kill")
+	}
+	if holder.killCalls != 1 {
+		t.Errorf("owned kill calls = %d, want 1", holder.killCalls)
+	}
+	if holder.releaseErr != nil {
+		t.Errorf("release original flock after child exit: %v", holder.releaseErr)
+	}
+}
+
+// settleForceKillTestLease always releases the test-owned temporary lock and
+// reports both cleanup outcomes. The GUI command owns live-record settlement.
+func settleForceKillTestLease(lock *gui.SingleInstanceLock) error {
+	var settleErr error
+	if owner := lock.OwnerLifecycle(); owner == nil {
+		settleErr = errors.New("recovered lock has no owner lifecycle")
+	} else if err := owner.TerminalSettle(); err != nil {
+		settleErr = fmt.Errorf("settle recovered owner record: %w", err)
+	}
+	releaseErr := lock.ReleaseErr()
+	if releaseErr != nil {
+		releaseErr = fmt.Errorf("release recovered lock: %w", releaseErr)
+	}
+	return errors.Join(settleErr, releaseErr)
+}
+
+func TestForce_KillFixtureReleasesLeaseWhenSettlementFails(t *testing.T) {
+	pidport := filepath.Join(apitest.HardenedTempDir(t), "gui.pidport")
+	lock, err := gui.AcquireSingleInstanceAt(pidport, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeErr := os.WriteFile(pidport, []byte("{broken\n"), 0o600)
+	settleErr := settleForceKillTestLease(lock)
+	if writeErr != nil {
+		t.Fatalf("inject corrupt owner record: %v; cleanup result: %v", writeErr, settleErr)
+	}
+	var parseErr *json.SyntaxError
+	if !errors.As(settleErr, &parseErr) {
+		t.Errorf("fixture cleanup did not retain the owner record parse error: %v", settleErr)
+	}
+	if unheld, err := gui.ProbeSingleInstanceLockUnheld(pidport); err != nil || !unheld {
+		t.Errorf("cannot reacquire fixture lock after failed settlement: unheld=%v err=%v", unheld, err)
+	}
+}
+
+func assertForceKillLeaseSettled(t *testing.T, pidport string) {
+	t.Helper()
+	record, err := gui.ReadGUIOwnerRecord(pidport)
+	if err != nil || record.State != "tombstone" {
+		t.Errorf("GUI owner after settlement: %+v, err=%v", record, err)
+	}
+	if unheld, err := gui.ProbeSingleInstanceLockUnheld(pidport); err != nil || !unheld {
+		t.Errorf("probe settled GUI flock: unheld=%v err=%v", unheld, err)
+	}
+}
+
+// guiForceCancellationOnly accepts cancellation through joined cleanup errors
+// without hiding another failure merely because errors.Is finds cancellation.
+func guiForceCancellationOnly(err error) bool {
+	if err == context.Canceled {
+		return true
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		causes := joined.Unwrap()
+		if len(causes) == 0 {
+			return false
+		}
+		for _, cause := range causes {
+			if !guiForceCancellationOnly(cause) {
+				return false
+			}
+		}
+		return true
+	}
+	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		return guiForceCancellationOnly(wrapped.Unwrap())
+	}
+	return false
+}
 
 // ---------------------------------------------------------------
 // Scenario 1: Healthy --force (bare flag activates via handshake)
@@ -195,76 +392,33 @@ func TestForce_StuckIncumbent_RevealFlagOpensFolder(t *testing.T) {
 // ---------------------------------------------------------------
 
 func TestForce_KillHappyPath_SeamMocked(t *testing.T) {
-	// This scenario uses a seam to bypass the three-part gate's
-	// strict cmdline/image checks (which would reject the test
-	// binary as non-mcphub). Real-process proof is in scenario 8.
-	prevGate := gui.IdentityGateForTest()
-	defer gui.RestoreIdentityGate(prevGate)
-	gui.SetIdentityGate(func(v gui.Verdict) (refused bool, reason string) { return false, "" })
-
 	dir := apitest.HardenedTempDir(t)
 	pidport := filepath.Join(dir, "gui.pidport")
-	// Spawn a child sleep process so we have a real PID we can kill.
-	var sleepCmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		sleepCmd = exec.Command("powershell", "-NoExit", "-Command", "Start-Sleep -Seconds 60")
-	} else {
-		sleepCmd = exec.Command("sleep", "60")
-	}
-	if err := sleepCmd.Start(); err != nil {
-		t.Skipf("cannot spawn sleep helper: %v", err)
-	}
-	defer func() {
-		_ = sleepCmd.Process.Kill()
-	}()
-	pid := sleepCmd.Process.Pid
-	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d 1\n", pid)), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	fl := flock.New(pidport + ".lock")
-	if ok, _ := fl.TryLock(); !ok {
-		t.Fatal("could not pre-lock")
-	}
-	// Release the flock when the child dies — simulate the OS
-	// auto-release so the acquire-poll loop can succeed.
-	go func() {
-		_, _ = sleepCmd.Process.Wait()
-		fl.Unlock()
-	}()
-
-	// Use a delayed cancel: ctx stays active long enough for the
-	// kill+acquire path to complete (so iter-11's pre-kill ctx
-	// check doesn't refuse), then cancels to make startGuiServer
-	// exit via <-ctx.Done() rather than blocking until the test
-	// timeout. Pre-iter-11 used immediate cancel; that legitimately
-	// short-circuits the new cancel-before-kill safety check.
-	ctx, cancel := context.WithCancel(context.Background())
+	holder := newForceKillTestHolder(t, pidport)
+	ctx, cancel := context.WithTimeout(context.Background(), forceKillFixtureWatchdog)
 	defer cancel()
-	go func() {
-		// 3s gives runForceKill enough time for: cli Probe (~50ms +
-		// any retry) + KillRecordedHolder's internal probe (~50ms) +
-		// killProcess (instant) + wait-for-exit (~100ms typical) +
-		// acquire-poll (~50ms when flock is released). Then cancel
-		// triggers startGuiServer's <-ctx.Done() path so the test
-		// terminates instead of blocking until the suite timeout.
-		time.Sleep(3 * time.Second)
-		cancel()
-	}()
 
 	c := newGuiCmdRealForTest()
-	c.SetArgs([]string{"--port", "0", "--no-browser", "--no-tray", "--force", "--kill", "--yes"})
-	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", dir)
-	err := c.ExecuteContext(ctx)
-	if err != nil {
-		// Acceptable outcomes: context.Canceled (startGuiServer exited
-		// cleanly), forceExitError 0 (healthy-early-exit), or exit 3
-		// (race-lost). Assert it is NOT exit 7 (refused) or exit 4 (failed).
-		var fe interface{ ExitCode() int }
-		if errors.As(err, &fe) {
-			if fe.ExitCode() == 7 || fe.ExitCode() == 4 {
-				t.Errorf("happy path exit code = %d (refused/failed); want 0, 3, or context cancel", fe.ExitCode())
+	recovered, exitCode := runForceKill(ctx, c, pidport, true)
+	if recovered != nil {
+		defer func() {
+			if err := settleForceKillTestLease(recovered); err != nil {
+				t.Error(err)
+				return
 			}
-		}
+			assertForceKillLeaseSettled(t, pidport)
+		}()
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("force-kill recovery reached watchdog: %v", err)
+	}
+	if exitCode != 0 || recovered == nil {
+		t.Fatalf("force-kill recovery returned exit=%d, acquired lock=%t; want exit 0 and an acquired lock", exitCode, recovered != nil)
+	}
+	holder.assertKilled(t)
+	pid, port, err := gui.ReadPidport(pidport)
+	if err != nil || pid != os.Getpid() || port != holder.port {
+		t.Errorf("recovered pidport = %d:%d, err=%v; want %d:%d before server startup", pid, port, err, os.Getpid(), holder.port)
 	}
 }
 
@@ -291,125 +445,62 @@ func TestForce_KillHappyPath_SeamMocked(t *testing.T) {
 // is reliable, and a one-off bind failure is a clear test signal
 // rather than a silent false-pass.
 //
-// Approach: simulate the takeover via the IdentityGateForTest seam
-// (same pattern as scenario 4), spawn a real sleep child that the
-// kill path actually terminates so the flock auto-releases, then run
-// the gui command with --port=N and a deadline-bounded context.
-// Poll the pidport until it contains os.Getpid() (proof the rewrite
-// happened) OR the deadline expires, then assert.
+// Use the same owned child as the recovery test. Run the local server on
+// the requested port and observe the PID/port record before cancellation.
 func TestForce_KillRewritesPidportWithCurrentPID(t *testing.T) {
-	prevGate := gui.IdentityGateForTest()
-	defer gui.RestoreIdentityGate(prevGate)
-	gui.SetIdentityGate(func(v gui.Verdict) (refused bool, reason string) { return false, "" })
-
-	// Discover a free ephemeral port: bind on :0, read the port the
-	// OS picked, close. The actualPort==requestedPort branch is the
-	// one the P2 #2 bug hid in.
-	freePort := pickFreePort(t)
+	// Exercise the loopback server with its external operations suppressed.
+	t.Setenv("MCPHUB_E2E_SUPERVISOR", "none")
+	t.Setenv("MCPHUB_E2E_SCHEDULER", "none")
+	t.Setenv(selfRestartHandoffEnv, "")
 
 	dir := apitest.HardenedTempDir(t)
 	pidport := filepath.Join(dir, "gui.pidport")
-
-	// Spawn a sleep helper so Probe sees a live PID. The kill path
-	// then terminates this child, the OS releases its flock, and our
-	// acquire-poll succeeds.
-	var sleepCmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		sleepCmd = exec.Command("powershell", "-NoExit", "-Command", "Start-Sleep -Seconds 60")
-	} else {
-		sleepCmd = exec.Command("sleep", "60")
-	}
-	if err := sleepCmd.Start(); err != nil {
-		t.Skipf("cannot spawn sleep helper: %v", err)
-	}
-	defer func() { _ = sleepCmd.Process.Kill() }()
-	stalePid := sleepCmd.Process.Pid
-	const stalePort = 1
-	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d %d\n", stalePid, stalePort)), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	fl := flock.New(pidport + ".lock")
-	if ok, _ := fl.TryLock(); !ok {
-		t.Fatal("could not pre-lock")
-	}
-	// Release the flock when the child dies — simulate the OS
-	// auto-release so the acquire-poll loop inside KillRecordedHolder
-	// can succeed.
-	go func() {
-		_, _ = sleepCmd.Process.Wait()
-		_ = fl.Unlock()
-	}()
-
-	// Run the command with a context that we cancel as soon as the
-	// pidport has been rewritten with our PID. 10s overall deadline
-	// keeps the test bounded if the rewrite never happens.
+	holder := newForceKillTestHolder(t, pidport)
+	freePort := pickFreePort(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
 	c := newGuiCmdRealForTest()
 	c.SetArgs([]string{"--port", fmt.Sprintf("%d", freePort), "--no-browser", "--no-tray", "--force", "--kill", "--yes"})
 	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", dir)
-
 	cmdDone := make(chan error, 1)
 	go func() { cmdDone <- c.ExecuteContext(ctx) }()
 
-	// Poll the pidport: succeed as soon as we observe
-	// (os.Getpid(), freePort) — that's the proof startGuiServer's
-	// WritePidport landed in the actualPort==requestedPort branch.
-	// Fail if the takeover happened (cmdDone fires early) without
-	// ever rewriting the pidport with our PID.
-	deadline := time.Now().Add(8 * time.Second)
-	var observedPid, observedPort int
-	for time.Now().Before(deadline) {
-		pid, port, rerr := gui.ReadPidport(pidport)
-		if rerr == nil && pid == os.Getpid() && port == freePort {
-			observedPid = pid
-			observedPort = port
-			break
+	var cmdErr error
+	var cmdJoined bool
+	defer func() {
+		cancel()
+		if !cmdJoined {
+			cmdErr = <-cmdDone
+		}
+		if cmdErr != nil && !guiForceCancellationOnly(cmdErr) {
+			t.Errorf("GUI command shutdown: %v", cmdErr)
+		}
+	}()
+
+	ticker := time.NewTicker(50 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		pid, port, err := gui.ReadPidport(pidport)
+		if err == nil && pid == os.Getpid() && port == freePort {
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("found current PID and requested port after the command deadline: %v", err)
+			}
+			cancel()
+			cmdErr = <-cmdDone
+			cmdJoined = true
+			holder.assertKilled(t)
+			assertForceKillLeaseSettled(t, pidport)
+			return
 		}
 		select {
-		case err := <-cmdDone:
-			// Command exited before we observed the rewrite.
-			// Re-check the pidport (it may have written and then
-			// the test's polling missed the window before
-			// shutdown). If still stale, fail with the command
-			// error for context.
-			pid2, port2, rerr2 := gui.ReadPidport(pidport)
-			if rerr2 == nil && pid2 == os.Getpid() && port2 == freePort {
-				observedPid = pid2
-				observedPort = port2
-				break
-			}
-			t.Fatalf("command exited (err=%v) but pidport still has pid=%d port=%d (stale=%d:%d, want %d:%d)",
-				err, pid2, port2, stalePid, stalePort, os.Getpid(), freePort)
-		case <-time.After(50 * time.Millisecond):
+		case cmdErr = <-cmdDone:
+			cmdJoined = true
+			t.Fatalf("GUI command exited before PID/port publication: err=%v; last pidport %d:%d, read err=%v; want %d:%d (stale %d:%d)",
+				cmdErr, pid, port, err, os.Getpid(), freePort, holder.pid, holder.port)
+		case <-ctx.Done():
+			t.Fatalf("GUI command did not publish %d:%d: %v; last pidport %d:%d, read err=%v (stale %d:%d)",
+				os.Getpid(), freePort, ctx.Err(), pid, port, err, holder.pid, holder.port)
+		case <-ticker.C:
 		}
-		if observedPid != 0 {
-			break
-		}
-	}
-	// Cancel the context so startGuiServer shuts down cleanly.
-	cancel()
-	// Drain the command goroutine so the test doesn't leak it.
-	select {
-	case <-cmdDone:
-	case <-time.After(5 * time.Second):
-		t.Logf("warning: command did not exit within 5s after cancel")
-	}
-
-	if observedPid == 0 {
-		t.Fatalf("pidport never rewritten with current PID + freePort=%d; last read: pid=%d port=%d (stale incumbent was pid=%d port=%d)",
-			freePort, observedPid, observedPort, stalePid, stalePort)
-	}
-	if observedPid == stalePid {
-		t.Errorf("pidport still contains the killed incumbent's PID %d — WritePidport did not run", stalePid)
-	}
-	if observedPid != os.Getpid() {
-		t.Errorf("pidport pid = %d, want os.Getpid() = %d", observedPid, os.Getpid())
-	}
-	if observedPort != freePort {
-		t.Errorf("pidport port = %d, want freePort = %d", observedPort, freePort)
 	}
 }
 
@@ -620,24 +711,25 @@ func TestForce_KillOutOfRangePort_ClassifiesMalformed(t *testing.T) {
 // VerdictDeadPID branch: a pidport pointing at a dead PID skips the
 // prompt and returns exit 3 (race-lost / already-recovered).
 func TestForce_KillDeadPID_NoPromptExits3(t *testing.T) {
-	// Find a likely-dead PID: spawn a short-lived child, capture its
-	// PID, wait for it to exit. PID may recycle on long-uptime
-	// systems, but the probability over a sub-second test window is
-	// negligible.
+	// Obtain a dead PID from a child that this test starts and waits for.
 	var deadCmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		deadCmd = exec.Command("cmd", "/C", "exit", "0")
+		deadCmd = exec.Command("cmd", "/D", "/C", "exit", "0")
 	} else {
 		deadCmd = exec.Command("sh", "-c", "exit 0")
 	}
+	process.NoConsole(deadCmd)
 	if err := deadCmd.Run(); err != nil {
-		t.Skipf("cannot spawn short-lived child: %v", err)
+		t.Fatalf("run short-lived child: %v", err)
 	}
 	deadPid := deadCmd.Process.Pid
 
 	dir := apitest.HardenedTempDir(t)
 	pidport := filepath.Join(dir, "gui.pidport")
-	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d 1\n", deadPid)), 0o600); err != nil {
+	incumbent := httptest.NewServer(http.NotFoundHandler())
+	defer incumbent.Close()
+	port := incumbent.Listener.Addr().(*net.TCPAddr).Port
+	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d %d\n", deadPid, port)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	fl := flock.New(pidport + ".lock")
@@ -646,7 +738,17 @@ func TestForce_KillDeadPID_NoPromptExits3(t *testing.T) {
 	}
 	defer fl.Unlock()
 
+	// Keep the --yes recovery path but deny termination even if the child
+	// PID is recycled before the probe. Its original Cmd has already waited.
+	restoreKill := gui.SetKillProcessForTest(func(pid int) error {
+		err := fmt.Errorf("dead-PID check attempted a kill of PID %d after waiting for fixture PID %d", pid, deadPid)
+		t.Error(err)
+		return err
+	})
+	defer restoreKill()
 	c := newGuiCmdRealForTest()
+	var output bytes.Buffer
+	c.SetOut(&output)
 	c.SetArgs([]string{"--port", "0", "--no-browser", "--no-tray", "--force", "--kill", "--yes"})
 	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", dir)
 	err := c.Execute()
@@ -657,6 +759,9 @@ func TestForce_KillDeadPID_NoPromptExits3(t *testing.T) {
 	if fe.ExitCode() != 3 {
 		t.Errorf("exit code = %d, want 3 (DeadPID skips kill prompt)", fe.ExitCode())
 	}
+	if !strings.Contains(output.String(), "Verdict: DeadPID\n") {
+		t.Errorf("expected the dead-PID diagnostic, got:\n%s", output.String())
+	}
 }
 
 // ---------------------------------------------------------------
@@ -664,75 +769,58 @@ func TestForce_KillDeadPID_NoPromptExits3(t *testing.T) {
 // ---------------------------------------------------------------
 
 func TestForce_KillRaceLost(t *testing.T) {
-	// Inject seam: identity gate passes so the test binary's sleep
-	// child PID is accepted as a valid target.  The postKillHook
-	// immediately re-acquires the flock from a "competitor" goroutine
-	// so the acquire-poll loop inside KillRecordedHolder always sees
-	// ErrSingleInstanceBusy and eventually returns VerdictRaceLost.
-	prevGate := gui.IdentityGateForTest()
-	defer gui.RestoreIdentityGate(prevGate)
-	gui.SetIdentityGate(func(v gui.Verdict) (refused bool, reason string) { return false, "" })
-
-	prevHook := gui.PostKillHookForTest()
-	defer gui.RestorePostKillHook(prevHook)
-
 	dir := apitest.HardenedTempDir(t)
 	pidport := filepath.Join(dir, "gui.pidport")
-
-	// Spawn a sleep child so Probe sees a live PID.
-	var sleepCmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		sleepCmd = exec.Command("powershell", "-NoExit", "-Command", "Start-Sleep -Seconds 60")
-	} else {
-		sleepCmd = exec.Command("sleep", "60")
-	}
-	if err := sleepCmd.Start(); err != nil {
-		t.Skipf("cannot spawn sleep helper: %v", err)
-	}
-	defer func() { _ = sleepCmd.Process.Kill() }()
-
-	pid := sleepCmd.Process.Pid
-	if err := os.WriteFile(pidport, []byte(fmt.Sprintf("%d 1\n", pid)), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	// Pre-acquire the lock as the "original holder".
-	fl := flock.New(pidport + ".lock")
-	if ok, _ := fl.TryLock(); !ok {
-		t.Fatal("could not pre-lock")
-	}
-
-	// competitor flock — held by the "race winner" after the kill.
-	flCompetitor := flock.New(pidport + ".lock")
-
-	// postKillHook: release the original holder lock (simulating OS
-	// auto-release after kill), then immediately re-acquire as the
-	// competitor so the acquire-poll loop always sees the flock busy.
+	holder := newForceKillTestHolder(t, pidport)
+	competitor := flock.New(pidport + ".lock")
+	defer func() {
+		if err := competitor.Unlock(); err != nil {
+			t.Errorf("release competitor fixture flock: %v", err)
+		}
+		if unheld, err := gui.ProbeSingleInstanceLockUnheld(pidport); err != nil || !unheld {
+			t.Errorf("probe released competitor flock: unheld=%v err=%v", unheld, err)
+		}
+	}()
+	var hookCalls int
+	var competitorAcquired bool
+	var hookErr error
 	gui.SetPostKillHook(func() {
-		fl.Unlock()
-		// Spin until we acquire as the competitor.
-		for i := 0; i < 20; i++ {
-			if ok, _ := flCompetitor.TryLock(); ok {
-				return
-			}
-			time.Sleep(5 * time.Millisecond)
+		hookCalls++
+		// A competing holder wins before the recovery loop can acquire.
+		select {
+		case <-holder.done:
+			competitorAcquired, hookErr = competitor.TryLock()
+		default:
+			hookErr = errors.New("post-kill hook ran before original holder Cmd.Wait")
 		}
 	})
 
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	c := newGuiCmdRealForTest()
 	c.SetArgs([]string{"--port", "0", "--no-browser", "--no-tray", "--force", "--kill", "--yes"})
 	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", dir)
-	err := c.Execute()
-	// Release competitor flock after the command finishes.
-	_ = flCompetitor.Unlock()
-
-	var fe interface{ ExitCode() int }
+	t.Setenv("MCPHUB_E2E_SUPERVISOR", "none")
+	t.Setenv("MCPHUB_E2E_SCHEDULER", "none")
+	t.Setenv(selfRestartHandoffEnv, "")
+	err := c.ExecuteContext(ctx)
+	if ctx.Err() != nil {
+		t.Errorf("race-lost command reached its deadline: %v", ctx.Err())
+	}
+	holder.assertKilled(t)
+	if hookCalls != 1 || !competitorAcquired || hookErr != nil {
+		t.Errorf("race-lost setup: hook calls=%d competitor acquired=%v err=%v", hookCalls, competitorAcquired, hookErr)
+	}
+	var fe *forceExitError
 	if !errors.As(err, &fe) {
-		t.Errorf("expected typed forceExitError from race-lost path; got %v", err)
-		return
+		t.Fatalf("expected typed forceExitError from race-lost path; got %v", err)
 	}
 	if fe.ExitCode() != 3 {
 		t.Errorf("exit code = %d, want 3 (RaceLost)", fe.ExitCode())
+	}
+	pid, port, readErr := gui.ReadPidport(pidport)
+	if readErr != nil || pid != holder.pid || port != holder.port {
+		t.Errorf("race-lost pidport = %d:%d, err=%v; want unchanged fixture %d:%d", pid, port, readErr, holder.pid, holder.port)
 	}
 }
 
@@ -1167,14 +1255,15 @@ func TestForceExitError_SatisfiesMcphubMarker(t *testing.T) {
 // callsites in cli/manifest.go and cli/secrets.go do, and asserts
 // the combined matcher rejects it.
 func TestExecExitError_DoesNotShortCircuitMain(t *testing.T) {
-	// Generate a real *exec.ExitError. On Windows, `cmd /C exit 7`
+	// Generate a real *exec.ExitError. On Windows, `cmd /D /C exit 7`
 	// reliably yields exit code 7 without needing a POSIX shell.
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/C", "exit 7")
+		cmd = exec.Command("cmd", "/D", "/C", "exit", "7")
 	} else {
 		cmd = exec.Command("sh", "-c", "exit 7")
 	}
+	process.NoConsole(cmd)
 	runErr := cmd.Run()
 	if runErr == nil {
 		t.Fatal("child process exited 0; expected non-zero exit for *exec.ExitError")

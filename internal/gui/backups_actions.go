@@ -4,7 +4,7 @@
 //
 //   - POST /api/backups/restore  — overwrite a client's live config from
 //     one of its recognized backup files. Snapshots the current live
-//     config first (via the adapter's Backup) so a mistaken restore is
+//     config under the same lock so a mistaken restore is
 //     itself reversible.
 //   - POST /api/backups/delete   — remove ONE recognized backup file.
 //
@@ -19,7 +19,6 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -41,9 +40,9 @@ type backupActionsAPI interface {
 	// It first snapshots the CURRENT live config to a fresh timestamped
 	// backup (so a mistaken restore is itself undoable), then copies the
 	// chosen backup over the live file. backupPath is pre-validated by
-	// the handler. Returns the path of the safety snapshot it wrote (may
-	// be empty when the client config does not yet exist), or an error.
-	Restore(client, backupPath string) (snapshot string, err error)
+	// the handler. The result includes any completed snapshot and records
+	// whether replacement completed, even when lock release fails.
+	Restore(client, backupPath string) (clients.BackupRestoreResult, error)
 	// Delete removes the single backup file at backupPath. backupPath is
 	// pre-validated by the handler.
 	Delete(backupPath string) error
@@ -51,34 +50,18 @@ type backupActionsAPI interface {
 
 type realBackupActionsAPI struct{}
 
-// Restore resolves the client adapter, snapshots the current live config
-// (best-effort: a fresh-install client with no live file yet returns
-// ErrClientNotInstalled from Backup, which is non-fatal — there is
-// nothing to lose), then routes the overwrite through the adapter's
-// Restore (which itself goes through the SecureWriteClientConfig
-// pipeline for JSON clients).
-func (realBackupActionsAPI) Restore(client, backupPath string) (string, error) {
-	c, ok := clients.AllClients()[client]
-	if !ok {
-		return "", fmt.Errorf("unknown client %q", client)
-	}
-	// Safety snapshot of the current live config before we overwrite it,
-	// so the operator can undo a wrong restore. A client with no live
-	// config yet (Backup returns ErrClientNotInstalled) has nothing to
-	// snapshot — that is expected, not an error, so swallow only that
-	// specific case and surface every other Backup failure.
-	snapshot, err := c.Backup()
+// Restore resolves the authoritative client and uses its config lock for
+// both the safety snapshot and the replacement.
+func (realBackupActionsAPI) Restore(client, backupPath string) (clients.BackupRestoreResult, error) {
+	c, err := clients.ClientForName(client)
 	if err != nil {
-		var notInstalled *clients.ErrClientNotInstalled
-		if !errors.As(err, &notInstalled) {
-			return "", fmt.Errorf("snapshot current config before restore: %w", err)
-		}
-		snapshot = ""
+		return clients.BackupRestoreResult{}, err
 	}
-	if err := c.Restore(backupPath); err != nil {
-		return snapshot, err
-	}
-	return snapshot, nil
+	return clients.RestoreConfigBackup(c, clients.BackupRestoreRequest{
+		Source:                clients.RestoreSelectedBackup,
+		Path:                  backupPath,
+		SnapshotBeforeRestore: true,
+	})
 }
 
 func (realBackupActionsAPI) Delete(backupPath string) error {
@@ -209,26 +192,41 @@ func (s *Server) backupsRestoreHandler(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, verr, status, code)
 		return
 	}
-	snapshot, err := s.backupActions.Restore(req.Client, cleaned)
+	result, err := s.backupActions.Restore(req.Client, cleaned)
+	if err == nil || result.Applied {
+		// A failed lock release does not undo a committed replacement.
+		s.events.PublishOperatorAction("backup-restore", api.CurrentOSUser(), map[string]any{
+			"client":   req.Client,
+			"restored": filepath.Base(cleaned),
+		})
+	}
 	if err != nil {
-		writeAPIError(w, err, http.StatusInternalServerError, "BACKUPS_RESTORE_FAILED")
+		const code = "BACKUPS_RESTORE_FAILED"
+		if !result.Applied && result.SnapshotPath == "" {
+			writeAPIError(w, err, http.StatusInternalServerError, code)
+			return
+		}
+		message := err.Error()
+		if result.Applied {
+			message = "Config restored, but lock release could not be confirmed: " + message
+		}
+		if result.SnapshotPath != "" {
+			message += fmt.Sprintf(". Recovery snapshot: %s", result.SnapshotPath)
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]any{
+			"error":    message,
+			"code":     code,
+			"applied":  result.Applied,
+			"snapshot": result.SnapshotPath,
+		})
 		return
 	}
-	// gui-events.log audit row (deep-review P3 finding): emit only after
-	// Restore committed. Identifiers are the client name + restored
-	// backup's basename (not the full absolute path) — no secret
-	// material is in scope for this route.
-	s.events.PublishOperatorAction("backup-restore", api.CurrentOSUser(), map[string]any{
-		"client":   req.Client,
-		"restored": filepath.Base(cleaned),
-	})
 	writeJSON(w, http.StatusOK, map[string]any{
 		"restored": cleaned,
 		"client":   req.Client,
-		"snapshot": snapshot, // the safety backup of the pre-restore live config ("" if none)
+		"snapshot": result.SnapshotPath,
 	})
 }
-
 func (s *Server) backupsDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")

@@ -12,10 +12,7 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
-// companionWaitDelay bounds how long RunProcess's Wait blocks after the context
-// kills the direct child while a wrapper grandchild may still hold the inherited
-// log pipe. Paired with RunUnderKillJob's Job Close (which reaps that grandchild),
-// it unwedges the stop promptly — see process.RunUnderKillJob.
+// companionWaitDelay is the cleanup budget for the companion and its log pipe.
 const companionWaitDelay = 5 * time.Second
 
 // ProcessConfig configures a raw NON-MCP companion subprocess run by RunProcess.
@@ -45,12 +42,18 @@ type ProcessConfig struct {
 // with the composed child env, the console suppressed, and stdout+stderr written
 // to LogPath. It BLOCKS until the process exits or ctx is cancelled:
 //
-//   - ctx cancelled (supervisor stop / graceful shutdown) → CommandContext has
-//     already killed the child; return nil (a stop is not a failure).
+//   - ctx cancelled (supervisor stop / graceful shutdown) → return nil after
+//     successful cleanup, or return the cleanup failure.
 //   - the process exits on its own (crash OR a clean exit) → return non-nil so
 //     the supervisor's restart policy respawns it. A long-lived companion is not
 //     expected to self-exit, so even a clean exit is surfaced as an error.
 func RunProcess(ctx context.Context, cfg ProcessConfig) error {
+	return runCompanionProcess(ctx, cfg, func(cmd *exec.Cmd) error {
+		return process.RunUnderKillJob(ctx, cmd)
+	})
+}
+
+func runCompanionProcess(ctx context.Context, cfg ProcessConfig, run func(*exec.Cmd) error) error {
 	if cfg.Command == "" {
 		return fmt.Errorf("companion process: command is empty")
 	}
@@ -60,13 +63,6 @@ func RunProcess(ctx context.Context, cfg ProcessConfig) error {
 		cmd.Env = composeChildEnv(cfg.Env, cfg.UnsetEnv)
 	}
 	process.NoConsole(cmd)
-	// A companion command is often a WRAPPER that forks the real server (node via
-	// npm, cmd /c, sh -c). exec.CommandContext only kills the direct child on ctx
-	// cancel, so a forked grandchild would survive — keep the inherited log pipe
-	// (and the server's port) open and block Wait. WaitDelay returns Wait promptly
-	// after the kill; RunUnderKillJob binds the whole descendant tree to a
-	// KILL_ON_JOB_CLOSE Job and closes it on return, reaping the grandchild. Both
-	// are required (Codex #381). POSIX degrades to Start+Wait (Job is a no-op stub).
 	cmd.WaitDelay = companionWaitDelay
 
 	if cfg.LogPath != "" {
@@ -75,17 +71,14 @@ func RunProcess(ctx context.Context, cfg ProcessConfig) error {
 				w := &rotatingFileWriter{path: cfg.LogPath, file: f, maxBytes: 10 * 1024 * 1024, keep: 5}
 				cmd.Stdout = w
 				cmd.Stderr = w
-				defer func() { _ = f.Close() }()
+				// Rotation can replace the file; close the writer's current handle.
+				defer func() { _ = w.Close() }()
 			}
 		}
 	}
 
-	// RunUnderKillJob owns Start + Assign-to-Job + Wait + Close (tree reaping).
-	waitErr := process.RunUnderKillJob(cmd)
-	if ctx.Err() != nil {
-		// Supervisor cancelled (stop / shutdown). The child + its tree are being
-		// torn down by CommandContext + the Job Close; a graceful stop is not a
-		// failure.
+	waitErr := run(cmd)
+	if process.CommandCanceled(waitErr) || (ctx.Err() != nil && waitErr == nil) {
 		return nil
 	}
 	if waitErr != nil {

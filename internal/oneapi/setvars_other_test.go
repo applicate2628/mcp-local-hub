@@ -83,7 +83,7 @@ func TestParseEnvLines_ValueWithEquals(t *testing.T) {
 
 func TestRootProbePaths_IncludesStandardPosixRoots(t *testing.T) {
 	t.Setenv("ONEAPI_ROOT", "/custom/oneapi")
-	paths := rootProbePaths()
+	paths := RootProbePaths()
 	if len(paths) == 0 || paths[0] != "/custom/oneapi" {
 		t.Fatalf("ONEAPI_ROOT should be probed first, got %v", paths)
 	}
