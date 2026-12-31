@@ -522,7 +522,11 @@ func (o *secretsInitRecoveryOwner) capacity(extra []byte) error {
 	}
 	return nil
 }
-func (o *secretsInitRecoveryOwner) locked(fn func() error) (retErr error) {
+func (o *secretsInitRecoveryOwner) locked(fn func() error) error {
+	return o.lockedWithOutcome(false, fn)
+}
+
+func (o *secretsInitRecoveryOwner) lockedWithOutcome(appliedOnSuccess bool, fn func() error) (retErr error) {
 	if o == nil || o.root == "" || !filepath.IsAbs(o.root) || o.write == nil {
 		return errors.New("invalid recovery owner")
 	}
@@ -530,9 +534,15 @@ func (o *secretsInitRecoveryOwner) locked(fn func() error) (retErr error) {
 	if err != nil {
 		return err
 	}
-	defer ReleaseAndJoin(&retErr, release, "release secrets initialization recovery lock")
-	return fn()
+	applied := false
+	defer func() {
+		releaseAndJoinApplied(&retErr, release, "release secrets initialization recovery lock", applied)
+	}()
+	retErr = fn()
+	applied = appliedOnSuccess && retErr == nil
+	return retErr
 }
+
 func (o *secretsInitRecoveryOwner) absent(id string, phases ...string) error {
 	for _, phase := range phases {
 		_, err := os.Lstat(o.leaf(id, phase))
@@ -608,8 +618,8 @@ func (o *secretsInitRecoveryOwner) terminal(r *recoveryReservation, s recoverySt
 	if _, err := encodeRecoveryStage(s); err != nil {
 		return ref, err
 	}
-	published := false
-	err := o.locked(func() error {
+	// Only retirement verified by publish establishes a completed initialization.
+	err := o.lockedWithOutcome(s.phase == "retired", func() error {
 		if r == nil || r.owner != o || r.settled {
 			return errors.New("recovery reservation not live")
 		}
@@ -627,14 +637,9 @@ func (o *secretsInitRecoveryOwner) terminal(r *recoveryReservation, s recoverySt
 		if _, err = o.publish(s); err != nil {
 			return err
 		}
-		published = true
 		return nil
 	})
 	if err != nil {
-		// Only verified retirement establishes that initialization succeeded.
-		if published && s.phase == "retired" {
-			err = markAppliedLockReleaseUnconfirmed(err)
-		}
 		return ref, err
 	}
 	ref.Status = "ready"
