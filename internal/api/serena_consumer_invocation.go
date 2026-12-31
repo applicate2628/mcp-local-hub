@@ -187,9 +187,8 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 	if err != nil {
 		return scope, err
 	}
-	if err = scope.published.ValidatePublished(ctx, scope.record); err != nil {
-		return scope, err
-	}
+	// Validate checks the complete published inventory before returning.
+	// The later check under the intent and package locks remains mandatory.
 	return scope, scope.Validate(ctx, o, r)
 }
 func (s *PreparedSerenaConsumerInvocation) Validate(ctx context.Context, owner *PreparedSerenaRuntimeOwner, r PreparedSerenaConsumerInvocationRequest) error {

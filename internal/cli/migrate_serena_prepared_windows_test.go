@@ -164,7 +164,13 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 
 func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
-	manifestPath := seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
+	// Keep the exact shipped bytes in the isolated legacy catalog so a
+	// fresh daemon can verify the original hash without a test override.
+	catalog, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestPath := seedSerenaManifest(t, manifestDir, catalog)
 	before, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read seeded manifest: %v", err)
@@ -172,8 +178,11 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 
 	// Register one serena workspace so the install fans out a real
 	// runtime_spec row (proving the install path ran end-to-end).
-	ws := migrateSerenaPreparedWorkspace(t, stateDir)
-	seedSerenaWorkspace(t, ws)
+	canonical, err := api.CanonicalWorkspacePath(migrateSerenaPreparedWorkspace(t, stateDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSerenaWorkspaceNoPort(t, canonical)
 	// Model a running supervisor so the cutover reaps it (finding #3).
 	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
 	// Start-support TRUE so the install/reap/start path runs on non-Windows CI too
@@ -205,7 +214,12 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
+	// This publisher is still alive. Reuse its actual preparation owner,
+	// but require a fresh observation of the committed launch from disk.
+	deps := defaultMigrateSerenaRunDeps()
+	installer := deps.newInstallAPI()
+	deps.newInstallAPI = func() *api.API { return installer }
+	if err := runMigrateSerenaDynamicPoolWithDeps(ctx, &buf, deps); err != nil {
 		t.Fatalf("migrate must succeed; got error: %v (out=%s)", err, buf.String())
 	}
 
@@ -234,6 +248,10 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	}
 	if !startInvoked {
 		t.Errorf("a spec-bearing migrate must start the successor supervisor after the intent write")
+	}
+	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", "")
+	if err := exercisePreparedMigrationConsumer(ctx, installer, canonical, stateDir); err != nil {
+		t.Fatalf("post-migration workspace consumer: %v", err)
 	}
 }
 
