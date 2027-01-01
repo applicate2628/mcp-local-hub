@@ -172,6 +172,12 @@ func writeHubMcpStateFileAt(target string, payload []byte) error {
 // level, so the parent-DACL gate can safely relax under
 // default-relax (strict mode is unchanged).
 func readHubMcpStateFile(name string) ([]byte, error) {
+	return readHubMcpStateFileWithIdentity(name, nil)
+}
+
+// A selection must identify the file that supplied the bytes, never a later
+// lookup of the same path. Both readers apply the ordinary Hub read policy.
+func readHubMcpStateFileWithIdentity(name string, stamp *stateCacheStamp) ([]byte, error) {
 	if err := validateStateFileName(name); err != nil {
 		return nil, err
 	}
@@ -180,7 +186,12 @@ func readHubMcpStateFile(name string) ([]byte, error) {
 		return nil, err
 	}
 	target := filepath.Join(dir, name)
-	raw, err := readStateFileInodeAnchored(target)
+	var raw []byte
+	if stamp != nil {
+		raw, *stamp, err = readStateCacheFile(target, nil)
+	} else {
+		raw, err = readStateFileInodeAnchored(target)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("hub-mcp state read %s: %w", name, err)
 	}

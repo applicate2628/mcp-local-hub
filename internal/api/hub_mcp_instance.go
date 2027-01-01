@@ -38,6 +38,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -160,15 +161,19 @@ func persistEnsuredHubEndpointLocked(ep HubEndpoint, missing bool, ephemeralPort
 // an atomic rename, and the unmarshal would surface that as a parse
 // error which the CLI can report.
 func LoadHubEndpoint() (HubEndpoint, error) {
-	ep, _, err := readHubEndpointRecordLocked()
+	ep, _, err := readHubEndpointRecordLocked(nil)
 	return ep, err
 }
 
 // readHubEndpointRecordLocked reads the endpoint once through the secure
 // state-file owner. Mutation callers must hold hub-mcp.lock across the read
 // and subsequent effects. Raw bytes are available even on a decoding error.
-func readHubEndpointRecordLocked() (HubEndpoint, []byte, error) {
-	raw, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
+func readHubEndpointRecordLocked(selected *HubReconcileEndpoint) (HubEndpoint, []byte, error) {
+	var stamp *stateCacheStamp
+	if selected != nil {
+		stamp = &selected.stamp
+	}
+	raw, err := readHubMcpStateFileWithIdentity(hubMcpEndpointFileLeaf, stamp)
 	if err != nil {
 		return HubEndpoint{}, nil, err
 	}
@@ -176,14 +181,52 @@ func readHubEndpointRecordLocked() (HubEndpoint, []byte, error) {
 	if err := json.Unmarshal(raw, &ep); err != nil {
 		return HubEndpoint{}, raw, fmt.Errorf("hub-mcp.endpoint.json corrupt: %w", err)
 	}
+	if selected != nil {
+		selected.endpoint, selected.raw = ep, raw
+	}
 	return ep, raw, nil
+}
+
+// HubReconcileEndpoint binds an ordinary endpoint to the exact file and
+// contents read while holding hub-mcp.lock. It grants no Route authority.
+type HubReconcileEndpoint struct {
+	endpoint HubEndpoint
+	raw      []byte
+	stamp    stateCacheStamp
+}
+
+func (s HubReconcileEndpoint) Endpoint() HubEndpoint { return s.endpoint }
+
+// SelectHubReconcileEndpointLocked keeps legacy witness refusal and records
+// the preimage for the final acknowledgement under the same Hub lock.
+func SelectHubReconcileEndpointLocked() (selected HubReconcileEndpoint, missing bool, err error) {
+	_, missing, err = loadLegacyHubEndpointLocked(&selected)
+	if err != nil {
+		selected = HubReconcileEndpoint{}
+	}
+	return
+}
+
+func (s HubReconcileEndpoint) verifyCurrentLocked() error {
+	current, missing, err := SelectHubReconcileEndpointLocked()
+	if err != nil {
+		return err
+	}
+	if missing || !s.stamp.matches(current.stamp) || !bytes.Equal(s.raw, current.raw) {
+		return errors.New("hub endpoint changed during reconciliation")
+	}
+	return nil
 }
 
 // LoadHubEndpointForLegacyMutationLocked admits a legacy operation against the
 // current endpoint. Hold hub-mcp.lock from this read through all effects.
 // Missing is true only for a genuine missing-file error.
 func LoadHubEndpointForLegacyMutationLocked() (ep HubEndpoint, missing bool, err error) {
-	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked()
+	return loadLegacyHubEndpointLocked(nil)
+}
+
+func loadLegacyHubEndpointLocked(selected *HubReconcileEndpoint) (ep HubEndpoint, missing bool, err error) {
+	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked(selected)
 	if witnessed {
 		return HubEndpoint{}, false, ErrHubEndpointRouteWitnessPresent
 	}
@@ -192,8 +235,8 @@ func LoadHubEndpointForLegacyMutationLocked() (ep HubEndpoint, missing bool, err
 
 // inspectLegacyHubEndpointLocked separates object shape, witness presence and
 // ordinary fields using one securely read record. The caller holds hub-mcp.lock.
-func inspectLegacyHubEndpointLocked() (ep HubEndpoint, witnessed, missing bool, err error) {
-	ep, raw, err := readHubEndpointRecordLocked()
+func inspectLegacyHubEndpointLocked(selected *HubReconcileEndpoint) (ep HubEndpoint, witnessed, missing bool, err error) {
+	ep, raw, err := readHubEndpointRecordLocked(selected)
 	if raw == nil {
 		return ep, false, isMissingEndpointErr(err), err
 	}
@@ -299,7 +342,7 @@ func rotateHubInstanceIDLocked(ctx context.Context) (HubEndpoint, error) {
 // A missing endpoint is a no-op: gate-OFF reconcile is valid on a first-run
 // system where no hub endpoint has ever been created.
 func ClearHubReconcilePendingLocked() error {
-	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked()
+	ep, witnessed, missing, err := inspectLegacyHubEndpointLocked(nil)
 	if missing || (err == nil && !ep.ReconcilePending) {
 		return nil
 	}
@@ -309,6 +352,17 @@ func ClearHubReconcilePendingLocked() error {
 	if err != nil {
 		return fmt.Errorf("clear hub reconcile pending: %w", err)
 	}
+	return clearPendingHubEndpoint(ep)
+}
+
+func (s HubReconcileEndpoint) acknowledgeLocked() error {
+	if err := s.verifyCurrentLocked(); err != nil {
+		return fmt.Errorf("clear hub reconcile pending: %w", err)
+	}
+	return clearPendingHubEndpoint(s.endpoint)
+}
+
+func clearPendingHubEndpoint(ep HubEndpoint) error {
 	ep.ReconcilePending = false
 	payload, err := json.Marshal(ep)
 	if err != nil {

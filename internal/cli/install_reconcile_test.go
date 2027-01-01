@@ -210,7 +210,7 @@ func TestReadHubEndpointGateForReconcileFailsClosedOnCorruptSettingsParent(t *te
 		t.Fatalf("seed settings parent as file: %v", err)
 	}
 
-	_, err := readHubEndpointGateForReconcile()
+	_, err := api.ReadSavedHubEndpointGate()
 	if err == nil {
 		t.Fatal("readHubEndpointGateForReconcile must fail closed when settings parent is a file")
 	}
@@ -219,6 +219,79 @@ func TestReadHubEndpointGateForReconcileFailsClosedOnCorruptSettingsParent(t *te
 	}
 	if !strings.Contains(err.Error(), "settings") {
 		t.Fatalf("error should identify settings read, got %v", err)
+	}
+}
+
+func TestReconcileHubModeKeepsCurrentClientsOnInvalidOrChangedGate(t *testing.T) {
+	const off = "gui_server.hub_endpoint_enabled: false\n"
+	for _, tc := range []struct {
+		name, settings   string
+		changeDuringPlan bool
+	}{
+		{"invalid", "gui_server.hub_endpoint_enabled: \"True\"\n", false},
+		{"null value", "gui_server.hub_endpoint_enabled: null\n", false},
+		{"no mapping", "# incomplete preferences\n", false},
+		{"another document", off + "---\ngui_server.hub_endpoint_enabled: true\n", false},
+		{"malformed settings list", off + "other: [one, two]\n", false},
+		{"malformed settings map", off + "other: {nested: value}\n", false},
+		{"changed before apply", off, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir := apitest.HardenedTempDir(t)
+			t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+			home := t.TempDir()
+			neutralizeClientConfigPathEnv(t, home)
+			if err := api.WriteStateFileBytesAtomic(api.SettingsPath(), []byte(tc.settings)); err != nil {
+				t.Fatal(err)
+			}
+			client := seedClaudeCodeConfig(t, home, map[string]any{
+				"mcphub-hub": map[string]any{"type": "http", "url": "http://127.0.0.1:9120/clients/claude-code/mcp"},
+			})
+			endpoint := filepath.Join(stateDir, "hub-mcp.endpoint.json")
+			if err := api.SecureWriteClientConfig(endpoint, []byte("{\"port\":9120,\"instance_id\":\"fixture\",\"reconcile_pending\":true}")); err != nil {
+				t.Fatal(err)
+			}
+			if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), &api.SupervisorIntentFile{
+				Version: 1, Daemons: []api.SupervisorDaemon{{TaskName: "mcp-local-hub-time-default", Server: "time", Daemon: "default", Port: 9128}},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			before := map[string][]byte{}
+			for _, p := range []string{client, endpoint} {
+				raw, err := os.ReadFile(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				before[p] = raw
+			}
+			called := false
+			t.Cleanup(api.SetTestSchedulerFactoryFn(func() (scheduler.Scheduler, error) {
+				called = true
+				if tc.changeDuringPlan {
+					if err := api.NewAPI().SettingsSet("gui_server.hub_endpoint_enabled", "true"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return &setupFakeScheduler{}, nil
+			}))
+			cmd := newInstallCmdReal()
+			var out bytes.Buffer
+			cmd.SetOut(&out)
+			cmd.SetErr(&out)
+			cmd.SilenceErrors = true
+			cmd.SilenceUsage = true
+			cmd.SetArgs([]string{"--reconcile-hub-mode"})
+			err := cmd.Execute()
+			if err == nil || !strings.Contains(err.Error(), "gate") || called != tc.changeDuringPlan {
+				t.Errorf("invalid or stale gate reached reconcile: scheduler=%v err=%v", called, err)
+			}
+			for p, want := range before {
+				got, err := os.ReadFile(p)
+				if err != nil || !bytes.Equal(got, want) {
+					t.Errorf("changed %s under invalid or stale gate", filepath.Base(p))
+				}
+			}
+		})
 	}
 }
 
@@ -339,6 +412,8 @@ func TestReconcileHubModeEndpointAdmissionAndFinalAck(t *testing.T) {
 		{name: "off-no-second-read-after-wrong-field", initial: wrongField, duringPlan: witnessed, wantRestore: true, wantType: true, wantError: "client configs reconciled"},
 		{name: "off-no-second-read-without-pending", initial: noAck, duringPlan: witnessed, wantRestore: true},
 		{name: "off-no-second-read-when-absent", duringPlan: witnessed, wantRestore: true},
+		{name: "off-new-pending-endpoint", initial: needsAck, duringPlan: "{\"port\":9133,\"instance_id\":\"later\",\"reconcile_pending\":true}", wantRestore: true, wantError: "client configs reconciled"},
+		{name: "off-byte-identical-replacement", initial: needsAck, duringPlan: needsAck, wantRestore: true, wantError: "client configs reconciled"},
 		{name: "off-fresh-witness-at-writing-ack", initial: needsAck, duringPlan: witnessed, wantRestore: true, wantWitness: true, wantError: "client configs reconciled"},
 		{name: "off-refuse-non-object", initial: "null", wantError: "before apply"},
 		{name: "on-refuse-wrong-field", initial: wrongField, gateOn: true, wantType: true, wantError: "before apply"},

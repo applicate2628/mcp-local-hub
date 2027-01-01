@@ -27,7 +27,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
-	"gopkg.in/yaml.v3"
 )
 
 // A test-only complete-outcome override; production uses the operation's API.
@@ -642,7 +641,7 @@ func renderReadinessReport(w io.Writer, rep *api.ReadinessReport) (blocked bool)
 // codex bot phase5 r3 P1 closure on PR #160 — the install flow
 // must invoke the reconciler explicitly; without this entry point
 // the Phase 5 Settings toggle would be a no-op.
-func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
+func runReconcileHubMode(cmd *cobra.Command, dryRun bool) (retErr error) {
 	a := api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
 	// 1. Read current gate state. False = OFF (default) → restore
 	//    per-daemon entries + remove the aggregate. codex bot phase5
@@ -650,7 +649,8 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 	//    silently degrade to gate-OFF (which would tear down every
 	//    mcphub-hub entry). Read errors are fatal here; only a
 	//    genuinely missing file is treated as "first-run gate OFF".
-	gateOn, gErr := readHubEndpointGateForReconcile()
+	gate, gErr := api.ReadSavedHubEndpointGate()
+	gateOn := gate.Enabled()
 	if gErr != nil {
 		return fmt.Errorf("reconcile: gate state unreadable; refusing to default to OFF (would tear down mcphub-hub entries): %w", gErr)
 	}
@@ -688,7 +688,7 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 		if lockErr != nil {
 			return fmt.Errorf("reconcile: acquire hub-mcp.lock: %w", lockErr)
 		}
-		defer func() { _ = lk.Unlock() }()
+		defer api.ReleaseAndJoin(&retErr, lk.Unlock, "release hub-mcp reconcile lock")
 	}
 
 	// 2. Load endpoint + tokens for plan header inputs (URL +
@@ -710,10 +710,12 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 	// the plan. Only gate-ON uses the endpoint in its plan, and gate-OFF
 	// dry-run neither loads it nor acquires the Hub lock.
 	var endpoint api.HubEndpoint
+	var selection api.HubReconcileEndpoint
 	var epErr, ackErr error
 	if !dryRun {
 		var missing bool
-		endpoint, missing, epErr = api.LoadHubEndpointForLegacyMutationLocked()
+		selection, missing, epErr = api.SelectHubReconcileEndpointLocked()
+		endpoint = selection.Endpoint()
 		if epErr != nil && !missing {
 			var fieldsErr *api.HubEndpointFieldDecodeError
 			if gateOn || !errors.As(epErr, &fieldsErr) {
@@ -867,7 +869,7 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 		return nil
 	}
 
-	report := api.ApplyHubReconcileInOrder(plan)
+	report, applyErr := gate.ApplyReconcileLocked(plan, selection)
 	for _, ok := range report.Succeeded {
 		fmt.Fprintf(cmd.OutOrStdout(), "✓ %s\n", ok)
 	}
@@ -887,13 +889,10 @@ func runReconcileHubMode(cmd *cobra.Command, dryRun bool) error {
 		fmt.Fprintf(cmd.OutOrStderr(), "✗ %s (%s): %s\n", f.Client, f.Phase, f.Err)
 	}
 	if len(report.Failed) > 0 {
-		return fmt.Errorf("%d client reconcile failure(s) — see stderr; rerun to converge",
-			len(report.Failed))
+		return errors.Join(fmt.Errorf("%d client reconcile failure(s) — see stderr; rerun to converge", len(report.Failed)), applyErr, ackErr)
 	}
-	// A pending endpoint may need a write. Recheck its current record under
-	// hub-mcp.lock after client application so a new witness is preserved.
-	if endpoint.ReconcilePending {
-		ackErr = api.ClearHubReconcilePendingLocked()
+	if applyErr != nil {
+		return errors.Join(applyErr, ackErr)
 	}
 	if ackErr != nil {
 		return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", ackErr)
@@ -938,66 +937,6 @@ func manifestHasInstallSignal(m *config.ServerManifest, scheduledTasks map[strin
 		return true
 	}
 	return manifestHasScheduledDaemon(m, scheduledTasks)
-}
-
-// readHubEndpointGateForReconcile returns the persisted gate state
-// for the reconcile path. Distinct semantics from the gui-package
-// helper readHubEndpointGateFromSettings (internal/gui/hub_listener.go),
-// which silently defaults to false on every read/parse error so the
-// hub-listener stays OFF when settings are unhealthy:
-//
-// codex bot phase5 r7 P2 closure on PR #160: --reconcile-hub-mode
-// performs broad destructive rewrites (gate-OFF removes the
-// `mcphub-hub` aggregate from every client). Silently defaulting
-// to OFF when the settings file is corrupt could trigger that
-// tear-down without operator intent. Distinguish:
-//
-//   - File missing: treat as gate OFF (default for a first-run
-//     system that hasn't written settings.yaml yet — the reconcile
-//     is a no-op because there's nothing to tear down).
-//   - File present but unreadable / unparseable: fail with error.
-//     Operator must repair or delete settings.yaml.
-//   - File present, parseable, but EMPTY (zero-byte or whitespace-
-//     only): fail with error. codex deep-sec phase5 r11 P2 closure
-//     on PR #160 (concurrency lane): a zero-byte read could indicate
-//     a torn write from a concurrent SettingsSet, and yaml.Unmarshal
-//     returns nil for empty input — without this check we'd silently
-//     default to gate-OFF and apply a destructive teardown.
-//   - File present, parseable, key absent: treat as gate OFF (default
-//     when the operator has never toggled the gate). codex bot phase5
-//     r15 P2 closure on PR #160 raised the concern that a partial
-//     write could parse as "key absent" — that race is now mitigated
-//     by SettingsSetIn's tempfile+rename atomic-write path (added in
-//     the same r15 commit), so cross-process readers see EITHER the
-//     pre-write file (with the prior value) OR the post-write file
-//     (with the new value), never a partial-truncate in between.
-//   - File present and parseable with content: use the persisted value.
-func readHubEndpointGateForReconcile() (bool, error) {
-	path := api.SettingsPath()
-	data, err := api.ReadStateFileInodeAnchored(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			parent := filepath.Dir(path)
-			if info, statErr := os.Lstat(parent); statErr != nil {
-				if errors.Is(statErr, os.ErrNotExist) {
-					return false, nil
-				}
-				return false, fmt.Errorf("settings parent %s unreadable: %w", parent, statErr)
-			} else if !info.IsDir() {
-				return false, fmt.Errorf("settings parent %s is not a directory", parent)
-			}
-			return false, nil
-		}
-		return false, fmt.Errorf("read settings %s: %w", path, err)
-	}
-	if len(strings.TrimSpace(string(data))) == 0 {
-		return false, fmt.Errorf("settings %s is empty (concurrent write in progress, or file corrupted); refusing to default to OFF — wait for the writer to finish, or repair the file, then retry", path)
-	}
-	raw := map[string]string{}
-	if uerr := yaml.Unmarshal(data, &raw); uerr != nil {
-		return false, fmt.Errorf("parse settings %s (delete or repair before retrying reconcile): %w", path, uerr)
-	}
-	return raw["gui_server.hub_endpoint_enabled"] == "true", nil
 }
 
 func parseInstallClientsFlag(clientsFlag string, allClients bool) ([]string, error) {
