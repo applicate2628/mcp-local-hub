@@ -59,15 +59,25 @@ func (s *windowsScheduler) RunOwned(ctx context.Context, request OwnedRunRequest
 	return nil
 }
 
-func (s *windowsScheduler) observeOwnedGUI(ctx context.Context, name string) ([]byte, error) {
-	response, err := schedulerCOM(ctx, schedulerCOMRequest{Operation: "observe_gui_task", Name: name})
+func (*noopScheduler) observeEntrypointTask(context.Context, string, bool) (ownedTaskSnapshot, error) {
+	return ownedTaskSnapshot{}, ErrTaskNotFound
+}
+
+// Strict named reads reject case aliases. A visible-only read can confirm a
+// listed definition but must never be used to infer absence.
+func (s *windowsScheduler) observeEntrypointTask(ctx context.Context, name string, visibleOnly bool) (ownedTaskSnapshot, error) {
+	response, err := schedulerCOM(ctx, schedulerCOMRequest{Operation: "observe_entrypoint_task", Name: name, VisibleOnly: visibleOnly})
 	if err != nil {
-		return nil, err
+		return ownedTaskSnapshot{}, err
 	}
 	if response.Task == nil || response.Task.XML == "" {
-		return nil, fmt.Errorf("%w: missing GUI autorun task XML", ErrTaskCorrupt)
+		return ownedTaskSnapshot{}, fmt.Errorf("%w: missing entrypoint task XML", ErrTaskCorrupt)
 	}
-	return []byte(response.Task.XML), nil
+	status, err := taskStatusFromCOM(*response.Task)
+	if err != nil {
+		return ownedTaskSnapshot{}, err
+	}
+	return ownedTaskSnapshot{status: status, xml: response.Task.XML}, nil
 }
 
 // deleteOwnedGUI uses the same native identity guard as an owned GUI launch.
