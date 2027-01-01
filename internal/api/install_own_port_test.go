@@ -17,7 +17,7 @@ import (
 // must distinguish "our own running daemon" (idempotent reinstall;
 // tolerate) from "a foreign process stole the port" (real collision;
 // fail). The helper is purely a function-pointer seam wired through
-// lookupProcess + processIdentityByPID + schedulerStatusForOwnPort,
+// stopPortPIDProbe + processIdentityByPID + schedulerStatusForOwnPort,
 // so we exercise the full three-part identity gate (bot r1 P1 + r2 P1
 // closure on PR #180): port-to-PID lookup × image OR parent-image
 // matches mcphub.exe × scheduler task state.
@@ -82,9 +82,9 @@ func TestPortHeldByOurDaemon(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			lookupProcess = func(port int) (int, uint64, int64, bool) {
-				return tc.lookupPID, 0, 0, tc.lookupOK
-			}
+			stubLegacyPortObservation(t, func(port int) (int, bool, error) {
+				return tc.lookupPID, tc.lookupOK, nil
+			})
 			processIdentityByPID = func(pid int) (string, string, bool) {
 				return tc.image, tc.parentImage, tc.identOK
 			}
@@ -124,7 +124,7 @@ func TestPortHeldByOurDaemon_NilSeams(t *testing.T) {
 	})
 
 	t.Run("nil processIdentityByPID → fail-closed", func(t *testing.T) {
-		lookupProcess = func(port int) (int, uint64, int64, bool) { return 12345, 0, 0, true }
+		stubLegacyPortObservation(t, func(port int) (int, bool, error) { return 12345, true, nil })
 		processIdentityByPID = nil
 		schedulerStatusForOwnPort = func(string) (scheduler.TaskStatus, error) {
 			return scheduler.TaskStatus{State: "Running"}, nil
@@ -135,7 +135,7 @@ func TestPortHeldByOurDaemon_NilSeams(t *testing.T) {
 	})
 
 	t.Run("nil schedulerStatusForOwnPort → fail-closed", func(t *testing.T) {
-		lookupProcess = func(port int) (int, uint64, int64, bool) { return 12345, 0, 0, true }
+		stubLegacyPortObservation(t, func(port int) (int, bool, error) { return 12345, true, nil })
 		processIdentityByPID = func(pid int) (string, string, bool) { return "mcphub.exe", "svchost.exe", true }
 		schedulerStatusForOwnPort = nil
 		if got := portHeldByOurDaemon(9129, "gdb", "default"); got != false {
@@ -174,12 +174,12 @@ func TestPreflight_AllowsSameSupervisorOwnedPortAndRejectsForeignIntentRow(t *te
 		supervisorIPCStatusFn = origStatus
 	})
 	preflightPortInUse = func(p int) bool { return p == port }
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == port {
-			return portPID, 0, 0, true
+			return portPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	processIdentityByPID = func(pid int) (string, string, bool) {
 		if pid == portPID {
 			return "mcphub.exe", "svchost.exe", true
@@ -277,12 +277,12 @@ func TestPortHeldBySupervisorIntentDaemonExternalRequiresPIDProof(t *testing.T) 
 		t.Fatal("intent row with unavailable port-owner lookup and unreachable supervisor IPC = true, want false")
 	}
 
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == port {
-			return portPID, 0, 0, true
+			return portPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	supervisorIPCStatusFn = func(context.Context) ([]DaemonStatus, error) {
 		return nil, errors.New("supervisor IPC unavailable")
 	}
@@ -368,12 +368,12 @@ func TestPortHeldBySupervisorIntentDaemonInternalPortRequiresWrapperAncestry(t *
 	supervisorIPCStatusFn = func(context.Context) ([]DaemonStatus, error) {
 		return []DaemonStatus{{TaskName: taskName, PID: wrapperPID, State: "Running"}}, nil
 	}
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == internalPort {
-			return listenerPID, 0, 0, true
+			return listenerPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 
 	processNameAndParentByPID = fakeProcessNameAndParent(map[int]struct {
 		image  string
@@ -453,12 +453,12 @@ func TestPreflight_ExternalPortDoesNotMatchSupervisorIntentInternalPort(t *testi
 	})
 
 	preflightPortInUse = func(port int) bool { return port == internalPort }
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(port int) (int, bool, error) {
 		if port == internalPort {
-			return listenerPID, 0, 0, true
+			return listenerPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	processIdentityByPID = func(pid int) (string, string, bool) {
 		if pid == listenerPID {
 			return "python.exe", "mcphub.exe", true
@@ -760,24 +760,24 @@ func TestPortHeldBySupervisorIntentDaemon_Port0StdioBridgeRecognized(t *testing.
 	supervisorIPCStatusFn = func(context.Context) ([]DaemonStatus, error) {
 		return []DaemonStatus{{TaskName: taskName, PID: daemonPID, State: "Running"}}, nil
 	}
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == bridgePort {
-			return daemonPID, 0, 0, true
+			return daemonPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	if got := portHeldBySupervisorIntentDaemon(bridgePort, "memory", "default"); !got {
 		t.Fatal("running stdio-bridge daemon (Port==0 descriptor) not recognized as self-owned; its reinstall would spuriously fail port-in-use")
 	}
 
 	// Over-claim guard: a DIFFERENT live PID owning the probed port must NOT be
 	// claimed as ours, even though the descriptor row matches the server.
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == bridgePort {
-			return daemonPID + 1, 0, 0, true // a foreign process holds the port
+			return daemonPID + 1, true, nil // a foreign process holds the port
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	if got := portHeldBySupervisorIntentDaemon(bridgePort, "memory", "default"); got {
 		t.Fatal("foreign PID holding the bridge port was claimed as ours; the live-PID proof must reject it")
 	}

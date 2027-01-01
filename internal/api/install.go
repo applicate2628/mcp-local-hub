@@ -2966,11 +2966,8 @@ func checkSecretRefs(env map[string]string) error {
 //  3. scheduler task `\mcp-local-hub-<server>-<daemon>` exists and
 //     is in State == "Running"
 //
-// Test seam: lookupProcess, processIdentityByPID, and
-// schedulerStatusForOwnPort are package vars in production wired to
-// the processes.go init helper, the wmic-or-PowerShell identity
-// lookup, and scheduler.New().Status respectively. Tests assign
-// fakes for each.
+// Both scheduler and Supervisor ownership use the same PID-only observation.
+// The scheduler path additionally checks the image, task state and user.
 func portHeldByOurDaemon(port int, server, daemon string) bool {
 	return portHeldByOurDaemonForPortArm(port, server, daemon, true)
 }
@@ -2979,11 +2976,8 @@ func portHeldByOurDaemonForPortArm(port int, server, daemon string, allowSupervi
 	if portHeldBySupervisorIntentDaemonForPortArm(port, server, daemon, allowSupervisorInternalPortMatch) {
 		return true
 	}
-	if lookupProcess == nil {
-		return false
-	}
-	pid, _, _, ok := lookupProcess(port)
-	if !ok || pid == 0 {
+	pid, ok := supervisorOwnedPortPID(port)
+	if !ok {
 		return false
 	}
 	// Image-identity gate. Accept ownership when EITHER the port-
@@ -3248,16 +3242,19 @@ const (
 // supervisorOwnedPortPIDOutcome is the single owner of "who listens on this
 // port", reporting WHY it could not answer rather than only that it could not.
 //
-// A non-nil lookupProcess that returns !ok is classified probeUnknown, not
-// probeSurfaceUnavailable: the ownership gate is only consulted for a port that
-// is already bound (fixedPortStatus gates on !portAvailable), so "bound, yet no
-// resolvable owner" is an unresolved probe — never a reason to claim the port.
+// As in killDaemonByPortOutcome, lookupProcess marks the legacy Windows
+// surface. Never invoke it for ownership: optional process metrics have no
+// bearing on the listener. For an already bound port, a missing or failed
+// observation cannot justify the descriptor-only fallback.
 func supervisorOwnedPortPIDOutcome(port int) (int, probeOutcome) {
 	if lookupProcess == nil {
 		return 0, probeSurfaceUnavailable
 	}
-	pid, _, _, ok := lookupProcess(port)
-	if !ok || pid == 0 {
+	if stopPortPIDProbe == nil {
+		return 0, probeUnknown
+	}
+	pid, found, err := stopPortPIDProbe(port)
+	if err != nil || !found || pid <= 0 {
 		return 0, probeUnknown
 	}
 	return pid, probeResolved
