@@ -11,8 +11,11 @@ package api
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/gofrs/flock"
 
 	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
@@ -457,6 +460,154 @@ func TestBuildHubReconcilePlanGateOffRemovesMcphubHubAndRestoresPerDaemon(t *tes
 	}
 }
 
+func TestHubEndpointGateUsesOnlyItsOwnRegisteredValue(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	if err := WriteStateFileBytesAtomic(SettingsPath(), []byte(PruneIdleHoursSettingKey+": invalid\n"+hubEndpointGateKey+": true\n")); err != nil {
+		t.Fatal(err)
+	}
+	gate, err := ReadSavedHubEndpointGate()
+	if err != nil || !gate.Enabled() {
+		t.Fatal("unrelated setting overrode explicit gate", err)
+	}
+}
+
+func TestApplyHubReconcilePartialApplicationSurvivesReleaseFailure(t *testing.T) {
+	hubMcpStateTestHelper(t)
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	gate, err := ReadSavedHubEndpointGate()
+	if err != nil || gate.Enabled() {
+		t.Fatal(err)
+	}
+	hub, err := AcquireHubMcpLock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := hub.Unlock(); err != nil {
+			t.Error(err)
+		}
+	}()
+	previous, unlock := applyOpsForClientForTest, flockUnlockFn
+	lockPath := SettingsPath() + ".lock"
+	defer func() {
+		applyOpsForClientForTest, flockUnlockFn = previous, unlock
+		unconfirmedLockReleasesMu.Lock()
+		delete(unconfirmedLockReleases, lockPath)
+		unconfirmedLockReleasesMu.Unlock()
+	}()
+	refused := errors.New("client refused remove")
+	releaseErr := errors.New("injected settings release failure")
+	flockUnlockFn = func(f *flock.Flock) error {
+		err := unlock(f)
+		if f.Path() == lockPath {
+			return errors.Join(err, releaseErr)
+		}
+		return err
+	}
+	writes := 0
+	applyOpsForClientForTest = func(_ string, ops []ClientUpdatePlan) error {
+		if len(ops) > 0 && ops[0].Action == ClientUpdateRemove {
+			return refused
+		}
+		writes++
+		return nil
+	}
+	report, err := gate.ApplyReconcileLocked([]ClientUpdatePlan{
+		{Client: "claude-code", Action: ClientUpdateAddReplace, EntryName: "time"},
+		{Client: "claude-code", Action: ClientUpdateRemove, EntryName: "mcphub-hub"},
+	}, HubReconcileEndpoint{})
+	if writes != 1 || len(report.Failed) != 1 || report.Failed[0].Phase != string(ClientUpdateRemove) ||
+		!errors.Is(err, releaseErr) || !IsAppliedLockReleaseUnconfirmed(err) {
+		t.Fatalf("lost applied prefix: writes=%d failures=%d release=%v", writes, len(report.Failed), err)
+	}
+}
+
+func TestApplyHubReconcileGateAndEndpointLease(t *testing.T) {
+	for _, tc := range []string{"success", "before apply", "during apply", "client failure"} {
+		t.Run(tc, func(t *testing.T) {
+			hubMcpStateTestHelper(t)
+			t.Setenv("LOCALAPPDATA", t.TempDir())
+			if err := NewAPI().SettingsSet(hubEndpointGateKey, "true"); err != nil {
+				t.Fatal(err)
+			}
+			gate, err := ReadSavedHubEndpointGate()
+			if err != nil || !gate.Enabled() {
+				t.Fatal("gate not enabled", err)
+			}
+			if _, err := EnsureHubEndpoint(9120, 1234); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := RotateHubInstanceID(); err != nil {
+				t.Fatal(err)
+			}
+			hub, err := AcquireHubMcpLock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() {
+				if err := hub.Unlock(); err != nil {
+					t.Error(err)
+				}
+			}()
+			selected, missing, err := SelectHubReconcileEndpointLocked()
+			if err != nil || missing || !selected.Endpoint().ReconcilePending {
+				t.Fatal("pending endpoint unavailable", err)
+			}
+			replace := func() {
+				if err := writeHubMcpStateFile(hubMcpEndpointFileLeaf, selected.raw); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc == "before apply" {
+				replace()
+			}
+			calls := 0
+			previous := applyOpsForClientForTest
+			defer func() { applyOpsForClientForTest = previous }()
+			applyOpsForClientForTest = func(_ string, ops []ClientUpdatePlan) error {
+				if len(ops) == 0 {
+					return nil
+				}
+				calls++
+				other := flock.New(SettingsPath() + ".lock")
+				got, lockErr := other.TryLock()
+				if got {
+					if err := other.Unlock(); err != nil {
+						t.Error(err)
+					}
+				}
+				if lockErr != nil || got {
+					t.Fatalf("settings lease not held: acquired=%v err=%v", got, lockErr)
+				}
+				if tc == "during apply" {
+					replace()
+				}
+				if tc == "client failure" {
+					return errors.New("failed client write")
+				}
+				return nil
+			}
+			plan := []ClientUpdatePlan{{Client: "claude-code", Action: ClientUpdateAddReplace, EntryName: "mcphub-hub"}}
+			report, applyErr := gate.ApplyReconcileLocked(plan, selected)
+			wantCalls := 1
+			if tc == "before apply" {
+				wantCalls = 0
+			}
+			wantErr := tc == "before apply" || tc == "during apply"
+			if (applyErr != nil) != wantErr || calls != wantCalls || (len(report.Failed) > 0) != (tc == "client failure") {
+				t.Fatalf("calls=%d failed=%d err=%v", calls, len(report.Failed), applyErr)
+			}
+			after, err := LoadHubEndpoint()
+			if err != nil || after.ReconcilePending != (tc != "success") {
+				t.Fatal("incorrect acknowledgement", err)
+			}
+			if _, err := os.Stat(SettingsPath()); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 // TestApplyHubReconcileAddsBeforeRemoves pins spec §"Crash-safe
 // reconcile ordering": within a single client config rewrite, ALL
 // AddReplace ops apply before any Remove op. The ordering matters
@@ -597,13 +748,13 @@ func TestApplyHubReconcileOpsAppliedReleaseUnconfirmedStopsSameLeaf(t *testing.T
 		client := newLSPRouterFakeClient(t, "codex-cli", true)
 		client.addErr = induced
 		client.addAppliesOnErr = true
-		err := applyOpsForClientWithDeps("codex-cli", []ClientUpdatePlan{
+		applied, err := applyOpsForClientWithDeps("codex-cli", []ClientUpdatePlan{
 			{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "mcphub-hub", URL: "http://127.0.0.1:9125/clients/codex-cli/mcp"},
 			{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "memory", URL: "http://127.0.0.1:9123/mcp"},
 			{Client: "codex-cli", Action: ClientUpdateRemove, EntryName: "legacy"},
 		}, map[string]clients.Client{"codex-cli": client}, classify)
 
-		if err == nil || !strings.Contains(err.Error(), "applied; lock release unconfirmed") {
+		if !applied || err == nil || !strings.Contains(err.Error(), "applied; lock release unconfirmed") {
 			t.Fatalf("error = %v", err)
 		}
 		if client.addCalls != 1 || client.removeCalls != 0 {
@@ -617,12 +768,12 @@ func TestApplyHubReconcileOpsAppliedReleaseUnconfirmedStopsSameLeaf(t *testing.T
 		client.entries["git"] = clients.MCPEntry{Name: "git"}
 		client.removeErr = induced
 		client.removeAppliesOnErr = true
-		err := applyOpsForClientWithDeps("codex-cli", []ClientUpdatePlan{
+		applied, err := applyOpsForClientWithDeps("codex-cli", []ClientUpdatePlan{
 			{Client: "codex-cli", Action: ClientUpdateRemove, EntryName: "memory"},
 			{Client: "codex-cli", Action: ClientUpdateRemove, EntryName: "git"},
 		}, map[string]clients.Client{"codex-cli": client}, classify)
 
-		if err == nil || !strings.Contains(err.Error(), "applied; lock release unconfirmed") {
+		if !applied || err == nil || !strings.Contains(err.Error(), "applied; lock release unconfirmed") {
 			t.Fatalf("error = %v", err)
 		}
 		if client.removeCalls != 1 {

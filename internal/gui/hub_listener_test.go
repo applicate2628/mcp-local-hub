@@ -246,6 +246,7 @@ func TestReadHubEndpointGateFromSettings_OnlyTrueIsTrue(t *testing.T) {
 		raw  string
 		want bool
 	}{
+		{"multiple documents", "gui_server.hub_endpoint_enabled: true\n---\ngui_server.hub_endpoint_enabled: false", false},
 		{"true-string", `gui_server.hub_endpoint_enabled: "true"`, true},
 		{"True-mixed", `gui_server.hub_endpoint_enabled: "True"`, false},
 		{"yes", `gui_server.hub_endpoint_enabled: "yes"`, false},

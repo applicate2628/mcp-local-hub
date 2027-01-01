@@ -592,34 +592,11 @@ func hubListenerRestartSleep(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-// readHubEndpointGateFromSettings reads gui_server.hub_endpoint_enabled
-// through the settings registry (the single owner of this setting —
-// internal/api/settings_registry.go's SettingsRegistry — via
-// (*api.API).SettingsGet, which resolves SettingsPath(), validates the
-// persisted value against the registry's TypeBool definition, and falls
-// back to the registry default ("false") on a missing file, an absent
-// key, or an out-of-domain persisted value). a is the caller's shared
-// *api.API handle (Server.Start passes s.api); a nil a falls back to a
-// throwaway instance since SettingsGet has no dependency on API's
-// in-memory state — it is a pure passthrough to SettingsPath()-rooted
-// disk reads.
-//
-// Returns false when the file is absent, the key is absent, the
-// persisted value is not exactly "true" (SettingsGet falls back to the
-// registry default on any other TypeBool value, including "True"/"1"/
-// "yes"/""), or the YAML is malformed (SettingsGet's read errors are
-// treated as gate-off here). This is the fail-closed posture spec
-// §"Settings + CLI surface" demands — a corrupt settings file MUST NOT
-// silently flip the gate on.
-func readHubEndpointGateFromSettings(a *api.API) bool {
-	if a == nil {
-		a = api.NewAPI()
-	}
-	v, err := a.SettingsGet("gui_server.hub_endpoint_enabled")
-	if err != nil {
-		return false
-	}
-	return v == "true"
+// GUI startup leaves the listener off on any read error. Reconcile must
+// propagate the same error before changing client configurations.
+func readHubEndpointGateFromSettings(_ *api.API) bool {
+	gate, err := api.ReadSavedHubEndpointGate()
+	return err == nil && gate.Enabled()
 }
 
 // startHubMcpListener implements the spec §"Bind ordering" steps 1-9.

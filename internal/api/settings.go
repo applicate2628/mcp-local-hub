@@ -244,6 +244,58 @@ func mutateRawSettingsMapLockedThen(path string, mutate func(map[string]string) 
 }
 
 func mutateSettingsMapLockedThen(path string, read func(string) (map[string]string, error), mutate func(map[string]string) error, after func(map[string]string) error) (err error) {
+	return withSettingsFileLocked(path, func(applied *bool) error {
+		raw, err := read(path)
+		if err != nil {
+			return err
+		}
+		if mutate != nil {
+			if err := mutate(raw); err != nil {
+				return err
+			}
+		}
+		// A nil mutation is a locked read/operation, never a settings rewrite.
+		// Both modes retain the same mutex/flock and release-error owner.
+		if mutate == nil {
+			if after != nil {
+				return after(raw)
+			}
+			return nil
+		}
+		data, err := yaml.Marshal(raw)
+		if err != nil {
+			return err
+		}
+		// G9 P3: route through the single hardened state-file owner
+		// (WriteStateFileBytesLockHeld — already-held per-file flock +
+		// handle-bound DACL +
+		// parent-dir relax-gate + audit event) instead of the prior
+		// hand-rolled os.CreateTemp+Chmod(0600)+os.Rename. It still writes
+		// atomically (temp+rename in the destination directory) so a
+		// cross-process reader never observes a partially-truncated
+		// settings.yaml — the property the codex bot phase5 r15 P2 closure on
+		// PR #160 established for this path — and now also installs the
+		// owner-only DACL on the file handle before any bytes hit disk.
+		if err := WriteStateFileBytesLockHeld(path, data); err != nil {
+			return fmt.Errorf("write settings file: %w", err)
+		}
+		*applied = true
+		if after != nil {
+			persisted, readErr := read(path)
+			if readErr != nil {
+				return fmt.Errorf("re-read persisted settings file: %w", readErr)
+			}
+			if err := after(persisted); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// withSettingsFileLocked keeps the ledger and release outcome with the
+// settings writer. Callers must not reenter settings while holding this lease.
+func withSettingsFileLocked(path string, op func(applied *bool) error) (err error) {
 	lockPath := path + ".lock"
 	// Check before settingsMu so a known ghost holder never waits behind an
 	// unrelated in-process writer. lockLeafLedgered rechecks after the mutex.
@@ -263,51 +315,7 @@ func mutateSettingsMapLockedThen(path string, read func(string) (map[string]stri
 	applied := false
 	defer func() { releaseAndJoinApplied(&err, release, "release settings flock", applied) }()
 
-	raw, err := read(path)
-	if err != nil {
-		return err
-	}
-	if mutate != nil {
-		if err := mutate(raw); err != nil {
-			return err
-		}
-	}
-	// A nil mutation is a locked read/operation, never a settings rewrite.
-	// Both modes retain the same mutex/flock and release-error owner.
-	if mutate == nil {
-		if after != nil {
-			return after(raw)
-		}
-		return nil
-	}
-	data, err := yaml.Marshal(raw)
-	if err != nil {
-		return err
-	}
-	// G9 P3: route through the single hardened state-file owner
-	// (WriteStateFileBytesLockHeld — already-held per-file flock +
-	// handle-bound DACL +
-	// parent-dir relax-gate + audit event) instead of the prior
-	// hand-rolled os.CreateTemp+Chmod(0600)+os.Rename. It still writes
-	// atomically (temp+rename in the destination directory) so a
-	// cross-process reader never observes a partially-truncated
-	// settings.yaml — the property the codex bot phase5 r15 P2 closure on
-	// PR #160 established for this path — and now also installs the
-	// owner-only DACL on the file handle before any bytes hit disk.
-	if err := WriteStateFileBytesLockHeld(path, data); err != nil {
-		return fmt.Errorf("write settings file: %w", err)
-	}
-	applied = true
-	if after != nil {
-		persisted, readErr := read(path)
-		if readErr != nil {
-			return fmt.Errorf("re-read persisted settings file: %w", readErr)
-		}
-		if err := after(persisted); err != nil {
-			return err
-		}
-	}
-	return nil
+	return op(&applied)
 }
 
 // legacyKeyMap maps pre-A4 unqualified keys to their canonical
@@ -383,14 +391,84 @@ var errInvalidSettingsDocument = errors.New("cannot verify complete settings doc
 // Protected settings consumers must verify the full stream before using or
 // exporting values from its only document. Keep decoder diagnostics private.
 func decodeSingleSettingsDocument(data []byte) (map[string]string, error) {
-	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	raw := map[string]string{}
-	if err := decoder.Decode(&raw); err != nil && !errors.Is(err, io.EOF) {
-		return nil, errInvalidSettingsDocument
+	if err := decodeSettingsDocumentInto(data, &raw); err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+func decodeSettingsDocumentInto(data []byte, dst any) error {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	if err := decoder.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+		return errInvalidSettingsDocument
 	}
 	var trailing yaml.Node
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return nil, errInvalidSettingsDocument
+		return errInvalidSettingsDocument
 	}
-	return raw, nil
+	return nil
+}
+
+const hubEndpointGateKey = "gui_server.hub_endpoint_enabled"
+
+// SavedHubEndpointGate is the initial routing preference, not permission
+// to bind a listener or update clients. Apply checks the same settings path.
+type SavedHubEndpointGate struct {
+	path    string
+	enabled bool
+}
+
+func (g SavedHubEndpointGate) Enabled() bool { return g.enabled }
+
+// ReadSavedHubEndpointGate is non-creating, including for first-run previews.
+// Only genuine absence selects the registry default. An unreadable preference
+// cannot authorize removal of existing aggregate client entries.
+func ReadSavedHubEndpointGate() (SavedHubEndpointGate, error) {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+	path := SettingsPath()
+	enabled, err := readHubEndpointGateAt(path)
+	if err != nil {
+		return SavedHubEndpointGate{}, err
+	}
+	return SavedHubEndpointGate{path: path, enabled: enabled}, nil
+}
+
+func readHubEndpointGateAt(path string) (bool, error) {
+	data, err := readStateFileInodeAnchored(path)
+	var fields map[string]*string
+	if errors.Is(err, os.ErrNotExist) {
+		info, statErr := os.Lstat(filepath.Dir(path))
+		if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+			return false, fmt.Errorf("inspect settings parent: %w", statErr)
+		}
+		if statErr == nil && !info.IsDir() {
+			return false, errors.New("settings parent is not a directory")
+		}
+	} else if err != nil {
+		return false, fmt.Errorf("read settings: %w", err)
+	} else {
+		// The settings writer owns a flat scalar map. Reject malformed
+		// documents as before, but validate the domain of only this key.
+		// Pointers distinguish explicit null from an omitted preference.
+		if err := decodeSettingsDocumentInto(data, &fields); err != nil || fields == nil {
+			return false, errInvalidSettingsDocument
+		}
+	}
+	def := findDef(hubEndpointGateKey)
+	if def == nil || def.Type != TypeBool {
+		return false, errors.New("hub endpoint gate definition unavailable")
+	}
+	value := def.Default
+	if saved, present := fields[hubEndpointGateKey]; present {
+		if saved == nil {
+			return false, errInvalidSettingsDocument
+		}
+		value = *saved
+	}
+	if err := validate(def, value); err != nil {
+		return false, fmt.Errorf("invalid hub endpoint gate: %w", err)
+	}
+	return value == "true", nil
 }

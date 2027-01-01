@@ -22,6 +22,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 
@@ -334,6 +335,41 @@ func BuildHubReconcilePlan(
 	return plan, nil
 }
 
+// ApplyReconcileLocked runs under the caller's hub-mcp.lock. Acquire the
+// existing settings lease last, as for project authority changes. Keep
+// planning, scheduler access and command output outside the settings lease.
+func (g SavedHubEndpointGate) ApplyReconcileLocked(plan []ClientUpdatePlan, selected HubReconcileEndpoint) (report HubReconcileReport, err error) {
+	if g.path == "" || g.path != SettingsPath() {
+		return report, errors.New("hub endpoint gate settings path changed")
+	}
+	err = withSettingsFileLocked(g.path, func(applied *bool) error {
+		current, err := readHubEndpointGateAt(g.path)
+		if err != nil {
+			return fmt.Errorf("recheck hub endpoint gate: %w", err)
+		}
+		if current != g.enabled {
+			return errors.New("hub endpoint gate changed while planning; run reconcile again")
+		}
+		if g.enabled {
+			if err := selected.verifyCurrentLocked(); err != nil {
+				return fmt.Errorf("recheck hub endpoint before apply: %w", err)
+			}
+		}
+		report, *applied = applyHubReconcileInOrder(plan)
+		if len(report.Failed) > 0 {
+			return nil
+		}
+		if selected.endpoint.ReconcilePending {
+			if err := selected.acknowledgeLocked(); err != nil {
+				return fmt.Errorf("client configs reconciled, but durable reconcile state could not be cleared: %w", err)
+			}
+			*applied = true
+		}
+		return nil
+	})
+	return report, err
+}
+
 // ApplyHubReconcileInOrder applies the plan per spec §"Crash-safe
 // reconcile ordering": within one client config rewrite, all
 // AddReplace ops execute before any Remove op. Per-client failures
@@ -345,6 +381,14 @@ func BuildHubReconcilePlan(
 // internal/clients/*.go), so the handle-relative + DACL-bound write
 // pipeline applies uniformly across JSON / TOML adapters.
 func ApplyHubReconcileInOrder(plan []ClientUpdatePlan) HubReconcileReport {
+	report, _ := applyHubReconcileInOrder(plan)
+	return report
+}
+
+// Track successful operations, including the durable prefix of a failed
+// batch. Client-level success also includes absent adapters with no writes.
+func applyHubReconcileInOrder(plan []ClientUpdatePlan) (HubReconcileReport, bool) {
+	applied := false
 	byClient := groupReconcileByClient(plan)
 	report := HubReconcileReport{}
 
@@ -368,14 +412,18 @@ func ApplyHubReconcileInOrder(plan []ClientUpdatePlan) HubReconcileReport {
 		ops := byClient[client]
 		adds, removes := partitionByAction(ops)
 		// AddReplace first.
-		if err := callApplyOpsForClient(client, adds); err != nil {
+		wrote, err := callApplyOpsForClient(client, adds)
+		applied = applied || wrote
+		if err != nil {
 			report.Failed = append(report.Failed, HubReconcileFailure{
 				Client: client, Phase: string(ClientUpdateAddReplace), Err: err.Error(),
 			})
 			continue
 		}
 		// THEN Remove.
-		if err := callApplyOpsForClient(client, removes); err != nil {
+		wrote, err = callApplyOpsForClient(client, removes)
+		applied = applied || wrote
+		if err != nil {
 			report.Failed = append(report.Failed, HubReconcileFailure{
 				Client: client, Phase: string(ClientUpdateRemove), Err: err.Error(),
 			})
@@ -383,7 +431,7 @@ func ApplyHubReconcileInOrder(plan []ClientUpdatePlan) HubReconcileReport {
 		}
 		report.Succeeded = append(report.Succeeded, client)
 	}
-	return report
+	return report, applied
 }
 
 // groupReconcileByClient groups plan ops by Client. The returned map
@@ -422,9 +470,10 @@ var applyOpsForClientForTest func(client string, ops []ClientUpdatePlan) error
 
 // callApplyOpsForClient routes through the test seam when set,
 // otherwise delegates to the production applyOpsForClient.
-func callApplyOpsForClient(client string, ops []ClientUpdatePlan) error {
+func callApplyOpsForClient(client string, ops []ClientUpdatePlan) (bool, error) {
 	if applyOpsForClientForTest != nil {
-		return applyOpsForClientForTest(client, ops)
+		err := applyOpsForClientForTest(client, ops)
+		return len(ops) > 0 && err == nil, err
 	}
 	return applyOpsForClient(client, ops)
 }
@@ -464,7 +513,7 @@ func callApplyOpsForClient(client string, ops []ClientUpdatePlan) error {
 // (each adapter declares its own Client.IsRelayStdio truth); every gate in
 // this file consults that predicate so a future relay adapter is excluded
 // automatically without editing each site.
-func applyOpsForClient(client string, ops []ClientUpdatePlan) error {
+func applyOpsForClient(client string, ops []ClientUpdatePlan) (bool, error) {
 	return applyOpsForClientWithDeps(client, ops, clients.AllClients(), clients.ClassifyClientMutation)
 }
 
@@ -473,26 +522,26 @@ func applyOpsForClientWithDeps(
 	ops []ClientUpdatePlan,
 	allClients map[string]clients.Client,
 	classify func(error) clients.ClientMutationSettlement,
-) error {
+) (applied bool, err error) {
 	if clients.IsRelayStdio(client) {
-		return nil // surfaced as a "skipped" success in the report layer
+		return applied, nil // surfaced as a "skipped" success in the report layer
 	}
 	if len(ops) == 0 {
-		return nil
+		return applied, nil
 	}
 	if classify == nil {
 		classify = clients.ClassifyClientMutation
 	}
 	c, ok := allClients[client]
 	if !ok {
-		return fmt.Errorf("unknown client %q", client)
+		return applied, fmt.Errorf("unknown client %q", client)
 	}
 	if !c.Exists() {
 		// Match the per-server install path's tolerance: a client not
 		// installed on this host produces no error, the reconcile
 		// simply skips its ops. The caller logs Succeeded so the
 		// operator sees the run-as-no-op outcome.
-		return nil
+		return applied, nil
 	}
 	for _, op := range ops {
 		switch op.Action {
@@ -504,18 +553,20 @@ func applyOpsForClientWithDeps(
 			}
 			if err := c.AddEntry(entry); err != nil {
 				if classify(err) == clients.ClientMutationAppliedReleaseUnconfirmed {
-					return fmt.Errorf("add %s in %s applied; lock release unconfirmed: %w", op.EntryName, client, err)
+					return true, fmt.Errorf("add %s in %s applied; lock release unconfirmed: %w", op.EntryName, client, err)
 				}
-				return fmt.Errorf("add %s in %s: %w", op.EntryName, client, err)
+				return applied, fmt.Errorf("add %s in %s: %w", op.EntryName, client, err)
 			}
+			applied = true
 		case ClientUpdateRemove:
 			if err := c.RemoveEntry(op.EntryName); err != nil {
 				if classify(err) == clients.ClientMutationAppliedReleaseUnconfirmed {
-					return fmt.Errorf("remove %s in %s applied; lock release unconfirmed: %w", op.EntryName, client, err)
+					return true, fmt.Errorf("remove %s in %s applied; lock release unconfirmed: %w", op.EntryName, client, err)
 				}
-				return fmt.Errorf("remove %s in %s: %w", op.EntryName, client, err)
+				return applied, fmt.Errorf("remove %s in %s: %w", op.EntryName, client, err)
 			}
+			applied = true
 		}
 	}
-	return nil
+	return applied, nil
 }

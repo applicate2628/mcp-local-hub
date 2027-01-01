@@ -112,7 +112,7 @@ var SettingsRegistry = []SettingDef{
 	// the field editable and convey the restart contract via Help text
 	// + the persisted-vs-runtime restart badge convention (deferred to
 	// a follow-up — needs actual_hub_endpoint_enabled in snapshot DTO).
-	{Key: "gui_server.hub_endpoint_enabled", Section: "gui_server", Type: TypeBool,
+	{Key: hubEndpointGateKey, Section: "gui_server", Type: TypeBool,
 		Default: "false",
 		Help:    "Expose a single aggregated hub URL per client instead of per-daemon URLs. Restart required. Hub instance ID is generated once on first start and persists across restarts; clients re-install only on explicit operator-rotation events (mcphub hub-mcp regenerate-instance-id or regenerate-token)."},
 
