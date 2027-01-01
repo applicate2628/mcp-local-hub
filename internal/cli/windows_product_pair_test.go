@@ -719,6 +719,94 @@ func TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared(t *t
 	}
 }
 
+func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
+	for _, tc := range []string{"missing restart", "missing readiness", "readiness failed", "ready"} {
+		t.Run(tc, func(t *testing.T) {
+			txn, paths, _ := newProductTxnFixture(t)
+			prior := []byte("prior-product")
+			writePairFixture(t, paths.product, prior)
+			o := &txn.Opts
+			o.Mode = WindowsProductPairModeUpgrade
+			o.FrozenPorts = []windowsProductIntentPortV1{}
+			o.PreSettlement = &windowsProductQuiescenceObservationV1{
+				Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
+					Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
+				Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+			}
+			preflight, err := inspectWindowsProductPreflight(txn)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.ReplacementAuthority.Disposition = preflight.Disposition
+			stopped := *o.PreSettlement
+			stopped.SupervisorLockReleased = true
+			receipt, err := mintWindowsProductQuiescenceReceipt(paths.product, paths.legacy, preflight, stopped,
+				func() time.Time { return time.Date(2026, 9, 29, 0, 0, 1, 0, time.UTC) })
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.ReplacementAuthority.Quiescence = &receipt
+			launch := &fixtureSupervisorLaunch{}
+			starts, waits := 0, 0
+			if tc != "missing restart" {
+				o.Deps.RestartPrior = func(path string) (SupervisorLaunch, error) {
+					starts++
+					if path != paths.product {
+						t.Fatal("wrong prior path")
+					}
+					assertPairFile(t, path, prior)
+					return launch, nil
+				}
+			}
+			unready := errors.New("prior not ready")
+			if tc != "missing readiness" {
+				o.Deps.WaitSupervisorReady = func(ctx context.Context, path string, image binaryadmission.WindowsArtifact) error {
+					waits++
+					if launch.binds != 1 || launch.handoffs != 0 || ctx.Err() != nil || path != paths.product || image.Path != path || image.SHA256 != preflight.PriorCLI.SHA256 {
+						t.Fatal("unbound readiness check")
+					}
+					if tc == "readiness failed" {
+						return unready
+					}
+					return nil
+				}
+			}
+			if err := txn.Prepare(); err != nil {
+				t.Fatal(err)
+			}
+			if !txn.prepared.journal.PriorFleetReaped {
+				t.Fatal("prior stop not recorded")
+			}
+			trigger := errors.New("injected rollback")
+			err = txn.rollback(trigger)
+			if !errors.Is(err, trigger) {
+				t.Fatal("lost original error", err)
+			}
+			raw, readErr := os.ReadFile(filepath.Join(paths.stateDir, WindowsProductRecoveryFileLeafV3))
+			if tc == "ready" {
+				if !errors.Is(readErr, os.ErrNotExist) || starts != 1 || waits != 1 || launch.handoffs != 1 || launch.aborts != 0 || errors.Is(err, ErrWindowsProductRecoveryPending) {
+					t.Fatal("verified prior did not settle", err, readErr)
+				}
+				return
+			}
+			if readErr != nil {
+				t.Fatal("lost pending journal", err, readErr)
+			}
+			j, decodeErr := decodeWindowsProductRecoveryJournalV3(raw)
+			if decodeErr != nil || !j.PriorFleetReaped || j.Phase == WindowsProductRecoverySettledRollback || launch.handoffs != 0 {
+				t.Fatal("lost restart obligation", decodeErr, err)
+			}
+			if tc == "readiness failed" {
+				if !errors.Is(err, unready) || starts != 1 || waits != 1 || launch.aborts != 1 {
+					t.Fatal("unready prior not settled", err)
+				}
+			} else if !errors.Is(err, ErrWindowsProductRecoveryPending) || starts != 0 || waits != 0 {
+				t.Fatal("missing owner must block before launch", err)
+			}
+		})
+	}
+}
+
 func TestWindowsProductTxnGUIOwnedInProcessRollbackRetainsJournalUntilFleetProof(t *testing.T) {
 	txn, paths, _ := newProductTxnFixture(t)
 	writePairFixture(t, paths.product, []byte("prior-product"))

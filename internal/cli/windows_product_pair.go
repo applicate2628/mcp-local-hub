@@ -1538,28 +1538,12 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 		return errors.Join(trigger, fmt.Errorf("%w: exact Windows product rollback failed: %w", ErrWindowsProductPairRecoveryRollback, joined))
 	}
 	priorRuntimePath, priorRuntime := canonicalRollbackRuntime(o, p)
-	if p.journal.PreSettlement != nil && p.journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
-		if p.deps.RecoverPriorSettlement == nil {
-			return errors.Join(trigger, fmt.Errorf("%w: GUI-owned prior settlement owner is unavailable", ErrWindowsProductRecoveryPending))
-		}
-		if err := p.deps.RecoverPriorSettlement(p.journal); err != nil {
-			return errors.Join(trigger, fmt.Errorf("%w: GUI-owned prior settlement: %v", ErrWindowsProductRecoveryPending, err))
-		}
-	} else if p.journal.PriorFleetReaped && priorRuntime.present && p.deps.RestartPrior != nil {
-		launch, err := p.deps.RestartPrior(priorRuntimePath)
-		if err != nil {
-			return errors.Join(trigger, fmt.Errorf("%w: restart prior supervisor: %v", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
-		}
-		recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
-		defer cancel()
-		if err := receiveStartedSupervisor(recoveryCtx, launch, supervisorExpectation(o.StateDir, priorRuntimePath, windowsProductPreimage(priorRuntime).SHA256), func() error {
-			if p.deps.WaitSupervisorReady != nil {
-				return p.deps.WaitSupervisorReady(recoveryCtx, priorRuntimePath, binaryadmission.WindowsArtifact{Path: priorRuntimePath, SHA256: windowsProductPreimage(priorRuntime).SHA256})
-			}
-			return nil
-		}); err != nil {
-			return errors.Join(trigger, fmt.Errorf("%w: prior supervisor control/readiness: %w", ErrWindowsProductPairRecoveryRollback, err))
-		}
+	var artifact *binaryadmission.WindowsArtifact
+	if priorRuntime.present {
+		artifact = &binaryadmission.WindowsArtifact{Path: priorRuntimePath, SHA256: windowsProductPreimage(priorRuntime).SHA256}
+	}
+	if err := t.restorePriorSupervisor(artifact); err != nil {
+		return errors.Join(trigger, err)
 	}
 	if err := t.cleanupCanonicalOwnedFiles(false); err != nil {
 		return errors.Join(trigger, err)
@@ -1584,6 +1568,42 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 		return errors.Join(trigger, fmt.Errorf("%w: remove settled V3 journal: %v", ErrWindowsProductPairRecoveryCleanup, err))
 	}
 	return t.finishRestoredAutorun(fmt.Errorf("%w; exact Windows product rollback completed", trigger))
+}
+
+// restorePriorSupervisor receives the prior fleet before either rollback path
+// can settle its journal. A live preimage alone does not prove a stop.
+func (t *WindowsProductTxn) restorePriorSupervisor(artifact *binaryadmission.WindowsArtifact) error {
+	p := t.prepared
+	if pre := p.journal.PreSettlement; pre != nil && pre.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
+		if p.deps.RecoverPriorSettlement == nil {
+			return fmt.Errorf("%w: GUI-owned prior settlement owner is unavailable", ErrWindowsProductRecoveryPending)
+		}
+		if err := p.deps.RecoverPriorSettlement(p.journal); err != nil {
+			return fmt.Errorf("%w: GUI-owned prior settlement: %w", ErrWindowsProductRecoveryPending, err)
+		}
+		return nil
+	}
+	if !p.journal.PriorFleetReaped {
+		return nil
+	}
+	if artifact == nil || artifact.Path == "" || !validLowerHexSHA256(artifact.SHA256) {
+		return fmt.Errorf("%w: prior supervisor image is unavailable", ErrWindowsProductRecoveryPending)
+	}
+	if p.deps.RestartPrior == nil || p.deps.WaitSupervisorReady == nil {
+		return fmt.Errorf("%w: prior supervisor restart or readiness owner is unavailable", ErrWindowsProductRecoveryPending)
+	}
+	launch, err := p.deps.RestartPrior(artifact.Path)
+	if err != nil {
+		return errors.Join(fmt.Errorf("%w: restart prior supervisor: %w", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
+	defer cancel()
+	if err := receiveStartedSupervisor(ctx, launch, supervisorExpectation(t.Opts.StateDir, artifact.Path, artifact.SHA256), func() error {
+		return p.deps.WaitSupervisorReady(ctx, artifact.Path, *artifact)
+	}); err != nil {
+		return fmt.Errorf("%w: prior supervisor control/readiness: %w", ErrWindowsProductPairRecoveryRollback, err)
+	}
+	return nil
 }
 
 func restoreLegacyWindowlessPreimage(p *windowsProductPreparedTxn, target string) error {

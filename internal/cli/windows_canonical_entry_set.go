@@ -1464,6 +1464,7 @@ func (t *WindowsProductTxn) rollbackCurrentEntryBundle(trigger error) error {
 			return errors.Join(trigger, err)
 		}
 	}
+	var artifact *binaryadmission.WindowsArtifact
 	if e.PriorRuntime != nil {
 		view, err := o.EntryBundle.prior.RuntimeProduct(ctx)
 		if err != nil {
@@ -1473,32 +1474,12 @@ func (t *WindowsProductTxn) rollbackCurrentEntryBundle(trigger error) error {
 			if err := view.ValidateOriginal(ctx); err != nil {
 				return errors.Join(trigger, err)
 			}
+			original := view.Artifact()
+			artifact = &original
 		}
-		if p.journal.PreSettlement != nil && p.journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
-			if p.deps.RecoverPriorSettlement == nil {
-				return errors.Join(trigger, ErrWindowsProductRecoveryPending)
-			}
-			if err := p.deps.RecoverPriorSettlement(p.journal); err != nil {
-				return errors.Join(trigger, err)
-			}
-		} else if p.journal.PriorFleetReaped && view != nil && p.deps.RestartPrior != nil {
-			artifact := view.Artifact()
-			launch, err := p.deps.RestartPrior(artifact.Path)
-			if err != nil {
-				return errors.Join(trigger, err, abortStartedSupervisor(launch))
-			}
-			recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
-			err = receiveStartedSupervisor(recoveryCtx, launch, supervisorExpectation(o.StateDir, artifact.Path, artifact.SHA256), func() error {
-				if p.deps.WaitSupervisorReady != nil {
-					return p.deps.WaitSupervisorReady(recoveryCtx, artifact.Path, artifact)
-				}
-				return nil
-			})
-			cancel()
-			if err != nil {
-				return errors.Join(trigger, err)
-			}
-		}
+	}
+	if err := t.restorePriorSupervisor(artifact); err != nil {
+		return errors.Join(trigger, err)
 	}
 	e.Bundle.Disposition.State = "rolled-back"
 	if err := t.persistProductJournal(); err != nil {

@@ -398,13 +398,17 @@ func rollbackWindowsProductRecovery(req windowsProductRecoveryRequest, d windows
 	var restoreErrs []error
 	guiOwnedPredecision := journal.PreSettlement != nil &&
 		journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent
-	if guiOwnedPredecision && req.RecoverPriorSettlement == nil {
-		restoreErrs = append(restoreErrs, fmt.Errorf("%w: GUI-owned prior fleet settlement owner is unavailable", ErrWindowsProductRecoveryPending))
-	}
-	if journal.Mode == WindowsProductPairModeUpgrade &&
-		journal.Phase == WindowsProductRecoverySuccessorStarting &&
-		req.RecoverPriorSettlement == nil {
-		restoreErrs = append(restoreErrs, errors.New("prior settlement recovery owner is unavailable"))
+	// A stop may precede its durable receipt. Only the recovery owner can
+	// distinguish the still-running original from a fleet that needs restart.
+	priorLive := journal.PreSettlement != nil &&
+		journal.PreSettlement.Supervisor.State == windowsProductSupervisorGracefullySettled
+	if req.RecoverPriorSettlement == nil {
+		switch {
+		case guiOwnedPredecision:
+			restoreErrs = append(restoreErrs, fmt.Errorf("%w: GUI-owned prior fleet settlement owner is unavailable", ErrWindowsProductRecoveryPending))
+		case journal.Mode == WindowsProductPairModeUpgrade && (priorLive || journal.Phase == WindowsProductRecoverySuccessorStarting):
+			restoreErrs = append(restoreErrs, fmt.Errorf("%w: prior settlement recovery owner is unavailable", ErrWindowsProductRecoveryPending))
+		}
 	}
 	if err := restoreWindowsProductPairRecoveryArtifact(productArtifact, productState, pairRecoveryDepsFromProduct(d)); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore canonical product: %w", err))
