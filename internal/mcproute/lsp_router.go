@@ -64,6 +64,7 @@ type lspRouterDeps struct {
 	BackendKindForLanguage func(language string) (string, bool)
 	ProjectDemand          func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)
 	ProjectEnrollment      func(context.Context, api.ProjectDemandEnrollment) (func(context.Context) error, error)
+	AutomaticProject       OpenAutomaticLSPProject
 	AutoRegisterFn         func(ctx context.Context, wsKey, workspacePath, language string) (*api.WorkspaceEntry, error)
 	// TrustedRootCheckFn is the authorization gate for FIRST-TOUCH
 	// auto-register. Given a resolved workspace root, it reports whether
@@ -397,12 +398,26 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 	}
 	var finishEnrollment func()
 	if scope.LocatorDirectory != "" {
-		projectWorkspace, finishEnrollment = admitLocatedLSPToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, upstreamTimeout)
-		if projectWorkspace == nil {
-			return
-		}
-		if finishEnrollment != nil {
-			defer finishEnrollment()
+		if deps.AutomaticProject != nil {
+			if !projectSession.AutomaticPinned() {
+				projectWorkspace = currentLocatedLSPWorkspace(r.Context(), deps, scope)
+			}
+			if projectWorkspace == nil {
+				if projectSession.OrdinaryProjectPinned() {
+					writeLocatedLSPProjectUnavailable(w, tb.ID)
+					return
+				}
+				s.handleLSPAutomaticToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, httpClient, upstreamTimeout)
+				return
+			}
+		} else {
+			projectWorkspace, finishEnrollment = admitLocatedLSPToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, upstreamTimeout)
+			if projectWorkspace == nil {
+				return
+			}
+			if finishEnrollment != nil {
+				defer finishEnrollment()
+			}
 		}
 	}
 	if projectWorkspace != nil {
@@ -931,6 +946,30 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 			"invalid request: notifications/* must not include id")
 		return
 	}
+	if scope.LocatorDirectory != "" && deps.AutomaticProject != nil && projectWorkspace == nil {
+		if projectSession.AutomaticPinned() {
+			if !projectSession.Refresh() {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
+			}
+			forwardLSPAutomaticNotification(r, deps, tb.Method, scope, projectSession, body, httpClient, upstreamTimeout)
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		projectWorkspace = currentLocatedLSPWorkspace(r.Context(), deps, scope)
+		if projectWorkspace == nil && projectSession.OrdinaryProjectPinned() {
+			writeLocatedLSPProjectUnavailable(w, tb.ID)
+			return
+		}
+		if !projectSession.Refresh() {
+			writeLSPProjectSessionError(w, tb.ID)
+			return
+		}
+		if projectWorkspace == nil {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+	}
 	if projectWorkspace == nil {
 		candidates := deps.Sessions.Candidates(sessionID)
 		if len(candidates) != 1 {
@@ -959,11 +998,7 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 				return
 			}
 		}
-		hdrs := map[string]string{
-			"Content-Type":         r.Header.Get("Content-Type"),
-			"Accept":               r.Header.Get("Accept"),
-			"MCP-Protocol-Version": r.Header.Get("MCP-Protocol-Version"),
-		}
+		hdrs := lspNotificationHeaders(r)
 		method, port := tb.Method, projectWorkspace.Port
 		// Resolve the audit sink BEFORE the goroutine launches (P1-1 fix): the
 		// default (deps.AuditFn nil, every production/GUI caller) falls back
@@ -985,6 +1020,14 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 		}()
 	}
 	w.WriteHeader(http.StatusAccepted)
+}
+
+func lspNotificationHeaders(r *http.Request) map[string]string {
+	return map[string]string{
+		"Content-Type":         r.Header.Get("Content-Type"),
+		"Accept":               r.Header.Get("Accept"),
+		"MCP-Protocol-Version": r.Header.Get("MCP-Protocol-Version"),
+	}
 }
 
 // forwardLSPNotificationDetached POSTs a genuine notifications/* body to the

@@ -32,8 +32,9 @@ type sessionBinding struct {
 }
 
 type projectRegistration struct {
-	id   string
-	port int
+	id        string
+	port      int
+	automatic bool
 }
 
 type projectEnrollment struct {
@@ -43,6 +44,7 @@ type projectEnrollment struct {
 
 type projectConsumer struct {
 	registration projectRegistration
+	target       AutomaticProjectTarget
 	done         chan struct{}      // current acquisition or release phase
 	cancel       context.CancelFunc // non-nil while the acquisition is pending
 	waiters      int
@@ -323,7 +325,8 @@ func (p *ProjectSession) BeginProjectNotification(ws api.WorkspaceEntry) (finish
 	}
 	pinned := p.binding.registration
 	if pinned == nil {
-		return nil, false
+		current := p.binding.consumer
+		return nil, current != nil && current.registration.automatic
 	}
 	current := p.binding.consumer
 	registration := projectRegistration{id: ws.LSPRegistrationID, port: ws.Port}
@@ -427,29 +430,53 @@ func (b *sessionBinding) finishProjectEnrollmentLocked(enrollment *projectEnroll
 // last waiter departs or the session closes. Failed and legacy (nil release)
 // acquisitions leave no hold for a subsequent request to reuse.
 func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEntry, acquire func(context.Context) (func(), error)) (bool, error) {
-	s := p.router
 	registration := projectRegistration{id: ws.LSPRegistrationID, port: ws.Port}
+	_, managed, err := p.acquireProjectConsumer(ctx, registration, func(ctx context.Context, _ string) (AutomaticProjectTarget, func(), error) {
+		release, err := acquire(ctx)
+		return AutomaticProjectTarget{}, release, err
+	})
+	return managed, err
+}
+
+type projectConsumerOpener func(context.Context, string) (AutomaticProjectTarget, func(), error)
+
+func (p *ProjectSession) acquireProjectConsumer(ctx context.Context, requested projectRegistration, open projectConsumerOpener) (AutomaticProjectTarget, bool, error) {
+	s := p.router
 	for {
 		if err := ctx.Err(); err != nil {
-			return false, err
+			return AutomaticProjectTarget{}, false, err
 		}
 		s.mu.Lock()
 		if s.sessions[p.sessionID] != p.binding {
 			s.mu.Unlock()
-			return false, ErrProjectSessionClosed
+			return AutomaticProjectTarget{}, false, ErrProjectSessionClosed
 		}
-		if pinned := p.binding.registration; pinned != nil && *pinned != registration {
+		registration := requested
+		if registration.automatic && (p.binding.project.LocatorDirectory == "" || p.binding.enrollment != nil) {
 			s.mu.Unlock()
-			return false, ErrProjectSessionRegistration
+			return AutomaticProjectTarget{}, false, ErrProjectSessionRegistration
+		}
+		if pinned := p.binding.registration; pinned != nil {
+			if registration.automatic {
+				registration.id = pinned.id
+			}
+			if *pinned != registration {
+				s.mu.Unlock()
+				return AutomaticProjectTarget{}, false, ErrProjectSessionRegistration
+			}
 		}
 		current := p.binding.consumer
+		if current != nil && current.registration.automatic != registration.automatic {
+			s.mu.Unlock()
+			return AutomaticProjectTarget{}, false, ErrProjectSessionRegistration
+		}
 		if current != nil && current.waiters == 0 && current.release == nil {
 			// An abandoned acquisition or a consumer release is settling.
 			done := current.done
 			s.mu.Unlock()
 			select {
 			case <-ctx.Done():
-				return false, ctx.Err()
+				return AutomaticProjectTarget{}, false, ctx.Err()
 			case <-done:
 				continue
 			}
@@ -462,21 +489,21 @@ func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEn
 			p.binding.consumer = current
 		} else if current.registration != registration {
 			s.mu.Unlock()
-			return false, ErrProjectSessionRegistration
+			return AutomaticProjectTarget{}, false, ErrProjectSessionRegistration
 		}
 		current.waiters++
 		done := current.done
 		s.mu.Unlock()
 		if sharedCtx != nil {
-			go p.acquireConsumer(sharedCtx, current, acquire)
+			go p.acquireConsumer(sharedCtx, current, registration.id, open)
 		}
 		return p.waitForConsumer(ctx, current, done)
 	}
 }
 
-func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectConsumer, acquire func(context.Context) (func(), error)) {
+func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectConsumer, expectedID string, open projectConsumerOpener) {
 	s := p.router
-	release, err := acquire(ctx)
+	target, release, err := open(ctx, expectedID)
 	s.mu.Lock()
 	if s.sessions[p.sessionID] != p.binding {
 		err = ErrProjectSessionClosed
@@ -489,6 +516,7 @@ func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectCo
 		}
 	}
 	if err == nil {
+		current.target = target
 		current.release = release
 	} else if release != nil {
 		s.mu.Unlock()
@@ -505,7 +533,7 @@ func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectCo
 	s.mu.Unlock()
 }
 
-func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectConsumer, done <-chan struct{}) (bool, error) {
+func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectConsumer, done <-chan struct{}) (AutomaticProjectTarget, bool, error) {
 	select {
 	case <-ctx.Done():
 	case <-done:
@@ -522,8 +550,15 @@ func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectCo
 		}
 	}
 	managed := err == nil && current.release != nil
+	var target AutomaticProjectTarget
+	if managed {
+		target = current.target
+	}
 	if managed && !current.retained {
 		current.retained = true
+		if current.registration.automatic {
+			current.registration.id = target.RegistrationID
+		}
 		if p.binding.registration == nil {
 			registration := current.registration
 			p.binding.registration = &registration
@@ -544,7 +579,7 @@ func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectCo
 	if release != nil {
 		release()
 	}
-	return managed, err
+	return target, managed, err
 }
 
 // claimConsumerReleaseLocked transfers the callback without removing the slot.
@@ -631,6 +666,10 @@ func (s *SessionRouter) removeSessionLocked(id string) func() {
 	}
 	if b.consumer != nil {
 		current := b.consumer
+		if current.registration.automatic && b.notifications != 0 {
+			// The last detached notification owns release after removal.
+			return nil
+		}
 		b.consumer = nil
 		if current.cancel != nil {
 			current.cancel()

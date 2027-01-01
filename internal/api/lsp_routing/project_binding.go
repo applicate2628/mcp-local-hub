@@ -75,13 +75,25 @@ func (r *WorkspaceResolver) resolveProjectDirectory(ctx context.Context, directo
 // PrepareProjectEnrollment qualifies a real tool call against an absent LSP
 // registration. The caller must serialize and recheck any later mutation.
 func (r *WorkspaceResolver) PrepareProjectEnrollment(ctx context.Context, directory, selector, language string, body []byte) (string, error) {
-	root, view, err := r.checkProjectEnrollmentRoot(ctx, directory, selector, language, false)
+	root, _, err := r.prepareUnregisteredProjectCall(ctx, directory, selector, language, body, false)
+	return root, err
+}
+
+// PrepareAutomaticProjectCall checks current trust and the original project
+// boundary, then returns the payload confined to that project. A fresh
+// observation excludes ordinary registrations that would claim the call.
+func (r *WorkspaceResolver) PrepareAutomaticProjectCall(ctx context.Context, directory, selector, language string, body []byte) (root string, normalized []byte, err error) {
+	return r.prepareUnregisteredProjectCall(ctx, directory, selector, language, body, true)
+}
+
+func (r *WorkspaceResolver) prepareUnregisteredProjectCall(ctx context.Context, directory, selector, language string, body []byte, fresh bool) (string, []byte, error) {
+	root, view, err := r.checkProjectEnrollmentRoot(ctx, directory, selector, language, fresh)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	nested, err := projectEnrollmentRegistryBoundaries(view, root, selector, language)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	// Keep boundaries from the same observation that proved this registration
 	// absent. Every known language can establish a nested project boundary.
@@ -103,16 +115,17 @@ func (r *WorkspaceResolver) PrepareProjectEnrollment(ctx context.Context, direct
 	}
 	observeNested := func(_, _ string) (map[string]bool, error) { return nested, nil }
 	project := api.WorkspaceEntry{WorkspacePath: root, Language: language}
-	if _, err := r.normalizeProjectToolCall(body, &project, observeNested, checkMarker); err != nil {
-		return "", errProjectEnrollmentPath
+	normalized, err := r.normalizeProjectToolCall(body, &project, observeNested, checkMarker)
+	if err != nil {
+		return "", nil, errProjectEnrollmentPath
 	}
 	if current, err := api.ProjectBindingSelector(root); err != nil || current != selector {
-		return "", errProjectOriginIdentity
+		return "", nil, errProjectOriginIdentity
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return root, nil
+	return root, normalized, nil
 }
 
 // CheckProjectEnrollmentRoot rechecks the trusted physical boundary and its
