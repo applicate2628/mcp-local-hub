@@ -303,7 +303,7 @@ func TestR65StopBatchUsesAcceptedRouteAndPreservesSiblingIntake(t *testing.T) {
 			})
 			if result.err != nil || len(result.applicationErrors) != 0 || len(terminated) != 1 ||
 				terminated[0].TaskName != target.TaskName || terminated[0].Port != target.Port {
-				t.Fatalf("wrong explicit stop result: %+v effects=%+v", result, terminated)
+				t.Fatalf("wrong explicit stop result: err=%v result=%+v effects=%+v", result.err, result, terminated)
 			}
 			gotRoute, found := ctrl.intentCache.LookupCanonical(route.TaskName)
 			if !found || gotRoute.Port != route.Port {
