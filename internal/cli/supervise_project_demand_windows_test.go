@@ -4,30 +4,89 @@ package cli
 
 import (
 	"context"
+	"debug/buildinfo"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
+	"mcp-local-hub/internal/api/lsp_routing"
+	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/daemon"
 )
 
-const nativeProjectDemandSelectorFile = "demand-selector"
+const (
+	nativeProjectDemandSelectorFile = "demand-selector"
+	nativeProjectDemandProductEnv   = "MCPHUB_TEST_DEMAND_PRODUCT"
+	nativeProjectDemandOccupiedFile = "demand-check-occupied-port"
+	nativeProjectDemandGoplsFile    = "demand-call-gopls"
+	nativeProjectDemandModulePrefix = "fixture.invalid/"
+)
 
 func TestRouteProjectDemandNativeWindows(t *testing.T) {
 	testRouteAggregateStatusNative(t, routeAggregateNativeProjectDemand)
 }
 
-type nativeProjectDemandFixture struct {
-	h          *loopStaleExitHarness
-	active     string
-	dormant    string
-	terminated atomic.Int32
+func TestRouteProjectDemandNativeWindowsProduct(t *testing.T) {
+	testRouteAggregateStatusNative(t, routeAggregateNativeProductDemand)
 }
 
-func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe string) *nativeProjectDemandFixture {
+func nativeProjectDemandProduct(t *testing.T) string {
+	t.Helper()
+	product := os.Getenv(nativeProjectDemandProductEnv)
+	if product == "" {
+		t.Skip("set " + nativeProjectDemandProductEnv + " to run the workspace-proxy product fixture")
+	}
+	if !filepath.IsAbs(product) {
+		t.Fatalf("%s must name an absolute executable path", nativeProjectDemandProductEnv)
+	}
+	info, err := os.Stat(product)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Mode().IsRegular() {
+		t.Fatalf("%s must name a regular executable file", nativeProjectDemandProductEnv)
+	}
+	build, err := buildinfo.ReadFile(product)
+	if err != nil {
+		t.Fatalf("read workspace-proxy test executable build info: %v", err)
+	}
+	if build.Path != "mcp-local-hub/cmd/mcphub" {
+		t.Fatalf("%s must name a build of mcp-local-hub/cmd/mcphub", nativeProjectDemandProductEnv)
+	}
+	for _, setting := range build.Settings {
+		if setting.Key == "-tags" && slices.Contains(strings.Fields(strings.ReplaceAll(setting.Value, ",", " ")), "test_state_path_env") {
+			return product
+		}
+	}
+	t.Fatalf("%s executable must be built with -tags=test_state_path_env", nativeProjectDemandProductEnv)
+	return ""
+}
+
+type nativeProjectDemandFixture struct {
+	h            *loopStaleExitHarness
+	active       string
+	dormant      string
+	terminated   atomic.Int32
+	checkProcess func(*testing.T, bool)
+	organic      bool
+}
+
+func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, product string) *nativeProjectDemandFixture {
 	t.Helper()
 	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
 	localAppData := filepath.Join(fixtureDir, "local-app-data")
@@ -41,12 +100,25 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe strin
 	if err := registry.Load(); err != nil {
 		t.Fatal(err)
 	}
+	ports := [2]int{9131, 9132}
+	if product != "" {
+		ports = nativeProjectDemandPorts(t)
+		exe = product
+	}
 	var descriptors []api.SupervisorDaemon
 	var selector string
 	for i, name := range []string{"active", "dormant"} {
 		dir := filepath.Join(fixtureDir, name)
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
+		}
+		if product != "" {
+			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module "+nativeProjectDemandModulePrefix+name+"\n\ngo 1.22\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 		root, err := api.CanonicalWorkspacePath(dir)
 		if err != nil {
@@ -61,7 +133,7 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe strin
 		}
 		row := api.WorkspaceEntry{
 			WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, ProjectSelector: id,
-			Language: "go", Backend: "gopls-mcp", Port: 9131 + i, LSPRegistrationID: "native-" + name,
+			Language: "go", Backend: "gopls-mcp", Port: ports[i], LSPRegistrationID: "native-" + name,
 		}
 		row.TaskName = api.LSPTaskNameForWorkspaceLanguage(row.WorkspaceKey, row.Language)
 		registry.Put(row)
@@ -86,14 +158,73 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe strin
 	if err := os.WriteFile(filepath.Join(fixtureDir, nativeProjectDemandSelectorFile), []byte(selector), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	organic := product != "" && os.Getenv("MCPHUB_TEST_DEMAND_GOPLS") == "1"
+	if organic {
+		if _, err := exec.LookPath("gopls"); err != nil {
+			t.Fatalf("MCPHUB_TEST_DEMAND_GOPLS requires gopls on PATH: %v", err)
+		}
+		t.Setenv("APPDATA", apitest.HardenedDir(t, filepath.Join(fixtureDir, "go-config")))
+		t.Setenv("GOENV", "off")
+		t.Setenv("GOFLAGS", "")
+		t.Setenv("GOPACKAGESDRIVER", "off")
+		t.Setenv("GOWORK", "off")
+		t.Setenv("GOPATH", filepath.Join(fixtureDir, "go-path"))
+		t.Setenv("GOMODCACHE", filepath.Join(fixtureDir, "go-mod-cache"))
+		t.Setenv("GOCACHE", filepath.Join(fixtureDir, "go-build-cache"))
+		t.Setenv("GOPROXY", "off")
+		t.Setenv("GONOPROXY", "none")
+		t.Setenv("GOSUMDB", "off")
+		t.Setenv("GOTOOLCHAIN", "local")
+		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandGoplsFile)
+	}
 
-	f := &nativeProjectDemandFixture{active: descriptors[0].TaskName, dormant: descriptors[1].TaskName}
+	f := &nativeProjectDemandFixture{active: descriptors[0].TaskName, dormant: descriptors[1].TaskName, organic: organic}
 	h := newLoopStaleExitHarness(t, f.active)
 	f.h = h
 	t.Cleanup(h.ctrl.projectDemandWorkers.join)
 	h.ctrl.intentCache.Refresh(intent)
+	if product == "" {
+		f.attachControlledProcess(t, descriptors[0].Port)
+	} else {
+		attachNativeDemandProcess(t, f, stateDir, descriptors[0], descriptors[1])
+		if f.checkProcess == nil {
+			t.Fatal("missing native workspace-proxy verifier")
+		}
+		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandOccupiedFile)
+	}
+	for _, task := range []string{f.active, f.dormant} {
+		h.post(api.LoopEvent{Kind: api.EvStart, TaskName: task})
+	}
+	if h.spawnCalls.Load() != 0 {
+		t.Fatal("project spawned before native Route demand")
+	}
+	return f
+}
+
+func nativeProjectDemandPorts(t *testing.T) (ports [2]int) {
+	t.Helper()
+	// Keep both reservations open together so the two fixture projects get
+	// distinct ports. The supervisor's prelaunch gate verifies vacancy again.
+	for i := range ports {
+		listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := listener.Close(); err != nil {
+				t.Error(err)
+			}
+		}()
+		ports[i] = listener.Addr().(*net.TCPAddr).Port
+	}
+	return ports
+}
+
+func (f *nativeProjectDemandFixture) attachControlledProcess(t *testing.T, activePort int) {
+	t.Helper()
+	h := f.h
 	h.ctrl.portOwnerFn = func(port int) (int, bool, error) {
-		if port != descriptors[0].Port {
+		if port != activePort {
 			return 0, false, nil
 		}
 		child, _ := h.tracker.Get(f.active)
@@ -117,19 +248,28 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe strin
 		}
 		return terminationOutcome{Kind: terminationOutcomeTerminated, Expected: child}
 	}
-	for _, task := range []string{f.active, f.dormant} {
-		h.post(api.LoopEvent{Kind: api.EvStart, TaskName: task})
-	}
-	if h.spawnCalls.Load() != 0 {
-		t.Fatal("project spawned before native Route demand")
-	}
-	return f
 }
 
 func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, dir string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+	if f.checkProcess != nil {
+		awaitNativeProjectDemandPhase(t, ctx, dir, "occupied-port-refused")
+		if f.h.spawnCalls.Load() != 0 || f.terminated.Load() != 0 {
+			t.Fatalf("occupied port caused a project process effect: launches=%d terminations=%d",
+				f.h.spawnCalls.Load(), f.terminated.Load())
+		}
+		publishNativeProjectDemandPhase(t, dir, "release-occupied-port")
+	}
+	if f.organic {
+		awaitNativeProjectDemandPhase(t, ctx, dir, "route-tools-listed")
+		if f.h.spawnCalls.Load() != 0 || f.terminated.Load() != 0 ||
+			f.h.ctrl.projectDemand.current(f.active) != nil || f.h.ctrl.projectDemand.current(f.dormant) != nil {
+			t.Fatal("Route initialization or tool discovery acquired project demand")
+		}
+		publishNativeProjectDemandPhase(t, dir, "call-route-tool")
+	}
 	awaitNativeProjectDemandPhase(t, ctx, dir, "operation-released")
 	demand := &f.h.ctrl.projectDemand
 	demand.mu.Lock()
@@ -142,12 +282,18 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 		t.Fatalf("operation release did not leave one live consumer: held=%t dormant=%t launches=%d terminations=%d",
 			held, dormant, f.h.spawnCalls.Load(), f.terminated.Load())
 	}
+	if f.checkProcess != nil {
+		f.checkProcess(t, true)
+	}
 	publishNativeProjectDemandPhase(t, dir, "release-consumer")
 	awaitNativeProjectDemandPhase(t, ctx, dir, "consumer-released")
 	state, _ := f.h.ctrl.GetSMState(f.active)
 	if state != api.StIdle || demand.current(f.active) != nil || f.h.spawnCalls.Load() != 1 || f.terminated.Load() != 1 {
 		t.Fatalf("last release did not settle project custody: state=%s launches=%d terminations=%d",
 			state, f.h.spawnCalls.Load(), f.terminated.Load())
+	}
+	if f.checkProcess != nil {
+		f.checkProcess(t, false)
 	}
 }
 
@@ -157,6 +303,17 @@ func runNativeProjectDemandChild(t *testing.T, ctx context.Context, launch api.R
 	t.Cleanup(api.SetDaemonStateRootForTest(launch.StateDir))
 	row, err := api.ResolveProjectDemandBinding(ctx, selector, "go")
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, nativeProjectDemandOccupiedFile)); err == nil {
+		checkNativeProjectDemandOccupiedPort(t, ctx, dir, row)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, nativeProjectDemandGoplsFile)); err == nil {
+		runNativeProjectDemandPublicRoute(t, ctx, dir, row)
+		return
+	} else if !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
 	}
 	acquire := func(consumer bool) func(context.Context) error {
@@ -189,6 +346,174 @@ func runNativeProjectDemandChild(t *testing.T, ctx context.Context, launch api.R
 	}
 	publishNativeProjectDemandPhase(t, dir, "consumer-released")
 	awaitNativeProjectDemandPhase(t, ctx, dir, "release")
+}
+
+func runNativeProjectDemandPublicRoute(t *testing.T, ctx context.Context, dir string, row api.WorkspaceEntry) {
+	t.Helper()
+	server := httptest.NewUnstartedServer(nil)
+	defer server.Close()
+	port := server.Listener.Addr().(*net.TCPAddr).Port
+	cmd := &cobra.Command{}
+	cmd.SetErr(io.Discard)
+	routes, stores, err := buildRouteServer(cmd, port)
+	if err != nil {
+		t.Fatalf("build native fixture Route: %v", err)
+	}
+	t.Cleanup(routes.CloseLSPProjectDemand)
+	if stores.lsp == nil {
+		t.Fatal("native fixture Route has no LSP session store")
+	}
+	handler := routes.RouteHandler()
+	handled := make(chan struct{}, 1)
+	server.Config = newRouteHTTPServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler.ServeHTTP(w, r)
+		// Wait for Route's deferred operation release even when the HTTP
+		// client has already read the complete response body.
+		handled <- struct{}{}
+	}))
+	server.Start()
+	client := &http.Client{
+		Transport: &http.Transport{DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	publicURL := clients.HubLoopbackURL(port, "/lsp/"+row.Language+"/mcp/project/"+row.ProjectSelector)
+	var sessionID, protocolVersion string
+	request := func(step, method, body string, wantStatus int) (http.Header, []byte) {
+		t.Helper()
+		reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		req, err := http.NewRequestWithContext(reqCtx, method, publicURL, strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("construct public Route %s request: %v", step, err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json")
+		if sessionID != "" {
+			req.Header.Set("Mcp-Session-Id", sessionID)
+			req.Header.Set("MCP-Protocol-Version", protocolVersion)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("public Route %s transport failed: %v", step, err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != wantStatus {
+			t.Fatalf("public Route %s returned HTTP %d, want %d", step, resp.StatusCode, wantStatus)
+		}
+		// The fixture tool catalog and module report fit the existing
+		// materialization probe's response budget.
+		const responseLimit = 64 << 10
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, responseLimit+1))
+		if err != nil || len(raw) > responseLimit {
+			t.Fatalf("could not read the bounded public Route %s response", step)
+		}
+		select {
+		case <-handled:
+		case <-reqCtx.Done():
+			t.Fatalf("public Route %s did not finish: %v", step, reqCtx.Err())
+		}
+		return resp.Header, raw
+	}
+
+	headers, raw := request("initialize", http.MethodPost, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"native-project-demand-test","version":"1"}}}`, http.StatusOK)
+	result := readNativeProjectDemandRouteResult(t, raw, "initialize", "1")
+	var initialized struct {
+		ProtocolVersion string `json:"protocolVersion"`
+	}
+	sessionID = headers.Get("Mcp-Session-Id")
+	if err := json.Unmarshal(result, &initialized); err != nil || initialized.ProtocolVersion == "" || !lsp_routing.IsProjectSessionID(sessionID) {
+		t.Fatal("public Route initialize did not establish a project session")
+	}
+	protocolVersion = initialized.ProtocolVersion
+	request("initialized notification", http.MethodPost, `{"jsonrpc":"2.0","method":"notifications/initialized"}`, http.StatusAccepted)
+	_, raw = request("tools/list", http.MethodPost, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, http.StatusOK)
+	result = readNativeProjectDemandRouteResult(t, raw, "tools/list", "2")
+	var listed struct {
+		Tools []struct{ Name string } `json:"tools"`
+	}
+	if err := json.Unmarshal(result, &listed); err != nil || !slices.ContainsFunc(listed.Tools, func(tool struct{ Name string }) bool {
+		return tool.Name == "go_workspace"
+	}) {
+		t.Fatal("public Route tools/list did not advertise go_workspace")
+	}
+	publishNativeProjectDemandPhase(t, dir, "route-tools-listed")
+	awaitNativeProjectDemandPhase(t, ctx, dir, "call-route-tool")
+
+	_, raw = request("go_workspace", http.MethodPost, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"go_workspace","arguments":{}}}`, http.StatusOK)
+	checkNativeProjectDemandGoWorkspace(t, readNativeProjectDemandRouteResult(t, raw, "go_workspace", "3"))
+	publishNativeProjectDemandPhase(t, dir, "operation-released")
+	awaitNativeProjectDemandPhase(t, ctx, dir, "release-consumer")
+	request("session DELETE", http.MethodDelete, "", http.StatusNoContent)
+	publishNativeProjectDemandPhase(t, dir, "consumer-released")
+	awaitNativeProjectDemandPhase(t, ctx, dir, "release")
+}
+
+func readNativeProjectDemandRouteResult(t *testing.T, raw []byte, step, id string) json.RawMessage {
+	t.Helper()
+	var reply daemon.JSONRPCResponse
+	if err := json.Unmarshal(raw, &reply); err != nil || reply.Jsonrpc != "2.0" || string(reply.ID) != id {
+		t.Fatalf("public Route %s did not return the matching JSON-RPC reply", step)
+	}
+	if reply.Error != nil {
+		t.Fatalf("public Route %s returned JSON-RPC error %d", step, reply.Error.Code)
+	}
+	return reply.Result
+}
+
+func checkNativeProjectDemandGoWorkspace(t *testing.T, raw json.RawMessage) {
+	t.Helper()
+	var result *struct {
+		IsError bool `json:"isError"`
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"content"`
+	}
+	if err := json.Unmarshal(raw, &result); err != nil || result == nil || result.IsError {
+		t.Fatal("go_workspace did not return a successful tool result")
+	}
+	for _, content := range result.Content {
+		if content.Type == "text" && strings.Contains(content.Text, "(module "+nativeProjectDemandModulePrefix+"active)") {
+			return
+		}
+	}
+	t.Fatal("go_workspace did not identify the active fixture module")
+}
+
+func checkNativeProjectDemandOccupiedPort(t *testing.T, ctx context.Context, dir string, row api.WorkspaceEntry) {
+	t.Helper()
+	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: row.Port})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := listener.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	checkOwner := func() {
+		t.Helper()
+		pid, found, err := api.LoopbackPortOwnerPIDContext(ctx, row.Port)
+		if err != nil || !found || pid != os.Getpid() {
+			t.Fatalf("fixture listener lost port %d: pid=%d found=%t error=%v", row.Port, pid, found, err)
+		}
+	}
+	checkOwner()
+	release, err := routeProjectDemand(ctx, row, true)
+	if release != nil {
+		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), api.SupervisorAggregateStatusTimeout)
+		defer cancel()
+		t.Fatalf("occupied port unexpectedly returned a hold: acquire=%v release=%v", err, release(releaseCtx))
+	}
+	var refusal *api.IPCErr
+	if !errors.As(err, &refusal) || refusal.Code != "PROJECT_DEMAND_UNAVAILABLE" {
+		t.Fatalf("occupied port did not receive a supervisor refusal: %v", err)
+	}
+	checkOwner()
+	publishNativeProjectDemandPhase(t, dir, "occupied-port-refused")
+	awaitNativeProjectDemandPhase(t, ctx, dir, "release-occupied-port")
 }
 
 func publishNativeProjectDemandPhase(t *testing.T, dir, phase string) {

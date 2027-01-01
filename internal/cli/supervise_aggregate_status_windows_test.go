@@ -86,6 +86,7 @@ const (
 	routeAggregateNativeStop
 	routeAggregateNativeWriteFailures
 	routeAggregateNativeProjectDemand
+	routeAggregateNativeProductDemand
 )
 
 func TestRouteAggregateStatusNativePeers(t *testing.T) {
@@ -156,6 +157,10 @@ func (c *routeAggregateFaultConn) Write(p []byte) (int, error) {
 
 func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeCase) {
 	t.Helper()
+	var product string
+	if scenario == routeAggregateNativeProductDemand {
+		product = nativeProjectDemandProduct(t)
+	}
 	deadline, finite := t.Deadline()
 	if !finite {
 		t.Fatal("aggregate status transport test requires its runner deadline")
@@ -203,8 +208,13 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	exe := owner.launch.Peer.ImagePath
 	fixtureDir := t.TempDir()
 	var demand *nativeProjectDemandFixture
-	if scenario == routeAggregateNativeProjectDemand {
-		demand = newNativeProjectDemandFixture(t, fixtureDir, stateDir, exe)
+	if scenario == routeAggregateNativeProjectDemand || product != "" {
+		demand = newNativeProjectDemandFixture(t, fixtureDir, stateDir, exe, product)
+		if product != "" {
+			// The real proxy commits backend readiness over the same IPC
+			// dispatcher that authenticates the original Route generation.
+			tracker = demand.h.tracker
+		}
 	}
 	cmd := exec.Command(exe, "-test.run=^TestRouteAggregateStatusNativeChild$", "-test.timeout=20s")
 	cmd.Env = append(os.Environ(), routeAggregateFixtureChild+"="+fixtureDir)
