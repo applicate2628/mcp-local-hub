@@ -72,6 +72,10 @@ func (e *mcpProbeSessionCleanupBodyError) Unwrap() []error {
 // externally observable lifecycle operation and the caller has no idempotency
 // proof beyond the server's response).
 func terminateMCPProbeSession(client *http.Client, endpoint, sessionID string, timeout time.Duration) (mcpProbeSessionCleanupResult, error) {
+	return terminateMCPProbeSessionWithProtocol(client, endpoint, sessionID, "", timeout)
+}
+
+func terminateMCPProbeSessionWithProtocol(client *http.Client, endpoint, sessionID, negotiatedProtocol string, timeout time.Duration) (mcpProbeSessionCleanupResult, error) {
 	if client == nil {
 		return mcpProbeSessionCleanupResult{}, fmt.Errorf("session cleanup client is nil")
 	}
@@ -92,6 +96,9 @@ func terminateMCPProbeSession(client *http.Client, endpoint, sessionID string, t
 		return mcpProbeSessionCleanupResult{}, err
 	}
 	req.Header.Set("Mcp-Session-Id", sessionID)
+	if negotiatedProtocol != "" {
+		req.Header.Set("MCP-Protocol-Version", negotiatedProtocol)
+	}
 	requestClient := *client
 	requestClient.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse

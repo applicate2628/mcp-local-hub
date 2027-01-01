@@ -1,9 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"mcp-local-hub/internal/mcpcompat/readinesswire"
 )
@@ -167,7 +172,66 @@ func ProbeMCPReadinessContext(ctx context.Context, port int) MCPReadinessResult 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return mcpReadinessResultFromProbe(singleHealthProbeContext(ctx, port))
+	return mcpReadinessResultFromProbe(singleHealthProbeContext(ctx, port, nil))
+}
+
+// MCPReportedVersion is the server's own initialize response. It does not
+// identify an installed package or prove which process owns the target port.
+type MCPReportedVersion struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// ProbeMCPReportedVersionContext reads the server's version in one readiness
+// exchange. For a sessionful server it requires confirmed session cleanup.
+func ProbeMCPReportedVersionContext(ctx context.Context, port int) (MCPReportedVersion, error) {
+	if port < 1 || port > 65535 {
+		return MCPReportedVersion{}, &MCPReadinessError{Result: mcpReadinessResultFromProbe(nil)}
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var version MCPReportedVersion
+	result := mcpReadinessResultFromProbe(singleHealthProbeContext(ctx, port, &version))
+	if result.State != MCPReadinessReady {
+		return MCPReportedVersion{}, &MCPReadinessError{Result: result}
+	}
+	return version, nil
+}
+
+func mcpProbeReplyMatches(version, id json.RawMessage, expected int) bool {
+	var jsonrpc string
+	var replyID int
+	return json.Unmarshal(version, &jsonrpc) == nil && jsonrpc == "2.0" &&
+		json.Unmarshal(id, &replyID) == nil && replyID == expected
+}
+
+func mcpReportedInitialize(raw []byte) (MCPReportedVersion, string) {
+	payload := extractSSEPayload(raw)
+	var reply struct {
+		Version json.RawMessage `json:"jsonrpc"`
+		ID      json.RawMessage `json:"id"`
+		Error   json.RawMessage `json:"error"`
+		Result  *struct {
+			Protocol   string          `json:"protocolVersion"`
+			ServerInfo json.RawMessage `json:"serverInfo"`
+		} `json:"result"`
+	}
+	if !utf8.Valid(payload) || json.Unmarshal(payload, &reply) != nil || !mcpProbeReplyMatches(reply.Version, reply.ID, 1) ||
+		reply.Result == nil || (len(reply.Error) != 0 && !bytes.Equal(reply.Error, []byte("null"))) {
+		return MCPReportedVersion{}, ""
+	}
+	protocol := reply.Result.Protocol
+	if protocol == "" || strings.IndexFunc(protocol, func(r rune) bool { return r < '!' || r > '~' }) >= 0 {
+		return MCPReportedVersion{}, ""
+	}
+	var info MCPReportedVersion
+	if json.Unmarshal(reply.Result.ServerInfo, &info) != nil || strings.TrimSpace(info.Name) == "" ||
+		strings.TrimSpace(info.Version) == "" || strings.ContainsFunc(info.Name, unicode.IsControl) ||
+		strings.ContainsFunc(info.Version, unicode.IsControl) {
+		return MCPReportedVersion{}, protocol
+	}
+	return info, protocol
 }
 
 // ProbeMCPStartupReadinessContext runs the same probe for a newly started
@@ -180,7 +244,7 @@ func ProbeMCPStartupReadinessContext(ctx context.Context, port int) MCPReadiness
 			// The startup exchange is bounded by ctx alone.
 			client := *cleanupClient
 			client.Timeout = 0
-			return mcpReadinessResultFromProbe(exchangeMCPHealthProbe(ctx, port, &client, cleanupClient))
+			return mcpReadinessResultFromProbe(exchangeMCPHealthProbe(ctx, port, &client, cleanupClient, nil))
 		}
 	}
 	return mcpReadinessResultFromProbe(nil)
