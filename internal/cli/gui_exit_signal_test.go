@@ -278,39 +278,27 @@ func TestObserveGUIExitSignal_ClosedChannelSkipsEmit(t *testing.T) {
 // server / tray needed, so the join itself is finally mutation-guarded.
 // ---------------------------------------------------------------------------
 
-// TestStartGUIExitSignalObserver_StopJoinsObserverGoroutine proves the
-// returned stop function's WaitGroup.Wait() genuinely blocks until the
-// observer goroutine finishes — not merely that stop() returns "eventually"
-// by coincidence. It injects a fake `observe` function (in place of
-// observeGUIExitSignal) that sleeps for an observable duration before
-// returning, so a stop() that fails to join would return near-instantly
-// instead.
-//
-// MUTATION: remove wg.Add(1)/wg.Done()/wg.Wait() from
-// startGUIExitSignalObserver (the exact class of removal the round-3 review
-// caught with no test catching it) — this test's elapsed-time assertion
-// fails (stop() returns before the fake observe's sleep completes).
+// TestStartGUIExitSignalObserver_StopJoinsObserverGoroutine checks completion
+// directly. Delay the observer after cancellation to expose a missing join
+// without comparing elapsed times measured by two different goroutines.
 func TestStartGUIExitSignalObserver_StopJoinsObserverGoroutine(t *testing.T) {
-	const observerDelay = 150 * time.Millisecond
-	observeStarted := make(chan struct{})
-	fakeObserve := func(_ context.Context, _ <-chan os.Signal, _ context.CancelFunc, _ func(gui.GUIExitReason, map[string]any)) {
-		close(observeStarted)
-		time.Sleep(observerDelay)
+	finished := make(chan struct{})
+	observe := func(ctx context.Context, _ <-chan os.Signal, _ context.CancelFunc, _ func(gui.GUIExitReason, map[string]any)) {
+		defer close(finished)
+		select {
+		case <-ctx.Done():
+			time.Sleep(150 * time.Millisecond)
+		case <-time.After(2 * time.Second):
+			t.Error("stop did not cancel the observer before joining")
+		}
 	}
-
-	_, stop := startGUIExitSignalObserver(context.Background(), fakeObserve, func(gui.GUIExitReason, map[string]any) {})
-
-	select {
-	case <-observeStarted:
-	case <-time.After(2 * time.Second):
-		t.Fatal("observer goroutine never started")
-	}
-
-	start := time.Now()
+	_, stop := startGUIExitSignalObserver(t.Context(), observe, func(gui.GUIExitReason, map[string]any) {})
 	stop()
-	elapsed := time.Since(start)
-	if elapsed < observerDelay {
-		t.Fatalf("stop() returned after %s, want at least %s (the WaitGroup join must block until the observer goroutine finishes)", elapsed, observerDelay)
+	select {
+	case <-finished:
+	default:
+		t.Error("stop returned before the observer finished")
+		<-finished
 	}
 }
 
