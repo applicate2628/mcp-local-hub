@@ -107,9 +107,18 @@ func openSerenaPublisherFixture(t *testing.T) (ctx context.Context, stateDir str
 	if testDeadline, ok := t.Deadline(); ok && testDeadline.Before(deadline) {
 		deadline = testDeadline
 	}
-	ctx, cancel := context.WithDeadline(context.Background(), deadline)
-	t.Cleanup(cancel)
-	scope, err := api.OpenSerenaQualificationNamespace(ctx, stateDir)
+	// Each preparation adds CleanupLimit to its work deadline. Reserve it
+	// once inside the original namespace lifetime, including for later
+	// preparations that start after the initial setup allowance was used.
+	workEnd := deadline.Add(-policy.CleanupLimit)
+	if !time.Now().Before(workEnd) {
+		t.Fatal("Serena qualification has no work interval before reserved cleanup")
+	}
+	scopeCtx, cancelScope := context.WithDeadline(context.Background(), deadline)
+	t.Cleanup(cancelScope)
+	ctx, cancelWork := context.WithDeadline(scopeCtx, workEnd)
+	t.Cleanup(cancelWork)
+	scope, err := api.OpenSerenaQualificationNamespace(scopeCtx, stateDir)
 	if err != nil {
 		t.Fatalf("open private Serena qualification namespace: %v", err)
 	}
