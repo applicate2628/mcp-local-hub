@@ -77,6 +77,133 @@ func TestWindowsProductRecoveryRollsBackPredecisionProductTasksLegacyAndReceipts
 	}
 }
 
+func TestWindowsProductRecoveryInterruptedReceiptRestore(t *testing.T) {
+	for _, fault := range []string{"before-write", "after-write", "write-not-applied", "remove-not-applied", "ambiguous-absence", "writer-reuses-buffer"} {
+		t.Run(fault, func(t *testing.T) {
+			f := newProductRecoveryV3Fixture(t, WindowsProductRecoverySuccessorStarting)
+			cause := errors.New("interrupted receipt restore")
+			removals, writes, starts, discards := 0, 0, 0, 0
+			attempt := func(interrupt bool) (*WindowsProductPairRecoverySettled, error) {
+				req := f.request(&recoveryTaskTxnFake{})
+				if interrupt && fault == "ambiguous-absence" {
+					req.Deps.ReadReceipt = func(path string) ([]byte, error) {
+						if path == f.receiptV3 {
+							return nil, errors.Join(os.ErrNotExist, cause)
+						}
+						return api.ReadStateFileInodeAnchored(path)
+					}
+				}
+				req.Deps.RemoveReceipt = func(path string) error {
+					if path != f.receiptV3 {
+						t.Fatal("unexpected removal")
+					}
+					removals++
+					if interrupt && fault == "remove-not-applied" {
+						return nil
+					}
+					return removeRecoveryLeaf(path)
+				}
+				req.Deps.WriteReceipt = func(path string, raw []byte) error {
+					if path != f.receiptV2 {
+						t.Fatal("unexpected write")
+					}
+					writes++
+					if interrupt && fault == "write-not-applied" {
+						return nil
+					}
+					if interrupt && fault == "before-write" {
+						return cause
+					}
+					if interrupt && fault == "writer-reuses-buffer" {
+						raw[0] ^= 1
+					}
+					if err := api.WriteStateFileBytesAtomic(path, raw); err != nil {
+						return err
+					}
+					if interrupt && fault == "after-write" {
+						return cause
+					}
+					return nil
+				}
+				req.RecoverPriorSettlement = func(context.Context, windowsProductRecoveryJournalV3) error {
+					starts++
+					return nil
+				}
+				req.Deps.DiscardTaskStore = func(WindowsProductPairTaskRecovery) error { discards++; return nil }
+				return reconcileWindowsProductRecovery(req)
+			}
+			path := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+			before, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			first, err := attempt(true)
+			injected := fault == "after-write" || fault == "before-write" || fault == "ambiguous-absence"
+			if first != nil || (injected && !errors.Is(err, cause)) || !errors.Is(err, ErrWindowsProductPairRecoveryRollback) || starts != 0 || discards != 0 {
+				t.Errorf("interrupted recovery: settled=%v err=%v prior=%d discard=%d", first, err, starts, discards)
+			}
+			assertPairFile(t, path, before)
+			if fault == "ambiguous-absence" || fault == "remove-not-applied" {
+				assertPairFile(t, f.receiptV3, []byte("partial-v3"))
+			} else if _, err := os.Stat(f.receiptV3); !os.IsNotExist(err) {
+				t.Fatal("first receipt was not restored to absence")
+			}
+			second, err := attempt(false)
+			wantWrites, wantRemovals := 1, 1
+			if fault == "before-write" || fault == "write-not-applied" || fault == "writer-reuses-buffer" {
+				wantWrites = 2
+			}
+			if fault == "remove-not-applied" {
+				wantRemovals = 2
+			}
+			if err != nil || second == nil || second.Outcome != WindowsProductPairRecoverySettledRollback || removals != wantRemovals || writes != wantWrites || starts != 1 || discards != 1 {
+				t.Fatalf("retry: err=%v removes=%d writes=%d prior=%d discards=%d", err, removals, writes, starts, discards)
+			}
+			assertPairFile(t, f.receiptV2, f.priorReceiptV2)
+			if _, err := os.Stat(f.receiptV3); !os.IsNotExist(err) {
+				t.Fatal("retry did not restore V3 absence")
+			}
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Fatal("completed journal remains")
+			}
+		})
+	}
+}
+
+func TestWindowsProductPairRecoveryHoldsStartOnReceiptFailure(t *testing.T) {
+	f := newRecoveryFixture(t)
+	f.journal.Phase = WindowsProductPairRecoverySuccessorStarting
+	f.journal.PriorFleetReaped = true
+	f.persistJournal(t)
+	promoteRecoveryFixture(t, f.windowless, f.newWindowless, 8)
+	promoteRecoveryFixture(t, f.cli, f.newCLI, 9)
+	var order []string
+	req := f.request(&recoveryTaskTxnFake{}, &order, nil)
+	path := filepath.Join(f.stateDir, WindowsProductPairRecoveryFileLeaf)
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cause := errors.New("receipt read unavailable")
+	req.Deps.ReadReceipt = func(string) ([]byte, error) { return nil, cause }
+	settled, err := reconcileWindowsProductPairRecovery(req)
+	if settled != nil || !errors.Is(err, cause) || !errors.Is(err, ErrWindowsProductPairRecoveryRollback) {
+		t.Errorf("settled=%v err=%v", settled, err)
+	}
+	for _, step := range []string{"restore-receipt", "observe-prior", "restart-prior", "wait-prior", "discard-store"} {
+		if containsRecoveryStep(order, step) {
+			t.Fatalf("unexpected %s in %v", step, order)
+		}
+	}
+	assertPairFile(t, path, before)
+	order = nil
+	settled, err = reconcileWindowsProductPairRecovery(f.request(&recoveryTaskTxnFake{}, &order, nil))
+	if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledRollback ||
+		containsRecoveryStep(order, "restore-receipt") || !recoveryStepsOrdered(order, []string{"observe-prior", "restart-prior", "wait-prior", "discard-store"}) {
+		t.Fatalf("resume: settled=%v err=%v order=%v", settled, err, order)
+	}
+}
+
 func TestWindowsProductRecoveryGUIOwnedPendingNeverClearsJournalWithoutFleetProof(t *testing.T) {
 	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryPrepared)
 	f.journal.Mode = WindowsProductPairModeUpgrade
@@ -1013,6 +1140,10 @@ func TestWindowsProductPairRecoveryPriorAbsentCrashMatrix(t *testing.T) {
 			}
 		}},
 		{name: "both promoted", mutate: func(t *testing.T, f recoveryFixture) {
+			// Exercise reverse mutation order with a receipt that needs repair.
+			if err := os.WriteFile(f.receipt, []byte("interrupted receipt"), 0600); err != nil {
+				t.Fatal(err)
+			}
 			if err := os.WriteFile(f.windowless, f.newWindowless, 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -1111,10 +1242,18 @@ func TestWindowsProductPairRecoveryFreshOwnerRollbackCrashMatrix(t *testing.T) {
 			moveRecoveryPriorAside(t, f.cli, 5)
 		}},
 		{name: "after both promotions before successor", mutate: func(t *testing.T, f recoveryFixture) {
+			// Exercise reverse mutation order with a receipt that needs repair.
+			if err := os.WriteFile(f.receipt, []byte("interrupted receipt"), 0600); err != nil {
+				t.Fatal(err)
+			}
 			promoteRecoveryFixture(t, f.windowless, f.newWindowless, 6)
 			promoteRecoveryFixture(t, f.cli, f.newCLI, 7)
 		}},
 		{name: "after durable successor starting", phase: WindowsProductPairRecoverySuccessorStarting, priorFleetReaped: true, mutate: func(t *testing.T, f recoveryFixture) {
+			// Exercise reverse mutation order with a receipt that needs repair.
+			if err := os.WriteFile(f.receipt, []byte("interrupted receipt"), 0600); err != nil {
+				t.Fatal(err)
+			}
 			promoteRecoveryFixture(t, f.windowless, f.newWindowless, 8)
 			promoteRecoveryFixture(t, f.cli, f.newCLI, 9)
 		}},
