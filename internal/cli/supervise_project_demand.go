@@ -38,6 +38,9 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 	if ctrl == nil || open.Err() != nil {
 		return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "supervisor unavailable")
 	}
+	if req.Automatic != nil && deps.automaticProjectLookup == nil {
+		return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "automatic project demand unavailable")
+	}
 	check := func(ctx context.Context) error {
 		proof, cancelProof := context.WithTimeout(ctx, api.SupervisorAggregateStatusTimeout)
 		defer cancelProof()
@@ -61,25 +64,32 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 		}
 		return nil
 	}
-	return exchangeRouteProjectDemand(lifetime, conn, req, func(ctx context.Context) (func(context.Context) error, error) {
+	peer := projectDemandPeer{original: original, generation: generation, pid: pid}
+	return exchangeRouteProjectDemand(lifetime, conn, req, func(ctx context.Context) (api.AutomaticProjectTarget, func(context.Context) error, error) {
+		var noTarget api.AutomaticProjectTarget
 		if err := check(ctx); err != nil {
-			return nil, err
+			return noTarget, nil, err
+		}
+		if req.Automatic != nil {
+			return ctrl.acquireReadyAutomaticProject(ctx, *req.Automatic, peer, currentRoute, deps.automaticProjectLookup)
 		}
 		if req.Enrollment != nil {
-			return deps.projectEnrollment.acquire(ctx, *req.Enrollment, ctrl, check, currentRoute)
+			release, err := deps.projectEnrollment.acquire(ctx, *req.Enrollment, ctrl, check, currentRoute)
+			return noTarget, release, err
 		}
 		kind := projectDemandOperation
 		if req.Consumer {
 			kind = projectDemandConsumer
 		}
-		return ctrl.acquireBoundProject(ctx, req.Selector, req.Language, req.RegistrationID, req.ExpectedPort, kind, currentRoute)
+		release, err := ctrl.acquireBoundProject(ctx, req.Selector, req.Language, req.RegistrationID, req.ExpectedPort, kind, currentRoute)
+		return noTarget, release, err
 	}, check)
 }
 
-type boundProjectAcquire func(context.Context) (func(context.Context) error, error)
+type routeProjectAcquire func(context.Context) (api.AutomaticProjectTarget, func(context.Context) error, error)
 
 // A held connection stays idle until release, disconnect or shutdown.
-func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api.ProjectDemandOpen, acquire boundProjectAcquire, current func(context.Context) error) (retErr error) {
+func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api.ProjectDemandOpen, acquire routeProjectAcquire, current func(context.Context) error) (retErr error) {
 	if err := conn.SetDeadline(time.Time{}); err != nil {
 		return err
 	}
@@ -89,6 +99,7 @@ func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api
 	read := make(chan error, 1)
 	go func() {
 		err := api.ReadRouteProjectDemandRelease(conn, req.ID)
+		// Invalidate any consumer reference before a release worker runs.
 		cancel()
 		read <- err
 	}()
@@ -101,22 +112,20 @@ func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api
 			<-read
 		}
 	}()
-	write := func(state string, failed bool) error {
+	write := func(ack *api.ProjectDemandAck) error {
 		if err := conn.SetWriteDeadline(time.Now().Add(api.SupervisorAggregateStatusTimeout)); err != nil {
 			return err
 		}
-		if failed {
+		if ack == nil {
 			return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "verify the trusted registration and Supervisor readiness")
 		}
-		return writeIPCFrame(conn, api.IPCResponse{ID: req.ID, Final: true, OK: true, Result: api.ProjectDemandAck{State: state}})
+		return writeIPCFrame(conn, api.IPCResponse{ID: req.ID, Final: true, OK: true, Result: ack})
 	}
-	release, err := acquire(wait)
-	if err != nil || release == nil {
-		return errors.Join(errors.New("project demand not acquired"), err, write("", true))
-	}
+	target, release, err := acquire(wait)
 	// A panic in peer revalidation or response encoding still relinquishes
 	// this connection's exact hold. The deferred fallback never retries.
 	releaseHold := func() error {
+		cancel()
 		if release == nil {
 			return nil
 		}
@@ -127,10 +136,23 @@ func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api
 		return held(ctx)
 	}
 	defer func() { retErr = errors.Join(retErr, releaseHold()) }()
-	if err := current(wait); err != nil || wait.Err() != nil {
-		return errors.Join(err, wait.Err(), releaseHold(), write("", true))
+	if err != nil || release == nil {
+		return errors.Join(errors.New("project demand not acquired"), err, releaseHold(), write(nil))
 	}
-	if err := write("ready", false); err != nil {
+	if err := current(wait); err != nil || wait.Err() != nil {
+		return errors.Join(err, wait.Err(), releaseHold(), write(nil))
+	}
+	ready := api.ProjectDemandAck{State: "ready"}
+	if req.Automatic != nil && req.Automatic.Join == nil {
+		if !target.Valid() ||
+			(req.Automatic.ExpectedRegistrationID != "" && target.RegistrationID != req.Automatic.ExpectedRegistrationID) {
+			return errors.Join(errors.New("automatic project demand target unavailable"), releaseHold(), write(nil))
+		}
+		ready.Target = &target
+	} else if target != (api.AutomaticProjectTarget{}) {
+		return errors.Join(errors.New("unexpected automatic project demand target"), releaseHold(), write(nil))
+	}
+	if err := write(&ready); err != nil {
 		return errors.Join(err, releaseHold())
 	}
 	select {
@@ -142,11 +164,14 @@ func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api
 	releaseErr := releaseHold()
 	if err != nil {
 		if joined && !errors.Is(err, io.EOF) && !api.IsRouteAggregatePeerClosed(err) {
-			return errors.Join(err, releaseErr, write("", true))
+			return errors.Join(err, releaseErr, write(nil))
 		}
 		return errors.Join(err, releaseErr)
 	}
-	return errors.Join(releaseErr, write("released", releaseErr != nil))
+	if releaseErr != nil {
+		return errors.Join(releaseErr, write(nil))
+	}
+	return write(&api.ProjectDemandAck{State: "released"})
 }
 
 // Called only for an already scoped tool invocation. Manual Route instances

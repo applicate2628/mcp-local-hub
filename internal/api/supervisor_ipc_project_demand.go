@@ -33,9 +33,8 @@ type ProjectDemandEnrollment struct {
 	Language  string
 }
 
-// ProjectDemandOpen carries the exact registration expected by Route.
-// The supervisor compares ExpectedPort to its own resolved registration.
-// Enrollment is set only for a first-use operation, whose bound fields are empty.
+// ProjectDemandOpen carries one of an explicit binding, a first-use enrollment,
+// or an automatic request. The supervisor owns the resolved registration.
 type ProjectDemandOpen struct {
 	ID             int64
 	Selector       string
@@ -44,11 +43,13 @@ type ProjectDemandOpen struct {
 	Consumer       bool
 	ExpectedPort   int
 	Enrollment     *ProjectDemandEnrollment
+	Automatic      *AutomaticProjectRequest
 }
 
 // ProjectDemandAck is the result of a final ready or released response.
 type ProjectDemandAck struct {
-	State string `json:"state"`
+	State  string                  `json:"state"`
+	Target *AutomaticProjectTarget `json:"target,omitempty"`
 }
 
 type projectDemandWireRequest struct {
@@ -69,6 +70,8 @@ func ReadRouteProjectDemandOpen(r io.Reader) (ProjectDemandOpen, error) {
 		return readBoundProjectDemand(request)
 	case projectDemandEnrollCommand:
 		return readProjectDemandEnrollment(request)
+	case projectDemandAutoOpenCommand, projectDemandAutoJoinCommand:
+		return readAutomaticProjectDemand(request)
 	default:
 		return ProjectDemandOpen{}, errors.New("project demand: invalid open command")
 	}
@@ -90,19 +93,28 @@ func readBoundProjectDemand(request projectDemandWireRequest) (ProjectDemandOpen
 }
 
 func readProjectDemandEnrollment(request projectDemandWireRequest) (ProjectDemandOpen, error) {
+	in, err := readProjectDemandLocator(request.Args, make(map[string]any, 3))
+	if err != nil {
+		return ProjectDemandOpen{}, err
+	}
+	return ProjectDemandOpen{ID: request.ID, Enrollment: &in}, nil
+}
+
+func readProjectDemandLocator(raw json.RawMessage, fields map[string]any) (ProjectDemandEnrollment, error) {
 	var in ProjectDemandEnrollment
 	var directory string
-	if !decodeRouteProjectDemandObject(request.Args, map[string]any{
-		"directory": &directory, "selector": &in.Selector, "language": &in.Language,
-	}) || !validProjectBindingSelector(in.Selector) || !validProjectDemandLanguage(in.Language) {
-		return ProjectDemandOpen{}, errors.New("project demand: invalid enrollment selection")
+	fields["directory"] = &directory
+	fields["selector"] = &in.Selector
+	fields["language"] = &in.Language
+	if !decodeRouteProjectDemandObject(raw, fields) || !validProjectBindingSelector(in.Selector) || !validProjectDemandLanguage(in.Language) {
+		return ProjectDemandEnrollment{}, errors.New("project demand: invalid enrollment selection")
 	}
 	var err error
 	in.Directory, err = projectcontext.Decode(directory)
 	if err != nil {
-		return ProjectDemandOpen{}, errors.New("project demand: invalid enrollment directory")
+		return ProjectDemandEnrollment{}, errors.New("project demand: invalid enrollment directory")
 	}
-	return ProjectDemandOpen{ID: request.ID, Enrollment: &in}, nil
+	return in, nil
 }
 
 // ReadRouteProjectDemandRelease reads a release for the hold on this connection.
@@ -196,20 +208,33 @@ func AcquireRouteProjectEnrollment(ctx context.Context, launch RouteAggregateLau
 }
 
 func routeProjectDemandEnrollmentRequest(in ProjectDemandEnrollment) (IPCRequest, error) {
+	args, err := projectDemandLocatorArgs(in)
+	if err != nil {
+		return IPCRequest{}, err
+	}
+	return IPCRequest{Version: 1, ID: time.Now().UnixNano(), Cmd: projectDemandEnrollCommand, Args: args}, nil
+}
+
+func projectDemandLocatorArgs(in ProjectDemandEnrollment) (map[string]any, error) {
 	if !validProjectBindingSelector(in.Selector) || !validProjectDemandLanguage(in.Language) {
-		return IPCRequest{}, errors.New("project demand: invalid enrollment selection")
+		return nil, errors.New("project demand: invalid enrollment selection")
 	}
 	directory, err := projectcontext.Encode(in.Directory)
 	if err != nil {
-		return IPCRequest{}, errors.New("project demand: invalid enrollment directory")
+		return nil, errors.New("project demand: invalid enrollment directory")
 	}
-	return IPCRequest{
-		Version: 1, ID: time.Now().UnixNano(), Cmd: projectDemandEnrollCommand,
-		Args: map[string]any{"directory": directory, "selector": in.Selector, "language": in.Language},
-	}, nil
+	return map[string]any{"directory": directory, "selector": in.Selector, "language": in.Language}, nil
 }
 
 func acquireRouteProjectDemand(ctx context.Context, launch RouteAggregateLaunch, request IPCRequest, descriptor SupervisorDaemon) (func(context.Context) error, error) {
+	conn, err := dialRouteProjectDemand(ctx, launch)
+	if err != nil {
+		return nil, err
+	}
+	return openRouteProjectDemandHold(ctx, conn, request, descriptor)
+}
+
+func dialRouteProjectDemand(ctx context.Context, launch RouteAggregateLaunch) (net.Conn, error) {
 	if ctx == nil || !filepath.IsAbs(launch.StateDir) || filepath.Clean(launch.StateDir) != launch.StateDir {
 		return nil, errors.New("project demand: original supervisor launch and context required")
 	}
@@ -230,12 +255,16 @@ func acquireRouteProjectDemand(ctx context.Context, launch RouteAggregateLaunch,
 	}); err != nil {
 		return nil, errors.Join(fmt.Errorf("project demand: verify supervisor: %w", err), conn.Close())
 	}
-	cancelControl()
-	return openRouteProjectDemandHold(ctx, conn, request, descriptor)
+	return conn, nil
+}
+
+func openRouteProjectDemandHold(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon) (func(context.Context) error, error) {
+	_, release, err := openRouteProjectDemand(ctx, conn, request, descriptor, "")
+	return release, err
 }
 
 // Takes ownership of the verified connection and hands it to release on success.
-func openRouteProjectDemandHold(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon) (release func(context.Context) error, retErr error) {
+func openRouteProjectDemand(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon, expectedRegistrationID string) (target AutomaticProjectTarget, release func(context.Context) error, retErr error) {
 	defer func() {
 		if release == nil {
 			retErr = errors.Join(retErr, conn.Close())
@@ -244,18 +273,27 @@ func openRouteProjectDemandHold(ctx context.Context, conn net.Conn, request IPCR
 	startup := time.Duration(EffectiveStartupBindDeadlineSeconds(descriptor)) * time.Second
 	openCtx, cancelOpen := context.WithTimeout(ctx, startup+SupervisorAggregateStatusTimeout)
 	defer cancelOpen()
+	var ack ProjectDemandAck
 	if err := withRouteProjectDemandDeadline(openCtx, conn, func() error {
-		return exchangeRouteProjectDemand(conn, request, "ready", RouteProjectDemandMarker)
+		var exchangeErr error
+		ack, exchangeErr = exchangeRouteProjectDemand(conn, request, "ready", RouteProjectDemandMarker)
+		return exchangeErr
 	}); err != nil {
-		return nil, fmt.Errorf("project demand: open: %w", err)
+		return AutomaticProjectTarget{}, nil, fmt.Errorf("project demand: open: %w", err)
+	}
+	if ack.Target != nil {
+		if expectedRegistrationID != "" && ack.Target.RegistrationID != expectedRegistrationID {
+			return AutomaticProjectTarget{}, nil, errors.New("project demand: automatic registration changed")
+		}
+		target = *ack.Target
 	}
 	if err := conn.SetDeadline(time.Time{}); err != nil {
-		return nil, fmt.Errorf("project demand: clear open deadline: %w", err)
+		return AutomaticProjectTarget{}, nil, fmt.Errorf("project demand: clear open deadline: %w", err)
 	}
 	if err := openCtx.Err(); err != nil {
-		return nil, err
+		return AutomaticProjectTarget{}, nil, err
 	}
-	return routeProjectDemandRelease(conn, request.ID), nil
+	return target, routeProjectDemandRelease(conn, request.ID), nil
 }
 
 func routeProjectDemandRelease(conn net.Conn, id int64) func(context.Context) error {
@@ -272,7 +310,8 @@ func routeProjectDemandRelease(conn net.Conn, id int64) func(context.Context) er
 			defer cancel()
 			request := IPCRequest{Version: 1, ID: id, Cmd: projectDemandReleaseCommand}
 			if err := withRouteProjectDemandDeadline(releaseCtx, conn, func() error {
-				return exchangeRouteProjectDemand(conn, request, "released")
+				_, err := exchangeRouteProjectDemand(conn, request, "released")
+				return err
 			}); err != nil {
 				releaseErr = fmt.Errorf("project demand: release: %w", err)
 			}
@@ -301,26 +340,48 @@ func withRouteProjectDemandDeadline(ctx context.Context, conn net.Conn, exchange
 	return errors.Join(ctx.Err(), err)
 }
 
-func exchangeRouteProjectDemand(conn net.Conn, request IPCRequest, state string, prefix ...byte) error {
+func exchangeRouteProjectDemand(conn net.Conn, request IPCRequest, state string, prefix ...byte) (ProjectDemandAck, error) {
 	if err := writeSupervisorIPCRequest(conn, request, prefix...); err != nil {
-		return fmt.Errorf("send request: %w", err)
+		return ProjectDemandAck{}, fmt.Errorf("send request: %w", err)
 	}
 	line, err := readSupervisorIPCLine(conn, SupervisorIPCResponseMaxBytes)
 	if err != nil {
-		return fmt.Errorf("read acknowledgement: %w", err)
+		return ProjectDemandAck{}, fmt.Errorf("read acknowledgement: %w", err)
 	}
 	var response supervisorIPCRawResponse
-	if json.Unmarshal(line, &response) != nil {
-		return errors.New("invalid project demand acknowledgement")
+	var responseID *int64
+	if !decodeRouteProjectDemandObject(line, map[string]any{
+		"id": &responseID, "ok": &response.OK, "final": &response.Final,
+		"result": &response.Result, "error": &response.Error,
+	}) || responseID == nil {
+		return ProjectDemandAck{}, errInvalidProjectDemandAck
 	}
-	if !response.OK && response.Final && response.Error != nil &&
-		(response.ID == request.ID || (response.ID == 0 && request.Cmd != projectDemandReleaseCommand)) {
-		return response.Error
+	if !response.OK && response.Final && response.Error != nil && len(response.Result) == 0 &&
+		(*responseID == request.ID || (*responseID == 0 && request.Cmd != projectDemandReleaseCommand)) {
+		return ProjectDemandAck{}, response.Error
 	}
+	if *responseID != request.ID || !response.OK || !response.Final || response.Error != nil {
+		return ProjectDemandAck{}, errInvalidProjectDemandAck
+	}
+	return decodeProjectDemandAck(response.Result, request.Cmd, state)
+}
+
+var errInvalidProjectDemandAck = errors.New("invalid project demand acknowledgement")
+
+func decodeProjectDemandAck(result json.RawMessage, command, state string) (ProjectDemandAck, error) {
 	var ack ProjectDemandAck
-	if response.ID != request.ID || !response.OK || !response.Final || response.Error != nil ||
-		json.Unmarshal(response.Result, &ack) != nil || ack.State != state {
-		return errors.New("invalid project demand acknowledgement")
+	var rawTarget json.RawMessage
+	if !decodeRouteProjectDemandObject(result, map[string]any{"state": &ack.State, "target": &rawTarget}) || ack.State != state {
+		return ProjectDemandAck{}, errInvalidProjectDemandAck
 	}
-	return nil
+	if command == projectDemandAutoOpenCommand && state == "ready" {
+		var ok bool
+		ack.Target, ok = decodeAutomaticProjectTarget(rawTarget)
+		if !ok {
+			return ProjectDemandAck{}, errInvalidProjectDemandAck
+		}
+	} else if len(rawTarget) != 0 {
+		return ProjectDemandAck{}, errInvalidProjectDemandAck
+	}
+	return ack, nil
 }

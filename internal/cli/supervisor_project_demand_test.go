@@ -5,6 +5,9 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 func TestProjectDemandCoalescesAndDrainsLastHold(t *testing.T) {
@@ -214,6 +217,187 @@ func TestProjectDemandSettlesActivationAfterAllCallersCancel(t *testing.T) {
 		t.Fatal("late successful activation did not issue its orphan drain")
 	}
 	drain.complete(nil)
+}
+
+func TestAcquireReadyProjectDoesNotActivateOrWaitForDrain(t *testing.T) {
+	var demand projectDemand
+	descriptor := demandProxyFixture(t, "ready-only", 9131)
+	key, ok := projectDemandKeyFor(&descriptor)
+	if !ok {
+		t.Fatal("invalid project descriptor fixture")
+	}
+	peer := projectDemandPeer{original: &daemonCreatorOperation{}, generation: 1, pid: 101}
+	currentRoute := func() error { return nil }
+	refuse := func() {
+		t.Helper()
+		assertReadyProjectClaimRefused(t, &demand, key, peer, "", currentRoute)
+		assertReadyProjectClaimRefused(t, &demand, key, peer, "stale-reference", currentRoute)
+	}
+	refuse()
+	if demand.current(key.taskName) != nil {
+		t.Fatal("a missing project acquired a generation")
+	}
+	seed, activation, err := demand.acquire(t.Context(), key, projectDemandConsumer)
+	if err != nil || activation == nil {
+		t.Fatalf("fixture activation: %v", err)
+	}
+	refuse()
+	if drain := activation.complete(nil, false); drain != nil {
+		t.Fatal("fixture lost its initial claim")
+	}
+	refuse() // A ready phase without a recorded child cannot issue a hold.
+	drain := seed.release()
+	if drain == nil {
+		t.Fatal("fixture did not enter drain")
+	}
+	defer drain.complete(nil)
+	refuse()
+	if demand.current(key.taskName) != activation.generation {
+		t.Fatal("a rejected claim replaced the draining generation")
+	}
+}
+
+func TestAcquireReadyProjectJoinsOriginalLiveConsumerAcrossRelease(t *testing.T) {
+	var demand projectDemand
+	descriptor := demandProxyFixture(t, "original", 9131)
+	key, ok := projectDemandKeyFor(&descriptor)
+	if !ok {
+		t.Fatal("invalid project descriptor fixture")
+	}
+	peer := projectDemandPeer{original: &daemonCreatorOperation{}, generation: 1, pid: 101}
+	currentRoute := func() error {
+		if !demand.mu.TryLock() {
+			return errors.New("Route checker called under the demand lock")
+		}
+		demand.mu.Unlock()
+		return nil
+	}
+	seed := readyProjectClaimFixture(t, &demand, descriptor, key, 1)
+	firstCtx, disconnectFirst := context.WithCancel(t.Context())
+	defer disconnectFirst()
+	first, firstRef := openReadyProjectFixture(t, &demand, firstCtx, key, peer, currentRoute)
+	second, secondRef := openReadyProjectFixture(t, &demand, t.Context(), key, peer, currentRoute)
+	if firstRef == secondRef || first.generation != seed.generation || second.generation != seed.generation {
+		t.Fatal("consumer references were shared or created a new generation")
+	}
+	if seed.release() != nil {
+		t.Fatal("the fixture seed released a still-held generation")
+	}
+	for _, wrongPeer := range []projectDemandPeer{
+		{},
+		{original: &daemonCreatorOperation{}, generation: peer.generation, pid: peer.pid},
+		{original: peer.original, generation: peer.generation + 1, pid: peer.pid},
+		{original: peer.original, generation: peer.generation, pid: peer.pid + 1},
+	} {
+		assertReadyProjectClaimRefused(t, &demand, key, wrongPeer, firstRef, currentRoute)
+	}
+	ownerChanged := errors.New("original Route peer retired")
+	claim, ref, err := demand.acquireReadyProject(t.Context(), key, peer, firstRef, func() error { return ownerChanged })
+	if claim != nil || ref != "" || !errors.Is(err, ownerChanged) {
+		t.Fatalf("join did not preserve Route recheck refusal: %v", err)
+	}
+	cancelDuringCheck, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	claim, ref, err = demand.acquireReadyProject(cancelDuringCheck, key, peer, firstRef, func() error {
+		cancel()
+		return nil
+	})
+	if claim != nil || ref != "" || !errors.Is(err, context.Canceled) {
+		t.Fatalf("connection canceled during Route recheck acquired a hold: %v", err)
+	}
+	operation, ref, err := demand.acquireReadyProject(t.Context(), key, peer, firstRef, currentRoute)
+	if err != nil || operation == nil || ref != "" || operation.kind != projectDemandOperation || operation.generation != first.generation {
+		t.Fatalf("join did not retain the original ready generation: %v", err)
+	}
+
+	allowRelease := make(chan struct{})
+	resumeRelease := sync.OnceFunc(func() { close(allowRelease) })
+	defer resumeRelease()
+	released := make(chan *projectDemandDrain, 1)
+	go func() {
+		<-allowRelease
+		released <- first.release()
+	}()
+	disconnectFirst()
+	assertReadyProjectClaimRefused(t, &demand, key, peer, firstRef, currentRoute)
+	if err := first.wait(t.Context()); err != nil {
+		t.Fatalf("the paused release must leave the old membership present: %v", err)
+	}
+	independent, ref, err := demand.acquireReadyProject(t.Context(), key, peer, secondRef, currentRoute)
+	if err != nil || independent == nil || ref != "" || independent.generation != first.generation {
+		t.Fatalf("the second live consumer lost access during the first release: %v", err)
+	}
+	resumeRelease()
+	if drain := <-released; drain != nil {
+		t.Fatal("closing one consumer drained another consumer's generation")
+	}
+	assertReadyProjectClaimRefused(t, &demand, key, peer, firstRef, currentRoute)
+	if second.release() != nil || independent.release() != nil {
+		t.Fatal("releasing the second consumer and its operation drained an accepted sibling operation")
+	}
+	if err := operation.wait(t.Context()); err != nil || !demand.wanted(key) {
+		t.Fatalf("accepted operation lost its hold when both consumers closed: %v", err)
+	}
+	drain := operation.release()
+	if drain == nil || drain.generation != first.generation || operation.release() != nil {
+		t.Fatal("last operation did not issue exactly one matching drain")
+	}
+	drain.complete(nil)
+
+	// The same command, registration and port may be reused by a new child.
+	seed = readyProjectClaimFixture(t, &demand, descriptor, key, 2)
+	replacement, replacementRef := openReadyProjectFixture(t, &demand, t.Context(), key, peer, currentRoute)
+	if replacement.generation == first.generation || replacementRef == firstRef || replacementRef == secondRef {
+		t.Fatal("same-port replacement reused old generation custody")
+	}
+	assertReadyProjectClaimRefused(t, &demand, key, peer, firstRef, currentRoute)
+	assertReadyProjectClaimRefused(t, &demand, key, peer, secondRef, currentRoute)
+	if seed.release() != nil {
+		t.Fatal("replacement fixture leaked its seed into drain")
+	}
+	drain = replacement.release()
+	if drain == nil || drain.generation != replacement.generation || replacement.release() != nil {
+		t.Fatal("replacement did not settle through its own drain")
+	}
+	drain.complete(nil)
+	if demand.current(key.taskName) != nil {
+		t.Fatal("final drain left generation custody behind")
+	}
+}
+
+func readyProjectClaimFixture(t *testing.T, d *projectDemand, desc api.SupervisorDaemon, key projectDemandKey, generation int) *projectDemandClaim {
+	t.Helper()
+	seed, activation, err := d.acquire(t.Context(), key, projectDemandConsumer)
+	if err != nil || activation == nil || seed == nil {
+		t.Fatalf("fixture did not acquire a new activation: %v", err)
+	}
+	d.recordLaunch(&desc, terminationExpectedTuple{
+		Valid: true, CanonicalTaskName: key.taskName, PID: 201, PIDGeneration: generation,
+		StartedAt: "2027-01-01T00:00:00Z",
+	})
+	if drain := activation.complete(nil, false); drain != nil || !seed.generation.child.Valid {
+		t.Fatal("fixture did not record the ready child")
+	}
+	return seed
+}
+
+func openReadyProjectFixture(t *testing.T, d *projectDemand, ctx context.Context, key projectDemandKey, peer projectDemandPeer, currentRoute func() error) (*projectDemandClaim, string) {
+	t.Helper()
+	claim, ref, err := d.acquireReadyProject(ctx, key, peer, "", currentRoute)
+	if err != nil || claim == nil || ref == "" || claim.kind != projectDemandConsumer {
+		t.Fatalf("fixture did not open a ready consumer: %v", err)
+	}
+	return claim, ref
+}
+
+func assertReadyProjectClaimRefused(t *testing.T, d *projectDemand, key projectDemandKey, peer projectDemandPeer, ref string, currentRoute func() error) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	claim, issued, err := d.acquireReadyProject(ctx, key, peer, ref, currentRoute)
+	if err == nil || errors.Is(err, context.DeadlineExceeded) || claim != nil || issued != "" {
+		t.Fatalf("invalid ready project claim was not refused: %v", err)
+	}
 }
 
 type projectDemandTestResult struct {

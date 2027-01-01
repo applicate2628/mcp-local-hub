@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"sync"
@@ -12,6 +13,14 @@ import (
 type projectDemandKey struct {
 	taskName         string
 	descriptorDigest string
+}
+
+// projectDemandPeer names the original Route creator and process generation
+// verified by the incoming connection's native peer check.
+type projectDemandPeer struct {
+	original   *daemonCreatorOperation
+	generation int
+	pid        int
 }
 
 type projectDemandKind uint8
@@ -64,6 +73,11 @@ type projectDemandClaim struct {
 	kind         projectDemandKind
 	opening      context.Context
 	currentRoute func() error
+
+	// Populated only for a consumer opened through acquireReadyProject.
+	peer           projectDemandPeer
+	consumerRef    string
+	connectionDone <-chan struct{}
 }
 type projectDemandActivation struct{ generation *projectDemandGeneration }
 type projectDemandDrain struct{ generation *projectDemandGeneration }
@@ -134,6 +148,71 @@ func (d *projectDemand) acquireWithRoute(ctx context.Context, key projectDemandK
 			return claim, nil, nil
 		}
 	}
+}
+
+// acquireReadyProject only takes holds on an existing ready child. A consumer
+// owns a reference for its connection lifetime. An operation joins through a
+// live reference from the same Route peer and then owns its hold independently.
+func (d *projectDemand) acquireReadyProject(ctx context.Context, key projectDemandKey, peer projectDemandPeer, ref string, currentRoute func() error) (*projectDemandClaim, string, error) {
+	if d == nil || ctx == nil || key.taskName == "" || key.descriptorDigest == "" ||
+		peer.original == nil || peer.generation <= 0 || peer.pid <= 0 || currentRoute == nil {
+		return nil, "", errors.New("invalid ready project demand claim")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, "", err
+	}
+	done := ctx.Done()
+	if done == nil {
+		return nil, "", errors.New("ready project demand requires a connection lifetime")
+	}
+	if err := currentRoute(); err != nil {
+		return nil, "", err
+	}
+	consumerRef := ref
+	if ref == "" {
+		consumerRef = rand.Text()
+	}
+
+	d.mu.Lock()
+	select {
+	case <-done:
+		d.mu.Unlock()
+		return nil, "", ctx.Err()
+	default:
+	}
+	defer d.mu.Unlock()
+	g := d.byTask[key.taskName]
+	if g == nil || g.key != key || g.phase != projectDemandReady || g.startErr != nil || g.exited ||
+		!g.child.Valid || g.child.CanonicalTaskName != key.taskName || !g.held() {
+		return nil, "", errors.New("no matching ready project generation")
+	}
+	consumer := g.findReadyConsumer(consumerRef)
+	if ref != "" {
+		if consumer == nil || consumer.peer != peer || consumer.connectionDone == nil {
+			return nil, "", errors.New("project consumer reference is not held by this Route peer")
+		}
+		select {
+		case <-consumer.connectionDone:
+			return nil, "", errors.New("project consumer connection has closed")
+		default:
+		}
+		return g.addClaim(ctx, projectDemandOperation, currentRoute), "", nil
+	}
+	if consumer != nil {
+		return nil, "", errors.New("duplicate project consumer reference")
+	}
+	claim := g.addClaim(ctx, projectDemandConsumer, currentRoute)
+	claim.peer, claim.consumerRef, claim.connectionDone = peer, consumerRef, done
+	return claim, consumerRef, nil
+}
+
+func (g *projectDemandGeneration) findReadyConsumer(ref string) *projectDemandClaim {
+	for claim := range g.consumers {
+		if claim.consumerRef == ref {
+			return claim
+		}
+	}
+	return nil
 }
 
 func (g *projectDemandGeneration) addClaim(ctx context.Context, kind projectDemandKind, currentRoute func() error) *projectDemandClaim {

@@ -16,7 +16,7 @@ import (
 )
 
 func TestRouteProjectDemandExchangeSettlement(t *testing.T) {
-	for _, mode := range []string{"explicit", "disconnect", "shutdown", "changed", "bad release", "failed drain", "early disconnect"} {
+	for _, mode := range []string{"explicit", "disconnect", "shutdown", "changed", "bad release", "failed drain", "early disconnect", "acquire failed with hold"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
@@ -33,14 +33,22 @@ func TestRouteProjectDemandExchangeSettlement(t *testing.T) {
 			go func() {
 				defer a.Close()
 				finished <- exchangeRouteProjectDemand(ctx, a, api.ProjectDemandOpen{ID: 7},
-					func(wait context.Context) (func(context.Context) error, error) {
+					func(wait context.Context) (api.AutomaticProjectTarget, func(context.Context) error, error) {
+						var noTarget api.AutomaticProjectTarget
 						close(entered)
 						if mode == "early disconnect" {
 							<-wait.Done()
-							return nil, wait.Err()
+							return noTarget, nil, wait.Err()
+						}
+						var acquireErr error
+						if mode == "acquire failed with hold" {
+							acquireErr = errors.New("failed readiness with a hold to settle")
 						}
 						holds.Add(1)
-						return func(cleanup context.Context) error {
+						return noTarget, func(cleanup context.Context) error {
+							if wait.Err() == nil {
+								return errors.New("connection claim still live during release")
+							}
 							if _, ok := cleanup.Deadline(); !ok || cleanup.Err() != nil {
 								return errors.New("no cleanup budget")
 							}
@@ -49,7 +57,7 @@ func TestRouteProjectDemandExchangeSettlement(t *testing.T) {
 								return errors.New("retained")
 							}
 							return nil
-						}, nil
+						}, acquireErr
 					},
 					func(context.Context) error {
 						if mode == "changed" {
@@ -71,14 +79,15 @@ func TestRouteProjectDemandExchangeSettlement(t *testing.T) {
 				if err := dec.Decode(&msg); err != nil {
 					t.Fatal("missing correlated reply", err)
 				}
-				if !msg.Final || msg.ID != 7 || msg.OK != (want != "") || (msg.Error != nil) != (want == "") || msg.Result.State != want {
+				if !msg.Final || msg.ID != 7 || msg.OK != (want != "") || (msg.Error != nil) != (want == "") ||
+					msg.Result.State != want || msg.Result.Target != nil {
 					t.Fatalf("bad acknowledgement %+v", msg)
 				}
 			}
 			switch mode {
 			case "early disconnect":
 				_ = b.Close()
-			case "changed":
+			case "changed", "acquire failed with hold":
 				verify("")
 			default:
 				verify("ready")

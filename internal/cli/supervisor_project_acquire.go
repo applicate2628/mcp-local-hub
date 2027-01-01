@@ -255,19 +255,9 @@ func (c *supervisorController) confirmBoundProject(ctx context.Context, lookup p
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	key := generation.key
-	c.projectDemand.mu.Lock()
-	child, exited, failure := generation.child, generation.exited, generation.startErr
-	c.projectDemand.mu.Unlock()
-	if failure != nil {
-		return failure
-	}
-	entry, ok := c.tracker.Get(key.taskName)
-	if !ok || exited || !matchesProjectDemandChild(entry, child) {
-		return errors.New("project runtime generation is no longer active")
-	}
-	if detail := c.reconcileTargetStopPending(key.taskName); detail != "" {
-		return fmt.Errorf("project readiness refused: %s", detail)
+	entry, err := c.observeBoundProjectRuntime(generation)
+	if err != nil {
+		return err
 	}
 	verdict := c.probeReconcileTargetLiveness(ctx, selected, entry)
 	switch verdict.Reason {
@@ -292,6 +282,25 @@ func (c *supervisorController) confirmBoundProject(ctx context.Context, lookup p
 	})
 }
 
+func (c *supervisorController) observeBoundProjectRuntime(generation *projectDemandGeneration) (DaemonRuntimeEntry, error) {
+	key := generation.key
+	c.projectDemand.mu.Lock()
+	current := c.projectDemand.byTask[key.taskName] == generation
+	child, exited, failure := generation.child, generation.exited, generation.startErr
+	c.projectDemand.mu.Unlock()
+	if failure != nil {
+		return DaemonRuntimeEntry{}, failure
+	}
+	entry, ok := c.tracker.Get(key.taskName)
+	if !current || !ok || exited || !matchesProjectDemandChild(entry, child) {
+		return entry, errors.New("project runtime generation is no longer active")
+	}
+	if detail := c.reconcileTargetStopPending(key.taskName); detail != "" {
+		return entry, fmt.Errorf("project readiness refused: %s", detail)
+	}
+	return entry, nil
+}
+
 func matchesProjectDemandChild(entry DaemonRuntimeEntry, child terminationExpectedTuple) bool {
 	return child.Valid && entry.CurrentPID == child.PID && entry.PIDGeneration == child.PIDGeneration &&
 		entry.StartedAt.UTC().Format(time.RFC3339Nano) == child.StartedAt
@@ -305,26 +314,31 @@ func (c *supervisorController) observeProjectDemandBinding(ctx context.Context, 
 	if registrationID == "" || row.LSPRegistrationID != registrationID {
 		return row, nil, errors.New("project demand registration changed; reinitialize the project session")
 	}
+	current, err := c.observeProjectDemandDescriptor(ctx, row)
+	return row, current, err
+}
+
+func (c *supervisorController) observeProjectDemandDescriptor(ctx context.Context, row api.WorkspaceEntry) (*api.SupervisorDaemon, error) {
 	current, err := selectedProjectDemandDescriptor(c.intentCache.Snapshot(), row)
 	if err != nil {
-		return row, nil, err
+		return nil, err
 	}
 	// A persisted stop or descriptor change can lead the watcher snapshot.
 	// Use the controller's current persisted-input reader outside its FIFO.
 	if c.reapIntentReader != nil {
 		intent, err := c.reapIntentReader()
 		if err != nil {
-			return row, nil, fmt.Errorf("read current project intent: %w", err)
+			return nil, fmt.Errorf("read current project intent: %w", err)
 		}
 		persisted, err := selectedProjectDemandDescriptor(intent, row)
 		if err != nil {
-			return row, nil, err
+			return nil, err
 		}
 		if !api.SameLSPReallocationDescriptor(*current, *persisted) {
-			return row, nil, errors.New("project descriptor has changed on disk")
+			return nil, errors.New("project descriptor has changed on disk")
 		}
 	}
-	return row, current, ctx.Err()
+	return current, ctx.Err()
 }
 
 func selectedProjectDemandDescriptor(intent *api.SupervisorIntentFile, row api.WorkspaceEntry) (*api.SupervisorDaemon, error) {

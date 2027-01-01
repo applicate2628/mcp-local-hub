@@ -441,6 +441,8 @@ type ipcDispatchDeps struct {
 	events         *api.SupervisorEventLog
 	// Enrollment requires explicit composition with downgrade and Job custody proof.
 	projectEnrollment *projectEnrollmentRuntime
+	// A prepared generation can be joined only through an explicitly supplied lookup.
+	automaticProjectLookup automaticProjectLookup
 
 	// Per-invocation test barrier at the accept-result boundary. Production
 	// leaves this nil; it has no effect on the IPC wire or event policy.

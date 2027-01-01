@@ -273,6 +273,7 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 		deps.controllerProvider = func() *supervisorController { return demand.h.ctrl }
 		deps.reconcileReady = &atomic.Bool{}
 		deps.reconcileReady.Store(true)
+		deps.automaticProjectLookup = demand.automaticLookup
 		if demand.firstUse != nil {
 			originalOwner := lock.Owner()
 			deps.projectEnrollment = &projectEnrollmentRuntime{

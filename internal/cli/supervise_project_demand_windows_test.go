@@ -86,14 +86,15 @@ func nativeProjectDemandProduct(t *testing.T) string {
 }
 
 type nativeProjectDemandFixture struct {
-	h            *loopStaleExitHarness
-	active       string
-	dormant      string
-	terminated   atomic.Int32
-	checkProcess func(*testing.T, bool, int32)
-	organic      bool
-	idle         bool
-	firstUse     *nativeProjectDemandFirstUse
+	h               *loopStaleExitHarness
+	active          string
+	dormant         string
+	terminated      atomic.Int32
+	checkProcess    func(*testing.T, bool, int32)
+	organic         bool
+	idle            bool
+	firstUse        *nativeProjectDemandFirstUse
+	automaticLookup automaticProjectLookup
 }
 
 type nativeProjectDemandFirstUse struct {
@@ -146,10 +147,10 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module "+nativeProjectDemandModulePrefix+name+"\n\ngo 1.22\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		if product != "" {
-			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module "+nativeProjectDemandModulePrefix+name+"\n\ngo 1.22\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
 			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -229,6 +230,11 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 	f.h = h
 	t.Cleanup(h.ctrl.projectDemandWorkers.join)
 	h.ctrl.intentCache.Refresh(intent)
+	if firstUse || product == "" {
+		h.ctrl.reapIntentReader = func() (*api.SupervisorIntentFile, error) {
+			return api.ReadSupervisorIntent(intentPath)
+		}
+	}
 	if firstUse {
 		raw, err := api.NewAPI().ManifestGet("mcp-language-server")
 		if err != nil {
@@ -252,13 +258,12 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 			portPool: *manifest.PortPool,
 			resolver: lsp_routing.NewReadOnlyWorkspaceResolver(registry, registryPath, manifest.Languages),
 		}
-		h.ctrl.reapIntentReader = func() (*api.SupervisorIntentFile, error) {
-			return api.ReadSupervisorIntent(intentPath)
-		}
 		f.checkFirstUseCold(t)
 	}
 	if product == "" {
 		f.attachControlledProcess(t, descriptors[0].Port)
+		f.automaticLookup = nativeAutomaticProjectLookup(registry, registryPath)
+		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandAutomaticFile)
 	} else {
 		attachNativeDemandProcess(t, f, stateDir, descriptors[0], descriptors[1])
 		if f.checkProcess == nil {
@@ -469,7 +474,11 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 	}
 	awaitNativeProjectDemandPhase(t, ctx, dir, "operation-released")
 	f.checkHeldProcess(t, 1)
-	publishNativeProjectDemandPhase(t, dir, "release-consumer")
+	if f.automaticLookup != nil {
+		f.verifyNativeAutomaticProject(t, ctx, dir)
+	} else {
+		publishNativeProjectDemandPhase(t, dir, "release-consumer")
+	}
 	awaitNativeProjectDemandPhase(t, ctx, dir, "consumer-released")
 	f.checkSettledProcess(t, 1)
 	if f.idle {
@@ -573,7 +582,11 @@ func runNativeProjectDemandChild(t *testing.T, ctx context.Context, launch api.R
 	}
 	publishNativeProjectDemandPhase(t, dir, "operation-released")
 	awaitNativeProjectDemandPhase(t, ctx, dir, "release-consumer")
-	if err := releaseConsumer(ctx); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, nativeProjectDemandAutomaticFile)); err == nil {
+		runNativeAutomaticProjectChild(t, ctx, dir, row, releaseConsumer)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	} else if err := releaseConsumer(ctx); err != nil {
 		t.Fatal(err)
 	}
 	publishNativeProjectDemandPhase(t, dir, "consumer-released")
@@ -820,6 +833,9 @@ func publishNativeProjectDemandPhase(t *testing.T, dir, phase string) {
 func awaitNativeProjectDemandPhase(t *testing.T, ctx context.Context, dir, phase string) {
 	t.Helper()
 	if _, err := waitRouteAggregateFixtureFile(ctx, filepath.Join(dir, phase)); err != nil {
+		if childPhase := nativeAutomaticChildFailurePhase(dir); childPhase != "" {
+			t.Fatalf("native automatic child failed during %s while waiting for %s", childPhase, phase)
+		}
 		t.Fatalf("wait for native project demand phase %s: %v", phase, err)
 	}
 }
