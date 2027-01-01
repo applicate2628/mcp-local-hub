@@ -801,6 +801,11 @@ func (c *codexCLI) RelocateHTTPEntry(req CodexHTTPRelocation) (CodexHTTPRelocati
 // These are transport-owned keys, not a whitelist of valid entry settings.
 // Every other existing key, including unknown policy, remains unchanged.
 func codexHTTPTransportField(key string) bool {
+	return key == "http_headers_helper_env_vars" || codexHTTPTransportFieldBeforeHelperEnvIsolation(key)
+}
+
+// The previous HTTP writer left the helper's environment list in place.
+func codexHTTPTransportFieldBeforeHelperEnvIsolation(key string) bool {
 	switch key {
 	case "bearer_token_env_var", "env_http_headers", "http_headers_helper":
 		return true
@@ -1018,24 +1023,15 @@ func (c *codexCLI) RestoreRelocatedHTTPEntryFromProvenance(req CodexHTTPInverseR
 		return result, fmt.Errorf("%w: rendered provenance target is invalid", ErrCodexLayerCollisionUnowned)
 	}
 	if !entryPhysicalTokensEqual(currentToken, expectedToken) {
-		// Only sources with newly isolated fields could have a different
-		// pre-isolation alias. Render it solely as an inverse byte proof.
-		for key := range source {
-			if !codexHTTPTransportField(key) || codexTransportField(key) {
-				continue
-			}
-			applied, err = renderCodexTransportBytes(original, req.SourceEntryName, req.TargetEntryName, req.Target, codexPreIsolationHTTPProof)
-			if err != nil {
-				return result, err
-			}
-			expectedToken, expectedPresent, err = extractTOMLEntryPhysicalTokenWithOwnedFooter(applied, "mcp_servers", req.TargetEntryName, true)
-			if err != nil || !expectedPresent {
-				return result, fmt.Errorf("%w: rendered pre-isolation target is invalid", ErrCodexLayerCollisionUnowned)
-			}
-			break
+		applied, err = matchCodexHistoricalHTTPReplacement(original, req, func(candidate []byte) bool {
+			token, present, tokenErr := extractTOMLEntryPhysicalTokenWithOwnedFooter(candidate, "mcp_servers", req.TargetEntryName, true)
+			return tokenErr == nil && present && entryPhysicalTokensEqual(currentToken, token)
+		})
+		if err != nil {
+			return result, err
 		}
 	}
-	if !entryPhysicalTokensEqual(currentToken, expectedToken) {
+	if applied == nil {
 		// Only a validated provenance call admits the canonical new-entry shape
 		// used by older relocation writers. Its fields share the AddEntry owner;
 		// this is an expected-byte renderer, never a whole-file restore.

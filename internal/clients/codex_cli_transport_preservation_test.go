@@ -35,7 +35,7 @@ func TestCodexTransportReplacementPreservesOperatorEntry(t *testing.T) {
 		{
 			name: "global-http-alias-omitted-timeouts", source: "code.graph", target: "code.graph-hub",
 			transport: CodexTransportHTTP,
-			body:      "[mcp_servers.\"code.graph\"] # entry note\nurl = 'http://127.0.0.1:9000/old' # URL note\nbearer_token_env_var = 'SOURCE_TOKEN'\nhttp_headers_helper = 'source-helper'\n" + policy + "[mcp_servers.\"code.graph\".env_http_headers]\nX = 'SOURCE_HEADER'\n[mcp_servers.\"code.graph\".http_headers] # header table\nX-Old = 'synthetic' # header note\n[mcp_servers.\"code.graph\".future]\nmode = 'keep' # future note\n",
+			body:      "[mcp_servers.\"code.graph\"] # entry note\nurl = 'http://127.0.0.1:9000/old' # URL note\nbearer_token_env_var = 'SOURCE_TOKEN'\nhttp_headers_helper = 'source-helper'\nhttp_headers_helper_env_vars = ['SOURCE_HELPER_ENV']\n" + policy + "[mcp_servers.\"code.graph\".env_http_headers]\nX = 'SOURCE_HEADER'\n[mcp_servers.\"code.graph\".http_headers] # header table\nX-Old = 'synthetic' # header note\n[mcp_servers.\"code.graph\".future]\nmode = 'keep' # future note\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -103,7 +103,7 @@ func TestCodexTransportReplacementPreservesOperatorEntry(t *testing.T) {
 			} else if raw["startup_timeout_sec"] != 30.0 || raw["tool_timeout_sec"] != int64(90) || !bytes.Contains(after, []byte(tc.timeouts)) {
 				t.Errorf("explicit timeouts or their bytes changed: %#v", raw)
 			}
-			for _, key := range []string{"bearer_token_env_var", "env_http_headers", "http_headers_helper"} {
+			for _, key := range []string{"bearer_token_env_var", "env_http_headers", "http_headers_helper", "http_headers_helper_env_vars"} {
 				if _, present := raw[key]; present {
 					t.Errorf("source credential field %s remains", key)
 				}
@@ -423,21 +423,85 @@ func TestCodexProvenanceInverseOfPreIsolationHTTPAlias(t *testing.T) {
 	}
 }
 
+func TestCodexProvenanceInverseOfHTTPAliasRetainingHelperEnvVars(t *testing.T) {
+	const originalURL = "url = 'https://source.invalid/mcp'\n"
+	const appliedURL = "url = 'http://127.0.0.1:9300/mcp'\n\n"
+	const helper = "http_headers_helper = 'synthetic-unused-helper'\n"
+	const policy = "enabled = false # policy\n"
+	const sibling = "\n[mcp_servers.sibling]\ncommand = 'before'\n"
+	const editedSibling = "\n[mcp_servers.sibling]\ncommand = 'after' # later sibling edit\n"
+	for _, tc := range []struct {
+		name, originalHelper, appliedHelper, envVars, changedEnvVars string
+	}{
+		{
+			name:    "empty-list-without-helper",
+			envVars: "http_headers_helper_env_vars = []\n", changedEnvVars: "http_headers_helper_env_vars = ['LATER_EDIT']\n",
+		},
+		{
+			name:           "helper-removed-by-previous-writer",
+			originalHelper: helper, appliedHelper: "\n",
+			envVars: "http_headers_helper_env_vars = ['SYNTHETIC_SOURCE']\n", changedEnvVars: "http_headers_helper_env_vars = ['LATER_EDIT']\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			original := []byte("[mcp_servers.old]\n" + originalURL + policy + tc.originalHelper + tc.envVars + sibling)
+			// Literal output from the previous transport field set.
+			applied := "[mcp_servers.hub]\n" + appliedURL + policy + tc.appliedHelper + tc.envVars + editedSibling
+			drift := strings.Replace(applied, tc.envVars, tc.changedEnvVars, 1)
+			path := setupCodexConfig(t, drift)
+			adapter := newLockingClient(&codexCLI{path: path}).(CodexTransportClient)
+			servers, err := codexLayerServersFromBytes(original)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := CodexHTTPInverseRelocation{
+				SourceEntryName: "old", TargetEntryName: "hub",
+				Target:         MCPEntry{Name: "hub", URL: "http://127.0.0.1:9300/mcp"},
+				SourceSnapshot: servers["old"].(map[string]any),
+			}
+			hash := fmt.Sprintf("%x", sha256.Sum256(original))
+			if _, err := adapter.RestoreRelocatedHTTPEntryFromProvenance(req, original, hash); !errors.Is(err, ErrCodexTargetNameConflict) {
+				t.Fatalf("changed helper environment list = %v, want conflict", err)
+			}
+			if got, err := os.ReadFile(path); err != nil || string(got) != drift {
+				t.Fatalf("refused inverse changed target: %v", err)
+			}
+			if err := os.WriteFile(path, []byte(applied), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got, err := adapter.RestoreRelocatedHTTPEntryFromProvenance(req, original, hash)
+			if err != nil || got.Outcome != CodexHTTPInverseRestored {
+				t.Fatalf("previous writer inverse = %#v, %v", got, err)
+			}
+			want := strings.Replace(string(original), sibling, editedSibling, 1)
+			if got, err := os.ReadFile(path); err != nil || string(got) != want {
+				t.Fatalf("previous writer inverse lost source or sibling bytes: %v\n%s", err, got)
+			}
+		})
+	}
+}
+
 // The conditional inverse must prove the whole historical postimage before
 // removing an alias whose in-memory inverse capsule did not survive restart.
 func TestCodexConditionalInverseOfPreIsolationHTTPAlias(t *testing.T) {
 	const source = "old"
 	const target = "hub"
 	const targetURL = "http://127.0.0.1:9300/mcp"
-	const policy = "enabled = false # policy\nbearer_token_env_var = 'SYNTHETIC_SOURCE'\n" +
+	const policy = "enabled = false # policy\n"
+	const credentials = "bearer_token_env_var = 'SYNTHETIC_SOURCE'\n" +
 		"env_http_headers = { X = 'SYNTHETIC_HEADER' }\nhttp_headers_helper = 'synthetic-unused-helper'\n"
-	original := []byte("[mcp_servers.old]\nurl = 'https://source.invalid/mcp'\n" + policy)
-	legacy := "[mcp_servers.hub]\nurl = 'http://127.0.0.1:9300/mcp'\n\n" + policy
+	const helperEnv = "http_headers_helper_env_vars = ['SYNTHETIC_HELPER_ENV']\n"
+	original := []byte("[mcp_servers.old]\nurl = 'https://source.invalid/mcp'\n" + policy + credentials + helperEnv)
+	const alias = "[mcp_servers.hub]\nurl = 'http://127.0.0.1:9300/mcp'\n\n" + policy
+	const legacy = alias + credentials + helperEnv
+	const previous = alias + "\n\n\n" + helperEnv
 	for _, tc := range []struct {
 		name, applied string
 		drift         bool
 	}{
 		{name: "exact legacy postimage", applied: legacy},
+		{name: "postimage from previous writer", applied: previous},
+		{name: "helper environment drift", applied: strings.Replace(previous, "SYNTHETIC_HELPER_ENV", "LATER_EDIT", 1), drift: true},
 		{name: "alias credential drift", applied: strings.Replace(legacy, "SYNTHETIC_SOURCE", "SYNTHETIC_EDIT", 1), drift: true},
 		{name: "unrelated config drift", applied: "title = 'edited'\n\n" + legacy, drift: true},
 	} {

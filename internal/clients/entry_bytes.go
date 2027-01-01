@@ -537,8 +537,25 @@ type codexTransportRenderMode uint8
 const (
 	codexRenderHTTP codexTransportRenderMode = iota
 	codexRenderSharedStdio
-	codexPreIsolationHTTPProof // Inverse comparison only.
+	// Historical render modes are exclusively for inverse comparison.
+	codexHTTPProofBeforeHelperEnvIsolation
+	codexPreIsolationHTTPProof
 )
+
+// matchCodexHistoricalHTTPReplacement renders only known former writer shapes.
+// The caller supplies the exact token or pinned config hash comparison.
+func matchCodexHistoricalHTTPReplacement(original []byte, req CodexHTTPInverseRelocation, matches func([]byte) bool) ([]byte, error) {
+	for _, mode := range []codexTransportRenderMode{codexHTTPProofBeforeHelperEnvIsolation, codexPreIsolationHTTPProof} {
+		candidate, err := renderCodexTransportBytes(original, req.SourceEntryName, req.TargetEntryName, req.Target, mode)
+		if err != nil {
+			return nil, err
+		}
+		if matches(candidate) {
+			return candidate, nil
+		}
+	}
+	return nil, nil
+}
 
 func renderCodexTransportBytes(configBytes []byte, source, target string, entry MCPEntry, mode codexTransportRenderMode) ([]byte, error) {
 	token, present, err := extractTOMLEntryPhysicalToken(configBytes, "mcp_servers", source)
@@ -557,6 +574,8 @@ func renderCodexTransportBytes(configBytes []byte, source, target string, entry 
 	case codexRenderSharedStdio:
 		ownsField = codexTransportField
 		transportFields = codexSharedStdioTransportFields(entry)
+	case codexHTTPProofBeforeHelperEnvIsolation:
+		ownsField = codexHTTPTransportFieldBeforeHelperEnvIsolation
 	case codexPreIsolationHTTPProof:
 		ownsField = codexTransportField
 	}

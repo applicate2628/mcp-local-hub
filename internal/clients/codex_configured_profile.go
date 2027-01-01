@@ -570,7 +570,20 @@ func decodeCodexConfiguredMCP(raw []byte, logical string) (codexConfiguredMCP, e
 			return out, errors.New("configured MCP stdio shape invalid")
 		}
 	case "streamable_http":
-		if !codexConfiguredKeys(transport, "type", "url", "bearer_token_env_var", "http_headers", "env_http_headers", "http_headers_helper") || !codexConfiguredNonemptyString(transport["url"]) || !codexConfiguredNullableString(transport["bearer_token_env_var"]) || !codexConfiguredStringMap(transport["http_headers"]) || !codexConfiguredStringMap(transport["env_http_headers"]) || !codexConfiguredNullableString(transport["http_headers_helper"]) {
+		keys := []string{"type", "url", "bearer_token_env_var", "http_headers", "env_http_headers", "http_headers_helper"}
+		// Older native responses omit the array. Current ones emit it even without a helper.
+		const helperEnvKey = "http_headers_helper_env_vars"
+		helperEnv, hasHelperEnv := transport[helperEnvKey]
+		if hasHelperEnv {
+			keys = append(keys, helperEnvKey)
+		}
+		if !codexConfiguredKeys(transport, keys...) ||
+			!codexConfiguredNonemptyString(transport["url"]) ||
+			!codexConfiguredNullableString(transport["bearer_token_env_var"]) ||
+			!codexConfiguredStringMap(transport["http_headers"]) ||
+			!codexConfiguredStringMap(transport["env_http_headers"]) ||
+			!codexConfiguredNullableString(transport["http_headers_helper"]) ||
+			(hasHelperEnv && !codexConfiguredStringArray(helperEnv, false)) {
 			return out, errors.New("configured MCP HTTP shape invalid")
 		}
 	default:
