@@ -204,6 +204,76 @@ func TestWindowsProductPairRecoveryHoldsStartOnReceiptFailure(t *testing.T) {
 	}
 }
 
+func TestWindowsProductRecoveryPreparedStoppedPriorRequiresFleetProof(t *testing.T) {
+	for _, durable := range []bool{false, true} {
+		t.Run(fmt.Sprintf("stop_recorded=%t", durable), func(t *testing.T) {
+			testPreparedLivePriorRecovery(t, durable)
+		})
+	}
+}
+
+func testPreparedLivePriorRecovery(t *testing.T, durable bool) {
+	t.Helper()
+	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryPrepared)
+	j := &f.journal
+	j.Mode = WindowsProductPairModeUpgrade
+	stopped := windowsProductQuiescenceObservationV1{
+		Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
+			Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
+		Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+	}
+	j.PreSettlement = projectWindowsProductPreSettlement(&stopped)
+	stopped.SupervisorLockReleased = true
+	receipt, err := mintWindowsProductQuiescenceReceipt(f.product, f.legacy, windowsProductPairPreflightV1{
+		PriorCLI:        windowsProductPreimageV1{Present: true, SHA256: j.Product.PriorSHA256},
+		PriorWindowless: windowsProductPreimageV1{Present: true, SHA256: j.LegacyWindowless.PriorSHA256},
+	}, stopped, func() time.Time { return time.Date(2026, 9, 29, 0, 0, 1, 0, time.UTC) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, digest, err := projectWindowsProductRecoveryQuiescence(receipt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A failed journal write after stopping leaves only the live preimage on disk.
+	if durable {
+		j.Quiescence, j.QuiescenceReceiptSHA256, j.PriorFleetReaped = &q, digest, true
+	}
+	path := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+	if err := persistWindowsProductRecoveryJournalV3(productJournalFixtureContext(), productJournalFixtureAllowance(), path, *j, api.WriteStateFileBytesAtomic, api.ReadStateFileInodeAnchored); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := f.request(&recoveryTaskTxnFake{})
+	discards, proofs := 0, 0
+	req.Deps.DiscardTaskStore = func(WindowsProductPairTaskRecovery) error { discards++; return nil }
+	settled, err := reconcileWindowsProductRecovery(req)
+	if settled != nil || !errors.Is(err, ErrWindowsProductRecoveryPending) || discards != 0 {
+		t.Fatalf("settled=%v err=%v discarded=%d", settled, err, discards)
+	}
+	assertPairFile(t, path, before)
+	req.RecoverPriorSettlement = func(_ context.Context, recorded windowsProductRecoveryJournalV3) error {
+		proofs++
+		if recorded.PreSettlement == nil || recorded.PreSettlement.Supervisor.Generation == nil ||
+			recorded.PreSettlement.Supervisor.Generation.PID != 4123 || recorded.PriorFleetReaped != durable ||
+			recorded.QuiescenceReceiptSHA256 != j.QuiescenceReceiptSHA256 || discards != 0 {
+			t.Fatal("lost original stop proof")
+		}
+		assertPairFile(t, f.product, f.priorProduct)
+		return nil
+	}
+	settled, err = reconcileWindowsProductRecovery(req)
+	if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledRollback || proofs != 1 || discards != 1 {
+		t.Fatalf("retry settled=%v err=%v proofs=%d discarded=%d", settled, err, proofs, discards)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("journal remains", err)
+	}
+}
+
 func TestWindowsProductRecoveryGUIOwnedPendingNeverClearsJournalWithoutFleetProof(t *testing.T) {
 	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryPrepared)
 	f.journal.Mode = WindowsProductPairModeUpgrade
