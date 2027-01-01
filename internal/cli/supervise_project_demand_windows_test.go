@@ -8,6 +8,7 @@ import (
 	"debug/buildinfo"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -27,6 +28,7 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/clients"
+	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/projectcontext"
@@ -40,6 +42,7 @@ const (
 	nativeProjectDemandModulePrefix = "fixture.invalid/"
 	nativeProjectDemandIdleEnv      = "MCPHUB_TEST_DEMAND_IDLE"
 	nativeProjectDemandContextEnv   = "MCPHUB_TEST_DEMAND_CONTEXT"
+	nativeProjectDemandFirstUseEnv  = "MCPHUB_TEST_DEMAND_FIRST_USE"
 )
 
 func TestRouteProjectDemandNativeWindows(t *testing.T) {
@@ -90,10 +93,29 @@ type nativeProjectDemandFixture struct {
 	checkProcess func(*testing.T, bool, int32)
 	organic      bool
 	idle         bool
+	firstUse     *nativeProjectDemandFirstUse
+}
+
+type nativeProjectDemandFirstUse struct {
+	project      api.WorkspaceEntry
+	registryPath string
+	intentPath   string
+	executable   string
+	portPool     config.PortPool
+	resolver     *lsp_routing.WorkspaceResolver
 }
 
 func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, product string) *nativeProjectDemandFixture {
 	t.Helper()
+	organic := product != "" && os.Getenv("MCPHUB_TEST_DEMAND_GOPLS") == "1"
+	firstUse := product != "" && os.Getenv(nativeProjectDemandFirstUseEnv) == "1"
+	idle := firstUse || product != "" && os.Getenv(nativeProjectDemandIdleEnv) == "1"
+	if firstUse && (!organic || nativeProjectDemandContextHelper(t) == "") {
+		t.Fatalf("%s requires MCPHUB_TEST_DEMAND_GOPLS=1 and %s", nativeProjectDemandFirstUseEnv, nativeProjectDemandContextEnv)
+	}
+	if idle && !organic {
+		t.Fatalf("%s requires MCPHUB_TEST_DEMAND_GOPLS=1", nativeProjectDemandIdleEnv)
+	}
 	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
 	localAppData := filepath.Join(fixtureDir, "local-app-data")
 	t.Setenv("LOCALAPPDATA", localAppData)
@@ -106,13 +128,19 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 	if err := registry.Load(); err != nil {
 		t.Fatal(err)
 	}
-	ports := [2]int{9131, 9132}
+	var ports [2]int
 	if product != "" {
-		ports = nativeProjectDemandPorts(t)
 		exe = product
 	}
-	var descriptors []api.SupervisorDaemon
-	var selector string
+	if !firstUse {
+		ports = [2]int{9131, 9132}
+		if product != "" {
+			ports = nativeProjectDemandPorts(t)
+		}
+	}
+	var projects [2]api.WorkspaceEntry
+	var descriptors [2]api.SupervisorDaemon
+	intent := &api.SupervisorIntentFile{Version: 1}
 	for i, name := range []string{"active", "dormant"} {
 		dir := filepath.Join(fixtureDir, name)
 		if err := os.Mkdir(dir, 0o700); err != nil {
@@ -139,35 +167,38 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		}
 		row := api.WorkspaceEntry{
 			WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, ProjectSelector: id,
-			Language: "go", Backend: "gopls-mcp", Port: ports[i], LSPRegistrationID: "native-" + name,
+			Language: "go", Backend: "gopls-mcp",
 		}
 		row.TaskName = api.LSPTaskNameForWorkspaceLanguage(row.WorkspaceKey, row.Language)
+		projects[i] = row
+		if firstUse {
+			continue
+		}
+		row.Port = ports[i]
+		row.LSPRegistrationID = "native-" + name
 		registry.Put(row)
 		descriptor := api.BuildSupervisorDaemonForLSP(row, exe)
 		descriptor.ProjectDemand = api.ProjectDemandRouteOnly
-		descriptors = append(descriptors, descriptor)
-		if i == 0 {
-			selector = id
-		}
+		descriptors[i] = descriptor
+		intent.Daemons = append(intent.Daemons, descriptor)
 	}
-	if err := registry.Save(); err != nil {
-		t.Fatal(err)
+	if projects[0].ProjectSelector == projects[1].ProjectSelector || projects[0].TaskName == projects[1].TaskName {
+		t.Fatal("the two fixture projects do not have distinct identities")
 	}
-	intent := &api.SupervisorIntentFile{Version: 1, Daemons: descriptors}
 	intentPath, err := api.DefaultSupervisorIntentPathReadOnly()
 	if err != nil || intentPath != filepath.Join(stateDir, "supervisor-intent.json") {
 		t.Fatalf("supervisor intent did not resolve inside the fixture: %v", err)
 	}
+	if !firstUse {
+		if err := registry.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := api.WriteSupervisorIntent(intentPath, intent); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(fixtureDir, nativeProjectDemandSelectorFile), []byte(selector), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(fixtureDir, nativeProjectDemandSelectorFile), []byte(projects[0].ProjectSelector), 0o600); err != nil {
 		t.Fatal(err)
-	}
-	organic := product != "" && os.Getenv("MCPHUB_TEST_DEMAND_GOPLS") == "1"
-	idle := product != "" && os.Getenv(nativeProjectDemandIdleEnv) == "1"
-	if idle && !organic {
-		t.Fatalf("%s requires MCPHUB_TEST_DEMAND_GOPLS=1", nativeProjectDemandIdleEnv)
 	}
 	if organic {
 		if _, err := exec.LookPath("gopls"); err != nil {
@@ -188,11 +219,44 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandGoplsFile)
 	}
 
-	f := &nativeProjectDemandFixture{active: descriptors[0].TaskName, dormant: descriptors[1].TaskName, organic: organic, idle: idle}
+	f := &nativeProjectDemandFixture{
+		active:  api.LSPIntentTaskNameForWorkspaceLanguage(projects[0].WorkspaceKey, projects[0].Language),
+		dormant: api.LSPIntentTaskNameForWorkspaceLanguage(projects[1].WorkspaceKey, projects[1].Language),
+		organic: organic,
+		idle:    idle,
+	}
 	h := newLoopStaleExitHarness(t, f.active)
 	f.h = h
 	t.Cleanup(h.ctrl.projectDemandWorkers.join)
 	h.ctrl.intentCache.Refresh(intent)
+	if firstUse {
+		raw, err := api.NewAPI().ManifestGet("mcp-language-server")
+		if err != nil {
+			t.Fatal(err)
+		}
+		manifest, err := config.ParseManifest(strings.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if manifest.PortPool == nil {
+			t.Fatal("first-use LSP manifest has no port pool")
+		}
+		goSpec := slices.IndexFunc(manifest.Languages, func(spec config.LanguageSpec) bool {
+			return spec.Name == projects[0].Language
+		})
+		if goSpec < 0 || !slices.Contains(manifest.Languages[goSpec].ProjectMarkers, "go.mod") {
+			t.Fatal("first-use LSP manifest does not recognize the fixture's Go project marker")
+		}
+		f.firstUse = &nativeProjectDemandFirstUse{
+			project: projects[0], registryPath: registryPath, intentPath: intentPath, executable: product,
+			portPool: *manifest.PortPool,
+			resolver: lsp_routing.NewReadOnlyWorkspaceResolver(registry, registryPath, manifest.Languages),
+		}
+		h.ctrl.reapIntentReader = func() (*api.SupervisorIntentFile, error) {
+			return api.ReadSupervisorIntent(intentPath)
+		}
+		f.checkFirstUseCold(t)
+	}
 	if product == "" {
 		f.attachControlledProcess(t, descriptors[0].Port)
 	} else {
@@ -200,7 +264,9 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		if f.checkProcess == nil {
 			t.Fatal("missing native workspace-proxy verifier")
 		}
-		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandOccupiedFile)
+		if !firstUse {
+			publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandOccupiedFile)
+		}
 	}
 	for _, task := range []string{f.active, f.dormant} {
 		h.post(api.LoopEvent{Kind: api.EvStart, TaskName: task})
@@ -209,6 +275,72 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		t.Fatal("project spawned before native Route demand")
 	}
 	return f
+}
+
+func (f *nativeProjectDemandFixture) checkFirstUseCold(t *testing.T) {
+	t.Helper()
+	for _, path := range []string{f.firstUse.registryPath, api.NewRegistry(f.firstUse.registryPath).LockPath()} {
+		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("first-use discovery changed registry state at %s: %v", filepath.Base(path), err)
+		}
+	}
+	intent, err := f.h.ctrl.reapIntentReader()
+	if err != nil {
+		t.Fatalf("read first-use supervisor intent: %v", err)
+	}
+	if len(intent.Daemons) != 0 || len(intent.Stops) != 0 {
+		t.Fatal("first-use discovery did not leave the private supervisor intent empty")
+	}
+	for _, task := range []string{f.active, f.dormant} {
+		entry, _ := f.h.tracker.Get(task)
+		if entry.CurrentPID != 0 || entry.PIDGeneration != 0 {
+			t.Fatalf("first-use discovery created a process generation for %s: PID %d, generation %d", task, entry.CurrentPID, entry.PIDGeneration)
+		}
+	}
+}
+
+func (f *nativeProjectDemandFirstUse) readDescriptor(provisional bool) (api.SupervisorDaemon, error) {
+	registry := api.NewRegistry(f.registryPath)
+	if err := registry.Load(); err != nil {
+		return api.SupervisorDaemon{}, err
+	}
+	if len(registry.Workspaces) != 1 {
+		return api.SupervisorDaemon{}, fmt.Errorf("first use registered %d projects, want only the active project", len(registry.Workspaces))
+	}
+	row, want := registry.Workspaces[0], f.project
+	wantRegistrySelector := want.ProjectSelector
+	if provisional {
+		wantRegistrySelector = ""
+	}
+	if row.ProjectSelector != wantRegistrySelector {
+		return api.SupervisorDaemon{}, fmt.Errorf("first-use registry selector does not match the expected publication state (provisional=%t)", provisional)
+	}
+	if row.WorkspacePath != want.WorkspacePath || row.WorkspaceKey != want.WorkspaceKey || row.Language != want.Language ||
+		row.TaskName != want.TaskName || row.Backend != want.Backend ||
+		row.LSPRegistrationID == "" || row.Port < f.portPool.Start || row.Port > f.portPool.End {
+		return api.SupervisorDaemon{}, errors.New("first use did not persist the exact project identity, registration ID and a manifest pool port")
+	}
+	intent, err := api.ReadSupervisorIntent(f.intentPath)
+	if err != nil {
+		return api.SupervisorDaemon{}, err
+	}
+	if len(intent.Daemons) != 1 || len(intent.Stops) != 0 {
+		return api.SupervisorDaemon{}, fmt.Errorf("first use persisted %d descriptors and %d stops, want only the active project descriptor", len(intent.Daemons), len(intent.Stops))
+	}
+	if provisional {
+		// The registry publishes the selector after listener readiness. Only
+		// the descriptor comparison uses the already verified physical selector here.
+		row.ProjectSelector = want.ProjectSelector
+	}
+	descriptor, err := api.SelectProjectDemandDescriptor(intent, row)
+	if err != nil {
+		return api.SupervisorDaemon{}, err
+	}
+	if descriptor == nil || descriptor.ProjectDemand != api.ProjectDemandRouteOnly || descriptor.ProjectDemandSelector != row.ProjectSelector ||
+		!strings.EqualFold(filepath.Clean(descriptor.Command), filepath.Clean(f.executable)) {
+		return api.SupervisorDaemon{}, errors.New("persisted project-demand descriptor does not name the exact selector and test executable")
+	}
+	return *descriptor, nil
 }
 
 func nativeProjectDemandContextHelper(t *testing.T) string {
@@ -316,7 +448,7 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 	t.Helper()
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	if f.checkProcess != nil {
+	if f.checkProcess != nil && f.firstUse == nil {
 		awaitNativeProjectDemandPhase(t, ctx, dir, "occupied-port-refused")
 		if f.h.spawnCalls.Load() != 0 || f.terminated.Load() != 0 {
 			t.Fatalf("occupied port caused a project process effect: launches=%d terminations=%d",
@@ -329,6 +461,9 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 		if f.h.spawnCalls.Load() != 0 || f.terminated.Load() != 0 ||
 			f.h.ctrl.projectDemand.current(f.active) != nil || f.h.ctrl.projectDemand.current(f.dormant) != nil {
 			t.Fatal("Route acquired project demand before the authorized tool call")
+		}
+		if f.firstUse != nil {
+			f.checkFirstUseCold(t)
 		}
 		publishNativeProjectDemandPhase(t, dir, "call-route-tool")
 	}
@@ -383,6 +518,21 @@ func runNativeProjectDemandChild(t *testing.T, ctx context.Context, launch api.R
 	t.Helper()
 	t.Setenv("LOCALAPPDATA", filepath.Join(dir, "local-app-data"))
 	t.Cleanup(api.SetDaemonStateRootForTest(launch.StateDir))
+	if os.Getenv(nativeProjectDemandFirstUseEnv) == "1" {
+		if _, err := os.Stat(filepath.Join(dir, nativeProjectDemandGoplsFile)); err == nil {
+			root, err := api.CanonicalWorkspacePath(filepath.Join(dir, "active"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if current, err := api.ProjectBindingSelector(root); err != nil || current != selector {
+				t.Fatalf("cold fixture project directory identity changed: %v", err)
+			}
+			runNativeProjectDemandPublicRoute(t, ctx, dir, api.WorkspaceEntry{WorkspacePath: root, ProjectSelector: selector, Language: "go"})
+			return
+		} else if !errors.Is(err, os.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
 	row, err := api.ResolveProjectDemandBinding(ctx, selector, "go")
 	if err != nil {
 		t.Fatal(err)
@@ -536,7 +686,8 @@ func runNativeProjectDemandPublicRoute(t *testing.T, ctx context.Context, dir st
 	}) {
 		t.Fatal("public Route tools/list did not advertise go_workspace")
 	}
-	idle := os.Getenv(nativeProjectDemandIdleEnv) == "1"
+	firstUse := os.Getenv(nativeProjectDemandFirstUseEnv) == "1"
+	idle := firstUse || os.Getenv(nativeProjectDemandIdleEnv) == "1"
 	if otherLocator != "" {
 		request("conflicting project locator", http.MethodPost, `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"go_workspace","arguments":{}}}`, otherLocator, http.StatusBadRequest)
 		if !idle {
@@ -555,6 +706,13 @@ func runNativeProjectDemandPublicRoute(t *testing.T, ctx context.Context, dir st
 	activityStarted := time.Now()
 	callWorkspace("3", locator)
 	activityFinished := time.Now()
+	if firstUse {
+		current, err := api.ResolveProjectDemandBinding(ctx, row.ProjectSelector, row.Language)
+		if err != nil || current.WorkspacePath != row.WorkspacePath || current.ProjectSelector != row.ProjectSelector {
+			t.Fatalf("first tool call did not enroll the exact project: %v", err)
+		}
+		row = current
+	}
 	const idleTTL = daemon.DefaultLSPIdleBackendTTL
 	if idle && stores.lsp.ReleaseIdleProjectConsumers(activityStarted.Add(idleTTL-time.Nanosecond), idleTTL) != 0 {
 		t.Fatal("idle sweep released the public Route session before its demand deadline")

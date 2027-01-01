@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -101,6 +102,7 @@ const ProjectDemandRouteOnly = "route-only-v1"
 // arguments. A waiter for the previous registration cannot wake a replacement.
 func (d SupervisorDaemon) ProjectDemandIdentity() (string, bool) {
 	if d.ProjectDemand != ProjectDemandRouteOnly || !IsWorkspaceLSPProxyDescriptor(d) ||
+		(d.ProjectDemandSelector != "" && !validProjectBindingSelector(d.ProjectDemandSelector)) ||
 		d.LSPRegistrationID == "" || strings.TrimSpace(d.LSPRegistrationID) != d.LSPRegistrationID ||
 		d.Command == "" || d.Workspace == "" || d.Port <= 0 || d.Port > 65535 {
 		return "", false
@@ -115,6 +117,7 @@ func (d SupervisorDaemon) ProjectDemandIdentity() (string, bool) {
 		WorkspacePath: d.Workspace, WorkspaceKey: WorkspaceKey(d.Workspace), Language: language, Port: d.Port, LSPRegistrationID: d.LSPRegistrationID,
 	}, d.Command)
 	expected.ProjectDemand = ProjectDemandRouteOnly
+	expected.ProjectDemandSelector = d.ProjectDemandSelector
 	d.TaskName = canonicalIntentTaskKey(d.TaskName)
 	if !reflect.DeepEqual(expected, d) {
 		return "", false
@@ -796,6 +799,226 @@ func (a *API) upsertLSPSupervisorIntent(entry WorkspaceEntry, mcphubBinaryPath s
 	return undo, nil
 }
 
+// prepareProjectDemandIntent stages the Supervisor participant for a first
+// enrollment. Its caller owns project qualification and registry publication.
+// The descriptor alone cannot authorize a launch without the bound registry row.
+func prepareProjectDemandIntent(entry WorkspaceEntry, executable, selector string) (SupervisorDaemon, compensation, error) {
+	descriptor, change, err := prepareProjectDemandIntentChange(entry, executable, selector, nil)
+	if change == nil {
+		return descriptor, nil, err
+	}
+	return descriptor, func() error { return change.rollback(nil) }, err
+}
+
+type projectDemandIntentChange struct {
+	path, task, fingerprint string
+	existed                 bool
+	created                 []byte
+}
+
+func prepareProjectDemandIntentChange(entry WorkspaceEntry, executable, selector string, verify func() error) (SupervisorDaemon, *projectDemandIntentChange, error) {
+	if entry.ProjectSelector != "" || !validProjectBindingSelector(selector) {
+		return SupervisorDaemon{}, nil, errProjectDemandRegistration
+	}
+	entry.ProjectSelector = selector
+	descriptor, ok := projectDemandDescriptorForRow(entry, executable)
+	if !ok {
+		return SupervisorDaemon{}, nil, errProjectDemandRegistration
+	}
+	descriptor.ProjectDemandSelector = selector
+	if _, ok := descriptor.ProjectDemandIdentity(); !ok {
+		return SupervisorDaemon{}, nil, errProjectDemandRegistration
+	}
+	path, err := DefaultSupervisorIntentPath()
+	if err != nil {
+		return SupervisorDaemon{}, nil, fmt.Errorf("resolve project supervisor intent: %w", err)
+	}
+	change, err := stageProjectDemandIntent(path, descriptor, verify)
+	if change == nil {
+		return SupervisorDaemon{}, nil, err
+	}
+	return descriptor, change, err
+}
+
+func stageProjectDemandIntent(path string, descriptor SupervisorDaemon, verify func() error) (_ *projectDemandIntentChange, err error) {
+	release, err := tryProjectDemandIntentLock(path)
+	if err != nil {
+		return nil, err
+	}
+	applied := false
+	defer func() {
+		releaseSupervisorIntentAndJoinApplied(&err, release, "release project supervisor intent lock", applied)
+	}()
+	prior, before, err := readProjectDemandIntentForStage(path)
+	if err != nil {
+		return nil, err
+	}
+	existed := before != nil
+	index, err := projectDemandIntentTaskIndex(prior, descriptor.TaskName)
+	if err != nil {
+		return nil, err
+	}
+	if index >= 0 {
+		return nil, fmt.Errorf("%w: project supervisor task already exists", errProjectDemandIntent)
+	}
+	desired := cloneSupervisorIntentFile(prior)
+	desired.Daemons = append(desired.Daemons, descriptor)
+	if err := normalizePreparedSupervisorIntentMerge(prior, desired); err != nil {
+		return nil, err
+	}
+	desired.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	change := &projectDemandIntentChange{
+		path: path, task: descriptor.TaskName,
+		fingerprint: supervisorIntentTargetFingerprint(&descriptor), existed: existed,
+	}
+	if verify != nil {
+		if err := verify(); err != nil {
+			return nil, err
+		}
+	}
+	writeErr := writeSupervisorIntentLockHeld(path, desired)
+	// A secure write can return an error after rename. Remember the exact
+	// proposed bytes for rollback even if the immediate readback also fails.
+	expected, encodeErr := marshalSupervisorIntent(desired)
+	if !existed && desired.IntentGeneration != prior.IntentGeneration && encodeErr == nil {
+		change.created = expected
+	}
+	_, after, readErr := readProjectDemandIntentForStage(path)
+	applied = encodeErr == nil && readErr == nil && bytes.Equal(expected, after)
+	if writeErr != nil {
+		return change, fmt.Errorf("write project supervisor intent: %w", errors.Join(writeErr, encodeErr, readErr))
+	}
+	if !applied {
+		return change, errors.Join(fmt.Errorf("%w: project supervisor intent write unconfirmed", errProjectDemandIntent), encodeErr, readErr)
+	}
+	return change, nil
+}
+
+func tryProjectDemandIntentLock(path string) (func() error, error) {
+	release, locked, err := tryLockSupervisorIntent(path)
+	if err != nil {
+		return nil, fmt.Errorf("lock project supervisor intent: %w", err)
+	}
+	if !locked {
+		return nil, fmt.Errorf("%w: supervisor intent writer busy", errProjectDemandIntent)
+	}
+	return release, nil
+}
+
+func readProjectDemandIntentForStage(path string) (*SupervisorIntentFile, []byte, error) {
+	raw, err := readSupervisorIntentFileInodeAnchored(path)
+	if isHubMcpStateMissingErr(err) {
+		return &SupervisorIntentFile{Version: 1}, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("read project supervisor intent: %w", err)
+	}
+	// Check the original rows before the runtime reader filters one-shot tasks.
+	intent, err := decodeOriginalSupervisorIntentFile(path, raw)
+	return intent, raw, err
+}
+
+func projectDemandIntentTaskIndex(intent *SupervisorIntentFile, task string) (int, error) {
+	matches := func(other string) bool { return strings.EqualFold(canonicalIntentTaskKey(other), task) }
+	for _, stops := range []map[string]DaemonIntent{intent.Stops, intent.LegacyStopWatermarks} {
+		for key := range stops {
+			if matches(key) {
+				return -1, fmt.Errorf("%w: project supervisor task has a stop artifact", errProjectDemandIntent)
+			}
+		}
+	}
+	for _, timer := range intent.MaintenanceTimers {
+		if matches(timer.Name) {
+			return -1, errProjectDemandAmbiguous
+		}
+	}
+	index := -1
+	for i, daemon := range intent.Daemons {
+		if matches(daemon.TaskName) {
+			if index >= 0 {
+				return -1, errProjectDemandAmbiguous
+			}
+			index = i
+		}
+	}
+	return index, nil
+}
+
+func (change *projectDemandIntentChange) lockForRollback(ctx context.Context) (func() error, error) {
+	if ctx == nil {
+		return tryProjectDemandIntentLock(change.path)
+	}
+	release, err := lockLSPRegistrationState(ctx, func() (func() error, bool, error) {
+		return tryLockSupervisorIntent(change.path)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("lock project supervisor intent for rollback: %w", err)
+	}
+	return release, nil
+}
+
+func (change *projectDemandIntentChange) checkRollback(ctx context.Context) (err error) {
+	release, err := change.lockForRollback(ctx)
+	if err != nil {
+		return err
+	}
+	defer ReleaseAndJoin(&err, release, "release project supervisor intent rollback check")
+	_, _, _, err = change.rollbackTarget()
+	return err
+}
+
+func (change *projectDemandIntentChange) rollbackTarget() (*SupervisorIntentFile, []byte, int, error) {
+	current, raw, err := readProjectDemandIntentForStage(change.path)
+	if err != nil {
+		return nil, nil, -1, err
+	}
+	if change.existed && raw == nil {
+		return nil, nil, -1, fmt.Errorf("%w: pre-existing supervisor intent disappeared", errProjectDemandIntent)
+	}
+	index, err := projectDemandIntentTaskIndex(current, change.task)
+	if err == nil && index >= 0 && supervisorIntentTargetFingerprint(&current.Daemons[index]) != change.fingerprint {
+		err = fmt.Errorf("%w: project supervisor descriptor changed during enrollment", errProjectDemandIntent)
+	}
+	return current, raw, index, err
+}
+
+func (change *projectDemandIntentChange) rollback(ctx context.Context) (err error) {
+	release, err := change.lockForRollback(ctx)
+	if err != nil {
+		return err
+	}
+	applied := false
+	defer func() {
+		releaseSupervisorIntentAndJoinApplied(&err, release, "release project supervisor intent rollback lock", applied)
+	}()
+	current, raw, index, err := change.rollbackTarget()
+	if err != nil || index < 0 {
+		return err
+	}
+	if ctx != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	desired := cloneSupervisorIntentFile(current)
+	desired.Daemons = slices.Delete(desired.Daemons, index, index+1)
+	removeFile := change.created != nil && bytes.Equal(raw, change.created)
+	if err := publishScopedSupervisorIntentRemovalLockHeld(change.path, desired, removeFile, scopedSupervisorIntentPublication{prior: current}); err != nil {
+		return err
+	}
+	applied = true
+	next, after, err := readProjectDemandIntentForStage(change.path)
+	if err != nil {
+		return err
+	}
+	index, err = projectDemandIntentTaskIndex(next, change.task)
+	if err != nil {
+		return err
+	}
+	if index >= 0 || removeFile != (after == nil) {
+		return fmt.Errorf("%w: project supervisor rollback unconfirmed", errProjectDemandIntent)
+	}
+	return nil
+}
+
 // lspSupervisorIntentDescriptorExists reports whether supervisor-intent.json
 // currently carries a descriptor for the given (workspaceKey, language) LSP
 // proxy. Used by the auto-register fast path to distinguish "port responds AND
@@ -1115,8 +1338,15 @@ func settleOptionalRegistrationDescriptor(expected SupervisorDaemon, owner *lspM
 // A missing registry row does not authorize claiming an existing scheduler
 // task or supervisor descriptor. Their path arguments do not prove what the
 // prior process opened. Fresh registrations must own a new launch.
-func checkNewLSPProjectRegistration(sch testScheduler, workspaceKey, language string) error {
-	_, exists, err := supervisorIntentDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(workspaceKey, language))
+func checkNewLSPProjectRegistration(sch testScheduler, workspaceKey, language string, observed ...func(string) (bool, error)) error {
+	task := LSPIntentTaskNameForWorkspaceLanguage(workspaceKey, language)
+	var exists bool
+	var err error
+	if len(observed) == 0 {
+		_, exists, err = supervisorIntentDescriptorForTask(task)
+	} else {
+		exists, err = observed[0](task)
+	}
 	if err != nil {
 		return err
 	}

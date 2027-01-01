@@ -39,6 +39,7 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 
 	var lifecycleMu sync.Mutex
 	closing := false
+	var enrolled api.SupervisorDaemon
 	t.Cleanup(func() {
 		lifecycleMu.Lock()
 		closing = true
@@ -77,18 +78,38 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 	ctrl.targetLivenessProbe = func(ctx context.Context, d api.SupervisorDaemon, entry DaemonRuntimeEntry, now time.Time) supervisorLivenessVerdict {
 		return targetSettlementLivenessWithContext(ctx, d, entry, now, probe, api.LoopbackPortOwnerPIDContext)
 	}
+	checkDescriptor := func(d api.SupervisorDaemon, provisional bool) error {
+		if f.firstUse != nil {
+			persisted, err := f.firstUse.readDescriptor(provisional)
+			if err != nil {
+				return err
+			}
+			if enrolled.TaskName != "" && !api.SameLSPReallocationDescriptor(persisted, enrolled) {
+				return errors.New("the original first-use registration changed")
+			}
+			if api.SameLSPReallocationDescriptor(d, persisted) && d.ProjectDemandSelector == persisted.ProjectDemandSelector {
+				return nil
+			}
+		} else if api.SameLSPReallocationDescriptor(d, active) || api.SameLSPReallocationDescriptor(d, dormant) {
+			return nil
+		}
+		return fmt.Errorf("workspace proxy descriptor outside fixture: %s", d.TaskName)
+	}
 	ctrl.spawn = func(d api.SupervisorDaemon) error {
 		lifecycleMu.Lock()
 		defer lifecycleMu.Unlock()
-		h.spawnCalls.Add(1)
+		launch := h.spawnCalls.Add(1)
 		if closing {
 			return context.Canceled
 		}
-		if !api.SameLSPReallocationDescriptor(d, active) && !api.SameLSPReallocationDescriptor(d, dormant) {
-			return fmt.Errorf("workspace proxy launch outside fixture: %s", d.TaskName)
+		if err := checkDescriptor(d, launch == 1); err != nil {
+			return fmt.Errorf("workspace proxy launch: %w", err)
 		}
 		if pid, owned, err := ctrl.portOwnerFn(d.Port); err != nil || owned {
 			return fmt.Errorf("workspace proxy port %d is not confirmed vacant (owner=%d): %v", d.Port, pid, err)
+		}
+		if f.firstUse != nil && enrolled.TaskName == "" {
+			enrolled = d
 		}
 		return spawn(d)
 	}
@@ -96,9 +117,11 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 		lifecycleMu.Lock()
 		defer lifecycleMu.Unlock()
 		f.terminated.Add(1)
-		if closing || !expected.Valid || expected != terminationExpectedTupleForTask(h.tracker, d.TaskName) ||
-			(!api.SameLSPReallocationDescriptor(d, active) && !api.SameLSPReallocationDescriptor(d, dormant)) {
+		if closing || !expected.Valid || expected != terminationExpectedTupleForTask(h.tracker, d.TaskName) {
 			return terminationOutcome{Kind: terminationOutcomeFailed, Expected: expected, Cause: errors.New("workspace proxy termination lacks current fixture identity")}
+		}
+		if err := checkDescriptor(d, false); err != nil {
+			return terminationOutcome{Kind: terminationOutcomeFailed, Expected: expected, Cause: err}
 		}
 		outcome := terminate(d, expected)
 		if outcome.CleanupError != nil {
@@ -113,16 +136,30 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 	var original terminationExpectedTuple
 	f.checkProcess = func(t *testing.T, held bool, launches int32) {
 		t.Helper()
+		activeDescriptor := active
+		if f.firstUse != nil {
+			var err error
+			activeDescriptor, err = f.firstUse.readDescriptor(false)
+			if err != nil {
+				t.Fatalf("read back first-use registration and intent: %v", err)
+			}
+			lifecycleMu.Lock()
+			launched := enrolled
+			lifecycleMu.Unlock()
+			if !api.SameLSPReallocationDescriptor(activeDescriptor, launched) {
+				t.Fatal("persisted first-use registration changed from the original launcher input")
+			}
+		}
 		probeCtx, stop := context.WithTimeout(ctx, portGateProbeDeadline)
 		defer stop()
 		owners, err := api.LoopbackPortOwnersSnapshotContext(probeCtx)
 		if err != nil {
 			t.Fatalf("observe workspace proxy listeners: %v", err)
 		}
-		if pid, listening := owners[dormant.Port]; listening {
+		if pid, listening := owners[dormant.Port]; dormant.Port > 0 && listening {
 			t.Fatalf("dormant workspace unexpectedly has a listener on %d (PID %d)", dormant.Port, pid)
 		}
-		if entry, _ := h.tracker.Get(dormant.TaskName); entry.CurrentPID != 0 || entry.PIDGeneration != 0 {
+		if entry, _ := h.tracker.Get(f.dormant); entry.CurrentPID != 0 || entry.PIDGeneration != 0 {
 			t.Fatalf("dormant workspace unexpectedly has a process generation: PID %d, generation %d", entry.CurrentPID, entry.PIDGeneration)
 		}
 		records.mu.Lock()
@@ -139,7 +176,7 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 		}
 		root, result, terminalErr := op.root, op.terminal, op.terminalErr
 		records.mu.Unlock()
-		if !child.Valid || child.CanonicalTaskName != canonicalSupervisorTaskName(active.TaskName) {
+		if !child.Valid || child.CanonicalTaskName != canonicalSupervisorTaskName(activeDescriptor.TaskName) {
 			t.Fatalf("workspace proxy lacks the original active creator identity: %+v", child)
 		}
 		if held {
@@ -147,11 +184,11 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 				(child.PID == original.PID && child.StartedAt == original.StartedAt)) {
 				t.Fatalf("resumed workspace proxy did not start a new incarnation: prior=%+v, current=%+v", original, child)
 			}
-			if owners[active.Port] != child.PID || terminationExpectedTupleForTask(h.tracker, active.TaskName) != child {
-				t.Fatalf("active workspace port %d owner = %d, want tracked original child %+v", active.Port, owners[active.Port], child)
+			if owners[activeDescriptor.Port] != child.PID || terminationExpectedTupleForTask(h.tracker, activeDescriptor.TaskName) != child {
+				t.Fatalf("active workspace port %d owner = %d, want tracked original child %+v", activeDescriptor.Port, owners[activeDescriptor.Port], child)
 			}
 			identity, err := api.ObserveSupervisorProcessIdentityV1(child.PID)
-			if err != nil || identity.CreationTime != child.StartedAt || !strings.EqualFold(filepath.Clean(identity.ImagePath), filepath.Clean(active.Command)) {
+			if err != nil || identity.CreationTime != child.StartedAt || !strings.EqualFold(filepath.Clean(identity.ImagePath), filepath.Clean(activeDescriptor.Command)) {
 				t.Fatalf("inspect original workspace proxy identity: observed=%+v, child=%+v, err=%v", identity, child, err)
 			}
 			if checkGopls {
@@ -160,13 +197,13 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 			original = child
 			return
 		}
-		if pid, listening := owners[active.Port]; listening {
-			t.Fatalf("released workspace still has a listener on %d (PID %d)", active.Port, pid)
+		if pid, listening := owners[activeDescriptor.Port]; listening {
+			t.Fatalf("released workspace still has a listener on %d (PID %d)", activeDescriptor.Port, pid)
 		}
 		if child != original || !root.Known || root.OriginalPID != original.PID || root.OriginalStartedAt != original.StartedAt || result.Closure() == nil || terminalErr != nil {
 			t.Fatalf("release lacks the original process exit and resource closure: expected=%+v, root=%+v, err=%v", original, root, terminalErr)
 		}
-		if entry, _ := h.tracker.Get(active.TaskName); entry.CurrentPID != 0 || entry.PIDGeneration != original.PIDGeneration {
+		if entry, _ := h.tracker.Get(activeDescriptor.TaskName); entry.CurrentPID != 0 || entry.PIDGeneration != original.PIDGeneration {
 			t.Fatalf("original active generation remains tracked or changed after release: PID %d, generation %d", entry.CurrentPID, entry.PIDGeneration)
 		}
 		if checkGopls {

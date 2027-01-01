@@ -234,6 +234,13 @@ func buildRouteServer(cmd *cobra.Command, port int) (*mcproute.WorkspaceRoutes, 
 		// mcproute.WorkspaceRoutes.SetLSPRouterReadOnly's doc comment and the file header.
 		s.SetLSPRouterReadOnly(lspResolver, lspSessions, m.Languages)
 		s.SetLSPProjectDemand(routeProjectDemand)
+		s.SetLSPProjectEnrollment(func(ctx context.Context, in api.ProjectDemandEnrollment) (func(context.Context) error, error) {
+			launch, err := routeProjectDemandLaunch()
+			if err != nil {
+				return nil, err
+			}
+			return api.AcquireRouteProjectEnrollment(ctx, launch, in)
+		})
 		stores.lsp = lspSessions
 	}
 	return s, stores, nil

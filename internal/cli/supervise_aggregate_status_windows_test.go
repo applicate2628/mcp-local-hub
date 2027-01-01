@@ -169,7 +169,8 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	defer cancel()
 	stateDir := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
-	lock, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	lockPath := filepath.Join(stateDir, "supervisor.lock")
+	lock, err := api.AcquireSupervisorLock(lockPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,6 +273,23 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 		deps.controllerProvider = func() *supervisorController { return demand.h.ctrl }
 		deps.reconcileReady = &atomic.Bool{}
 		deps.reconcileReady.Store(true)
+		if demand.firstUse != nil {
+			originalOwner := lock.Owner()
+			deps.projectEnrollment = &projectEnrollmentRuntime{
+				executable: product,
+				resolver:   demand.firstUse.resolver,
+				verify: func(ctx context.Context) error {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					observed, err := api.ReadSupervisorLockOwner(lockPath)
+					if err != nil || observed != originalOwner {
+						return errors.Join(api.ErrSupervisorControlGenerationChanged, err)
+					}
+					return ctx.Err()
+				},
+			}
+		}
 	}
 	go func() {
 		defer close(session.acceptDone)

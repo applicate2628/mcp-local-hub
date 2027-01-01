@@ -39,9 +39,14 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 		return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "supervisor unavailable")
 	}
 	check := func(ctx context.Context) error {
-		current, gen, peer, err := creators.observeRouteAggregatePeer(ctx, conn, deps.runtimeTracker)
+		proof, cancelProof := context.WithTimeout(ctx, api.SupervisorAggregateStatusTimeout)
+		defer cancelProof()
+		current, gen, peer, err := creators.observeRouteAggregatePeer(proof, conn, deps.runtimeTracker)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err != nil || current != original || gen != generation || peer != pid {
-			return errors.New("original Route generation changed")
+			return errAggregatePeerChanged
 		}
 		return nil
 	}
@@ -59,6 +64,9 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 	return exchangeRouteProjectDemand(lifetime, conn, req, func(ctx context.Context) (func(context.Context) error, error) {
 		if err := check(ctx); err != nil {
 			return nil, err
+		}
+		if req.Enrollment != nil {
+			return deps.projectEnrollment.acquire(ctx, *req.Enrollment, ctrl, check, currentRoute)
 		}
 		kind := projectDemandOperation
 		if req.Consumer {
@@ -148,10 +156,18 @@ func routeProjectDemand(ctx context.Context, row api.WorkspaceEntry, consumer bo
 	if err != nil || !enabled {
 		return nil, err
 	}
+	launch, err := routeProjectDemandLaunch()
+	if err != nil {
+		return nil, err
+	}
+	return api.AcquireRouteProjectDemand(ctx, launch, row, consumer)
+}
+
+func routeProjectDemandLaunch() (api.RouteAggregateLaunch, error) {
 	encoded, issued := os.LookupEnv(routeAggregateLaunchEnv)
 	var launch api.RouteAggregateLaunch
 	if !issued || json.Unmarshal([]byte(encoded), &launch) != nil {
-		return nil, errors.New("project demand requires a supervisor-owned Route")
+		return api.RouteAggregateLaunch{}, errors.New("project demand requires a supervisor-owned Route")
 	}
-	return api.AcquireRouteProjectDemand(ctx, launch, row, consumer)
+	return launch, nil
 }

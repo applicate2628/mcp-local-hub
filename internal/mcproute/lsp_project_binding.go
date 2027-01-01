@@ -83,8 +83,8 @@ func admitLSPProjectRequest(w http.ResponseWriter, r *http.Request, deps *lspRou
 		}
 	}
 	var workspace *api.WorkspaceEntry
-	forwards := tb.Method == "tools/call" || (tb.Method != "notifications/initialized" && strings.HasPrefix(tb.Method, "notifications/"))
-	if scope.LocatorDirectory == "" || forwards {
+	forwardsNotification := tb.Method != "notifications/initialized" && strings.HasPrefix(tb.Method, "notifications/")
+	if scope.LocatorDirectory == "" || forwardsNotification {
 		workspace = admitLSPProject(r.Context(), w, tb.ID, deps, scope, session)
 		if workspace == nil {
 			return nil, nil, false

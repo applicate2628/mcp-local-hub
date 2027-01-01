@@ -28,6 +28,185 @@ func (ctx *projectConsumerWaitObserved) Done() <-chan struct{} {
 	return ctx.Context.Done()
 }
 
+type projectEnrollmentResult struct {
+	ctx    context.Context
+	finish func()
+	err    error
+}
+
+func awaitProjectEnrollment(t *testing.T, session *ProjectSession, ctx *projectConsumerWaitObserved) <-chan projectEnrollmentResult {
+	t.Helper()
+	done := make(chan projectEnrollmentResult, 1)
+	go func() {
+		enrollmentCtx, finish, err := session.BeginProjectEnrollment(ctx)
+		done <- projectEnrollmentResult{enrollmentCtx, finish, err}
+	}()
+	select {
+	case <-ctx.waiting:
+	case <-time.After(5 * time.Second):
+		t.Fatal("competing enrollment did not reach its wait")
+	}
+	return done
+}
+
+func readProjectEnrollment(t *testing.T, done <-chan projectEnrollmentResult) projectEnrollmentResult {
+	t.Helper()
+	select {
+	case result := <-done:
+		return result
+	case <-time.After(5 * time.Second):
+		t.Fatal("competing enrollment did not finish")
+		return projectEnrollmentResult{}
+	}
+}
+
+func TestLocatedProjectEnrollmentSerializesUntilOwnerFinishes(t *testing.T) {
+	router := NewSessionRouter()
+	t.Cleanup(router.CloseProjectSessions)
+	scope := ProjectScope{Selector: "project", Language: "go", LocatorDirectory: "fixture"}
+	session, _ := router.FindLocatedProjectSession(router.OpenProjectSession("id", scope), scope.Language)
+	ownerCtx, cancelOwner := context.WithCancel(t.Context())
+	defer cancelOwner()
+	active, finish, err := session.BeginProjectEnrollment(ownerCtx)
+	if err != nil || active == nil || finish == nil {
+		t.Fatalf("first enrollment returned %v", err)
+	}
+	defer finish()
+	cancelOwner()
+	if !errors.Is(active.Err(), context.Canceled) {
+		t.Fatal("enrollment context ignored its request cancellation")
+	}
+
+	waiterCtx, cancelWaiter := context.WithCancel(t.Context())
+	defer cancelWaiter()
+	resume := make(chan struct{})
+	defer close(resume)
+	observed := &projectConsumerWaitObserved{Context: waiterCtx, waiting: make(chan struct{}), resume: resume}
+	done := awaitProjectEnrollment(t, session, observed)
+	cancelWaiter()
+	// The wait observes cancellation after the caller has joined the pending lease.
+	select {
+	case resume <- struct{}{}:
+	case <-time.After(5 * time.Second):
+		t.Fatal("could not resume the canceled waiter")
+	}
+	if result := readProjectEnrollment(t, done); !errors.Is(result.err, context.Canceled) || result.ctx != nil || result.finish != nil {
+		t.Fatal("canceled waiter acquired the enrollment before settlement")
+	}
+
+	observed = &projectConsumerWaitObserved{Context: t.Context(), waiting: make(chan struct{})}
+	done = awaitProjectEnrollment(t, session, observed)
+	finish()
+	result := readProjectEnrollment(t, done)
+	if result.err != nil || result.ctx == nil || result.finish == nil {
+		t.Fatalf("live waiter failed after settlement: %v", result.err)
+	}
+	defer result.finish()
+	finish()
+	if result.ctx.Err() != nil {
+		t.Fatal("repeated finish canceled a later owner")
+	}
+}
+
+func TestLocatedProjectEnrollmentSessionRemovalCancelsOwnerAndWaiter(t *testing.T) {
+	for _, mode := range []string{"delete", "expiry", "shutdown"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+			router := NewSessionRouterWithClock(func() time.Time { return now })
+			t.Cleanup(router.CloseProjectSessions)
+			scope := ProjectScope{Selector: "project", Language: "go", LocatorDirectory: "fixture"}
+			id := router.OpenProjectSession("id", scope)
+			session, _ := router.FindLocatedProjectSession(id, scope.Language)
+			active, finish, err := session.BeginProjectEnrollment(t.Context())
+			if err != nil || active == nil || finish == nil {
+				t.Fatalf("first enrollment returned %v", err)
+			}
+			defer finish()
+			done := awaitProjectEnrollment(t, session, &projectConsumerWaitObserved{Context: t.Context(), waiting: make(chan struct{})})
+			switch mode {
+			case "delete":
+				if !session.Delete() {
+					t.Fatal("could not delete located session")
+				}
+			case "expiry":
+				if router.Cleanup(now.Add(DefaultSessionTTL)) != 1 {
+					t.Fatal("could not expire located session")
+				}
+			case "shutdown":
+				router.CloseProjectSessions()
+			}
+			if !errors.Is(active.Err(), context.Canceled) {
+				t.Fatal("session removal did not cancel enrollment")
+			}
+			if result := readProjectEnrollment(t, done); !errors.Is(result.err, ErrProjectSessionClosed) || result.ctx != nil || result.finish != nil {
+				t.Fatal("waiter outlived its session")
+			}
+			if mode == "shutdown" {
+				return
+			}
+			replacement, _ := router.FindLocatedProjectSession(router.OpenProjectSession("id", scope), scope.Language)
+			ctx, settle, err := replacement.BeginProjectEnrollment(t.Context())
+			if err != nil || ctx == nil || settle == nil {
+				t.Fatalf("replacement enrollment returned %v", err)
+			}
+			defer settle()
+			finish()
+			if _, _, err := session.BeginProjectEnrollment(t.Context()); !errors.Is(err, ErrProjectSessionClosed) || ctx.Err() != nil {
+				t.Fatal("old handle entered or canceled the replacement enrollment")
+			}
+		})
+	}
+}
+
+func TestProjectEnrollmentRejectsNonlocatedOrPreviouslyBoundSession(t *testing.T) {
+	router := NewSessionRouter()
+	t.Cleanup(router.CloseProjectSessions)
+	scope := ProjectScope{Selector: "project", Language: "go"}
+	urlSession := router.FindProjectSession(router.OpenProjectSession("url", scope), scope)
+	refuse := func(session *ProjectSession) {
+		t.Helper()
+		ctx, finish, err := session.BeginProjectEnrollment(t.Context())
+		if !errors.Is(err, ErrProjectSessionRegistration) || ctx != nil || finish != nil {
+			t.Fatalf("enrollment accepted an ineligible session: %v", err)
+		}
+	}
+	refuse(urlSession)
+	scope.LocatorDirectory = "fixture"
+	located, _ := router.FindLocatedProjectSession(router.OpenProjectSession("located", scope), scope.Language)
+	ws := api.WorkspaceEntry{LSPRegistrationID: "registered", Port: 41001}
+	started, ready := make(chan struct{}), make(chan struct{}, 1)
+	defer close(ready)
+	pinned := make(chan bool, 1)
+	go func() {
+		managed, err := located.AcquireConsumer(t.Context(), ws, func(context.Context) (func(), error) {
+			close(started)
+			<-ready
+			return func() {}, nil
+		})
+		pinned <- managed && err == nil
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("existing binding did not begin consumer acquisition")
+	}
+	refuse(located)
+	ready <- struct{}{}
+	select {
+	case ok := <-pinned:
+		if !ok {
+			t.Fatal("could not pin fixture registration")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("consumer acquisition did not finish")
+	}
+	refuse(located)
+	if router.ReleaseIdleProjectConsumers(time.Now().Add(time.Minute), time.Minute) != 1 {
+		t.Fatal("fixture consumer did not go idle")
+	}
+	refuse(located)
+}
+
 func TestLSPProjectDemandIdleReleaseUsesLastOperationAndKeepsRegistration(t *testing.T) {
 	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
 	router := NewSessionRouterWithClock(func() time.Time { return now })

@@ -79,10 +79,21 @@ func CheckProjectDemandTrust(workspaceRoot string) error {
 // ObserveProjectDiscoveryView distinguishes an absent registry file from a
 // missing observer and refuses a retained view returned with a read failure.
 func (observer *RegistrySnapshotObserver) ObserveProjectDiscoveryView() (RegistrySnapshotView, error) {
+	return observer.observeProjectDiscoveryView(false)
+}
+
+// ObserveFreshProjectDiscoveryView compares the current anchored bytes before
+// admitting a write-capable project operation, even when metadata matches.
+// It uses the existing read-only observer and never takes the registry lock.
+func (observer *RegistrySnapshotObserver) ObserveFreshProjectDiscoveryView() (RegistrySnapshotView, error) {
+	return observer.observeProjectDiscoveryView(true)
+}
+
+func (observer *RegistrySnapshotObserver) observeProjectDiscoveryView(compareBytes bool) (RegistrySnapshotView, error) {
 	if observer == nil || observer.registry == nil || observer.path == "" || !observer.readOnly {
 		return RegistrySnapshotView{}, errProjectBindingRegistry
 	}
-	view, state, err := observer.ObserveView()
+	view, state, err := observer.observeView(compareBytes)
 	if err != nil || (state != "" && state != "registry_snapshot_absent") {
 		return RegistrySnapshotView{}, errProjectBindingRegistry
 	}
@@ -95,7 +106,11 @@ func MatchProjectDemandBinding(row WorkspaceEntry, d SupervisorDaemon) bool {
 	if _, ok := d.ProjectDemandIdentity(); !ok {
 		return false
 	}
+	if d.ProjectDemandSelector != "" && row.ProjectSelector != d.ProjectDemandSelector {
+		return false
+	}
 	expected, ok := projectDemandDescriptorForRow(row, d.Command)
+	expected.ProjectDemandSelector = d.ProjectDemandSelector
 	return ok && SameLSPReallocationDescriptor(expected, d)
 }
 
@@ -157,7 +172,7 @@ func SelectProjectDemandDescriptor(intent *SupervisorIntentFile, row WorkspaceEn
 		}
 		selected = d
 	}
-	if selected == nil || selected.ProjectDemand == "" {
+	if selected == nil || (selected.ProjectDemand == "" && selected.ProjectDemandSelector == "") {
 		return nil, nil
 	}
 	if !MatchProjectDemandBinding(row, *selected) {

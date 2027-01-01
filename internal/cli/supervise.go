@@ -439,6 +439,9 @@ type ipcDispatchDeps struct {
 	stateDir       string
 	routeIntake    *mcpFrontRouteIntake
 	events         *api.SupervisorEventLog
+	// Enrollment requires explicit composition with downgrade and Job custody proof.
+	projectEnrollment *projectEnrollmentRuntime
+
 	// Per-invocation test barrier at the accept-result boundary. Production
 	// leaves this nil; it has no effect on the IPC wire or event policy.
 	afterAccept       func(net.Conn, error)

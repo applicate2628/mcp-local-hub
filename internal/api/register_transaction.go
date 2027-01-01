@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -330,6 +331,40 @@ type registryRollbackStore interface {
 }
 
 func (change *registrationRegistryRowChange) rollback(reg registryRollbackStore) (err error) {
+	return change.rollbackUsing(reg, func() (func() error, error) {
+		release, locked, err := reg.TryLock()
+		if err != nil {
+			return nil, fmt.Errorf("try-lock registry for rollback: %w", err)
+		}
+		if !locked {
+			return nil, fmt.Errorf("try-lock registry for rollback: lock is busy")
+		}
+		return release, nil
+	}, nil)
+}
+
+func (change *registrationRegistryRowChange) rollbackProjectEnrollment(ctx context.Context, reg *Registry) error {
+	return change.rollbackUsing(reg, func() (func() error, error) {
+		release, err := lockLSPRegistrationRegistry(ctx, reg)
+		if err != nil {
+			return nil, fmt.Errorf("lock registry for project enrollment rollback: %w", err)
+		}
+		return release, nil
+	}, func(key, language string) error {
+		seen := false
+		for _, row := range reg.Workspaces {
+			if row.WorkspaceKey == key && row.Language == language {
+				if seen {
+					return errRegistrationRegistryRowChanged
+				}
+				seen = true
+			}
+		}
+		return ctx.Err()
+	})
+}
+
+func (change *registrationRegistryRowChange) rollbackUsing(reg registryRollbackStore, lock func() (func() error, error), validate func(string, string) error) (err error) {
 	written := change.confirmed
 	if change.attempted.LSPRegistrationID != "" {
 		written = change.attempted
@@ -338,18 +373,20 @@ func (change *registrationRegistryRowChange) rollback(reg registryRollbackStore)
 		return nil
 	}
 	key, language := written.WorkspaceKey, written.Language
-	release, locked, lockErr := reg.TryLock()
-	if lockErr != nil {
-		return fmt.Errorf("try-lock registry for rollback: %w", lockErr)
-	}
-	if !locked {
-		return fmt.Errorf("try-lock registry for rollback: lock is busy")
+	release, err := lock()
+	if err != nil {
+		return err
 	}
 	defer func() {
 		err = errors.Join(err, labeledTransactionError("finalizer", "release rollback registry lock", release()))
 	}()
 	if err := reg.Load(); err != nil {
 		return fmt.Errorf("load registry for rollback: %w", err)
+	}
+	if validate != nil {
+		if err := validate(key, language); err != nil {
+			return fmt.Errorf("verify registry row %s/%s for rollback: %w", key, language, err)
+		}
 	}
 	current, present := reg.Get(key, language)
 	if present == change.hadPrior && (!present || registrationRegistryRowsMatch(current, change.prior)) {

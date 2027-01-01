@@ -104,6 +104,9 @@ type SupervisorDaemon struct {
 	// descriptors. Empty keeps existing shared and direct listeners eager.
 	// Registration must not publish this until all readers support wake.
 	ProjectDemand ProjectDemandMode `json:"project_demand,omitempty"`
+	// ProjectDemandSelector binds a Route-only descriptor to the physical
+	// directory selected at first enrollment. Older marked rows omit it.
+	ProjectDemandSelector string `json:"project_demand_selector,omitempty"`
 	// LSPRegistrationID identifies the registration that owns this LSP daemon.
 	LSPRegistrationID string `json:"lsp_registration_id,omitempty"`
 
@@ -387,7 +390,7 @@ func validateSupervisorIntentBindings(f *SupervisorIntentFile) error {
 	}
 	for i := range f.Daemons {
 		d := &f.Daemons[i]
-		if d.ProjectDemand == "" {
+		if d.ProjectDemand == "" && d.ProjectDemandSelector == "" {
 			continue
 		}
 		if _, ok := d.ProjectDemandIdentity(); !ok {

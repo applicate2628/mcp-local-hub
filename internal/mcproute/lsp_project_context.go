@@ -14,6 +14,7 @@ import (
 type lspProjectContextResolver interface {
 	ResolveProjectDirectory(context.Context, string) (root, selector string, err error)
 	ResolveProjectDemand(context.Context, string, string) (*api.WorkspaceEntry, error)
+	PrepareProjectEnrollment(ctx context.Context, directory, selector, language string, body []byte) (string, error)
 }
 
 // A located session enters only through its bare language endpoint, even

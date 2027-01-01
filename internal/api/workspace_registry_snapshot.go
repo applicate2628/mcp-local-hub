@@ -149,6 +149,10 @@ func NewRegistrySnapshotObserver(registry *Registry, path string, readOnly bool)
 // A missing file clears the view; read/parse/lock/churn failures retain last good.
 // Equal metadata is only a hint: every 32nd lookup compares complete bytes.
 func (o *RegistrySnapshotObserver) ObserveView() (view RegistrySnapshotView, state string, err error) {
+	return o.observeView(false)
+}
+
+func (o *RegistrySnapshotObserver) observeView(compareBytes bool) (view RegistrySnapshotView, state string, err error) {
 	if o == nil || o.registry == nil || o.path == "" {
 		return RegistrySnapshotView{}, "registry_snapshot_absent", nil
 	}
@@ -159,7 +163,7 @@ func (o *RegistrySnapshotObserver) ObserveView() (view RegistrySnapshotView, sta
 	if err != nil {
 		return o.statFailure(err)
 	}
-	if o.loaded && o.info.matches(info) && o.lookups < stateCacheCompareEvery-1 {
+	if !compareBytes && o.loaded && o.info.matches(info) && o.lookups < stateCacheCompareEvery-1 {
 		o.lookups++
 		return RegistrySnapshotView{o.current}, "", nil
 	}

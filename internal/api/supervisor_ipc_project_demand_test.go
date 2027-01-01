@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +32,8 @@ func TestRouteProjectDemandWireRequests(t *testing.T) {
 		"future version":     strings.Replace(open, "\"version\":1", "\"version\":2", 1),
 		"ambiguous consumer": strings.Replace(open, "\"consumer\":false,", "", 1),
 		"caller command":     strings.Replace(open, "\"consumer\":false,", "\"consumer\":false,\"command\":\"fixture\",", 1),
+		"caller directory":   strings.Replace(open, "\"consumer\":false,", "\"consumer\":false,\"directory\":null,", 1),
+		"duplicate consumer": strings.Replace(open, "\"consumer\":false", "\"consumer\":true,\"consumer\":false", 1),
 		"invalid port":       strings.Replace(open, "9311", "65536", 1),
 		"trailing value":     strings.TrimSuffix(open, "\n") + "{}\n",
 		"unterminated frame": strings.TrimSuffix(open, "\n"),
@@ -54,6 +57,159 @@ func TestRouteProjectDemandWireRequests(t *testing.T) {
 	if err := ReadRouteProjectDemandRelease(overlong, got.ID); err == nil || overlong.Len() != len(release) {
 		t.Fatalf("overlong release = %v, %d bytes left", err, overlong.Len())
 	}
+}
+
+func TestRouteProjectDemandEnrollmentWireRequests(t *testing.T) {
+	in := routeProjectDemandEnrollmentFixture(t)
+	request, err := routeProjectDemandEnrollmentRequest(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Cmd != "project-demand-enroll" || request.ID <= 0 {
+		t.Fatal("invalid generated enrollment envelope")
+	}
+	raw, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame := string(raw) + "\n"
+	if strings.Contains(frame, in.Directory) {
+		t.Fatal("wire contains the raw directory spelling")
+	}
+	open, err := ReadRouteProjectDemandOpen(strings.NewReader(frame))
+	if err != nil || open.Enrollment == nil || *open.Enrollment != in {
+		t.Fatalf("enrollment did not round-trip: %v", err)
+	}
+	open.Enrollment = nil
+	if open != (ProjectDemandOpen{ID: request.ID}) {
+		t.Fatal("enrollment populated bound-demand fields")
+	}
+
+	addArg := func(field string) string {
+		return strings.Replace(frame, "\"args\":{", "\"args\":{"+field+",", 1)
+	}
+	encoded := request.Args["directory"].(string)
+	for name, invalid := range map[string]string{
+		"registration":        addArg(`"registration_id":null`),
+		"port":                addArg(`"expected_port":9311`),
+		"consumer":            addArg(`"consumer":false`),
+		"command":             addArg(`"command":"fixture"`),
+		"claim ID":            addArg(`"claim_id":1`),
+		"unknown":             addArg(`"sensitive-field":true`),
+		"case alias":          addArg(`"Directory":null`),
+		"duplicate directory": addArg(`"\u0064irectory":null`),
+		"duplicate envelope":  strings.Replace(frame, `"version":1`, `"version":2,"version":1`, 1),
+		"invalid directory":   strings.Replace(frame, encoded, "sensitive-field", 1),
+		"invalid selector":    strings.Replace(frame, in.Selector, "sensitive-field", 1),
+		"invalid language":    strings.Replace(frame, `"language":"go"`, `"language":3`, 1),
+		"other command":       strings.Replace(frame, "project-demand-enroll", "project-demand-open", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, err := ReadRouteProjectDemandOpen(strings.NewReader(invalid)); err == nil || got != (ProjectDemandOpen{}) {
+				t.Fatal("invalid enrollment accepted")
+			} else if strings.Contains(err.Error(), "sensitive-field") {
+				t.Fatal("error leaked request content")
+			}
+		})
+	}
+
+	in.Directory = "relative/sensitive-field"
+	if _, err := routeProjectDemandEnrollmentRequest(in); err == nil || strings.Contains(err.Error(), "sensitive-field") {
+		t.Fatal("relative directory accepted or disclosed")
+	}
+}
+
+func TestRouteProjectDemandEnrollmentSingleExchange(t *testing.T) {
+	for _, mode := range []string{"ready", "canceled", "lost reply"} {
+		t.Run(mode, func(t *testing.T) {
+			in := routeProjectDemandEnrollmentFixture(t)
+			request, err := routeProjectDemandEnrollmentRequest(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			descriptor := BuildSupervisorDaemonForLSP(WorkspaceEntry{Language: in.Language}, "")
+			client, server := net.Pipe()
+			defer client.Close()
+			defer server.Close()
+			deadline := time.Now().Add(SupervisorAggregateStatusTimeout)
+			ctx, cancel := context.WithDeadline(context.Background(), deadline)
+			defer cancel()
+			if err := server.SetDeadline(deadline); err != nil {
+				t.Fatal(err)
+			}
+			serverDone := make(chan error, 1)
+			go func() {
+				defer server.Close()
+				var marker [1]byte
+				if _, err := io.ReadFull(server, marker[:]); err != nil || marker[0] != RouteProjectDemandMarker {
+					serverDone <- errors.New("missing demand mode marker")
+					return
+				}
+				open, err := ReadRouteProjectDemandOpen(server)
+				if err != nil || open.ID != request.ID || open.Enrollment == nil || *open.Enrollment != in {
+					serverDone <- errors.New("invalid enrollment wire exchange")
+					return
+				}
+				switch mode {
+				case "canceled":
+					cancel()
+					serverDone <- expectProjectDemandEOF(server)
+				case "lost reply":
+					serverDone <- nil
+				case "ready":
+					send := func(state string) error {
+						return json.NewEncoder(server).Encode(IPCResponse{
+							ID: open.ID, OK: true, Final: true, Result: ProjectDemandAck{State: state},
+						})
+					}
+					if err := send("ready"); err != nil {
+						serverDone <- err
+						return
+					}
+					if err := ReadRouteProjectDemandRelease(server, open.ID); err != nil {
+						serverDone <- err
+						return
+					}
+					if err := send("released"); err != nil {
+						serverDone <- err
+						return
+					}
+					serverDone <- expectProjectDemandEOF(server)
+				}
+			}()
+			release, err := openRouteProjectDemandHold(ctx, client, request, descriptor)
+			switch mode {
+			case "ready":
+				if err != nil || release == nil {
+					t.Fatalf("enrollment failed: %v", err)
+				}
+				cancel()
+				if err := release(context.Background()); err != nil {
+					t.Fatalf("release after acquisition cancellation: %v", err)
+				}
+			case "canceled":
+				if release != nil || !errors.Is(err, context.Canceled) {
+					t.Fatalf("canceled enrollment returned a hold or wrong error: %v", err)
+				}
+			case "lost reply":
+				if release != nil || !errors.Is(err, io.EOF) {
+					t.Fatalf("uncertain enrollment returned a hold or wrong error: %v", err)
+				}
+			}
+			if err := <-serverDone; err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func routeProjectDemandEnrollmentFixture(t *testing.T) ProjectDemandEnrollment {
+	t.Helper()
+	path, err := filepath.Abs("project directory fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ProjectDemandEnrollment{Directory: path, Selector: strings.Repeat("ab", 32), Language: "go"}
 }
 
 func TestRouteProjectDemandReleaseOneExchange(t *testing.T) {

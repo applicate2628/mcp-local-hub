@@ -24,6 +24,7 @@ type sessionBinding struct {
 
 	consumer       *projectConsumer
 	registration   *projectRegistration // kept when an initialized project goes idle
+	enrollment     *projectEnrollment
 	operations     int
 	notifications  int
 	lastCompletion time.Time
@@ -33,6 +34,11 @@ type sessionBinding struct {
 type projectRegistration struct {
 	id   string
 	port int
+}
+
+type projectEnrollment struct {
+	cancel context.CancelFunc
+	done   chan struct{}
 }
 
 type projectConsumer struct {
@@ -365,6 +371,56 @@ var (
 	ErrProjectSessionRegistration = errors.New("LSP project session registration changed")
 )
 
+// BeginProjectEnrollment admits one first-use enrollment for this exact
+// located session. The caller rechecks enrollment eligibility outside the
+// router lock and must finish after the attempt has settled, even if canceled.
+// Session removal cancels the returned context and wakes competing callers.
+func (p *ProjectSession) BeginProjectEnrollment(ctx context.Context) (context.Context, func(), error) {
+	s := p.router
+	b := p.binding
+	for {
+		s.mu.Lock()
+		if s.sessions[p.sessionID] != b {
+			s.mu.Unlock()
+			return nil, nil, ErrProjectSessionClosed
+		}
+		if err := ctx.Err(); err != nil {
+			s.mu.Unlock()
+			return nil, nil, err
+		}
+		if b.project.LocatorDirectory == "" || b.registration != nil || b.consumer != nil {
+			s.mu.Unlock()
+			return nil, nil, ErrProjectSessionRegistration
+		}
+		if current := b.enrollment; current != nil {
+			s.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			case <-current.done:
+				continue
+			}
+		}
+		work, cancel := context.WithCancel(ctx)
+		enrollment := &projectEnrollment{cancel: cancel, done: make(chan struct{})}
+		b.enrollment = enrollment
+		s.mu.Unlock()
+		return work, func() {
+			s.mu.Lock()
+			b.finishProjectEnrollmentLocked(enrollment)
+			s.mu.Unlock()
+		}, nil
+	}
+}
+
+func (b *sessionBinding) finishProjectEnrollmentLocked(enrollment *projectEnrollment) {
+	if b.enrollment == enrollment {
+		b.enrollment = nil
+		enrollment.cancel()
+		close(enrollment.done)
+	}
+}
+
 // AcquireConsumer publishes one hold for this session and registration.
 // Concurrent callers share a single acquisition while at least one is waiting.
 // The callback owns its I/O timeouts, and its context is canceled when the
@@ -567,7 +623,13 @@ func (s *SessionRouter) ReleaseIdleProjectConsumers(now time.Time, idle time.Dur
 func (s *SessionRouter) removeSessionLocked(id string) func() {
 	b := s.sessions[id]
 	delete(s.sessions, id)
-	if b != nil && b.consumer != nil {
+	if b == nil {
+		return nil
+	}
+	if b.enrollment != nil {
+		b.finishProjectEnrollmentLocked(b.enrollment)
+	}
+	if b.consumer != nil {
 		current := b.consumer
 		b.consumer = nil
 		if current.cancel != nil {

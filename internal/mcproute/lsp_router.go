@@ -63,6 +63,7 @@ type lspRouterDeps struct {
 	UpstreamTimeout        time.Duration
 	BackendKindForLanguage func(language string) (string, bool)
 	ProjectDemand          func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)
+	ProjectEnrollment      func(context.Context, api.ProjectDemandEnrollment) (func(context.Context) error, error)
 	AutoRegisterFn         func(ctx context.Context, wsKey, workspacePath, language string) (*api.WorkspaceEntry, error)
 	// TrustedRootCheckFn is the authorization gate for FIRST-TOUCH
 	// auto-register. Given a resolved workspace root, it reports whether
@@ -212,6 +213,20 @@ func (s *WorkspaceRoutes) SetLSPProjectDemand(acquire func(context.Context, api.
 	}
 	configured := *deps
 	configured.ProjectDemand = acquire
+	s.SetLSPRouterDeps(&configured)
+}
+
+// SetLSPProjectEnrollment enables first-use enrollment for located tools/call
+// on standalone Route after SetLSPProjectDemand and before serving requests.
+// The callback obtains a Supervisor-owned provisioning hold. Route relinquishes
+// it once the normal native holds take over or the request fails.
+func (s *WorkspaceRoutes) SetLSPProjectEnrollment(enroll func(context.Context, api.ProjectDemandEnrollment) (func(context.Context) error, error)) {
+	deps := s.lspRouterDeps.Load()
+	if deps == nil || deps.AutoRegisterFn != nil || deps.ProjectContextResolver == nil || deps.ProjectDemand == nil {
+		return
+	}
+	configured := *deps
+	configured.ProjectEnrollment = enroll
 	s.SetLSPRouterDeps(&configured)
 }
 
@@ -380,6 +395,16 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		writeRequiredFieldError(w, "params.name")
 		return
 	}
+	var finishEnrollment func()
+	if scope.LocatorDirectory != "" {
+		projectWorkspace, finishEnrollment = admitLocatedLSPToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, upstreamTimeout)
+		if projectWorkspace == nil {
+			return
+		}
+		if finishEnrollment != nil {
+			defer finishEnrollment()
+		}
+	}
 	if projectWorkspace != nil {
 		forwardBody, workspace := prepareLSPProjectToolCall(r.Context(), w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
 		if workspace == nil {
@@ -398,6 +423,19 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 			}
 			if release != nil {
 				defer release()
+			}
+		}
+		if finishEnrollment != nil {
+			finishEnrollment()
+			current := currentLocatedLSPWorkspace(r.Context(), deps, scope)
+			if current == nil || current.LSPRegistrationID != workspace.LSPRegistrationID || current.Port != workspace.Port {
+				projectSession.Delete()
+				writeLocatedLSPProjectUnavailable(w, tb.ID)
+				return
+			}
+			if !projectSession.Refresh() {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
 			}
 		}
 		s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)

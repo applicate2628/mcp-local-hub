@@ -42,6 +42,10 @@ func (f *fixtureLSPProjectContext) ResolveProjectDemand(_ context.Context, selec
 	return &f.row, nil
 }
 
+func (*fixtureLSPProjectContext) PrepareProjectEnrollment(context.Context, string, string, string, []byte) (string, error) {
+	return "", errors.New("first-use enrollment is not configured in this fixture")
+}
+
 func TestLSPProjectContextRequiresExactSessionAndLiveDemand(t *testing.T) {
 	f := newProjectLSPFixture(t, true)
 	locator, err := projectcontext.Encode(f.alpha.WorkspacePath)

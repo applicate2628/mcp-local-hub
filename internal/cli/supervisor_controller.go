@@ -2891,6 +2891,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	case evProjectDemandAcquire:
 		c.handleProjectDemandAcquire(ev)
 		return
+	case evProjectEnrollmentRefresh:
+		c.consumeProjectEnrollmentRefresh(ev)
+		return
 	case evOwnedChildWaitExit, evForeignTerminationExit:
 		if request := c.recordExactStopReceiptExit(ev); request != nil {
 			// Finish-only recovery must observe the runtime after this

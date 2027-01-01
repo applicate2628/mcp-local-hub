@@ -57,6 +57,156 @@ func makeRegistryWithLSP(t *testing.T, dir string, entries []api.WorkspaceEntry)
 	return regPath
 }
 
+func TestPrepareProjectEnrollmentRequiresTrustedRootMarkerAndConfinedCall(t *testing.T) {
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	inner := filepath.Join(outer, "nested")
+	dir := filepath.Join(inner, "src")
+	writeFile(t, filepath.Join(outer, "go.mod"))
+	writeFile(t, filepath.Join(inner, ".git"))
+	writeFile(t, filepath.Join(dir, "lib.rs"))
+	root := mustCanonical(t, inner)
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "workspaces.yaml")
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	valid := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"src/lib.rs"}}}`)
+	assertRefused := func(language string, body []byte, want error) {
+		t.Helper()
+		got, err := r.PrepareProjectEnrollment(t.Context(), dir, selector, language, body)
+		if got != "" || err == nil || (want != nil && !errors.Is(err, want)) || strings.Contains(err.Error(), outer) || strings.Contains(err.Error(), "secret.rs") {
+			t.Fatalf("enrollment eligibility = (%q, %v), want path-free refusal %v", got, err, want)
+		}
+	}
+	assertRefused("rust", valid, nil)
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	assertRefused("go", valid, errProjectEnrollmentMarker)
+	assertRefused("rust", valid, errProjectEnrollmentMarker)
+	writeFile(t, filepath.Join(inner, "Cargo.toml"))
+	if got, err := r.PrepareProjectEnrollment(t.Context(), dir, selector, "rust", valid); err != nil || got != root {
+		t.Fatalf("eligible enrollment = (%q, %v), want %q", got, err, root)
+	}
+	outside := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"../secret.rs"}}}`)
+	assertRefused("rust", outside, errProjectEnrollmentPath)
+	nested := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"another/lib.rs"}}}`)
+	writeFile(t, filepath.Join(inner, "another", "go.mod"))
+	assertRefused("rust", nested, errProjectEnrollmentPath)
+	if got, err := r.CheckProjectEnrollmentRoot(t.Context(), dir, strings.Repeat("0", 64), "rust"); got != "" || !errors.Is(err, errProjectOriginIdentity) {
+		t.Fatalf("stale selector check = (%q, %v)", got, err)
+	}
+	if err := api.RemoveDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := r.CheckProjectEnrollmentRoot(t.Context(), dir, selector, "rust"); got != "" || err == nil {
+		t.Fatalf("revoked trust check = (%q, %v)", got, err)
+	}
+	for _, name := range []string{path, path + ".lock"} {
+		if _, err := os.Lstat(name); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("enrollment preflight created registry state: %v", err)
+		}
+	}
+}
+
+func TestPrepareProjectEnrollmentRefusesOccupiedOrUncertainLanguage(t *testing.T) {
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	project := filepath.Join(outer, "current")
+	outside := t.TempDir()
+	writeFile(t, filepath.Join(project, "go.mod"))
+	root := mustCanonical(t, project)
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.BlessDefaultTrustedRoot(project); err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"main.go"}}}`)
+	key := api.WorkspaceKey(root)
+	for _, tc := range []struct {
+		name string
+		row  api.WorkspaceEntry
+	}{
+		{"unbound same root", api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: root, Language: "go"}},
+		{"conflicting key", api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: outside, Language: "go"}},
+		{"conflicting selector", api.WorkspaceEntry{WorkspacePath: outside, ProjectSelector: selector, Language: "go"}},
+		{"malformed same language", api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: "relative", Language: " go "}},
+		{"conflicting other language key", api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: outside, Language: "rust"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{tc.row})
+			r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+			if got, err := r.PrepareProjectEnrollment(t.Context(), root, selector, "go", body); got != "" || !errors.Is(err, errProjectEnrollmentOccupied) {
+				t.Fatalf("occupied enrollment = (%q, %v)", got, err)
+			}
+			if got, err := r.CheckProjectEnrollmentRoot(t.Context(), root, selector, "go"); err != nil || got != root {
+				t.Fatalf("root recheck depends on row absence: (%q, %v)", got, err)
+			}
+		})
+	}
+	path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{
+		{WorkspaceKey: api.WorkspaceKey(outside), WorkspacePath: outside, Language: "go"},
+		{WorkspaceKey: key, WorkspacePath: root, Language: "rust"},
+	})
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	if got, err := r.PrepareProjectEnrollment(t.Context(), root, selector, "go", body); err != nil || got != root {
+		t.Fatalf("unrelated registrations blocked enrollment: (%q, %v)", got, err)
+	}
+	if err := api.WriteStateFileBytesLockHeld(path, []byte("workspaces: [\n")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := r.PrepareProjectEnrollment(t.Context(), root, selector, "go", body); got != "" || !errors.Is(err, errProjectOriginRegistry) {
+		t.Fatalf("enrollment accepted retained registry state: (%q, %v)", got, err)
+	}
+}
+
+func TestPrepareProjectEnrollmentAllowsSeparateNestedRegistrations(t *testing.T) {
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	project := filepath.Join(outer, "current")
+	goChild := filepath.Join(project, "go-child")
+	rustChild := filepath.Join(project, "rust-child")
+	writeFile(t, filepath.Join(outer, "go.mod"))
+	writeFile(t, filepath.Join(project, "go.mod"))
+	writeFile(t, filepath.Join(goChild, "main.go"))
+	writeFile(t, filepath.Join(rustChild, "lib.rs"))
+	root := mustCanonical(t, project)
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	parentRow := mustCanonical(t, outer)
+	goRow := mustCanonical(t, goChild)
+	rustRow := mustCanonical(t, rustChild)
+	path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{
+		{WorkspaceKey: api.WorkspaceKey(parentRow), WorkspacePath: parentRow, Language: "go", Port: 9201},
+		{WorkspaceKey: api.WorkspaceKey(goRow), WorkspacePath: goRow, Language: "go", Port: 9202},
+		{WorkspaceKey: api.WorkspaceKey(rustRow), WorkspacePath: rustRow, Language: "rust", Port: 9203},
+		{WorkspacePath: "unrelated-malformed-row", Language: " go "},
+	})
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	ctx := t.Context()
+	body := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"main.go"}}}`)
+	if got, err := r.PrepareProjectEnrollment(ctx, root, selector, "go", body); err != nil || got != root {
+		t.Fatalf("separate project registrations blocked enrollment: (%q, %v)", got, err)
+	}
+	for _, body := range [][]byte{
+		[]byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"go-child/main.go"}}}`),
+		[]byte(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hover","arguments":{"file":"rust-child/lib.rs"}}}`),
+	} {
+		if got, err := r.PrepareProjectEnrollment(ctx, root, selector, "go", body); got != "" || !errors.Is(err, errProjectEnrollmentPath) {
+			t.Fatalf("tool call crossed a registered nested boundary: (%q, %v)", got, err)
+		}
+	}
+}
+
 func TestResolveProjectDirectoryChecksNearestRootAndLiveTrust(t *testing.T) {
 	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
 	outer := t.TempDir()

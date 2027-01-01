@@ -78,7 +78,7 @@ func TestSupervisorAcquireBoundProjectSharesExactReadinessAfterWaiterCancels(t *
 			err     error
 		}
 		acquire := func(ctx context.Context, kind projectDemandKind, done chan<- result) {
-			release, err := c.acquireBoundProjectWithResolver(ctx, row.LSPRegistrationID, row.Port, kind, func() error { return nil }, projectAcquireTestGuard, lookup)
+			release, err := c.acquireBoundProjectWithResolver(ctx, row.LSPRegistrationID, row.Port, kind, func() error { return nil }, projectAcquireTestGuard, lookup, nil, false)
 			done <- result{release: release, err: err}
 		}
 		firstCtx, cancelFirst := context.WithCancel(t.Context())
@@ -168,7 +168,7 @@ func TestSupervisorAcquireBoundProjectCurrentRouteCanJoinStaleLeaderBeforeLaunch
 				}
 				return nil
 			}
-			release, err := c.acquireBoundProjectWithResolver(ctx, row.LSPRegistrationID, row.Port, kind, currentRoute, projectAcquireTestGuard, lookup)
+			release, err := c.acquireBoundProjectWithResolver(ctx, row.LSPRegistrationID, row.Port, kind, currentRoute, projectAcquireTestGuard, lookup, nil, false)
 			done <- result{release, err}
 		}
 		oldRoute, newRoute := make(chan result, 1), make(chan result, 1)
@@ -214,7 +214,7 @@ func TestSupervisorAcquireBoundProjectRejectsStalePortOrRegistrationBeforeDemand
 		{row.LSPRegistrationID, row.Port + 1, "port changed"},
 		{"old-registration", row.Port, "registration changed"},
 	} {
-		release, err := c.acquireBoundProjectWithResolver(t.Context(), test.registration, test.port, projectDemandConsumer, func() error { return nil }, projectAcquireTestGuard, lookup)
+		release, err := c.acquireBoundProjectWithResolver(t.Context(), test.registration, test.port, projectDemandConsumer, func() error { return nil }, projectAcquireTestGuard, lookup, nil, false)
 		if release != nil || err == nil || !strings.Contains(err.Error(), test.want) || c.projectDemand.current(d.TaskName) != nil {
 			t.Fatalf("stale acquisition reached controller demand, release=%t, err=%v, want %q", release != nil, err, test.want)
 		}

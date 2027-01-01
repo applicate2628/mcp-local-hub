@@ -81,10 +81,10 @@ type projectDemandAcquireRequest struct {
 func (c *supervisorController) acquireBoundProject(ctx context.Context, selector, language, registrationID string, expectedPort int, kind projectDemandKind, currentRoute func() error) (func(context.Context) error, error) {
 	return c.acquireBoundProjectWithResolver(ctx, registrationID, expectedPort, kind, currentRoute, api.WithTrustedProjectLaunch, func(ctx context.Context) (api.WorkspaceEntry, error) {
 		return api.ResolveProjectDemandBinding(ctx, selector, language)
-	})
+	}, nil, false)
 }
 
-func (c *supervisorController) acquireBoundProjectWithResolver(ctx context.Context, registrationID string, expectedPort int, kind projectDemandKind, currentRoute func() error, guard projectDemandTrustGuard, resolve projectDemandBindingLookup) (func(context.Context) error, error) {
+func (c *supervisorController) acquireBoundProjectWithResolver(ctx context.Context, registrationID string, expectedPort int, kind projectDemandKind, currentRoute func() error, guard projectDemandTrustGuard, resolve projectDemandBindingLookup, expected *api.SupervisorDaemon, draft bool) (func(context.Context) error, error) {
 	if c == nil || c.eventLoop == nil || c.tracker == nil || ctx == nil {
 		return nil, errors.New("project demand controller unavailable")
 	}
@@ -105,15 +105,27 @@ func (c *supervisorController) acquireBoundProjectWithResolver(ctx context.Conte
 	if err != nil {
 		return nil, err
 	}
+	if expected != nil && !api.SameLSPReallocationDescriptor(*expected, *descriptor) {
+		return nil, errors.New("project enrollment descriptor changed before acquiring demand")
+	}
 	if err := currentRoute(); err != nil {
 		return nil, err
 	}
 	key, _ := projectDemandKeyFor(descriptor)
 	claim, activation, err := c.projectDemand.acquireWithRoute(ctx, key, kind, currentRoute)
 	if err != nil {
+		if draft && c.projectDemand.current(key.taskName) != nil {
+			return nil, errors.Join(err, api.ErrProjectEnrollmentActivationUncertain)
+		}
 		return nil, err
 	}
 	release := c.projectDemandRelease(claim)
+	if draft && activation == nil {
+		// An enrollment transaction owns a new draft, not another requester’s
+		// generation. Drop this hold without acting on the original owner.
+		err := errors.New("project enrollment acquired an existing demand generation")
+		return nil, errors.Join(err, c.settleFailedProjectEnrollment(ctx, *descriptor, claim.generation, release))
+	}
 	if activation != nil {
 		// The controller owns startup through its deadline, even if the first
 		// waiter leaves while another caller still needs this registration.
@@ -135,6 +147,9 @@ func (c *supervisorController) acquireBoundProjectWithResolver(ctx context.Conte
 		err = currentRoute()
 	}
 	if err != nil {
+		if draft {
+			return nil, errors.Join(err, c.settleFailedProjectEnrollment(ctx, *descriptor, claim.generation, release))
+		}
 		// Release starts cleanup independently. A canceled waiter need not wait
 		// for a launch already inside the supervisor's native create operation.
 		if releaseErr := release(ctx); releaseErr != nil && !errors.Is(releaseErr, ctx.Err()) {
