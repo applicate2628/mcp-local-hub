@@ -6,6 +6,7 @@ import (
 	"errors"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -379,22 +380,47 @@ func TestWindowsForceStopUsesExactCreatorResult(t *testing.T) {
 	}{
 		{name: "creator closed", portState: "free"},
 		{name: "different listener", portState: "occupied", wantWarning: true},
+		{name: "receipt followed by transport loss", portState: "free", ownerErr: ErrSupervisorIPCUnavailable, wantError: true},
+		{name: "different listener and late cancellation", portState: "occupied", ownerErr: context.Canceled, wantWarning: true, wantError: true},
 		{name: "probe failed after closure", portState: "unknown", wantError: true},
 		{name: "ambiguous response", ownerErr: errors.New("synthetic response timeout"), wantError: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
 			supervisorForceStopOwnerFn = func(_ context.Context, d SupervisorDaemon) (ForceStopResultV1, error) {
+				calls++
 				if d.TaskName != stopSupervisorTestTask || d.Port != 9128 {
 					t.Fatalf("wrong force target: %+v", d)
 				}
-				return ForceStopResultV1{State: ForceStopClosed, PortState: tc.portState, PortError: "synthetic probe failure", PortOwnerPID: 77}, tc.ownerErr
+				if tc.ownerErr != nil && tc.portState == "" {
+					return ForceStopResultV1{}, tc.ownerErr
+				}
+				reply := forceStopClosedFixture(d.TaskName, d.Port)
+				reply.Target.DescriptorFingerprint = supervisorIntentTargetFingerprint(&d)
+				reply.PortState = tc.portState
+				switch tc.portState {
+				case "unknown":
+					reply.PortError = "synthetic probe failure"
+				case "occupied":
+					reply.PortOwnerPID = 77
+				}
+				if err := validateForceStopResult(ForceStopCommandV1{ProtocolVersion: 1, Target: reply.Target}, reply); err != nil {
+					t.Fatal(err)
+				}
+				return reply, tc.ownerErr
 			}
 			results, handled, err := stopForceKillSupervisorOwned(context.Background(), "time", "")
+			if calls != 1 {
+				t.Fatalf("original owner called %d times", calls)
+			}
 			if err != nil || !handled || len(results) != 1 {
 				t.Fatalf("result=%+v handled=%v err=%v", results, handled, err)
 			}
 			if got := results[0]; (got.Err != "") != tc.wantError || (got.Warning != "") != tc.wantWarning {
 				t.Fatalf("unexpected force result %+v", got)
+			}
+			if tc.portState != "" && tc.ownerErr != nil && (!strings.Contains(results[0].Err, tc.ownerErr.Error()) || !strings.Contains(results[0].Err, "original tree closed")) {
+				t.Fatalf("lost closure or trailing error: %+v", results[0])
 			}
 		})
 	}

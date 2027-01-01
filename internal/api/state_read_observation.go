@@ -292,11 +292,30 @@ func (o *StateFileReadObservation) Snapshot() StateFileReadSnapshotV1 {
 }
 
 func (o *StateFileReadObservation) Validate(ctx context.Context, path string, maxBytes int64, raw []byte, expectedSHA256 string) error {
-	if o == nil || o.issuer == nil || !o.finalized || !o.view.Complete || ctx == nil {
+	if ctx == nil {
 		return errors.New("original complete reader observation required")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if err := o.validateFinalizedBinding(path, maxBytes, raw, expectedSHA256); err != nil {
+		return err
+	}
+	if o.deadlineDefined {
+		deadline, ok := ctx.Deadline()
+		if !ok || deadline.After(o.deadline) {
+			return errors.New("reader receiving deadline renewed")
+		}
+	}
+	return nil
+}
+
+// validateFinalizedBinding compares evidence already received by its owner
+// under the originating deadline. It cannot admit a new read or caller;
+// current observations must always pass Validate with their own context.
+func (o *StateFileReadObservation) validateFinalizedBinding(path string, maxBytes int64, raw []byte, expectedSHA256 string) error {
+	if o == nil || o.issuer == nil || !o.finalized || !o.view.Complete {
+		return errors.New("original complete reader observation required")
 	}
 	resolved, err := stateReadRequestPath(path)
 	if err != nil {
@@ -304,12 +323,6 @@ func (o *StateFileReadObservation) Validate(ctx context.Context, path string, ma
 	}
 	if resolved != o.path || maxBytes != o.maxBytes || maxBytes <= 0 || raw == nil || o.view.ContentSHA256 == nil || o.view.BytesRead == nil || int64(len(raw)) != *o.view.BytesRead || int64(len(raw)) > maxBytes || expectedSHA256 == "" || expectedSHA256 != *o.view.ContentSHA256 || stateFileReadObservationDigest(raw) != expectedSHA256 {
 		return errors.New("original reader request/content/digest binding differs")
-	}
-	if o.deadlineDefined {
-		deadline, ok := ctx.Deadline()
-		if !ok || deadline.After(o.deadline) {
-			return errors.New("reader receiving deadline renewed")
-		}
 	}
 	return nil
 }

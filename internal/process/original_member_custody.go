@@ -149,10 +149,18 @@ func (g *originalMemberCustody) beginTerminal(ctx context.Context) (*originalMem
 	}
 	if ctx != nil {
 		if err := creatorClosureContext(ctx); err != nil {
-			return nil, err
+			return nil, creatorTerminalBeforeEntry(err)
 		}
 	}
 	g.mu.Lock()
+	// The preflight may have raced cancellation while waiting for this
+	// lock. Once sealed, even a failed drain has consumed the deadline.
+	if ctx != nil {
+		if err := creatorClosureContext(ctx); err != nil {
+			g.mu.Unlock()
+			return nil, creatorTerminalBeforeEntry(err)
+		}
+	}
 	g.sealed = true
 	if ctx != nil {
 		deadline, _ := ctx.Deadline()

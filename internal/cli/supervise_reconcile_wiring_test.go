@@ -179,6 +179,11 @@ func TestProductionSpawnFn_RetainedCreatorClosesBeforeBlockingCrashSend(t *testi
 	if runtime.GOOS != "windows" {
 		t.Skip("retained existing-Job creator requires Windows")
 	}
+	t.Run("natural", func(t *testing.T) { checkCreatorExitPublication(t, false) })
+	t.Run("canceled-before-entry", func(t *testing.T) { checkCreatorExitPublication(t, true) })
+}
+
+func checkCreatorExitPublication(t *testing.T, cancelBeforeEntry bool) {
 	dir := apitest.HardenedTempDir(t)
 	events, err := api.OpenSupervisorEventLog(filepath.Join(dir, "events.log"))
 	if err != nil {
@@ -190,14 +195,73 @@ func TestProductionSpawnFn_RetainedCreatorClosesBeforeBlockingCrashSend(t *testi
 	held, release := make(chan struct{}), make(chan struct{})
 	var releaseOnce sync.Once
 	unblock := func() { releaseOnce.Do(func() { close(release) }) }
-	workers.beforeEmit = func() { close(held); <-release }
+	var published atomic.Int32
+	workers.beforeEmit = func() {
+		if published.Add(1) == 1 {
+			close(held)
+		}
+		<-release
+	}
 	defer func() { unblock(); settleFixtureSpawnWorkers(t, workers, cancel) }()
 	records := &daemonCreatorRecords{}
 	crashCh := make(chan crashEvent)
 	spawn := makeProductionSpawnFnWithCreatorRecords(events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, ctx, nil, false, workers, records)
 	command, args := portableNoopCommand()
-	if err := spawn(api.SupervisorDaemon{TaskName: reconcileWiringTestTaskName, Server: "memory", Daemon: "default", Command: command, Args: args}); err != nil {
+	d := api.SupervisorDaemon{TaskName: reconcileWiringTestTaskName, Server: "memory", Daemon: "default", Command: command, Args: args}
+	path := filepath.Join(dir, "child.release")
+	if cancelBeforeEntry {
+		d.Command, err = os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Args = []string{"-test.run=^TestStaleExitReleaseHelper$"}
+		d.Env = map[string]string{staleExitHelperSentinelEnv: "1", staleExitHelperReleaseEnv: path, staleExitHelperReadyEnv: "1", staleExitCustodyFixtureEnv: ""}
+	}
+	if err := spawn(d); err != nil {
 		t.Fatal(err)
+	}
+	records.mu.Lock()
+	if len(records.operations) != 1 {
+		records.mu.Unlock()
+		t.Fatal("expected one retained creator")
+	}
+	operation := records.operations[0]
+	owner := operation.owner
+	records.mu.Unlock()
+	if owner == nil {
+		t.Fatal("missing original creator")
+	}
+	var canceled *daemonCreatorTerminalAttempt
+	var originalErr error
+	if cancelBeforeEntry {
+		// Require evidence from the helper itself. An unselected test helper
+		// can otherwise exit successfully before the parent cancels.
+		ready, stopReady := context.WithTimeout(ctx, 10*time.Second)
+		var childPID int
+		readyErr := staleExitCustodyReceive(ready, path+".ready", &childPID)
+		stopReady()
+		if readyErr != nil || childPID <= 0 || childPID != operation.pid {
+			t.Fatalf("helper not ready for original creator: %v", readyErr)
+		}
+
+		dead, stop := context.WithCancel(ctx)
+		stop()
+		result, err := records.completeTerminal(dead, operation, owner.TerminateCreatorAndWait)
+		if result != nil || !process.CreatorTerminalCanceledBeforeEntry(err) {
+			t.Fatalf("early cancellation: %v", err)
+		}
+		records.mu.Lock()
+		canceled = operation.terminalAttempt
+		if canceled != nil {
+			originalErr = canceled.err
+		}
+		records.mu.Unlock()
+		if canceled == nil || originalErr != err || canceled.result != nil {
+			t.Fatal("early receipt missing")
+		}
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	select {
 	case <-held:
@@ -207,8 +271,8 @@ func TestProductionSpawnFn_RetainedCreatorClosesBeforeBlockingCrashSend(t *testi
 		t.Fatal("retained waiter did not reach post-closure barrier")
 	}
 	records.mu.Lock()
-	operation := records.operations[0]
-	closed := operation.owner != nil && operation.terminal != nil && operation.terminal.Closure() != nil && operation.terminal.Snapshot().HandlesClosed
+	receipt := operation.terminalAttempt
+	closed := operation.owner == owner && receipt != nil && receipt != canceled && receipt.err == nil && receipt.result == operation.terminal && operation.terminal != nil && operation.terminal.Closure() != nil && operation.terminal.Snapshot().HandlesClosed
 	complete := operation.complete
 	waiterDone := operation.waiterDone
 	records.mu.Unlock()
@@ -217,9 +281,24 @@ func TestProductionSpawnFn_RetainedCreatorClosesBeforeBlockingCrashSend(t *testi
 	}
 	unblock()
 	select {
-	case <-crashCh:
+	case event := <-crashCh:
+		if event.PID != operation.pid || event.PIDGeneration != operation.generation || event.ExitCode != 0 || event.WaitErr != nil {
+			t.Fatalf("unexpected exit: %+v", event)
+		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("retained exit was lost")
+	}
+	done := make(chan struct{})
+	go func() { workers.workers.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-crashCh:
+		t.Fatal("duplicate exit")
+	case <-time.After(10 * time.Second):
+		t.Fatal("worker did not finish after exit")
+	}
+	if published.Load() != 1 || operation.terminalAttempt != receipt || (canceled != nil && (canceled.err != originalErr || canceled.result != nil)) {
+		t.Fatal("unstable terminal publication")
 	}
 }
 

@@ -430,6 +430,8 @@ func (g *gracefulCounter) InProgress() bool { return g.n.Load() > 0 }
 // handleIPCConn would obscure the contract; the bundle keeps the
 // dependency surface visible.
 type ipcDispatchDeps struct {
+	// Allocated only by the connection owner; never shared across connections.
+	forceStopRemoval *forceStopRemovalCapture
 	// The original singleton remains held until IPC handlers join on shutdown.
 	supervisorLock *api.SupervisorLock
 	aggregateConn  net.Conn
@@ -1171,7 +1173,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// (multi-frame) and `exit{graceful: true}` so the migration
 	// rollback path + v0.5 upgrade flow no longer fall through to the
 	// force-kill fallback on every invocation.
-	daemonCreators := &daemonCreatorRecords{}
+	daemonCreators := &daemonCreatorRecords{removalIntentPath: filepath.Join(stateDir, "supervisor-intent.json")}
 	var stallCompletions supervisorStallCompletions
 	if !noIPC {
 		if runtime.GOOS == "windows" {
@@ -2230,6 +2232,8 @@ func handleIPCConn(conn net.Conn, deps ipcDispatchDeps) {
 		return
 	}
 
+	deps.forceStopRemoval = &forceStopRemovalCapture{}
+	defer deps.forceStopRemoval.close()
 	// Replay the discriminator byte verbatim before entering the original
 	// legacy read loop, including all subsequent frames on this connection.
 	reader := bufio.NewReader(io.MultiReader(bytes.NewReader(first[:]), conn))
@@ -2388,7 +2392,7 @@ func dispatchIPCRequest(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps)
 		return handleExit(conn, req, deps)
 	case "respawn":
 		return handleRespawn(conn, req, deps)
-	case "force_stop":
+	case "force_stop", "force_stop_removed":
 		return handleForceStop(conn, req, deps)
 	case "reconcile":
 		// Phase A.3 (plan v10 §A.3, 2026-05-20): operator-triggered
@@ -3746,9 +3750,10 @@ const daemonCreatorTerminalObservationBudget = 5 * time.Second
 // This generation owns a completion view over original creators. Rows survive
 // tracker retirement; the collection never becomes a process/Job writer.
 type daemonCreatorRecords struct {
-	mu         sync.Mutex
-	next       uint64
-	operations []*daemonCreatorOperation
+	removalIntentPath string
+	mu                sync.Mutex
+	next              uint64
+	operations        []*daemonCreatorOperation
 
 	routeAggregate *routeAggregateSupervisor
 }
@@ -3759,8 +3764,10 @@ type daemonCreatorOperation struct {
 	generation               int
 	pid                      int
 	startedAt                time.Time
-	terminalDone             chan struct{}
+	terminalAttempt          *daemonCreatorTerminalAttempt
 	forceStopTarget          *api.ForceStopTargetV1
+	removalRetainers         int
+	removalTarget            *api.ForceStopTargetV1
 	otherTerminationSelected bool
 	role                     string
 	owner                    *process.ProvisionalProcess
@@ -4575,7 +4582,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				var terminalErr error
 				if root.Known {
 					terminalCtx, cancel := context.WithTimeout(context.Background(), daemonCreatorTerminalObservationBudget)
-					terminal, terminalErr = creators.completeTerminal(terminalCtx, operation, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
+					terminal, terminalErr = creators.completeObservedCreatorTerminal(terminalCtx, operation, creator, root, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
 						return creator.CompleteCreatorAfterExit(ctx, true)
 					})
 					cancel()
@@ -4584,7 +4591,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				}
 				creators.mu.Lock()
 				operation.root, operation.rootErr = root, rootErr
-				if operation.terminalDone == nil {
+				if operation.terminalAttempt == nil {
 					operation.terminal, operation.terminalErr = terminal, terminalErr
 				}
 				creators.mu.Unlock()

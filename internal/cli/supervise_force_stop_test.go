@@ -160,3 +160,17 @@ func TestForceStopSelectionNeverSubstitutesReusedPID(t *testing.T) {
 		t.Fatal("mixed generation tuple selected an owner")
 	}
 }
+
+func TestForceStopPublishedResultSurvivesDeadline(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	reply := make(chan api.ForceStopResultV1, 1)
+	published := api.ForceStopResultV1{State: api.ForceStopRefused, Reason: api.ForceStopGenerationChanged}
+	reply <- published
+	if got := receiveForceStopReply(ctx, api.ForceStopCommandV1{}, reply); got != published {
+		t.Fatalf("published receipt lost: %+v", got)
+	}
+	if got := receiveForceStopReply(ctx, api.ForceStopCommandV1{}, reply); got.State != api.ForceStopIncomplete || got.Action != "requested-unknown" {
+		t.Fatalf("unpublished receipt fabricated: %+v", got)
+	}
+}
