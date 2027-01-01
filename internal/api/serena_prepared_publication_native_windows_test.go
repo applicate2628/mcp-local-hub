@@ -172,3 +172,50 @@ func TestPreparedSerenaReadyPublicationReadbackRefusals(t *testing.T) {
 		})
 	}
 }
+
+func TestPreparedSerenaPriorReaderIsNotTheNextRequest(t *testing.T) {
+	original, stop := context.WithTimeout(t.Context(), 30*time.Second)
+	defer stop()
+	writer, raw, _, _ := preparedSerenaReadyNativeWriter(t, original, 128)
+	const bound = 1048576
+	data, prior, err := ReadStateFileInodeAnchoredObserved(original, writer.path, bound)
+	if err != nil || !bytes.Equal(data, raw) {
+		t.Fatalf("original read: %v", err)
+	}
+	if err := prior.Validate(original, writer.path, bound, raw, writer.SHA256()); err != nil {
+		t.Fatal(err)
+	}
+	next, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	if err := prior.Validate(next, writer.path, bound, raw, writer.SHA256()); err == nil || err.Error() != "reader receiving deadline renewed" {
+		t.Fatalf("prior admitted as live: %v", err)
+	}
+	if err := prior.validateFinalizedBinding(writer.path, bound, raw, writer.SHA256()); err != nil {
+		t.Fatalf("lost issued binding: %v", err)
+	}
+	for _, item := range []struct {
+		reader *StateFileReadObservation
+		path   string
+		limit  int64
+		data   []byte
+		digest string
+	}{
+		{nil, writer.path, bound, raw, writer.SHA256()},
+		{prior, writer.path + ".other", bound, raw, writer.SHA256()},
+		{prior, writer.path, bound - 1, raw, writer.SHA256()},
+		{prior, writer.path, bound, bytes.Repeat([]byte("z"), len(raw)), writer.SHA256()},
+		{prior, writer.path, bound, raw, strings.Repeat("f", 64)},
+	} {
+		if item.reader.validateFinalizedBinding(item.path, item.limit, item.data, item.digest) == nil {
+			t.Fatal("unrelated historical evidence matched")
+		}
+	}
+	fresh, current, err := ReadStateFileInodeAnchoredObserved(next, writer.path, bound)
+	if err != nil || current == prior || current.Validate(next, writer.path, bound, fresh, writer.SHA256()) != nil {
+		t.Fatalf("fresh read: %v", err)
+	}
+	cancel()
+	if err := current.Validate(next, writer.path, bound, fresh, writer.SHA256()); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled caller: %v", err)
+	}
+}

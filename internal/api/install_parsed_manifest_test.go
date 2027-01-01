@@ -2564,46 +2564,44 @@ func TestInstallPlanCore_GlobalFullReinstall_KillsRemovedSupervisorDaemon(t *tes
 	}
 
 	var order []string
-	t.Cleanup(setSupervisorReconcileApplyHookForTest(func(ctx context.Context, apply bool) (ReconcileResponse, error) {
+	var completedPIDs []int
+	captures := make(map[string]*removedStopFixture, 2)
+	installRemovedPrepareFixture(t, func(_ context.Context, task string, port int) (supervisorRemovedStop, error) {
+		order = append(order, "capture")
+		assertSupervisorIntentFlockAvailableDuringIPCStatus(t, stateDir)
+		current, err := ReadSupervisorIntent(intentPath)
+		if err != nil || current.FindSupervisorDaemonByTaskName(task) == nil {
+			t.Fatalf("capture followed descriptor removal: task=%s error=%v", task, err)
+		}
+		pid := map[string]int{alphaTask: 4243, betaTask: 4244}[task]
+		wantPort := map[string]int{alphaTask: 9321, betaTask: 9322}[task]
+		if pid == 0 || port != wantPort || captures[task] != nil {
+			t.Fatalf("unexpected original capture: task=%s port=%d", task, port)
+		}
+		capture := &removedStopFixture{complete: func(context.Context) (ForceStopResultV1, error) {
+			order = append(order, "complete")
+			assertSupervisorIntentFlockAvailableDuringIPCStatus(t, stateDir)
+			current, err := ReadSupervisorIntent(intentPath)
+			if task != betaTask || err != nil || current.FindSupervisorDaemonByTaskName(task) != nil {
+				t.Fatalf("cleanup did not receive only the committed removal: task=%s error=%v", task, err)
+			}
+			completedPIDs = append(completedPIDs, pid)
+			result := forceStopClosedFixture(task, port)
+			result.Target.PID = pid
+			return result, nil
+		}}
+		captures[task] = capture
+		return capture, nil
+	})
+	t.Cleanup(setSupervisorReconcileApplyHookForTest(func(context.Context, bool) (ReconcileResponse, error) {
 		order = append(order, "nudge")
+		assertSupervisorIntentFlockAvailableDuringIPCStatus(t, stateDir)
+		current, err := ReadSupervisorIntent(intentPath)
+		if err != nil || current.FindSupervisorDaemonByTaskName(betaTask) != nil || current.FindSupervisorDaemonByTaskName(alphaTask) == nil || current.FindSupervisorDaemonByTaskName(otherTask) == nil {
+			t.Fatalf("nudge preceded committed removal or lost a retained row: %v", err)
+		}
 		return ReconcileResponse{}, nil
 	}))
-
-	var killPorts []int
-	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		order = append(order, "kill-port")
-		killPorts = append(killPorts, port)
-		t.Fatalf("forceKillByPortFn called for port %d after successful PID kill", port)
-		return portKillNoListener, nil
-	}
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
-		if port != 9322 {
-			t.Fatalf("lookupProcess port = %d, want 9322", port)
-		}
-		return 0, 0, 0, false
-	}
-	t.Cleanup(func() {
-		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
-	})
-
-	var killedPIDs []int
-	origPID := stopForceKillPIDFn
-	stopForceKillPIDFn = func(pid int) error {
-		order = append(order, "kill-pid")
-		killedPIDs = append(killedPIDs, pid)
-		return nil
-	}
-	t.Cleanup(func() { stopForceKillPIDFn = origPID })
-
-	origStatus := supervisorIPCStatusFn
-	supervisorIPCStatusFn = func(ctx context.Context) ([]DaemonStatus, error) {
-		order = append(order, "ipc-status")
-		return []DaemonStatus{{TaskName: betaTask, PID: 4244, State: "Running"}}, nil
-	}
-	t.Cleanup(func() { supervisorIPCStatusFn = origStatus })
 
 	m := &config.ServerManifest{
 		Name:          "demo",
@@ -2634,17 +2632,22 @@ func TestInstallPlanCore_GlobalFullReinstall_KillsRemovedSupervisorDaemon(t *tes
 			t.Fatalf("removed daemon %s survived merged intent: %+v", betaTask, written.Daemons)
 		}
 	}
-	// The captured supervisor-reported PID (4244) is killed first. The
-	// descriptor port is only polled for release; it must not fall through to a
-	// blind port kill because the removed row's port may already be reused.
-	if len(killPorts) != 0 {
-		t.Fatalf("forceKillByPortFn ports = %v, want none after the PID kill", killPorts)
+	// This mapping fixture completes the captured original beta descriptor.
+	// installRemovedPrepareFixture seals numerical PID/port fallbacks; native
+	// closure is covered by the separate original-owner Windows fixture.
+	if len(completedPIDs) != 1 || completedPIDs[0] != 4244 {
+		t.Fatalf("completed original fixture PIDs = %v, want exactly [4244]", completedPIDs)
 	}
-	if len(killedPIDs) != 1 || killedPIDs[0] != 4244 {
-		t.Fatalf("PID kills = %v, want exactly [4244]", killedPIDs)
+	if !reflect.DeepEqual(order, []string{"capture", "capture", "nudge", "complete"}) {
+		t.Fatalf("capture/nudge/complete order = %v", order)
 	}
-	if len(order) != 3 || order[0] != "ipc-status" || order[1] != "nudge" || order[2] != "kill-pid" {
-		t.Fatalf("ipc/reconcile/kill order = %v, want [ipc-status nudge kill-pid]", order)
+	if len(captures) != 2 {
+		t.Fatalf("captured %d original rows, want 2", len(captures))
+	}
+	for _, capture := range captures {
+		if capture.closed != 1 {
+			t.Fatalf("capture close count = %d, want 1", capture.closed)
+		}
 	}
 	if _, ok := written.Stops[betaTask]; ok {
 		t.Fatalf("removed daemon %s retained a dangling stop entry: %+v", betaTask, written.Stops)

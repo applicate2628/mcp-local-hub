@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -27,6 +29,7 @@ import (
 // deterministically by the parent creating the release file.
 const (
 	staleExitHelperSentinelEnv = "MCPHUB_STALE_EXIT_RELEASE_HELPER"
+	staleExitHelperReadyEnv    = "MCPHUB_STALE_EXIT_SIGNAL_READY"
 	staleExitHelperReleaseEnv  = "MCPHUB_STALE_EXIT_RELEASE_PATH"
 	staleExitCustodyFixtureEnv = "MCPHUB_STALE_EXIT_CUSTODY_FIXTURE"
 )
@@ -48,6 +51,11 @@ func TestStaleExitReleaseHelper(t *testing.T) {
 	if fixture := os.Getenv(staleExitCustodyFixtureEnv); fixture != "" {
 		runStaleExitCustodyFixture(t, fixture, releasePath)
 		return
+	}
+	if os.Getenv(staleExitHelperReadyEnv) == "1" {
+		if err := staleExitCustodyPublish(releasePath+".ready", os.Getpid()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	// Poll for the release file. Bounded so a broken test cannot hang a child
 	// forever (the test process itself has a package timeout anyway).
@@ -111,12 +119,21 @@ func staleExitCustodyReceive(ctx context.Context, path string, value any) error 
 		if err == nil {
 			return json.Unmarshal(raw, value)
 		}
-		if !errors.Is(err, os.ErrNotExist) {
+		// A Windows rename can expose the name before the publisher's
+		// handle stops denying a concurrent open. Retry only that open;
+		// a read or decoding failure remains terminal.
+		const errorSharingViolation = syscall.Errno(32) // Win32 ERROR_SHARING_VIOLATION
+		var pathErr *os.PathError
+		busy := runtime.GOOS == "windows" && errors.As(err, &pathErr) && pathErr.Op == "open" && errors.Is(pathErr.Err, errorSharingViolation)
+		if !errors.Is(err, os.ErrNotExist) && !busy {
 			return err
 		}
 		select {
 		case <-tick.C:
 		case <-ctx.Done():
+			if busy {
+				return errors.Join(ctx.Err(), err)
+			}
 			return ctx.Err()
 		}
 	}

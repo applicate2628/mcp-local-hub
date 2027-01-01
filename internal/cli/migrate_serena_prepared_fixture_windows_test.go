@@ -691,3 +691,91 @@ func activateMaintenanceEndpoint(t *testing.T, ctx context.Context, root string,
 		t.Fatalf("workspace MCP readiness: %s %s", r.Stage, r.FailureID)
 	}
 }
+
+// The first real installation establishes runtime-spec support before the
+// Supervisor starts. No lock bypass or migration lifecycle stub is used.
+func TestSerenaPreparedRemovalThroughSupervisor(t *testing.T) {
+	ctx, dir, manifests := migrateSerenaPreparedTestEnv(t)
+	catalog, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSerenaManifest(t, manifests, catalog)
+	source, digest, err := loadSerenaManifestForMigrateFn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := api.BuildInMemorySerenaDynamicPoolManifest(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	workspace := func() string {
+		ws, err := api.CanonicalWorkspacePath(migrateSerenaPreparedWorkspace(t, dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ws
+	}
+	keep, drop := workspace(), workspace()
+	seedSerenaWorkspace(t, keep)
+	regPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := api.NewRegistry(regPath)
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	row, ok := reg.GetSerena(api.WorkspaceKey(keep))
+	if !ok {
+		t.Fatal("kept workspace missing")
+	}
+	installer := defaultMigrateSerenaRunDeps().newInstallAPI()
+	var log bytes.Buffer
+	opts := api.InstallParsedManifestOpts{ManifestHash: digest, Writer: &log, Workspaces: []api.WorkspaceEntry{row}}
+	prepare := func() func(context.Context) {
+		p, err := installer.PrepareSerenaParsedInstall(ctx, manifest, opts)
+		if err != nil || p == nil {
+			t.Fatalf("prepare: %v", err)
+		}
+		return func(callCtx context.Context) {
+			log.Reset()
+			path, installErr, cleanupErr := installPreparedMigrateSerena(callCtx, installer, p, manifest, opts)
+			if installErr != nil || cleanupErr != nil || path != filepath.Join(dir, "supervisor-intent.json") {
+				t.Fatalf("prepared install: %v; cleanup: %v", installErr, cleanupErr)
+			}
+			if strings.Contains(log.String(), "cleanup incomplete") || strings.Contains(log.String(), "close removed-target captures") {
+				t.Fatalf("unconfirmed cleanup: %s", log.String())
+			}
+		}
+	}
+	prepare()(ctx)
+	read := func() *api.SupervisorIntentFile {
+		got, err := api.ReadSupervisorIntentIfPresentObserved(ctx, filepath.Join(dir, "supervisor-intent.json"))
+		if err != nil || got == nil || !got.HasRuntimeSpecRow() {
+			t.Fatalf("expected only the prepared survivor: %v", err)
+		}
+		// Reconcile may seed its own built-in Route. Only that validated
+		// role may accompany the one prepared workspace.
+		route, err := api.UniqueBuiltinRouteDaemon(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 1
+		if route != nil {
+			want++
+		}
+		survivor := got.FindSupervisorDaemonByTaskName(api.SerenaTaskNameForWorkspace(keep))
+		if len(got.Daemons) != want || survivor == nil || survivor.RuntimeSpec == nil || got.FindSupervisorDaemonByTaskName(api.SerenaTaskNameForWorkspace(drop)) != nil {
+			t.Fatal("expected the prepared survivor and no removed workspace")
+		}
+		return got
+	}
+	prior := read()
+	snapshot := read()
+	runOriginalCompletionPipe(t, "prepared", dir, &preparedRemovalCase{prior: prior, droppedWorkspace: drop, prepare: prepare})
+	task := api.SerenaTaskNameForWorkspace(keep)
+	if !reflect.DeepEqual(read().FindSupervisorDaemonByTaskName(task), snapshot.FindSupervisorDaemonByTaskName(task)) {
+		t.Fatal("prepared survivor descriptor changed during removal")
+	}
+}

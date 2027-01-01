@@ -430,19 +430,29 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	}
 	intentPath = joinStateFilePath(stateDir, supervisorIntentFileLeaf)
 
-	// Capture live PIDs before taking the supervisor-intent flock. This is a
-	// preliminary superset: the lock-held merge below recomputes the
-	// authoritative removed set, and any row that appeared after this pre-read
-	// simply has no captured PID and falls back to the port classifier.
+	// Retain original Supervisor/creator generations before taking the intent
+	// flock. The locked merge recomputes removals; a new row cannot borrow a
+	// capture from this preliminary snapshot.
 	ownershipScope := supervisorIntentOwnershipScopeForManifest(m, opts.Workspaces, "")
-	var removedSupervisorPIDByTask map[string]int
+	var removedSupervisorCaptures supervisorRemovedCaptures
 	if !opts.SerenaMaintenanceAppend {
 		preCaptureTargets, err := preliminarySupervisorTargetsForServerScope(intentPath, m.Name, ownershipScope)
 		if err != nil {
 			return "", err
 		}
-		removedSupervisorPIDByTask = supervisorOwnedLivePIDsForTargets(ctx, preCaptureTargets)
+		removedSupervisorCaptures = captureRemovedSupervisorTargets(ctx, preCaptureTargets)
 	}
+	committed := false
+	defer func() {
+		if closeErr := removedSupervisorCaptures.close(); closeErr != nil {
+			if committed {
+				fmt.Fprintf(w, "  warning: install applied; close removed-target captures: %v\n", closeErr)
+			} else {
+				err = errors.Join(err, closeErr)
+			}
+		}
+	}()
+	var removedSupervisorTargetsAfterInstall []SupervisorDaemon
 
 	// FIX 1 — atomic read-merge-write of supervisor-intent.json.
 	//
@@ -482,9 +492,10 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		}
 		return "", fmt.Errorf("supervisor-intent flock %s: %w", supervisorIntentLockPath(intentPath), lockErr)
 	}
-	committed := false
 	defer func() {
-		releaseSupervisorIntentAndJoinApplied(&err, release, "release supervisor-intent flock", committed)
+		if release != nil {
+			releaseSupervisorIntentAndJoinApplied(&err, release, "release supervisor-intent flock", committed)
+		}
 	}()
 
 	executeParsed := func() (resultPath string, err error) {
@@ -533,7 +544,6 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		if err != nil {
 			return "", err
 		}
-		var removedSupervisorTargetsAfterInstall []SupervisorDaemon
 		if opts.SerenaMaintenanceAppend {
 			releasePorts, bindErr := ReserveSerenaMaintenancePorts(ctx, append(maintenancePorts, opts.SerenaMaintenanceLegacyPorts...))
 			defer func() { err = errors.Join(err, releasePorts()) }()
@@ -744,24 +754,24 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 			return "", err
 		}
 		committed = true
-		if len(removedSupervisorTargetsAfterInstall) > 0 {
-			nudgeResult := nudgeSupervisorReconcileAfterRemovedTargets(context.Background())
-			killRemovedSupervisorTargetsAfterGlobalInstall(
-				removedSupervisorTargetsAfterInstall,
-				removedSupervisorPIDByTask,
-				nudgeResult,
-				fmt.Sprintf("re-run install or `mcphub stop --force %s`", m.Name),
-				w,
-			)
-		}
 		return intentPath, nil
 	}
+	var resultPath string
 	if invocation != nil {
-		var resultPath string
 		err = invocation.WithIntentLockHeld(ctx, heldIntent, func() error { resultPath, err = executeParsed(); return err })
-		return resultPath, err
+	} else {
+		resultPath, err = executeParsed()
 	}
-	return executeParsed()
+	// Reconcile reads the same intent. Release and receive the mutation lock
+	// before any IPC, including the observed-lease invocation path.
+	releaseSupervisorIntentAndJoinApplied(&err, release, "release supervisor-intent flock", committed)
+	release = nil
+	if err == nil && committed && len(removedSupervisorTargetsAfterInstall) > 0 {
+		nudgeResult := nudgeSupervisorReconcileAfterRemovedTargets(context.WithoutCancel(ctx))
+		killRemovedSupervisorTargetsAfterGlobalInstall(ctx, removedSupervisorTargetsAfterInstall, removedSupervisorCaptures, nudgeResult,
+			fmt.Sprintf("original creator custody required to complete cleanup for %s", m.Name), w)
+	}
+	return resultPath, err
 }
 
 // installPlanCore is the shared install body for the three global-manifest
@@ -847,7 +857,12 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 	var autostartStrictMode bool
 	var autostartOwnerMode OwnerMode
 	var removedSupervisorTargetsAfterInstall []SupervisorDaemon
-	var removedSupervisorPIDByTask map[string]int
+	var removedSupervisorCaptures supervisorRemovedCaptures
+	defer func() {
+		if closeErr := removedSupervisorCaptures.close(); closeErr != nil && w != nil {
+			fmt.Fprintf(w, "  warning: close removed-target captures: %v\n", closeErr)
+		}
+	}()
 	// Captured under the intent flock from the authoritative committed
 	// desiredIntent.Daemons, filtered to THIS server's owned rows, so the
 	// best-effort daemon-installed audit emit below (after runLocked releases
@@ -870,15 +885,13 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 		intentPath := joinStateFilePath(stateDir, supervisorIntentFileLeaf)
 		ownershipScope := supervisorIntentOwnershipScopeForManifest(m, nil, "")
 		if daemonFilter == "" {
-			// Pre-capture a superset before the intent flock. The locked merge
-			// below recomputes the authoritative removed targets; rows that were
-			// not present in this pre-read have no captured PID and use the port
-			// path after the reconcile nudge.
+			// Capture original creators before the intent flock; the locked merge
+			// recomputes removals. New or replaced rows cannot borrow a capture.
 			preCaptureTargets, err := preliminarySupervisorTargetsForServerScope(intentPath, m.Name, ownershipScope)
 			if err != nil {
 				return err
 			}
-			removedSupervisorPIDByTask = supervisorOwnedLivePIDsForTargets(ctx, preCaptureTargets)
+			removedSupervisorCaptures = captureRemovedSupervisorTargets(ctx, preCaptureTargets)
 		}
 
 		// The supervisor-intent flock is held ONLY across the read-merge-write
@@ -1208,7 +1221,7 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 	// supervisor is running, print the operator hint. Only fires for the
 	// supervise-global branch that actually wrote descriptor rows.
 	if nudgeAfterInstall {
-		nudgeResult = nudgeSupervisorReconcileAfterGlobalInstall(context.Background(), w)
+		nudgeResult = nudgeSupervisorReconcileAfterGlobalInstall(context.WithoutCancel(ctx), w)
 	}
 	if ownedBackend != nil {
 		if nudgeResult.status != supervisorReconcileNudgeSucceeded {
@@ -1220,11 +1233,11 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 	// in-memory intent cache until the reconcile nudge above refreshes it. Kill
 	// only after the nudge has had a chance to drop those rows, otherwise the
 	// child exit can look like a crash of a still-desired daemon and be respawned.
-	killRemovedSupervisorTargetsAfterGlobalInstall(
+	killRemovedSupervisorTargetsAfterGlobalInstall(ctx,
 		removedSupervisorTargetsAfterInstall,
-		removedSupervisorPIDByTask,
+		removedSupervisorCaptures,
 		nudgeResult,
-		fmt.Sprintf("re-run install or `mcphub stop --force %s`", m.Name),
+		fmt.Sprintf("verify original supervisor cleanup for %s", m.Name),
 		w,
 	)
 	return nil
@@ -1684,36 +1697,15 @@ func preliminarySupervisorTargetsForServerScope(intentPath, server string, scope
 	return targets, nil
 }
 
-func supervisorOwnedLivePIDsForTargets(ctx context.Context, targets []SupervisorDaemon) map[string]int {
-	if len(targets) == 0 {
-		return nil
-	}
-	livePIDs := supervisorOwnedLivePIDs(ctx)
-	if len(livePIDs) == 0 {
-		return nil
-	}
-	out := make(map[string]int, len(targets))
-	for _, d := range targets {
-		taskName := strings.TrimPrefix(d.TaskName, `\`)
-		if pid := livePIDs[taskName]; pid > 0 {
-			out[taskName] = pid
-		}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
-func killRemovedSupervisorTargetsAfterGlobalInstall(targets []SupervisorDaemon, pidByTask map[string]int, nudgeResult supervisorReconcileNudgeResult, retryPath string, w io.Writer) {
-	killRemovedSupervisorTargetsAfterNudge(targets, pidByTask, nudgeResult, retryPath, func(format string, args ...any) {
+func killRemovedSupervisorTargetsAfterGlobalInstall(ctx context.Context, targets []SupervisorDaemon, captures supervisorRemovedCaptures, nudgeResult supervisorReconcileNudgeResult, retryPath string, w io.Writer) {
+	killRemovedSupervisorTargetsAfterNudge(ctx, targets, captures, nudgeResult, retryPath, func(format string, args ...any) {
 		if w != nil {
 			fmt.Fprintf(w, "  warning: "+format+"\n", args...)
 		}
 	})
 }
 
-func killRemovedSupervisorTargetsAfterNudge(targets []SupervisorDaemon, pidByTask map[string]int, nudgeResult supervisorReconcileNudgeResult, retryPath string, warnf func(string, ...any)) {
+func killRemovedSupervisorTargetsAfterNudge(ctx context.Context, targets []SupervisorDaemon, captures supervisorRemovedCaptures, nudgeResult supervisorReconcileNudgeResult, retryPath string, warnf func(string, ...any)) {
 	if len(targets) == 0 {
 		return
 	}
@@ -1723,14 +1715,13 @@ func killRemovedSupervisorTargetsAfterNudge(targets []SupervisorDaemon, pidByTas
 			if nudgeResult.err != nil {
 				errText = nudgeResult.err.Error()
 			}
-			warnf("force kill removed supervisor targets skipped because supervisor reconcile nudge failed: %s (retry: %s)", errText, retryPath)
+			warnf("cleanup incomplete: force kill removed supervisor targets skipped because supervisor reconcile nudge failed: %s (original creator custody required; %s)", errText, retryPath)
 		}
 		return
 	}
 	for _, d := range targets {
-		result := forceKillOneSupervisorTarget(d, pidByTask)
-		if result.Err != "" && warnf != nil {
-			warnf("force kill removed supervisor target %s: %s", d.TaskName, result.Err)
+		if err := captures.complete(ctx, d); err != nil && warnf != nil {
+			warnf("cleanup incomplete for removed supervisor target %s: %s", d.TaskName, err)
 		}
 	}
 }
@@ -2454,7 +2445,7 @@ func (a *API) removeServerFromSupervisorIntent(server string) (changed bool, err
 	return changed, err
 }
 
-func (a *API) removeServerFromSupervisorIntentCore(ctx context.Context, server string, ownershipScope *supervisorIntentOwnershipScope, captureLivePIDs bool) (changed bool, removedDaemons []SupervisorDaemon, removedPIDByTask map[string]int, err error) {
+func (a *API) removeServerFromSupervisorIntentCore(ctx context.Context, server string, ownershipScope *supervisorIntentOwnershipScope, captureOriginals bool) (changed bool, removedDaemons []SupervisorDaemon, captures supervisorRemovedCaptures, err error) {
 	if server == "" {
 		return false, nil, nil, fmt.Errorf("removeServerFromSupervisorIntent: empty server")
 	}
@@ -2464,16 +2455,22 @@ func (a *API) removeServerFromSupervisorIntentCore(ctx context.Context, server s
 	}
 	intentPath := joinStateFilePath(stateDir, supervisorIntentFileLeaf)
 
-	if captureLivePIDs {
-		// Capture before taking the supervisor-intent flock. The locked cleanup
-		// below recomputes the authoritative removed rows; rows that appear after
-		// this pre-read have no captured PID and fall back to their descriptor
-		// port after the reconcile nudge.
+	var prepared supervisorRemovedCaptures
+	defer func() {
+		// Explicit error returns may clear the named result; never lose the
+		// originally acquired connections on a failed/no-op mutation.
+		if captures == nil {
+			err = errors.Join(err, prepared.close())
+		}
+	}()
+	if captureOriginals {
+		// IPC precedes the mutation flock. New rows found under that flock
+		// have no capture and cannot inherit the original's authority.
 		preCaptureTargets, err := preliminarySupervisorTargetsForServerScope(intentPath, server, ownershipScope)
 		if err != nil {
 			return false, nil, nil, err
 		}
-		removedPIDByTask = supervisorOwnedLivePIDsForTargets(ctx, preCaptureTargets)
+		prepared = captureRemovedSupervisorTargets(ctx, preCaptureTargets)
 	}
 
 	// Serialize the read-merge-write as ONE critical section against every
@@ -2547,7 +2544,7 @@ func (a *API) removeServerFromSupervisorIntentCore(ctx context.Context, server s
 		return false, nil, nil, fmt.Errorf("write supervisor intent %s: %w", intentPath, err)
 	}
 	applied = true
-	return true, removedDaemons, removedPIDByTask, nil
+	return true, removedDaemons, prepared, nil
 }
 
 // nudgeSupervisorReconcileAfterUninstall asks a running supervisor to
@@ -2616,7 +2613,12 @@ func (a *API) removeServerFromSupervisorIntentBestEffortForManifest(m *config.Se
 }
 
 func (a *API) removeServerFromSupervisorIntentBestEffortScope(server string, ownershipScope *supervisorIntentOwnershipScope, report *UninstallReport) {
-	changed, removedTargets, removedPIDByTask, err := a.removeServerFromSupervisorIntentCore(context.Background(), server, ownershipScope, true)
+	changed, removedTargets, captures, err := a.removeServerFromSupervisorIntentCore(context.Background(), server, ownershipScope, true)
+	defer closeUninstallSupervisorCaptures(captures, report)
+	a.finishRemovedSupervisorTargets(server, changed, removedTargets, captures, err, report)
+}
+
+func (a *API) finishRemovedSupervisorTargets(server string, changed bool, removedTargets []SupervisorDaemon, captures supervisorRemovedCaptures, err error, report *UninstallReport) {
 	if err != nil {
 		if report != nil {
 			report.TaskDeleteWarns = append(report.TaskDeleteWarns,
@@ -2629,16 +2631,16 @@ func (a *API) removeServerFromSupervisorIntentBestEffortScope(server string, own
 		// (this server owned nothing in the intent — e.g. a remote-http or
 		// already-cleaned install) has no daemon to terminate.
 		nudgeResult := nudgeSupervisorReconcileAfterUninstall(context.Background())
-		killRemovedSupervisorTargetsAfterUninstall(server, removedTargets, removedPIDByTask, nudgeResult, report)
+		killRemovedSupervisorTargetsAfterUninstall(server, removedTargets, captures, nudgeResult, report)
 	}
 }
 
-func killRemovedSupervisorTargetsAfterUninstall(server string, targets []SupervisorDaemon, pidByTask map[string]int, nudgeResult supervisorReconcileNudgeResult, report *UninstallReport) {
+func killRemovedSupervisorTargetsAfterUninstall(server string, targets []SupervisorDaemon, captures supervisorRemovedCaptures, nudgeResult supervisorReconcileNudgeResult, report *UninstallReport) {
 	killRemovedSupervisorTargetsAfterNudge(
-		targets,
-		pidByTask,
+		context.Background(), targets,
+		captures,
 		nudgeResult,
-		fmt.Sprintf("re-run uninstall or `mcphub stop --force %s`", server),
+		fmt.Sprintf("verify original supervisor cleanup for %s", server),
 		func(format string, args ...any) {
 			if report != nil {
 				report.TaskDeleteWarns = append(report.TaskDeleteWarns, fmt.Sprintf(format, args...))

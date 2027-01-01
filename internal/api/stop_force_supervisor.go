@@ -106,23 +106,32 @@ var supervisorForceStopOwnerFn = DialSupervisorIPCForceStop
 func forceStopWindowsCreator(ctx context.Context, target SupervisorDaemon) RestartResult {
 	result := RestartResult{TaskName: target.TaskName}
 	closed, err := supervisorForceStopOwnerFn(ctx, target)
-	if errors.Is(err, ErrSupervisorIPCUnavailable) {
+	if closed.State == "" && errors.Is(err, ErrSupervisorIPCUnavailable) {
 		if rows, blocked := supervisorIPCUnavailableRetryRowsForLiveOwner([]SupervisorDaemon{target}, err); blocked {
 			return rows[0]
 		}
 		return forceKillOneSupervisorTarget(target, nil)
 	}
-	if err != nil {
-		result.Err = err.Error()
-	} else if closed.State != ForceStopClosed {
-		result.Err = closed.Error
-		if result.Err == "" {
+	if !closed.confirmedClosure() {
+		switch {
+		case err != nil:
+			result.Err = err.Error()
+		case closed.Error != "":
+			result.Err = closed.Error
+		default:
 			result.Err = "original creator stop did not confirm closure"
 		}
-	} else if closed.PortState == "unknown" {
-		result.Err = "original tree closed; port observation failed: " + closed.PortError
-	} else if closed.PortState == "occupied" {
+		return result
+	}
+	var portErr error
+	switch closed.PortState {
+	case "unknown":
+		portErr = fmt.Errorf("original tree closed; port observation failed: %s", closed.PortError)
+	case "occupied":
 		result.Warning = fmt.Sprintf("original tree closed; port is now occupied by pid %d", closed.PortOwnerPID)
+	}
+	if issue := joinClosureDiagnostics(portErr, err); issue != nil {
+		result.Err = issue.Error()
 	}
 	return result
 }
@@ -256,18 +265,6 @@ func pidKillAlreadyGoneError(err error) bool {
 	default:
 		return false
 	}
-}
-
-// supervisorOwnedLivePIDs returns a (bare-task-name → live PID) map from the
-// supervisor IPC status, used to recover a kill target for a port-less
-// descriptor. Best-effort: ANY status error — an unreachable supervisor
-// (ErrSupervisorIPCUnavailable) or a real transport/decode failure — yields an
-// empty map. The descriptor port is the primary kill signal, so a missing PID
-// map only loses the rare port-less-descriptor fallback, never the common
-// case; we do not pretend we have PIDs we could not read.
-func supervisorOwnedLivePIDs(ctx context.Context) map[string]int {
-	pids, _ := supervisorOwnedLivePIDsWithReachability(ctx)
-	return pids
 }
 
 func supervisorOwnedLivePIDsWithReachability(ctx context.Context) (map[string]int, bool) {

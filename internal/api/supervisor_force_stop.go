@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -19,6 +20,9 @@ const (
 	ForceStopClosureIncomplete = "FORCE_STOP_CLOSURE_INCOMPLETE"
 	ForceStopControllerBusy    = "FORCE_STOP_CONTROLLER_BUSY"
 	ForceStopInvalidRequest    = "FORCE_STOP_INVALID_REQUEST"
+	ForceStopRetained          = "retained"
+	ForceStopRetainRemoved     = "retain_removed"
+	ForceStopCompleteRemoved   = "complete_removed"
 )
 
 // ForceStopTargetV1 is an observation used to select one original creator in
@@ -37,6 +41,9 @@ type ForceStopTargetV1 struct {
 type ForceStopCommandV1 struct {
 	ProtocolVersion int               `json:"protocol_version"`
 	Target          ForceStopTargetV1 `json:"target"`
+	// RemovalPhase binds prepare/complete to one authenticated connection.
+	// Empty preserves the explicit force-stop contract and running intent.
+	RemovalPhase string `json:"removal_phase,omitempty"`
 }
 
 // ForceStopResultV1 describes the original generation, not its successor.
@@ -62,6 +69,9 @@ type ForceStopResultV1 struct {
 }
 
 func ValidateForceStopCommandV1(command ForceStopCommandV1) error {
+	if command.RemovalPhase != "" && command.RemovalPhase != ForceStopRetainRemoved && command.RemovalPhase != ForceStopCompleteRemoved {
+		return &IPCErr{Code: ForceStopInvalidRequest, Message: "unsupported force_stop removal phase"}
+	}
 	target := command.Target
 	digest, digestErr := hex.DecodeString(target.DescriptorFingerprint)
 	started, err := time.Parse(time.RFC3339Nano, target.StartedAt)
@@ -77,13 +87,35 @@ func ForceStopDescriptorMatches(target ForceStopTargetV1, current *SupervisorDae
 	return current != nil && target.DescriptorFingerprint == supervisorIntentTargetFingerprint(current)
 }
 
+func (result ForceStopResultV1) confirmedClosure() bool {
+	return result.State == ForceStopClosed && result.Reason == ForceStopClosed &&
+		result.RootExited && result.TreeClosed && result.HandlesClosed && result.Error == ""
+}
+
+// After a validated terminal receipt a late transport error cannot turn the
+// completed action into an unknown one. Preserve both independent diagnostics.
+func joinClosureDiagnostics(portErr, exchangeErr error) error {
+	if exchangeErr == nil {
+		return portErr
+	}
+	return errors.Join(portErr, fmt.Errorf("original tree closed; finish supervisor exchange: %w", exchangeErr))
+}
+
 func validateForceStopResult(command ForceStopCommandV1, result ForceStopResultV1) error {
 	if result.ProtocolVersion != command.ProtocolVersion || result.Target != command.Target {
 		return fmt.Errorf("force_stop response does not echo the requested generation")
 	}
 	switch result.State {
+	case ForceStopRetained:
+		if command.RemovalPhase != ForceStopRetainRemoved || result.Reason != ForceStopRetained || result.Error != "" ||
+			result.RootExited || result.TreeClosed || result.HandlesClosed || result.Action != "not-requested" || result.PortState != "not_observed" {
+			return fmt.Errorf("force_stop retained response does not prove a connection-bound capture")
+		}
 	case ForceStopClosed:
-		if !result.RootExited || !result.TreeClosed || !result.HandlesClosed || result.Error != "" || result.Reason != ForceStopClosed {
+		if command.RemovalPhase == ForceStopRetainRemoved {
+			return fmt.Errorf("force_stop preparation unexpectedly performed termination")
+		}
+		if !result.confirmedClosure() {
 			return fmt.Errorf("force_stop closed response lacks the original creator's complete terminal receipt")
 		}
 	case ForceStopRefused, ForceStopIncomplete:
@@ -93,10 +125,36 @@ func validateForceStopResult(command ForceStopCommandV1, result ForceStopResultV
 	default:
 		return fmt.Errorf("force_stop response has unknown state %q", result.State)
 	}
-	switch result.PortState {
-	case "not_observed", "unspecified", "free", "occupied", "unknown":
-	default:
-		return fmt.Errorf("force_stop response has unknown port state %q", result.PortState)
+	// The producer observes the port only after proving closure. A missing
+	// observation for a configured port is never a successful release.
+	if result.State != ForceStopClosed {
+		if result.PortState != "not_observed" || result.PortOwnerPID != 0 || result.PortError != "" {
+			return fmt.Errorf("force_stop response reports a port observation before closure")
+		}
+		return nil
 	}
-	return nil
+	return result.validateClosedPort()
+}
+
+func (result ForceStopResultV1) validateClosedPort() error {
+	port := result.Target.ExpectedPort
+	switch result.PortState {
+	case "unspecified":
+		if port == 0 && result.PortOwnerPID == 0 && result.PortError == "" {
+			return nil
+		}
+	case "free":
+		if port > 0 && result.PortOwnerPID == 0 && result.PortError == "" {
+			return nil
+		}
+	case "occupied":
+		if port > 0 && result.PortOwnerPID > 0 && result.PortError == "" {
+			return nil
+		}
+	case "unknown":
+		if port > 0 && result.PortOwnerPID == 0 && strings.TrimSpace(result.PortError) != "" {
+			return nil
+		}
+	}
+	return fmt.Errorf("force_stop original tree closed but port %d observation is inconsistent (state %q, owner %d): %s", port, result.PortState, result.PortOwnerPID, result.PortError)
 }

@@ -269,10 +269,14 @@ func (p *PreparedSerenaPublicationOwner) validateCurrentOperation(ctx context.Co
 		if recovery.owner != p || recovery.entry != value || recovery.outcome != outcome || !recovery.outcome.ResourcesClosed() || !bytes.Equal(recovery.operationRaw, operationRaw) || !reflect.DeepEqual(recovery.operation, operation) {
 			return errors.New("SERENA_CONSUMER_PUBLICATION_UNRECEIVED")
 		}
-		if err = recovery.readyReader.Validate(ctx, writer.path, 1048576, readyRaw, readySHA); err != nil {
+		// outcomeWritten already received both observations under the issuing
+		// deadline. Compare those immutable bindings, never reuse them as
+		// live reads. Each caller has read the operation anew, and
+		// receivedPublication below reopens Ready under this request.
+		if err = recovery.readyReader.validateFinalizedBinding(writer.path, 1048576, readyRaw, readySHA); err != nil {
 			return err
 		}
-		if err = recovery.operationReader.Validate(ctx, recovery.outcome.path, 64<<20, operationRaw, preparedSerenaHash(operationRaw)); err != nil {
+		if err = recovery.operationReader.validateFinalizedBinding(recovery.outcome.path, 64<<20, operationRaw, preparedSerenaHash(operationRaw)); err != nil {
 			return err
 		}
 	} else if operation.Phase != "published" {

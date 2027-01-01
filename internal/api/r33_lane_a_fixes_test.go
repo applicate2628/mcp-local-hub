@@ -73,7 +73,7 @@ func TestRemovedTargetNudge_OwnerAliveIPCUnavailable_DisallowsKill(t *testing.T)
 	}
 	targets := []SupervisorDaemon{{TaskName: `\mcp-local-hub-demo-default`, Port: 19999}}
 	var warns []string
-	killRemovedSupervisorTargetsAfterNudge(targets, nil, result, "retry",
+	killRemovedSupervisorTargetsAfterNudge(t.Context(), targets, nil, result, "retry",
 		func(format string, args ...any) { warns = append(warns, format) })
 	if len(warns) == 0 {
 		t.Fatal("expected a skip warning when the kill is disallowed; got none")

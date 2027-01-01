@@ -2291,7 +2291,13 @@ func (c *supervisorController) reapRemovedDaemon(d *api.SupervisorDaemon) reapOu
 	//
 	//   - StIdle (from StBackoffWaiting, "cancel timer"): no live child existed
 	//     (backoff holds no PID), the timer is canceled — confirmed-dead.
-	sideErr := c.executeSideEffect(side, newState, d, api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: taskName})
+	ev := api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: taskName}
+	var sideErr error
+	if newState == api.StExiting {
+		sideErr = c.executeTermination(d, ev, terminationRemoval)
+	} else {
+		sideErr = c.executeSideEffect(side, newState, d, ev)
+	}
 	switch newState {
 	case api.StExiting:
 		// Finding F: a non-nil terminate error does NOT always mean "process may
@@ -2895,7 +2901,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		return
 	case evForceStop:
 		if request, ok := ev.Body[forceStopRequestBodyKey].(forceStopLoopRequest); ok {
-			request.reply <- c.forceStopOnLoop(request.ctx, request.command)
+			request.reply <- c.forceStopWithRemovalOnLoop(request.ctx, request.command, request.removal)
 		}
 		return
 	case evStopSettlementRecovery:
@@ -3357,7 +3363,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		sideEffectErr = c.executeSideEffect(side, newState, d, ev)
 	} else if ev.Kind == api.EvManualRestart && len(ev.Body) == 0 && !gracefulInProgress {
 		// An operator restart may retry an uncommitted failure against the same child.
-		sideEffectErr = c.executeTermination(d, ev, true)
+		sideEffectErr = c.executeTermination(d, ev, terminationRetry)
 	}
 	if idleRespawnResultChannel(ev) != nil {
 		if sideEffectErr == nil && !strings.Contains(side, "create-process") {
@@ -3811,7 +3817,7 @@ func (c *supervisorController) executeSideEffect(
 		return nil
 
 	case api.StExiting:
-		return c.executeTermination(d, ev, false)
+		return c.executeTermination(d, ev, terminationNormal)
 
 	case api.StRunning, api.StIdle:
 		// Steady / no-op states. No side effect required.
@@ -3823,13 +3829,21 @@ func (c *supervisorController) executeSideEffect(
 	return nil
 }
 
+type terminationTrigger uint8
+
+const (
+	terminationNormal terminationTrigger = iota
+	terminationRetry
+	terminationRemoval
+)
+
 // executeTermination uses the same captured identity for retry admission and
 // dispatch. Stop-settlement recovery admits its own attempt from a receipt.
-func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev api.LoopEvent, retryOnly bool) error {
+func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev api.LoopEvent, trigger terminationTrigger) error {
 	target := descriptorForTerminateSideEffect(d, ev)
 	expected := terminationExpectedTupleForTask(c.tracker, target.TaskName)
 	taskName := expected.CanonicalTaskName
-	if retryOnly {
+	if trigger == terminationRetry {
 		if !expected.Valid || c.failedTerminationTargets[taskName] != expected {
 			return nil
 		}
@@ -3839,7 +3853,13 @@ func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev ap
 	}
 
 	var outcome terminationOutcome
+	var captured bool
+	if trigger == terminationRemoval && c.daemonCreators != nil {
+		outcome, captured = c.daemonCreators.reapCapturedRemoval(c.ctx, target, expected)
+	}
 	switch {
+	case captured:
+		// An incomplete original receipt must not fall through to another action.
 	case c.terminateOutcome != nil:
 		outcome = c.terminateOutcome(*target, expected)
 	case c.terminate != nil:
