@@ -256,6 +256,7 @@ func writeR65Report(t *testing.T, path, raw string) {
 	}
 }
 
+// Stop-batch admission checks freshness against the live clock.
 func r65Stop() api.DaemonIntent {
-	return api.DaemonIntent{Desired: api.IntentDesiredStopped, Reason: api.IntentReasonUserDisabled, UpdatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	return api.DaemonIntent{Desired: api.IntentDesiredStopped, Reason: api.IntentReasonUserDisabled, UpdatedAt: time.Now().UTC()}
 }
