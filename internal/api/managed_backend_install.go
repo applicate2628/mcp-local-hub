@@ -82,7 +82,7 @@ func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *Mana
 		}
 		return record, false, errors.New("managed backend inverse already attempted; preserve pending custody")
 	}
-	if !errors.Is(err, os.ErrNotExist) {
+	if !stateReadBeneathRootAbsent(err) {
 		return record, false, err
 	}
 	b, err = json.Marshal(record)
@@ -240,7 +240,7 @@ func selectedBackendScope(intent *SupervisorIntentFile, server, daemon string) (
 	return s, nil
 }
 
-func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior, desired *SupervisorIntentFile, defined bool, server, daemon string) error {
+func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior, desired *SupervisorIntentFile, defined bool, server, daemon string, readBackup func(context.Context, string, []string, string) ([]byte, error)) error {
 	if op == nil || op.receipt != nil || ctx == nil || ctx.Err() != nil {
 		return clients.ErrProjectClientInvalid
 	}
@@ -248,7 +248,7 @@ func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior
 	ref := operationID + ".json"
 	// The intent lease protects the original receipt check and both creates.
 	// A pending or unreadable original requires recovery before a new backup.
-	if _, err := ReadClientConfigBackupBeneathRootNoFollow(ctx, op.root, []string{ref}, ""); !errors.Is(err, os.ErrNotExist) {
+	if _, err := readBackup(ctx, op.root, []string{ref}, ""); !stateReadBeneathRootAbsent(err) {
 		return errors.Join(errManagedBackendOriginalReceiptRequired, err)
 	}
 	before, err := selectedBackendScope(prior, server, daemon)
@@ -763,7 +763,7 @@ func (a *API) restoreOwnedBackendInstallWithOperation(ctx context.Context, recei
 		result = ManagedBackendCompensationV1{Outcome: "received", IntentRestored: true}
 		return result, receiveOwnedBackendCompensation(ctx, root, record, result)
 	}
-	if err := acquireNoManagedBackendConsumers(ctx, root, backup.Server, c.TargetGroupSHA256, c.OperationID); err != nil {
+	if err := acquireNoManagedBackendConsumers(ctx, root, backup.Server, c.TargetGroupSHA256, c.OperationID, ReadClientConfigBackupBeneathRootNoFollow); err != nil {
 		return result, err
 	}
 	var current *SupervisorIntentFile
@@ -926,7 +926,7 @@ func (a *API) restoreOwnedBackendInstallWithOperation(ctx context.Context, recei
 	return restoreLocked()
 }
 
-func acquireNoManagedBackendConsumers(ctx context.Context, root, server, targetGroup, ownOperation string) error {
+func acquireNoManagedBackendConsumers(ctx context.Context, root, server, targetGroup, ownOperation string, readBackup func(context.Context, string, []string, string) ([]byte, error)) error {
 	raw, err := ReadStateFileInodeAnchored(filepath.Join(root, managedEntriesFileLeaf))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -963,7 +963,7 @@ func acquireNoManagedBackendConsumers(ctx context.Context, root, server, targetG
 		if !strings.HasPrefix(entry.Name(), "backend-") || !strings.HasSuffix(entry.Name(), ".json") || strings.HasSuffix(entry.Name(), ".inverse.json") || entry.Name() == ownOperation+".json" {
 			continue
 		}
-		b, err := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, []string{entry.Name()}, "")
+		b, err := readBackup(ctx, root, []string{entry.Name()}, "")
 		if err != nil {
 			return err
 		}
@@ -972,7 +972,7 @@ func acquireNoManagedBackendConsumers(ctx context.Context, root, server, targetG
 			return clients.ErrProjectClientRollbackIncomplete
 		}
 		if other.TargetGroupSHA256 == targetGroup && other.Publication != "rolled-back" {
-			inverseBytes, inverseErr := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, []string{entry.Name() + ".inverse.json"}, "")
+			inverseBytes, inverseErr := readBackup(ctx, root, []string{entry.Name() + ".inverse.json"}, "")
 			if inverseErr == nil {
 				var inverse managedBackendCompensationRecord
 				if err := decodeProjectAttachmentJSON(inverseBytes, &inverse); err != nil {
@@ -984,7 +984,7 @@ func acquireNoManagedBackendConsumers(ctx context.Context, root, server, targetG
 				if inverse.Received.Outcome == "received" && inverse.Received.IntentRestored && (other.Ownership == "reused" || inverse.Received.NativeSettled) {
 					continue
 				}
-			} else if !errors.Is(inverseErr, os.ErrNotExist) {
+			} else if !stateReadBeneathRootAbsent(inverseErr) {
 				return inverseErr
 			}
 			return errors.New("managed backend still has pending admitted attachment")

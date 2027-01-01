@@ -964,7 +964,7 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 						ownedBackend.heldIntent = heldIntent
 						ownedBackend.preparedPriorSHA = priorRawSHA
 					}
-					if err := ownedBackend.beginLocked(ctx, priorIntent, desiredIntent, priorExisted, m.Name, daemonFilter); err != nil {
+					if err := ownedBackend.beginLocked(ctx, priorIntent, desiredIntent, priorExisted, m.Name, daemonFilter, ReadClientConfigBackupBeneathRootNoFollow); err != nil {
 						return err
 					}
 					if ownedBackend.capsule.Ownership == "reused" {

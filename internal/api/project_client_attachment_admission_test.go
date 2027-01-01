@@ -128,13 +128,14 @@ func TestManagedBackendRetryRequiresOriginalReceipt(t *testing.T) {
 			return false, unexpectedCreate
 		}},
 	}
+	readBackup := ReadClientConfigBackupBeneathRootNoFollow
 	begin := func() error {
 		t.Helper()
 		release, err := lockSupervisorIntent(intentPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		beginErr := op.beginLocked(ctx, prior, cloneSupervisorIntentFile(prior), true, server, daemon)
+		beginErr := op.beginLocked(ctx, prior, cloneSupervisorIntentFile(prior), true, server, daemon, readBackup)
 		if err := release(); err != nil {
 			t.Fatal(err)
 		}
@@ -145,6 +146,18 @@ func TestManagedBackendRetryRequiresOriginalReceipt(t *testing.T) {
 	}
 	attachment.public.PlanSHA256 = strings.Repeat("b", 64)
 	op.public = attachment.public
+	uncertain := errors.New("unconfirmed original receipt close")
+	readBackup = func(ctx context.Context, root string, parts []string, digest string) ([]byte, error) {
+		data, missing := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, parts, digest)
+		if !stateReadBeneathRootAbsent(missing) {
+			t.Errorf("expected clean absence, got %v", missing)
+		}
+		return data, errors.Join(missing, uncertain)
+	}
+	if err := begin(); !errors.Is(err, errManagedBackendOriginalReceiptRequired) || !errors.Is(err, uncertain) || createCalls != 0 || op.receipt != nil {
+		t.Fatalf("unconfirmed original receipt allowed backup creation: err=%v creates=%d", err, createCalls)
+	}
+	readBackup = ReadClientConfigBackupBeneathRootNoFollow
 	if err := begin(); !errors.Is(err, unexpectedCreate) || createCalls != 1 {
 		t.Fatalf("distinct plan with no original receipt should reach backup creation: err=%v createCalls=%d", err, createCalls)
 	}

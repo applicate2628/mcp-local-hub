@@ -10,8 +10,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func stateReadOpenCauseIsNotExist(error) bool {
-	return false
+func stateReadOpenCauseIsNotExist(cause error) bool {
+	return cause == unix.ENOENT
 }
 
 // ReadStateFileBeneathRootNoFollow reads one bounded regular state file through
@@ -46,6 +46,13 @@ func readStateFileBeneathRootNoFollow(
 	}, step)
 }
 
+// Only final stat and close are injected per invocation. The public readers
+// always supply the native operations; no process-global hook is retained.
+type stateReadBeneathRootNative struct {
+	statFinal func(int, *unix.Stat_t) error
+	close     func(int) error
+}
+
 func readStateFileBeneathRootNoFollowWithPolicy(
 	ctx context.Context,
 	root string,
@@ -64,6 +71,17 @@ func readStateFileBeneathRootNoFollowWithClose(
 	step stateReadBeneathRootStepFunc,
 	closeFD func(int) error,
 ) (result []byte, retErr error) {
+	return readStateFileBeneathRootNoFollowWithNative(ctx, root, relativeComponents, policy, step, stateReadBeneathRootNative{statFinal: unix.Fstat, close: closeFD})
+}
+
+func readStateFileBeneathRootNoFollowWithNative(
+	ctx context.Context,
+	root string,
+	relativeComponents []string,
+	policy stateReadBeneathRootPolicy,
+	step stateReadBeneathRootStepFunc,
+	native stateReadBeneathRootNative,
+) (result []byte, retErr error) {
 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
 		return nil, err
 	}
@@ -76,7 +94,7 @@ func readStateFileBeneathRootNoFollowWithClose(
 	}
 	currentFD := rootFD
 	defer func() {
-		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-parent", "", closeFD(currentFD))
+		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-parent", "", native.close(currentFD))
 	}()
 
 	for i, component := range relativeComponents[:len(relativeComponents)-1] {
@@ -95,7 +113,7 @@ func readStateFileBeneathRootNoFollowWithClose(
 		// The close attempt consumes the old ownership even if its result is uncertain.
 		previousFD := currentFD
 		currentFD = nextFD
-		if closeErr := closeFD(previousFD); closeErr != nil {
+		if closeErr := native.close(previousFD); closeErr != nil {
 			return completeStateReadPOSIXClose(nil, nil, "close-parent", component, closeErr)
 		}
 	}
@@ -108,15 +126,16 @@ func readStateFileBeneathRootNoFollowWithClose(
 	}); err != nil {
 		return nil, err
 	}
-	finalFD, err := unix.Openat(currentFD, finalComponent, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	// A FIFO must not wait for a writer before Fstat can reject its type.
+	finalFD, err := unix.Openat(currentFD, finalComponent, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
 	}
 	defer func() {
-		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-final", finalComponent, closeFD(finalFD))
+		result, retErr = completeStateReadPOSIXClose(result, retErr, "close-final", finalComponent, native.close(finalFD))
 	}()
 	var st unix.Stat_t
-	if err := unix.Fstat(finalFD, &st); err != nil {
+	if err := native.statFinal(finalFD, &st); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "stat-final", finalComponent, err)
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG {
@@ -124,6 +143,10 @@ func readStateFileBeneathRootNoFollowWithClose(
 	}
 	if st.Size > int64(policy.maxBytes) {
 		return nil, newStateFileReadError(StateFileReadErrorTooLarge, "stat-final", finalComponent, nil)
+	}
+	// Restore blocking reads on the same verified regular file descriptor.
+	if err := unix.SetNonblock(finalFD, false); err != nil {
+		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "set-blocking-final", finalComponent, err)
 	}
 	buf := make([]byte, 0, minStateReadCapacity(st.Size, policy.maxBytes))
 	chunk := make([]byte, stateReadChunkSize)

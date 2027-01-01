@@ -3,6 +3,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -94,6 +95,29 @@ func TestReadStateBeneathRootPOSIXCloseSettlement(t *testing.T) {
 				t.Errorf("returned error=%v; only clean absence should authorize the missing path", err)
 			}
 			faults.require(t, 1)
+		})
+	}
+}
+
+func TestCompleteStateReadPOSIXCloseZeroesBytes(t *testing.T) {
+	primary := errors.New("primary failure")
+	closeErr := errors.New("close failure")
+	for _, test := range []struct {
+		name    string
+		primary error
+	}{
+		{"successful-read", nil},
+		{"prior-failure", primary},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			backing := []byte("private test fixture")
+			result, err := completeStateReadPOSIXClose(backing, test.primary, "close-final", "file.json", closeErr)
+			if result != nil || !bytes.Equal(backing, make([]byte, len(backing))) {
+				t.Error("close failure retained readable result bytes")
+			}
+			if !errors.Is(err, closeErr) || (test.primary != nil && !errors.Is(err, primary)) {
+				t.Errorf("close finalization lost a cause: %v", err)
+			}
 		})
 	}
 }
