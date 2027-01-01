@@ -232,6 +232,7 @@ func buildRouteServer(cmd *cobra.Command, port int) (*mcproute.WorkspaceRoutes, 
 		// Read-only wiring (F1): nils AutoRegisterFn — see
 		// mcproute.WorkspaceRoutes.SetLSPRouterReadOnly's doc comment and the file header.
 		s.SetLSPRouterReadOnly(lspResolver, lspSessions, m.Languages)
+		s.SetLSPProjectDemand(routeProjectDemand)
 		stores.lsp = lspSessions
 	}
 	return s, stores, nil
@@ -279,6 +280,8 @@ func runRoute(ctx context.Context, cmd *cobra.Command, port int) error {
 		_ = ln.Close()
 		return err
 	}
+
+	defer s.CloseLSPProjectDemand()
 
 	// Expire this process's OWN session maps. Without it a long-lived,
 	// always-on route daemon grows one binding per MCP session forever — the

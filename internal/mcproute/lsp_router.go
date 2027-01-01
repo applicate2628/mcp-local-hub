@@ -61,6 +61,7 @@ type lspRouterDeps struct {
 	UpstreamURLFn          func(ws *api.WorkspaceEntry) string
 	UpstreamTimeout        time.Duration
 	BackendKindForLanguage func(language string) (string, bool)
+	ProjectDemand          func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)
 	AutoRegisterFn         func(ctx context.Context, wsKey, workspacePath, language string) (*api.WorkspaceEntry, error)
 	// TrustedRootCheckFn is the authorization gate for FIRST-TOUCH
 	// auto-register. Given a resolved workspace root, it reports whether
@@ -194,6 +195,30 @@ func (s *WorkspaceRoutes) SetLSPRouterReadOnly(resolver *lsp_routing.WorkspaceRe
 
 func (s *WorkspaceRoutes) SetLSPRouterDeps(deps *lspRouterDeps) {
 	s.lspRouterDeps.Store(deps)
+}
+
+// SetLSPProjectDemand installs demand acquisition after SetLSPRouterReadOnly,
+// before serving requests. The callback receives the resolved registration
+// and is responsible for obtaining Supervisor authorization and readiness.
+// It returns a session hold for consumer=true and a single-call hold otherwise.
+// A successful hold lives until released, independently of the acquire context.
+// A nil release with no error at consumer admission identifies a legacy proxy.
+func (s *WorkspaceRoutes) SetLSPProjectDemand(acquire func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)) {
+	deps := s.lspRouterDeps.Load()
+	if deps == nil || deps.AutoRegisterFn != nil {
+		return
+	}
+	configured := *deps
+	configured.ProjectDemand = acquire
+	s.SetLSPRouterDeps(&configured)
+}
+
+// CloseLSPProjectDemand settles this Route instance's project consumers. HTTP
+// shutdown should drain forwarding first. Active calls own their own holds.
+func (s *WorkspaceRoutes) CloseLSPProjectDemand() {
+	if deps := s.lspRouterDeps.Load(); deps != nil && deps.ProjectDemand != nil && deps.Sessions != nil {
+		deps.Sessions.CloseProjectSessions()
+	}
 }
 
 func (s *WorkspaceRoutes) lspRouterDepsProd() *lspRouterDeps {
@@ -353,9 +378,19 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 	}
 	if projectWorkspace != nil {
 		forwardBody, workspace := prepareLSPProjectToolCall(w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
-		if workspace != nil {
-			s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)
+		if workspace == nil {
+			return
 		}
+		if deps.ProjectDemand != nil {
+			release, allowed := acquireLSPProjectOperation(w, r, tb.ID, deps, scope, projectSession, *workspace, upstreamTimeout)
+			if !allowed {
+				return
+			}
+			if release != nil {
+				defer release()
+			}
+		}
+		s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)
 		return
 	}
 	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)

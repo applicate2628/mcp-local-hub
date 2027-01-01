@@ -1,6 +1,8 @@
 package lsp_routing
 
 import (
+	"context"
+	"errors"
 	"sort"
 	"strings"
 	"sync"
@@ -19,6 +21,18 @@ type sessionBinding struct {
 	lastSeen   time.Time
 	pending    int
 	project    ProjectScope
+	consumer   *projectConsumer
+}
+
+type projectConsumer struct {
+	registrationID string
+	port           int
+	done           chan struct{}      // current acquisition or release phase
+	cancel         context.CancelFunc // non-nil while the acquisition is pending
+	waiters        int
+	retained       bool // a live request accepted the result for the session
+	release        func()
+	err            error
 }
 
 // ProjectScope is the exact URL binding of an initialized project session.
@@ -39,9 +53,10 @@ func IsProjectSessionID(sessionID string) bool {
 // touched. Path-bearing tools/call requests add a workspace; pathless calls can
 // route only when exactly one workspace has been touched.
 type SessionRouter struct {
-	mu       sync.Mutex
-	sessions map[string]*sessionBinding
-	clock    func() time.Time
+	mu            sync.Mutex
+	sessions      map[string]*sessionBinding
+	clock         func() time.Time
+	projectClosed bool
 }
 
 func NewSessionRouter() *SessionRouter {
@@ -206,7 +221,7 @@ func (s *SessionRouter) OpenProjectSession(id string, scope ProjectScope) string
 	id = projectSessionPrefix + id
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.sessions[id] != nil {
+	if s.projectClosed || s.sessions[id] != nil {
 		return ""
 	}
 	s.sessions[id] = &sessionBinding{project: scope, lastSeen: s.clock()}
@@ -248,12 +263,173 @@ func (p *ProjectSession) Refresh() bool {
 func (p *ProjectSession) Delete() bool {
 	s := p.router
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.sessions[p.sessionID] != p.binding {
+		s.mu.Unlock()
 		return false
 	}
-	delete(s.sessions, p.sessionID)
+	release := s.removeSessionLocked(p.sessionID)
+	s.mu.Unlock()
+	if release != nil {
+		release()
+	}
 	return true
+}
+
+var (
+	ErrProjectSessionClosed       = errors.New("LSP project session closed")
+	ErrProjectSessionRegistration = errors.New("LSP project session registration changed")
+)
+
+// AcquireConsumer publishes one hold for this session and registration.
+// Concurrent callers share a single acquisition while at least one is waiting.
+// The callback owns its I/O timeouts, and its context is canceled when the
+// last waiter departs or the session closes. Failed and legacy (nil release)
+// acquisitions leave no hold for a subsequent request to reuse.
+func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEntry, acquire func(context.Context) (func(), error)) (bool, error) {
+	s := p.router
+	for {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		s.mu.Lock()
+		if s.sessions[p.sessionID] != p.binding {
+			s.mu.Unlock()
+			return false, ErrProjectSessionClosed
+		}
+		current := p.binding.consumer
+		if current != nil && current.waiters == 0 && current.release == nil {
+			// An abandoned acquisition or unaccepted hold is settling.
+			done := current.done
+			s.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return false, ctx.Err()
+			case <-done:
+				continue
+			}
+		}
+		var sharedCtx context.Context
+		if current == nil {
+			var cancel context.CancelFunc
+			sharedCtx, cancel = context.WithCancel(context.WithoutCancel(ctx))
+			current = &projectConsumer{registrationID: ws.LSPRegistrationID, port: ws.Port, done: make(chan struct{}), cancel: cancel}
+			p.binding.consumer = current
+		} else if current.registrationID != ws.LSPRegistrationID || current.port != ws.Port {
+			s.mu.Unlock()
+			return false, ErrProjectSessionRegistration
+		}
+		current.waiters++
+		done := current.done
+		s.mu.Unlock()
+		if sharedCtx != nil {
+			go p.acquireConsumer(sharedCtx, current, acquire)
+		}
+		return p.waitForConsumer(ctx, current, done)
+	}
+}
+
+func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectConsumer, acquire func(context.Context) (func(), error)) {
+	s := p.router
+	release, err := acquire(ctx)
+	s.mu.Lock()
+	if s.sessions[p.sessionID] != p.binding {
+		err = ErrProjectSessionClosed
+	} else if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		current.release = release
+	} else if release != nil {
+		s.mu.Unlock()
+		release()
+		s.mu.Lock()
+	}
+	current.cancel()
+	current.cancel = nil
+	if current.release == nil && p.binding.consumer == current {
+		p.binding.consumer = nil
+	}
+	current.err = err
+	close(current.done)
+	s.mu.Unlock()
+}
+
+func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectConsumer, done <-chan struct{}) (bool, error) {
+	select {
+	case <-ctx.Done():
+	case <-done:
+	}
+	s := p.router
+	s.mu.Lock()
+	current.waiters--
+	err := ctx.Err()
+	if err == nil {
+		if s.sessions[p.sessionID] != p.binding {
+			err = ErrProjectSessionClosed
+		} else {
+			err = current.err
+		}
+	}
+	managed := err == nil && current.release != nil
+	if managed {
+		current.retained = true
+	}
+	var release func()
+	if !current.retained && current.waiters == 0 && p.binding.consumer == current {
+		if current.cancel != nil {
+			current.cancel()
+		} else if current.release != nil {
+			// Claim the release before unlocking so DELETE cannot release
+			// it again. Keep the slot until the callback settles.
+			release = current.release
+			current.release = nil
+			current.done = make(chan struct{})
+		}
+	}
+	s.mu.Unlock()
+	if release != nil {
+		release()
+		s.mu.Lock()
+		if p.binding.consumer == current {
+			p.binding.consumer = nil
+		}
+		close(current.done)
+		s.mu.Unlock()
+	}
+	return managed, err
+}
+
+func (s *SessionRouter) removeSessionLocked(id string) func() {
+	b := s.sessions[id]
+	delete(s.sessions, id)
+	if b != nil && b.consumer != nil {
+		current := b.consumer
+		b.consumer = nil
+		if current.cancel != nil {
+			current.cancel()
+		}
+		return current.release
+	}
+	return nil
+}
+
+// CloseProjectSessions prevents new project sessions and settles existing
+// consumer holds. Each in-flight call owns its operation hold separately.
+func (s *SessionRouter) CloseProjectSessions() {
+	s.mu.Lock()
+	s.projectClosed = true
+	var releases []func()
+	for id, b := range s.sessions {
+		if b.project.Selector != "" {
+			if release := s.removeSessionLocked(id); release != nil {
+				releases = append(releases, release)
+			}
+		}
+	}
+	s.mu.Unlock()
+	for _, release := range releases {
+		release()
+	}
 }
 
 func (s *SessionRouter) Cleanup(now time.Time) int {
@@ -265,14 +441,20 @@ func (s *SessionRouter) CleanupWithTTL(now time.Time, ttl time.Duration) int {
 		return 0
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	cutoff := now.Add(-ttl)
 	n := 0
+	var releases []func()
 	for id, b := range s.sessions {
 		if b == nil || !b.lastSeen.After(cutoff) {
-			delete(s.sessions, id)
+			if release := s.removeSessionLocked(id); release != nil {
+				releases = append(releases, release)
+			}
 			n++
 		}
+	}
+	s.mu.Unlock()
+	for _, release := range releases {
+		release()
 	}
 	return n
 }

@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/lsp_routing"
@@ -108,6 +110,89 @@ func prepareLSPProjectToolCall(w http.ResponseWriter, id json.RawMessage, deps *
 		return nil, nil
 	}
 	return forwardBody, workspace
+}
+
+func acquireLSPProjectOperation(w http.ResponseWriter, r *http.Request, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession, ws api.WorkspaceEntry, timeout time.Duration) (func(), bool) {
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+	managed, err := session.AcquireConsumer(ctx, ws, func(ctx context.Context) (func(), error) {
+		release, err := deps.ProjectDemand(ctx, ws, true)
+		return lspProjectDemandRelease(deps, release, true), err
+	})
+	if err != nil {
+		if errors.Is(err, lsp_routing.ErrProjectSessionClosed) {
+			writeLSPProjectSessionError(w, id)
+			return nil, false
+		}
+		if errors.Is(err, lsp_routing.ErrProjectSessionRegistration) {
+			session.Delete()
+		}
+		writeLSPProjectDemandUnavailable(w, id)
+		return nil, false
+	}
+	if !session.Refresh() {
+		writeLSPProjectSessionError(w, id)
+		return nil, false
+	}
+	if ctx.Err() != nil {
+		writeLSPProjectDemandUnavailable(w, id)
+		return nil, false
+	}
+	if !managed {
+		return nil, true
+	}
+
+	release, err := deps.ProjectDemand(ctx, ws, false)
+	settle := lspProjectDemandRelease(deps, release, false)
+	if err != nil || ctx.Err() != nil || settle == nil {
+		if settle != nil {
+			settle()
+		}
+		writeLSPProjectDemandUnavailable(w, id)
+		return nil, false
+	}
+	// Readiness can take time. Never use its hold to forward to a different
+	// registration, or let a subsequently closed session start forwarding.
+	current, err := deps.ProjectResolver.ResolveProjectBinding(scope.Selector, scope.Language)
+	if err != nil || current == nil || current.LSPRegistrationID != ws.LSPRegistrationID || current.Port != ws.Port {
+		settle()
+		session.Delete()
+		writeLSPProjectDemandUnavailable(w, id)
+		return nil, false
+	}
+	if !session.Refresh() {
+		settle()
+		writeLSPProjectSessionError(w, id)
+		return nil, false
+	}
+	if ctx.Err() != nil {
+		settle()
+		writeLSPProjectDemandUnavailable(w, id)
+		return nil, false
+	}
+	return settle, true
+}
+
+func writeLSPProjectDemandUnavailable(w http.ResponseWriter, id json.RawMessage) {
+	writeJSONRPCErrorStatus(w, id, http.StatusServiceUnavailable, jsonrpcInternalError,
+		"LSP project unavailable; check its registration, workspace trust, and Supervisor readiness", nil)
+}
+
+func lspProjectDemandRelease(deps *lspRouterDeps, release func(context.Context) error, consumer bool) func() {
+	if release == nil {
+		return nil
+	}
+	return func() {
+		ctx, cancel := context.WithTimeout(context.Background(), api.DefaultReconcileTimeout+api.SupervisorAggregateStatusTimeout)
+		defer cancel()
+		if err := release(ctx); err != nil {
+			audit := deps.AuditFn
+			if audit == nil {
+				audit = routeReadOnlySink
+			}
+			_ = audit("warn", "lsp-project-demand-release-failed", map[string]any{"consumer": consumer})
+		}
+	}
 }
 
 func openLSPRouterSession(sessions *lsp_routing.SessionRouter, scope lsp_routing.ProjectScope) string {

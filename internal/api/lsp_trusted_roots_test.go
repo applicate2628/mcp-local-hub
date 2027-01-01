@@ -1,12 +1,17 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gofrs/flock"
 )
 
 // trustedRootsTestDir redirects the daemon state dir to a fresh per-test
@@ -52,6 +57,118 @@ func TestLSPTrustedRoots_LoadAbsentFileIsEmpty(t *testing.T) {
 	// An empty store trusts nothing.
 	if f.LSPWorkspaceRootTrusted(filepath.Dir(path)) {
 		t.Fatal("empty store must not trust any root")
+	}
+}
+
+func TestWithTrustedProjectLaunchHoldsWriterLockAndHonorsRevocation(t *testing.T) {
+	path := trustedRootsTestDir(t)
+	root := mkdirTrusted(t, t.TempDir(), "trusted")
+	workspace := mkdirTrusted(t, root, "workspace")
+	lockPath := path + lspTrustedRootsLockSuffix
+	assertDenied := func() {
+		t.Helper()
+		err := WithTrustedProjectLaunch(t.Context(), workspace, func() error {
+			t.Fatal("untrusted launch callback ran")
+			return nil
+		})
+		if !errors.Is(err, errProjectDemandUntrusted) {
+			t.Fatalf("launch refusal = %v", err)
+		}
+	}
+	assertDenied()
+	if _, err := os.Lstat(lockPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("absent trust store created a lock: %v", err)
+	}
+	// A manually authored store may predate its lock file.
+	trustBytes, err := json.Marshal(LSPTrustedRootsFile{Version: lspTrustedRootsVersion, Roots: []string{root}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteStateFileBytesLockHeld(path, trustBytes); err != nil {
+		t.Fatal(err)
+	}
+	launchErr := errors.New("launch callback sentinel")
+	err = WithTrustedProjectLaunch(t.Context(), workspace, func() error {
+		writer := flock.New(lockPath)
+		if held, err := writer.TryLock(); held || err != nil {
+			_ = writer.Close()
+			t.Fatalf("exclusive trust writer during launch = %t, %v", held, err)
+		}
+		reader := flock.New(lockPath)
+		held, err := reader.TryRLock()
+		if !held || err != nil {
+			t.Fatalf("second trust reader during launch = %t, %v", held, err)
+		}
+		if err := reader.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return launchErr
+	})
+	if !errors.Is(err, launchErr) {
+		t.Fatalf("guard result = %v, want callback error", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != string(trustBytes) {
+		t.Fatalf("launch changed trust bytes: %v", err)
+	}
+	writer := flock.New(lockPath)
+	if held, err := writer.TryLock(); !held || err != nil {
+		t.Fatalf("exclusive trust writer after launch = %t, %v", held, err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveDefaultTrustedRoot(root); err != nil {
+		t.Fatal(err)
+	}
+	assertDenied()
+}
+
+func TestWithTrustedProjectLaunchCancelsWhileWaitingForTrustWriter(t *testing.T) {
+	path := trustedRootsTestDir(t)
+	root := mkdirTrusted(t, t.TempDir(), "trusted")
+	if err := BlessDefaultTrustedRoot(root); err != nil {
+		t.Fatal(err)
+	}
+	writer := flock.New(path + lspTrustedRootsLockSuffix)
+	if err := writer.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := writer.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	waiting := make(chan struct{}, 1)
+	called := make(chan struct{}, 1)
+	done := make(chan error, 1)
+	go func() {
+		done <- WithTrustedProjectLaunch(supervisorStateFlockWaitContext{Context: ctx, waiting: waiting}, root, func() error {
+			called <- struct{}{}
+			return nil
+		})
+	}()
+	select {
+	case <-waiting:
+	case err := <-done:
+		t.Fatalf("guard exited without waiting for the writer: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("guard did not reach the held trust writer lock")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("guard returned %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cancelled launch waited for the held writer lock")
+	}
+	select {
+	case <-called:
+		t.Fatal("cancelled launch callback ran")
+	default:
 	}
 }
 

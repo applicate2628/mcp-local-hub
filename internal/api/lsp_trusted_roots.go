@@ -55,6 +55,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -389,6 +390,62 @@ func LSPWorkspaceRootTrustedWithAuditSink(workspaceRoot string, sink func(level,
 // fails CLOSED (refuses auto-register).
 func WorkspaceRootTrusted(workspaceRoot string) (bool, error) {
 	return LSPWorkspaceRootTrusted(workspaceRoot)
+}
+
+// WithTrustedProjectLaunch checks the current trust for an already selected
+// workspace and holds the trust readers' lock until launch returns. The caller
+// supplies a context and keeps launch bounded through its spawn acknowledgment.
+// The callback must not call a trust writer. The lock serializes launch with
+// BlessTrustedRoot and RemoveTrustedRoot when they operate on this store.
+func WithTrustedProjectLaunch(ctx context.Context, workspaceRoot string, launch func() error) (err error) {
+	if ctx == nil || launch == nil || !filepath.IsAbs(workspaceRoot) {
+		return errors.New("project launch requires a context, absolute workspace root and callback")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	path, err := DefaultLSPTrustedRootsPathReadOnly()
+	if err != nil {
+		return err
+	}
+	// An absent store conveys no trust and needs no lock file. Only the
+	// anchored read under the lock below can establish trust.
+	info, err := os.Lstat(path)
+	if isHubMcpStateMissingErr(err) {
+		return errProjectDemandUntrusted
+	}
+	if err != nil {
+		return fmt.Errorf("inspect project trust store: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("project trust store must be a regular file")
+	}
+	if err := checkStateDirParentWriteSafe(filepath.Dir(path)); err != nil {
+		return fmt.Errorf("check project trust lock directory: %w", err)
+	}
+	lock := flock.New(path + lspTrustedRootsLockSuffix)
+	defer ReleaseAndJoin(&err, lock.Close, "release project trust lock")
+	held, err := lock.TryRLockContext(ctx, stateFileLockPollInterval)
+	if err != nil {
+		return fmt.Errorf("acquire project trust lock: %w", err)
+	}
+	if !held {
+		return errors.New("project trust lock was not acquired")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	trustedRoots, err := LoadLSPTrustedRootsWithAuditSink(path, RouteReadOnlyStderrSink)
+	if err != nil {
+		return fmt.Errorf("verify current project trust: %w", err)
+	}
+	if !trustedRoots.LSPWorkspaceRootTrusted(workspaceRoot) {
+		return errProjectDemandUntrusted
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return launch()
 }
 
 // BlessTrustedRoot canonicalizes workspaceRoot and idempotently appends

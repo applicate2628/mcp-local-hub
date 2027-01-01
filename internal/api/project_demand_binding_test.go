@@ -138,6 +138,92 @@ func TestMatchProjectDemandBindingRequiresExactDescriptor(t *testing.T) {
 	}
 }
 
+func projectDemandSelectionFixture(t *testing.T) (WorkspaceEntry, SupervisorDaemon) {
+	t.Helper()
+	root := projectBindingFixtureDir(t, t.TempDir())
+	row := WorkspaceEntry{
+		WorkspaceKey: WorkspaceKey(root), WorkspacePath: root, ProjectSelector: projectBindingFixtureSelector(t, root),
+		Language: "go", Port: 9311, LSPRegistrationID: "registered-go",
+	}
+	row.TaskName = LSPTaskNameForWorkspaceLanguage(row.WorkspaceKey, row.Language)
+	d := BuildSupervisorDaemonForLSP(row, "mcphub")
+	d.ProjectDemand = ProjectDemandRouteOnly
+	return row, d
+}
+
+func TestSelectProjectDemandDescriptor(t *testing.T) {
+	row, marked := projectDemandSelectionFixture(t)
+	legacy := marked
+	legacy.TaskName = row.TaskName
+	legacy.ProjectDemand = ""
+	legacy.LSPRegistrationID = ""
+	unrelated := marked
+	unrelated.TaskName += "-other"
+	unknown := marked
+	unknown.ProjectDemand = "unknown"
+	for _, tc := range []struct {
+		name   string
+		intent *SupervisorIntentFile
+		match  bool
+		refuse bool
+	}{
+		{name: "missing intent", refuse: true},
+		{name: "absent task", intent: &SupervisorIntentFile{Daemons: []SupervisorDaemon{unrelated}}},
+		{name: "unmarked task", intent: &SupervisorIntentFile{Daemons: []SupervisorDaemon{legacy}}},
+		{name: "marked task", intent: &SupervisorIntentFile{Daemons: []SupervisorDaemon{unrelated, marked}}, match: true},
+		{name: "ambiguous task spellings", intent: &SupervisorIntentFile{Daemons: []SupervisorDaemon{legacy, marked}}, refuse: true},
+		{name: "unknown marker", intent: &SupervisorIntentFile{Daemons: []SupervisorDaemon{unknown}}, refuse: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			selected, err := SelectProjectDemandDescriptor(tc.intent, row)
+			if (err != nil) != tc.refuse || (selected != nil) != tc.match {
+				t.Fatalf("selected = %v, error = %v; want match %t, refusal %t", selected, err, tc.match, tc.refuse)
+			}
+			if selected != nil && !SameLSPReallocationDescriptor(*selected, marked) {
+				t.Fatal("selected an unexpected descriptor")
+			}
+		})
+	}
+}
+
+func TestRouteProjectDemandEnabledChecksMarkerForIncompleteRows(t *testing.T) {
+	trustedRootsTestDir(t)
+	path, err := DefaultSupervisorIntentPathReadOnly()
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, marked := projectDemandSelectionFixture(t)
+	ctx := context.Background()
+	assertEnabled := func(row WorkspaceEntry, wantEnabled bool, wantErr error) {
+		t.Helper()
+		enabled, err := RouteProjectDemandEnabled(ctx, row)
+		if enabled != wantEnabled || !errors.Is(err, wantErr) {
+			t.Fatalf("enabled = %t, error = %v; want %t, %v", enabled, err, wantEnabled, wantErr)
+		}
+	}
+	write := func(d SupervisorDaemon) {
+		t.Helper()
+		if err := WriteSupervisorIntent(path, &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{d}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	missingID := row
+	missingID.LSPRegistrationID = ""
+	missingSelector := row
+	missingSelector.ProjectSelector = ""
+	assertEnabled(missingID, false, nil)
+	legacy := marked
+	legacy.ProjectDemand = ""
+	legacy.LSPRegistrationID = ""
+	write(legacy)
+	assertEnabled(missingID, false, nil)
+	assertEnabled(missingSelector, false, nil)
+	write(marked)
+	assertEnabled(row, true, nil)
+	assertEnabled(missingID, false, errProjectDemandRegistration)
+	assertEnabled(missingSelector, false, errProjectDemandRegistration)
+}
+
 func TestProjectDemandIntentRequiresExplicitEligibleDescriptor(t *testing.T) {
 	root := t.TempDir()
 	d := BuildSupervisorDaemonForLSP(WorkspaceEntry{WorkspacePath: root, WorkspaceKey: WorkspaceKey(root), Language: "go", Port: 9143, LSPRegistrationID: "generation"}, "mcphub")

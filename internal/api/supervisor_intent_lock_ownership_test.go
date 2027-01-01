@@ -37,6 +37,7 @@ var reviewedRawFlockOwners = map[string]int{
 	"internal/api/lock_release_ledger.go:func:tryLockLeafLedgeredAs":                                 1,
 	"internal/api/lsp_trusted_roots.go:func:BlessTrustedRootDetailed":                                1,
 	"internal/api/lsp_trusted_roots.go:func:RemoveTrustedRootDetailed":                               1,
+	"internal/api/lsp_trusted_roots.go:func:WithTrustedProjectLaunch":                                1,
 	"internal/api/managed_entries.go:func:withManagedEntriesLockAt":                                  1,
 	"internal/api/mcp_front_routing_target.go:func:withMCPFrontRoutingFileLease":                     1,
 	"internal/api/state_file_helper.go:func:WriteStateFileBytesAtomic":                               1,

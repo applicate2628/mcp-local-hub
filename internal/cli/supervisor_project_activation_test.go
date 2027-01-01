@@ -60,7 +60,7 @@ func TestSupervisorProjectDemandControllerLifetime(t *testing.T) {
 	if !ok {
 		t.Fatal("missing bound demand identity")
 	}
-	consumer, activate, err := h.ctrl.projectDemand.acquire(t.Context(), key, projectDemandConsumer)
+	consumer, activate, err := h.ctrl.projectDemand.acquireWithRoute(t.Context(), key, projectDemandConsumer, func() error { return nil })
 	if err != nil || activate == nil {
 		t.Fatal("first acquisition", err)
 	}
@@ -69,6 +69,10 @@ func TestSupervisorProjectDemandControllerLifetime(t *testing.T) {
 		t.Fatal("duplicate activation", err)
 	}
 	h.post(api.LoopEvent{Kind: api.EvStart, TaskName: a.TaskName})
+	if h.spawnCalls.Load() != 0 {
+		t.Fatal("generic restart borrowed a pending claim")
+	}
+	postDemandFixture(t, h, a, activate)
 	h.post(api.LoopEvent{Kind: api.EvStart, TaskName: b.TaskName})
 	first, _ := h.tracker.Get(a.TaskName)
 	if state, _ := h.ctrl.GetSMState(a.TaskName); state != api.StRunning || first.CurrentPID == 0 || h.spawnCalls.Load() != 1 {
@@ -155,11 +159,11 @@ func TestSupervisorProjectDemandProtectsLiveGeneration(t *testing.T) {
 	h := newLoopStaleExitHarness(t, d.TaskName)
 	h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{d}})
 	key, _ := projectDemandKeyFor(&d)
-	claim, start, err := h.ctrl.projectDemand.acquire(t.Context(), key, projectDemandOperation)
+	claim, start, err := h.ctrl.projectDemand.acquireWithRoute(t.Context(), key, projectDemandOperation, func() error { return nil })
 	if err != nil || start == nil {
 		t.Fatal(err)
 	}
-	h.post(api.LoopEvent{Kind: api.EvStart, TaskName: d.TaskName})
+	postDemandFixture(t, h, d, start)
 	if h.spawnCalls.Load() != 1 {
 		t.Fatal("fixture did not start")
 	}
@@ -201,11 +205,11 @@ func TestSupervisorProjectDemandUncertainDrainNeedsExactExit(t *testing.T) {
 	h := newLoopStaleExitHarness(t, d.TaskName)
 	h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{d}})
 	key, _ := projectDemandKeyFor(&d)
-	claim, start, err := h.ctrl.projectDemand.acquire(t.Context(), key, projectDemandConsumer)
+	claim, start, err := h.ctrl.projectDemand.acquireWithRoute(t.Context(), key, projectDemandConsumer, func() error { return nil })
 	if err != nil || start == nil {
 		t.Fatal(err)
 	}
-	h.post(api.LoopEvent{Kind: api.EvStart, TaskName: d.TaskName})
+	postDemandFixture(t, h, d, start)
 	child, _ := h.tracker.Get(d.TaskName)
 	if child.CurrentPID == 0 || start.complete(nil, false) != nil {
 		t.Fatal("fixture")
@@ -333,4 +337,18 @@ func TestSupervisorProjectDemandRequiresControllerLaunch(t *testing.T) {
 	done()
 	claim.release()
 	start.complete(errors.New("caller cancelled"), false)
+}
+
+func postDemandFixture(t *testing.T, h *loopStaleExitHarness, d api.SupervisorDaemon, start *projectDemandActivation) {
+	t.Helper()
+	h.ctrl.portOwnerFn = func(int) (int, bool, error) { return 0, false, nil }
+	req := claimedProjectLaunchFixture(t, d, start)
+	h.post(api.LoopEvent{Kind: api.EvStart, TaskName: d.TaskName, Body: map[string]any{projectDemandAcquireBodyKey: req}})
+}
+
+func claimedProjectLaunchFixture(t *testing.T, d api.SupervisorDaemon, start *projectDemandActivation) projectDemandAcquireRequest {
+	t.Helper()
+	ticket := &projectDemandLaunchTicket{activation: start}
+	ticket.state.Store(projectDemandLaunchClaimed)
+	return projectDemandAcquireRequest{ctx: t.Context(), descriptor: d, activation: start, generation: start.generation, launch: ticket, reply: make(chan error, 1)}
 }

@@ -10,8 +10,8 @@ import (
 )
 
 type projectDemandKey struct {
-	taskName       string
-	registrationID string
+	taskName         string
+	descriptorDigest string
 }
 
 type projectDemandKind uint8
@@ -56,20 +56,27 @@ type projectDemandGeneration struct {
 	cleanupRequired bool
 	drained         chan struct{}
 	drainErr        error
+	exitObserved    chan struct{}
 }
 
 type projectDemandClaim struct {
-	generation *projectDemandGeneration
-	kind       projectDemandKind
+	generation   *projectDemandGeneration
+	kind         projectDemandKind
+	opening      context.Context
+	currentRoute func() error
 }
 type projectDemandActivation struct{ generation *projectDemandGeneration }
 type projectDemandDrain struct{ generation *projectDemandGeneration }
 
+func (d *projectDemand) acquire(ctx context.Context, key projectDemandKey, kind projectDemandKind) (*projectDemandClaim, *projectDemandActivation, error) {
+	return d.acquireWithRoute(ctx, key, kind, nil)
+}
+
 // acquire returns a hold and, for the first hold, the sole activation ticket.
 // The ticket owner must settle activation even if its own request is canceled.
 // The caller must release its hold on every exit, including a failed wait.
-func (d *projectDemand) acquire(ctx context.Context, key projectDemandKey, kind projectDemandKind) (*projectDemandClaim, *projectDemandActivation, error) {
-	if ctx == nil || key.taskName == "" || key.registrationID == "" ||
+func (d *projectDemand) acquireWithRoute(ctx context.Context, key projectDemandKey, kind projectDemandKind, currentRoute func() error) (*projectDemandClaim, *projectDemandActivation, error) {
+	if ctx == nil || key.taskName == "" || key.descriptorDigest == "" ||
 		(kind != projectDemandConsumer && kind != projectDemandOperation) {
 		return nil, nil, errors.New("invalid project demand claim")
 	}
@@ -94,9 +101,9 @@ func (d *projectDemand) acquire(ctx context.Context, key projectDemandKey, kind 
 				d.byTask = make(map[string]*projectDemandGeneration)
 			}
 			d.byTask[key.taskName] = generation
-			claim := generation.addClaim(kind)
+			claim := generation.addClaim(ctx, kind, currentRoute)
 			d.mu.Unlock()
-			return claim, &projectDemandActivation{generation}, nil
+			return claim, &projectDemandActivation{generation: generation}, nil
 		}
 		if generation.key != key {
 			d.mu.Unlock()
@@ -122,15 +129,18 @@ func (d *projectDemand) acquire(ctx context.Context, key projectDemandKey, kind 
 			// A settled drain can admit a new generation. Recheck the exact
 			// registration and drain result under the same lock as admission.
 		default:
-			claim := generation.addClaim(kind)
+			claim := generation.addClaim(ctx, kind, currentRoute)
 			d.mu.Unlock()
 			return claim, nil, nil
 		}
 	}
 }
 
-func (g *projectDemandGeneration) addClaim(kind projectDemandKind) *projectDemandClaim {
-	claim := &projectDemandClaim{generation: g, kind: kind}
+func (g *projectDemandGeneration) addClaim(ctx context.Context, kind projectDemandKind, currentRoute func() error) *projectDemandClaim {
+	claim := &projectDemandClaim{generation: g, kind: kind, currentRoute: currentRoute}
+	if g.phase == projectDemandStarting {
+		claim.opening = ctx
+	}
 	claims := g.claims(kind)
 	if *claims == nil {
 		*claims = make(map[*projectDemandClaim]struct{})
@@ -158,8 +168,74 @@ func (d *projectDemand) wanted(key projectDemandKey) bool {
 }
 
 func (g *projectDemandGeneration) wanted(key projectDemandKey) bool {
-	return g != nil && g.key == key && g.startErr == nil && g.held() &&
-		(g.phase == projectDemandStarting || g.phase == projectDemandReady)
+	if g == nil || g.key != key || g.startErr != nil {
+		return false
+	}
+	if g.phase == projectDemandReady {
+		return g.held()
+	}
+	if g.phase == projectDemandStarting {
+		// A canceled waiter may still be queuing release. It cannot by
+		// itself authorize a launch, even before release has run.
+		for _, claims := range []map[*projectDemandClaim]struct{}{g.consumers, g.operations} {
+			for claim := range claims {
+				if claim.opening != nil && claim.opening.Err() == nil {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// currentOpening checks one claim's request context, admission and creator
+// generation together. The Route owner may take its own locks, so operate on
+// an opening snapshot and verify the hold again after invoking its checker.
+func (d *projectDemand) currentOpening(ctx context.Context, g *projectDemandGeneration) bool {
+	type opening struct {
+		claim *projectDemandClaim
+		ctx   context.Context
+	}
+	checked := make(map[*projectDemandClaim]struct{})
+	for ctx.Err() == nil {
+		d.mu.Lock()
+		if d.byTask[g.key.taskName] != g || g.phase != projectDemandStarting || g.startErr != nil {
+			d.mu.Unlock()
+			return false
+		}
+		var openings []opening
+		for _, claims := range []map[*projectDemandClaim]struct{}{g.consumers, g.operations} {
+			for claim := range claims {
+				if _, seen := checked[claim]; !seen && claim.currentRoute != nil && claim.opening != nil && claim.opening.Err() == nil {
+					openings = append(openings, opening{claim, claim.opening})
+				}
+			}
+		}
+		d.mu.Unlock()
+		if len(openings) == 0 {
+			return false
+		}
+		for _, candidate := range openings {
+			checked[candidate.claim] = struct{}{}
+			if ctx.Err() != nil {
+				return false
+			}
+			if candidate.ctx.Err() != nil || candidate.claim.currentRoute() != nil {
+				continue
+			}
+			d.mu.Lock()
+			_, held := (*g.claims(candidate.claim.kind))[candidate.claim]
+			valid := held && d.byTask[g.key.taskName] == g && g.phase == projectDemandStarting &&
+				g.startErr == nil && candidate.ctx.Err() == nil && ctx.Err() == nil
+			d.mu.Unlock()
+			if valid {
+				return true
+			}
+		}
+		// Catch claims admitted during the creator check. A failed checker
+		// pins a retired generation, so each pending claim needs one check.
+	}
+	return false
 }
 
 func (c *projectDemandClaim) wait(ctx context.Context) error {
@@ -214,9 +290,15 @@ func (a *projectDemandActivation) complete(err error, cleanupRequired bool) *pro
 	if g.startErr != nil {
 		err = errors.Join(g.startErr, err)
 	}
+	for claim := range g.consumers {
+		claim.opening = nil
+	}
+	for claim := range g.operations {
+		claim.opening = nil
+	}
 	g.phase = projectDemandReady
 	g.startErr = err
-	g.cleanupRequired = cleanupRequired || g.child.Valid
+	g.cleanupRequired = g.cleanupRequired || cleanupRequired || g.child.Valid
 	if err != nil {
 		g.phase = projectDemandStartFailed
 	}
@@ -255,7 +337,9 @@ func (d *projectDemandDrain) complete(err error) {
 		g.drainErr = err
 	} else {
 		g.phase = projectDemandDrained
-		delete(g.owner.byTask, g.key.taskName)
+		if g.owner.byTask[g.key.taskName] == g {
+			delete(g.owner.byTask, g.key.taskName)
+		}
 	}
 	close(g.drained)
 }
@@ -368,16 +452,13 @@ func (d *projectDemand) recordExit(ev api.LoopEvent, owned bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	g := d.byTask[ev.TaskName]
-	if g == nil {
+	// Final drain is settled by the original-exit observer after the state
+	// machine has processed the exit. Never expose a successor in between.
+	if g == nil || g.phase == projectDemandDraining || g.phase == projectDemandDrainFailed {
 		return
 	}
 	if owned && g.child.Valid && exitTuple(ev) == g.child {
 		g.exited = true
-		if g.phase == projectDemandDrainFailed {
-			g.phase = projectDemandDrained
-			delete(d.byTask, ev.TaskName)
-			return
-		}
 	}
 	if g.phase == projectDemandReady || g.phase == projectDemandStarting {
 		g.startErr = errors.New("project runtime exited; reinitialize the project session")
@@ -396,5 +477,5 @@ func projectDemandKeyFor(desc *api.SupervisorDaemon) (projectDemandKey, bool) {
 	if !ok {
 		return projectDemandKey{}, false
 	}
-	return projectDemandKey{taskName: canonicalSupervisorTaskName(desc.TaskName), registrationID: id}, true
+	return projectDemandKey{taskName: canonicalSupervisorTaskName(desc.TaskName), descriptorDigest: id}, true
 }

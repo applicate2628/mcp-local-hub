@@ -46,13 +46,14 @@ import (
 type supervisorController struct {
 	// Active holds are local to this supervisor generation. Persistent
 	// registrations are not evidence of a live consumer.
-	projectDemand  projectDemand
-	routeIntake    *mcpFrontRouteIntake
-	daemonCreators *daemonCreatorRecords
-	intentCache    *IntentCache
-	eventLoop      *api.EventLoop
-	tracker        *DaemonRuntimeTracker
-	smStates       sync.Map // taskName -> api.SMState
+	projectDemand        projectDemand
+	projectDemandWorkers projectDemandWorkers
+	routeIntake          *mcpFrontRouteIntake
+	daemonCreators       *daemonCreatorRecords
+	intentCache          *IntentCache
+	eventLoop            *api.EventLoop
+	tracker              *DaemonRuntimeTracker
+	smStates             sync.Map // taskName -> api.SMState
 	// respawnArmEpoch is a single controller-wide, monotonic, never-reset backoff-arm
 	// epoch. respawnArmGen maps each task -> the LATEST epoch it armed at, for the
 	// fire-time compare. armRespawnBackoffTimer takes the next epoch
@@ -2880,7 +2881,16 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// goroutine is the class fix for Codex pr302 r3 findings A/B/C/H/I (the
 	// off-loop watcher / IPC / follow-up-timer goroutines now only DETECT + POST).
 	ownedExit := ev.Kind == evOwnedChildWaitExit
+	if ownedExit {
+		defer c.observeBoundProjectDrainExitOnLoop(ev)
+	}
 	switch ev.Kind {
+	case evBoundProjectDrain:
+		c.handleBoundProjectDrainOnLoop(ev)
+		return
+	case evProjectDemandAcquire:
+		c.handleProjectDemandAcquire(ev)
+		return
 	case evOwnedChildWaitExit, evForeignTerminationExit:
 		if request := c.recordExactStopReceiptExit(ev); request != nil {
 			// Finish-only recovery must observe the runtime after this
@@ -3291,7 +3301,13 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	if unguard != nil {
 		defer unguard()
 	}
-	if !projectDormant && c.maybeHandleBindRefusedExit(d, ev, currentState, now) {
+	// A waiting consumer is not permission for a watcher, timer or fleet
+	// reconcile to start a marked proxy. Only a fresh exact acquisition
+	// may commit a launch. Its failure is returned to that request.
+	if d.ProjectDemand != "" && !projectDemandAcquisitionLaunchAllowed(ev, d) {
+		projectDormant = true
+	}
+	if !projectDormant && d.ProjectDemand == "" && c.maybeHandleBindRefusedExit(d, ev, currentState, now) {
 		return
 	}
 
@@ -3714,12 +3730,34 @@ func (c *supervisorController) executeSideEffect(
 		if held := c.preSpawnMissingPathHold(d, ev); held != nil {
 			return held
 		}
-		if _, cleared := c.gateCleared.LoadAndDelete(ev.TaskName); !cleared {
+		if _, cleared := c.gateCleared.LoadAndDelete(ev.TaskName); d.ProjectDemand != "" {
+			// A canceled waiter or a retired Route can race preflight I/O.
+			// Check at the actual launch boundary, never remediate an
+			// occupied project port or borrow a previous bypass.
+			if err := c.confirmProjectLaunch(d, ev); err != nil {
+				c.recordMatchedTransition(ev.TaskName, api.StSpawning, api.StIdle, "clear queued_action")
+				if c.tracker != nil && c.statePath != "" {
+					err = errors.Join(err, persistDaemonRuntimeTracker(c.events, c.tracker, c.statePath, ev.TaskName))
+				}
+				return err
+			}
+		} else if !cleared {
 			if held := c.preSpawnPortGateHold(d, ev); held != nil {
 				return held
 			}
 		}
 		err := c.spawn(*d)
+		if d.ProjectDemand != "" {
+			// Record any unsettled outcome before the launch guard opens,
+			// including an early exit or an unresolved process-creation error.
+			entry, _ := c.tracker.Get(d.TaskName)
+			c.projectDemand.mu.Lock()
+			g := c.projectDemand.byTask[ev.TaskName]
+			if g != nil && (entry.OrphanPID != 0 || (err == nil && entry.CurrentPID == 0 && !g.child.Valid)) {
+				g.cleanupRequired = true
+			}
+			c.projectDemand.mu.Unlock()
+		}
 		// FAIL-CLOSED job-protection refusal (ROADMAP §11.3). The production
 		// spawn closure returns errSpawnJobProtectionRefused when
 		// --strict-job-protection is set AND the per-spawn Job Object could
@@ -3764,7 +3802,7 @@ func (c *supervisorController) executeSideEffect(
 			// #268 r11 P2). A previously-foreign warm-start PID flips to
 			// own-spawned here after its first terminate-then-respawn, so
 			// its SECOND restart relies on the real exit event.
-			if d.ProjectDemand != "" {
+			if d.ProjectDemand != "" && (c.daemonCreators == nil || c.daemonCreators.projectDemand == nil) {
 				c.projectDemand.recordLaunch(d, terminationExpectedTupleForTask(c.tracker, d.TaskName))
 			}
 			c.ownSpawned.Store(d.TaskName, true)
@@ -4328,6 +4366,25 @@ type portGateReq struct {
 	ticket   *reallocTicket
 	d        api.SupervisorDaemon
 	ownerPID int
+}
+
+func (c *supervisorController) confirmProjectLaunch(d *api.SupervisorDaemon, ev api.LoopEvent) error {
+	if c.portOwnerFn == nil {
+		return errors.New("project port observation unavailable")
+	}
+	port, ok := api.EffectiveDaemonPort(*d)
+	if !ok || port <= 0 {
+		return errors.New("project port unavailable")
+	}
+	pid, occupied, err := c.portOwnerFn(port)
+	if err != nil || occupied || pid != 0 {
+		return errors.New("project port is occupied or its vacancy could not be confirmed")
+	}
+	ticket, ok := ev.Body[projectDemandAcquireBodyKey].(projectDemandAcquireRequest)
+	if !ok || !projectDemandAcquisitionLaunchAllowed(ev, d) || !c.projectDemand.currentOpening(ticket.ctx, ticket.generation) {
+		return errors.New("project demand or Route changed before launch")
+	}
+	return nil
 }
 
 // preSpawnPortGateHold is the LOOP half of the F1 pre-spawn gate. It runs ONLY

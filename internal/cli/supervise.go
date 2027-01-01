@@ -988,6 +988,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// Once the FIFO exits, no new stop observers can be admitted.
 		// Its cancellation releases their outstanding FIFO barriers.
 		if ctrl != nil {
+			ctrl.projectDemandWorkers.join()
 			ctrl.stopSettlementWorkers.Wait()
 		}
 	}()
@@ -1374,6 +1375,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		// nil so the gate uses os.Stat; only tests inject a probe.
 		spawnHolds: newSpawnHoldMarkers(),
 	}
+	daemonCreators.projectDemand = &ctrl.projectDemand
 	ctrl.intentCache.Refresh(intent)
 	// Phase 4-E2: feed the stop predicate from the UNIFIED stops source.
 	// UnifiedStopsFile now resolves to the supervisor-intent.json `stops`
@@ -2221,10 +2223,15 @@ func handleIPCConn(conn net.Conn, deps ipcDispatchDeps) {
 		return
 	}
 	if deps.aggregateConn != nil &&
-		(first[0] == api.RouteAggregateStatusMarker || first[0] == api.OperatorAggregateStatusMarker) {
+		(first[0] == api.RouteAggregateStatusMarker || first[0] == api.OperatorAggregateStatusMarker || first[0] == api.RouteProjectDemandMarker) {
 		conn = deps.aggregateConn
 	}
 	switch first[0] {
+	case api.RouteProjectDemandMarker:
+		if err := serveRouteProjectDemand(conn, deps); err != nil && deps.events != nil {
+			_ = deps.events.TryEmit(api.SupervisorEvent{Severity: "warn", Source: "ipc", Event: "project-demand-exchange-incomplete"})
+		}
+		return
 	case api.RouteAggregateStatusMarker:
 		_ = serveRouteAggregateStatus(conn, deps)
 		return
@@ -3751,6 +3758,8 @@ const daemonCreatorTerminalObservationBudget = 5 * time.Second
 // This generation owns a completion view over original creators. Rows survive
 // tracker retirement; the collection never becomes a process/Job writer.
 type daemonCreatorRecords struct {
+	// Capture birth before the waiter can clear the current PID.
+	projectDemand     *projectDemand
 	removalIntentPath string
 	mu                sync.Mutex
 	next              uint64
@@ -4507,6 +4516,9 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			creators.mu.Lock()
 			operation.pid, operation.startedAt, operation.generation = pid, startedAt, spawnGen
 			creators.mu.Unlock()
+			if d.ProjectDemand != "" && creators.projectDemand != nil {
+				creators.projectDemand.recordLaunch(&d, terminationExpectedTupleForTask(tracker, d.TaskName))
+			}
 		}
 		if workers != nil {
 			workers.childStarted(cmd.Process) // count both workers before either launch
