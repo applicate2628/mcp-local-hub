@@ -4,13 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/config"
+	"mcp-local-hub/internal/process"
 )
 
 func testLanguages() []config.LanguageSpec {
@@ -52,6 +55,213 @@ func makeRegistryWithLSP(t *testing.T, dir string, entries []api.WorkspaceEntry)
 		t.Fatalf("Save: %v", err)
 	}
 	return regPath
+}
+
+func TestResolveProjectDirectoryChecksNearestRootAndLiveTrust(t *testing.T) {
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	inner := filepath.Join(outer, "nested")
+	dir := filepath.Join(inner, "src")
+	writeFile(t, filepath.Join(outer, "go.mod"))
+	writeFile(t, filepath.Join(inner, "Cargo.toml"))
+	writeFile(t, filepath.Join(dir, "lib.rs"))
+	path := filepath.Join(t.TempDir(), "workspaces.yaml")
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	ctx := t.Context()
+	if root, selector, err := r.ResolveProjectDirectory(ctx, dir); err == nil || root != "" || selector != "" || strings.Contains(err.Error(), dir) {
+		t.Fatalf("untrusted discovery = (%q, %q, %v)", root, selector, err)
+	}
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	root, selector, err := r.ResolveProjectDirectory(ctx, dir)
+	if err != nil || root != mustCanonical(t, inner) || selector == "" {
+		t.Fatalf("directory discovery = (%q, %q, %v), want nested Rust project", root, selector, err)
+	}
+	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("discovery created registry state: %v", err)
+	}
+	row := api.WorkspaceEntry{WorkspacePath: root, WorkspaceKey: api.WorkspaceKey(root), ProjectSelector: selector,
+		Language: "rust", Backend: "mcp-language-server", Port: 9201, LSPRegistrationID: "registered-rust"}
+	row.TaskName = api.LSPTaskNameForWorkspaceLanguage(row.WorkspaceKey, row.Language)
+	registry := api.NewRegistry(path)
+	registry.Workspaces = []api.WorkspaceEntry{row}
+	if err := registry.Save(); err != nil {
+		t.Fatal(err)
+	}
+	registered, err := r.ResolveProjectDemand(ctx, selector, "rust")
+	if err != nil || registered == nil || registered.LSPRegistrationID != row.LSPRegistrationID {
+		t.Fatalf("demand resolution = (%+v, %v)", registered, err)
+	}
+	if registered, err := r.ResolveProjectDemand(ctx, selector, "go"); err == nil || registered != nil {
+		t.Fatalf("borrowed outer language for nested project: (%+v, %v)", registered, err)
+	}
+	if err := api.RemoveDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	if got, id, err := r.ResolveProjectDirectory(ctx, dir); err == nil || got != "" || id != "" {
+		t.Fatalf("discovery after revocation = (%q, %q, %v)", got, id, err)
+	}
+	if registered, err := r.ResolveProjectDemand(ctx, selector, "rust"); err == nil || registered != nil {
+		t.Fatalf("demand resolution after revocation = (%+v, %v)", registered, err)
+	}
+
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(inner, inner+"-previous"); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(inner, "Cargo.toml"))
+	writeFile(t, filepath.Join(dir, "lib.rs"))
+	root, id, err := r.ResolveProjectDirectory(ctx, dir)
+	if err != nil || root != mustCanonical(t, inner) || id == "" || id == selector {
+		t.Fatalf("replaced project discovery = (%q, %q, %v)", root, id, err)
+	}
+	for _, stale := range []string{selector, id} {
+		if registered, err := r.ResolveProjectDemand(ctx, stale, "rust"); err == nil || registered != nil {
+			t.Fatalf("replacement borrowed a preceding registration: (%+v, %v)", registered, err)
+		}
+	}
+}
+
+func TestResolveProjectDirectoryRefusesRegistryFailuresAndAmbiguity(t *testing.T) {
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	project := t.TempDir()
+	writeFile(t, filepath.Join(project, "go.mod"))
+	root := mustCanonical(t, project)
+	if err := api.BlessDefaultTrustedRoot(project); err != nil {
+		t.Fatal(err)
+	}
+	path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{{WorkspacePath: root,
+		WorkspaceKey: api.WorkspaceKey(root), Language: "go", Backend: "gopls-mcp", Port: 9201}})
+	registry := api.NewRegistry(path)
+	r := NewReadOnlyWorkspaceResolver(registry, path, testLanguages())
+	assertRefused := func(r *WorkspaceResolver, dir string, want error) {
+		t.Helper()
+		got, selector, err := r.ResolveProjectDirectory(t.Context(), dir)
+		if got != "" || selector != "" || !errors.Is(err, want) || strings.Contains(err.Error(), project) {
+			t.Fatalf("discovery refusal = (%q, %q, %v), want %v", got, selector, err, want)
+		}
+	}
+	assertRefused(NewWorkspaceResolverWithObserver(nil, testLanguages()), project, errProjectOriginRegistry)
+	assertRefused(NewReadOnlyWorkspaceResolver(nil, path, testLanguages()), project, errProjectOriginRegistry)
+	assertRefused(r, "relative", ErrInvalidPath)
+	assertRefused(r, `\\server.invalid\share\project`, ErrInvalidPath)
+	assertRefused(r, `\\?\C:\project`, ErrInvalidPath)
+	assertRefused(r, filepath.Join(project, "go.mod"), ErrInvalidPath)
+	if _, _, err := r.ResolveProjectDirectory(t.Context(), project); err != nil {
+		t.Fatalf("prime registry observation: %v", err)
+	}
+	if err := registry.Load(); err != nil {
+		t.Fatal(err)
+	}
+	registry.Workspaces = append(registry.Workspaces, registry.Workspaces[0])
+	if err := registry.Save(); err != nil {
+		t.Fatal(err)
+	}
+	assertRefused(r, project, errProjectOriginAmbiguous)
+	if err := api.WriteStateFileBytesLockHeld(path, []byte("workspaces: [\n")); err != nil {
+		t.Fatal(err)
+	}
+	assertRefused(r, project, errProjectOriginRegistry)
+}
+
+func TestResolveProjectDirectoryReturnsCanonicalWindowsCase(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows directory spelling")
+	}
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	base := t.TempDir()
+	project := filepath.Join(base, "MixedCaseProject")
+	writeFile(t, filepath.Join(project, "go.mod"))
+	writeFile(t, filepath.Join(project, "SourceFiles", "main.go"))
+	if err := api.BlessDefaultTrustedRoot(project); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "workspaces.yaml")
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	want := mustCanonical(t, project)
+	callerRoot := filepath.Join(base, "mixedcaseproject")
+	if filepath.Base(callerRoot) == filepath.Base(want) {
+		t.Fatal("fixture did not vary the project component's case")
+	}
+	got, selector, err := r.ResolveProjectDirectory(t.Context(), filepath.Join(callerRoot, "sourcefiles"))
+	if err != nil || got != want || selector == "" {
+		t.Fatalf("discovery = (%q, %q, %v), want exact root %q", got, selector, err, want)
+	}
+}
+
+func TestResolveProjectDirectoryUsesPOSIXLegacyAliasBoundary(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows origin rejects reparse paths")
+	}
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	inner := filepath.Join(outer, "nested-without-markers")
+	writeFile(t, filepath.Join(outer, "go.mod"))
+	writeFile(t, filepath.Join(inner, "src", "lib.rs"))
+	alias := filepath.Join(t.TempDir(), "previous-registration-path")
+	if err := os.Symlink(inner, alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{{
+		WorkspacePath: alias, WorkspaceKey: api.WorkspaceKey(alias), Language: "rust", Backend: "mcp-language-server", Port: 9201,
+	}})
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	got, selector, err := r.ResolveProjectDirectory(t.Context(), filepath.Join(inner, "src"))
+	want := mustCanonical(t, inner)
+	if err != nil || got != want || selector == "" {
+		t.Fatalf("discovery = (%q, %q, %v), want markerless registered root %q", got, selector, err, want)
+	}
+}
+
+func TestResolveProjectDirectoryUsesWindowsLegacyJunctionBoundary(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows junction coverage")
+	}
+	t.Cleanup(api.SetDaemonStateRootForTest(t.TempDir()))
+	outer := t.TempDir()
+	inner := filepath.Join(outer, "nested-without-markers")
+	dir := filepath.Join(inner, "src")
+	writeFile(t, filepath.Join(outer, "go.mod"))
+	writeFile(t, filepath.Join(dir, "lib.rs"))
+	alias := filepath.Join(t.TempDir(), "previous-registration-path")
+	cmd := exec.CommandContext(t.Context(), "cmd.exe", "/d", "/c", "mklink", "/J", alias, inner)
+	process.NoConsole(cmd)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("create private junction: %v: %s", err, strings.TrimSpace(string(output)))
+	}
+	t.Cleanup(func() {
+		if err := os.Remove(alias); err != nil && !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("remove private junction: %v", err)
+		}
+	})
+	want := mustCanonical(t, inner)
+	innerInfo, err := os.Stat(inner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aliasInfo, err := os.Stat(alias); err != nil || !os.SameFile(aliasInfo, innerInfo) {
+		t.Fatalf("junction does not identify the intended physical child: %v", err)
+	}
+	if err := api.BlessDefaultTrustedRoot(outer); err != nil {
+		t.Fatal(err)
+	}
+	path := makeRegistryWithLSP(t, t.TempDir(), []api.WorkspaceEntry{{
+		WorkspacePath: alias, WorkspaceKey: api.WorkspaceKey(alias), Language: "rust", Backend: "mcp-language-server", Port: 9201,
+	}})
+	r := NewReadOnlyWorkspaceResolver(api.NewRegistry(path), path, testLanguages())
+	got, selector, err := r.ResolveProjectDirectory(t.Context(), dir)
+	if err != nil || got != want || selector == "" {
+		t.Fatalf("discovery = (%q, %q, %v), want markerless registered root %q", got, selector, err, want)
+	}
+	if root, id, err := r.ResolveProjectDirectory(t.Context(), filepath.Join(alias, "src")); root != "" || id != "" || !errors.Is(err, ErrInvalidPath) {
+		t.Fatalf("discovery from junction = (%q, %q, %v), want invalid path", root, id, err)
+	}
 }
 
 func TestResolveByPath_SameMtimeRegistryReplacementObservedWithin32Lookups(t *testing.T) {

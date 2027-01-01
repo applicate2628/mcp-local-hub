@@ -1,6 +1,7 @@
 package lsp_routing
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,6 +11,67 @@ import (
 
 	"mcp-local-hub/internal/api"
 )
+
+var (
+	errProjectOriginRegistry  = errors.New("project registrations are unavailable")
+	errProjectOriginBoundary  = errors.New("project directory boundary cannot be verified")
+	errProjectOriginAmbiguous = errors.New("project directory has ambiguous language registrations")
+	errProjectOriginIdentity  = errors.New("project directory identity cannot be verified")
+)
+
+// ResolveProjectDirectory discovers a local project from an existing working
+// directory. It proves the closest root and current trust before language
+// selection. An absent registry is valid for this discovery step.
+func (r *WorkspaceResolver) ResolveProjectDirectory(ctx context.Context, directory string) (root, selector string, err error) {
+	if err := ctx.Err(); err != nil {
+		return "", "", err
+	}
+	if r == nil {
+		return "", "", errProjectOriginRegistry
+	}
+	dir, err := canonicalProjectOriginDirectory(directory)
+	if err != nil {
+		return "", "", ErrInvalidPath
+	}
+	view, err := r.observer.ObserveProjectDiscoveryView()
+	if err != nil {
+		return "", "", errProjectOriginRegistry
+	}
+	root, err = r.projectBindingRootFromView(dir, nil, view, true)
+	if err != nil {
+		if errors.Is(err, ErrWorkspaceNotFound) || errors.Is(err, errProjectOriginAmbiguous) || errors.Is(err, errProjectOriginAlias) {
+			return "", "", err
+		}
+		return "", "", errProjectOriginBoundary
+	}
+	selector, err = api.ProjectBindingSelector(root)
+	if err != nil {
+		return "", "", errProjectOriginIdentity
+	}
+	if err := api.CheckProjectDemandTrust(root); err != nil {
+		return "", "", err
+	}
+	if current, err := api.ProjectBindingSelector(root); err != nil || current != selector {
+		return "", "", errProjectOriginIdentity
+	}
+	if err := ctx.Err(); err != nil {
+		return "", "", err
+	}
+	return root, selector, nil
+}
+
+// ResolveProjectDemand qualifies an existing exact language registration
+// through this resolver's observer and the API's demand checks.
+func (r *WorkspaceResolver) ResolveProjectDemand(ctx context.Context, selector, language string) (*api.WorkspaceEntry, error) {
+	if r == nil {
+		return nil, errProjectOriginRegistry
+	}
+	row, err := r.observer.ResolveProjectDemandBinding(ctx, selector, language)
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
 
 // ResolveProjectBinding shares the injected observer with ordinary LSP
 // routing, including the read-only observer on the standalone listener.

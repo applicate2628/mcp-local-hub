@@ -662,6 +662,76 @@ func TestLSPProjectDemandLastWaiterCancelsBeforeNewAcquisition(t *testing.T) {
 	}
 }
 
+func TestLocatedProjectSessionRequiresItsIngressAndLanguage(t *testing.T) {
+	router := NewSessionRouter()
+	urlScope := ProjectScope{Selector: "project", Language: "go"}
+	locatedScope := urlScope
+	locatedScope.LocatorDirectory = "selected-directory"
+	urlID := router.OpenProjectSession("url", urlScope)
+	locatedID := router.OpenProjectSession("located", locatedScope)
+	router.EnsureSession("legacy")
+	if urlID == "" || locatedID == "" || router.Len() != 3 {
+		t.Fatal("could not establish URL, located, and legacy sessions")
+	}
+
+	located, saved := router.FindLocatedProjectSession(locatedID, "go")
+	if located == nil || saved != locatedScope {
+		t.Fatal("lookup did not return the original located binding")
+	}
+	saved.LocatorDirectory = "other-directory"
+	if router.FindProjectSession(locatedID, saved) != nil ||
+		router.FindProjectSession(locatedID, urlScope) != nil ||
+		router.FindProjectSession(urlID, locatedScope) != nil ||
+		router.FindProjectSession(locatedID, locatedScope) == nil ||
+		router.FindProjectSession(urlID, urlScope) == nil {
+		t.Fatal("full-scope lookup crossed an ingress or lost its original binding")
+	}
+	for _, lookup := range []struct{ id, language string }{
+		{urlID, "go"}, {"legacy", "go"}, {projectSessionPrefix + "absent", "go"},
+		{locatedID, "python"}, {locatedID, ""},
+	} {
+		if session, scope := router.FindLocatedProjectSession(lookup.id, lookup.language); session != nil || scope != (ProjectScope{}) {
+			t.Fatal("unmatched lookup returned a handle or binding")
+		}
+	}
+	if router.OpenProjectSession("located", urlScope) != "" || router.OpenProjectSession("url", locatedScope) != "" {
+		t.Fatal("initializing a second ingress overwrote an existing project ID")
+	}
+	if router.BeginWorkspaceTouch(locatedID) != nil || router.Len() != 3 {
+		t.Fatal("located project ID was admitted by the legacy store or a lookup created state")
+	}
+}
+
+func TestLocatedProjectSessionObservationCannotAlterReplacement(t *testing.T) {
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	router := NewSessionRouterWithClock(func() time.Time { return now })
+	scope := ProjectScope{Selector: "project", Language: "go", LocatorDirectory: "selected-directory"}
+	id := router.OpenProjectSession("located", scope)
+	now = now.Add(DefaultSessionTTL - time.Second)
+	old, saved := router.FindLocatedProjectSession(id, scope.Language)
+	if old == nil || saved != scope {
+		t.Fatal("located session is missing before its expiry")
+	}
+	now = now.Add(time.Second)
+	if expired := router.Cleanup(now); expired != 1 {
+		t.Fatalf("located lookup refreshed the idle lifetime, expired=%d", expired)
+	}
+	if session, missing := router.FindLocatedProjectSession(id, scope.Language); session != nil || missing != (ProjectScope{}) {
+		t.Fatal("expired located lookup returned a handle or binding")
+	}
+	replacement := scope
+	replacement.LocatorDirectory = "replacement-directory"
+	if router.OpenProjectSession("located", replacement) != id {
+		t.Fatal("could not create a replacement session with the same ID")
+	}
+	if old.Refresh() || old.Delete() {
+		t.Fatal("an expired observation refreshed or removed the replacement")
+	}
+	if current, currentScope := router.FindLocatedProjectSession(id, scope.Language); current == nil || currentScope != replacement {
+		t.Fatal("replacement lookup lost the new binding")
+	}
+}
+
 func TestProjectSessionObservationCannotRestoreOrAlterReplacement(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	router := NewSessionRouterWithClock(func() time.Time { return now })

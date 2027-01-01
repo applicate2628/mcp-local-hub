@@ -45,10 +45,13 @@ type projectConsumer struct {
 	err          error
 }
 
-// ProjectScope is the exact URL binding of an initialized project session.
+// ProjectScope is the exact binding of an initialized project session.
 type ProjectScope struct {
 	Selector string
 	Language string
+	// LocatorDirectory records the original directory for a session on the
+	// bare route. URL-bound sessions leave it empty.
+	LocatorDirectory string
 }
 
 const projectSessionPrefix = "lsp-project-"
@@ -257,6 +260,22 @@ func (s *SessionRouter) FindProjectSession(sessionID string, scope ProjectScope)
 		return nil
 	}
 	return &ProjectSession{s, sessionID, b}
+}
+
+// FindLocatedProjectSession returns the observation and original scope of a
+// directory-bound session for the requested language. Lookup neither creates
+// state nor refreshes the session's lifetime.
+func (s *SessionRouter) FindLocatedProjectSession(sessionID, language string) (*ProjectSession, ProjectScope) {
+	if s == nil || language == "" || !IsProjectSessionID(sessionID) {
+		return nil, ProjectScope{}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.sessions[sessionID]
+	if b == nil || b.project.LocatorDirectory == "" || b.project.Language != language {
+		return nil, ProjectScope{}
+	}
+	return &ProjectSession{s, sessionID, b}, b.project
 }
 
 func (p *ProjectSession) Refresh() bool {

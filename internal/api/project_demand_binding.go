@@ -33,6 +33,18 @@ func ResolveProjectDemandBinding(ctx context.Context, selector, language string)
 	if err != nil {
 		return WorkspaceEntry{}, err
 	}
+	return observer.ResolveProjectDemandBinding(ctx, selector, language)
+}
+
+// ResolveProjectDemandBinding uses the same trust and registration checks as
+// the default resolver, with the caller's existing routing observer.
+func (observer *RegistrySnapshotObserver) ResolveProjectDemandBinding(ctx context.Context, selector, language string) (WorkspaceEntry, error) {
+	if err := ctx.Err(); err != nil {
+		return WorkspaceEntry{}, err
+	}
+	if !validProjectDemandLanguage(language) {
+		return WorkspaceEntry{}, errProjectDemandLanguage
+	}
 	row, err := ResolveProjectBinding(observer, selector, language)
 	if err != nil {
 		return WorkspaceEntry{}, fmt.Errorf("select registered project language: %w", err)
@@ -40,12 +52,8 @@ func ResolveProjectDemandBinding(ctx context.Context, selector, language string)
 	if _, ok := projectDemandDescriptorForRow(*row, ""); !ok {
 		return WorkspaceEntry{}, errProjectDemandRegistration
 	}
-	trusted, err := LSPWorkspaceRootTrustedWithAuditSink(row.WorkspacePath, RouteReadOnlyStderrSink)
-	if err != nil {
-		return WorkspaceEntry{}, errProjectDemandTrustRead
-	}
-	if !trusted {
-		return WorkspaceEntry{}, errProjectDemandUntrusted
+	if err := CheckProjectDemandTrust(row.WorkspacePath); err != nil {
+		return WorkspaceEntry{}, err
 	}
 	if err := verifyProjectBindingRoot(row.WorkspacePath, selector); err != nil {
 		return WorkspaceEntry{}, fmt.Errorf("recheck registered project directory: %w", err)
@@ -54,6 +62,31 @@ func ResolveProjectDemandBinding(ctx context.Context, selector, language string)
 		return WorkspaceEntry{}, err
 	}
 	return *row, nil
+}
+
+// CheckProjectDemandTrust checks the existing trust store without modifying it.
+func CheckProjectDemandTrust(workspaceRoot string) error {
+	trusted, err := LSPWorkspaceRootTrustedWithAuditSink(workspaceRoot, RouteReadOnlyStderrSink)
+	if err != nil {
+		return errProjectDemandTrustRead
+	}
+	if !trusted {
+		return errProjectDemandUntrusted
+	}
+	return nil
+}
+
+// ObserveProjectDiscoveryView distinguishes an absent registry file from a
+// missing observer and refuses a retained view returned with a read failure.
+func (observer *RegistrySnapshotObserver) ObserveProjectDiscoveryView() (RegistrySnapshotView, error) {
+	if observer == nil || observer.registry == nil || observer.path == "" || !observer.readOnly {
+		return RegistrySnapshotView{}, errProjectBindingRegistry
+	}
+	view, state, err := observer.ObserveView()
+	if err != nil || (state != "" && state != "registry_snapshot_absent") {
+		return RegistrySnapshotView{}, errProjectBindingRegistry
+	}
+	return view, nil
 }
 
 // MatchProjectDemandBinding compares the selected registration to a supervisor

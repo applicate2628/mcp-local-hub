@@ -1,6 +1,7 @@
 package lsp_routing
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,8 @@ import (
 )
 
 const gitMarker = ".git"
+
+var errProjectOriginAlias = errors.New("cannot verify the registered project directory alias; register its physical directory")
 
 // ResolveResult is the write-free path inference result for one
 // (workspace, language) routing decision.
@@ -179,13 +182,42 @@ func (r *WorkspaceResolver) ProjectBindingRootFromView(dir string, languages []s
 	if err != nil {
 		return "", err
 	}
+	return r.projectBindingRootFromView(dir, languages, view, false)
+}
+
+// projectBindingRootFromView owns marker precedence for both profile selection
+// and local-origin discovery. Origin registrations count only when their
+// path denotes an ancestor allowed by the platform's origin path checks.
+func (r *WorkspaceResolver) projectBindingRootFromView(dir string, languages []string, view api.RegistrySnapshotView, localOrigin bool) (string, error) {
 	registered := make(map[string]bool)
+	ambiguous := make(map[string]bool)
+	unresolvedAliasByKey := make(map[string]bool)
+	type registrationKey struct{ path, language string }
+	seen := make(map[registrationKey]bool)
 	for i := 0; i < view.LSPCount(); i++ {
 		candidate, _ := view.LSPCandidate(i)
 		if !filepath.IsAbs(candidate.WorkspacePath) {
 			continue
 		}
-		if path, err := api.CanonicalWorkspacePath(candidate.WorkspacePath); err == nil {
+		if localOrigin {
+			directory, err := projectOriginRegistrationDirectory(dir, candidate.WorkspacePath)
+			if err != nil {
+				if errors.Is(err, errProjectOriginAlias) && candidate.WorkspaceKey != "" {
+					unresolvedAliasByKey[candidate.WorkspaceKey] = true
+				}
+				continue
+			}
+			if _, ancestor := projectPathRelative(directory, dir); !ancestor {
+				continue
+			}
+			path := clients.CanonicalProjectKey(directory)
+			key := registrationKey{path, candidate.Language}
+			if seen[key] {
+				ambiguous[path] = true
+			}
+			seen[key] = true
+			registered[path] = true
+		} else if path, err := api.CanonicalWorkspacePath(candidate.WorkspacePath); err == nil {
 			registered[clients.CanonicalProjectKey(path)] = true
 		}
 	}
@@ -202,7 +234,14 @@ func (r *WorkspaceResolver) ProjectBindingRootFromView(dir string, languages []s
 	}
 	markers = append(markers, gitMarker)
 	for current := dir; ; current = filepath.Dir(current) {
-		if registered[clients.CanonicalProjectKey(current)] {
+		path := clients.CanonicalProjectKey(current)
+		if len(unresolvedAliasByKey) != 0 && unresolvedAliasByKey[api.WorkspaceKey(current)] {
+			return "", errProjectOriginAlias
+		}
+		if ambiguous[path] {
+			return "", errProjectOriginAmbiguous
+		}
+		if registered[path] {
 			return current, nil
 		}
 		for _, marker := range markers {

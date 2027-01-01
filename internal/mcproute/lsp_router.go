@@ -56,6 +56,7 @@ type lspWorkspaceResolver interface {
 type lspRouterDeps struct {
 	Resolver               lspWorkspaceResolver
 	ProjectResolver        lspProjectResolver
+	ProjectContextResolver lspProjectContextResolver
 	Sessions               *lsp_routing.SessionRouter
 	HTTPClient             *http.Client
 	UpstreamURLFn          func(ws *api.WorkspaceEntry) string
@@ -158,9 +159,10 @@ func (s *WorkspaceRoutes) SetLSPRouterReadOnly(resolver *lsp_routing.WorkspaceRe
 		}
 	}
 	s.SetLSPRouterDeps(&lspRouterDeps{
-		Resolver:        resolver,
-		ProjectResolver: resolver,
-		Sessions:        sessions,
+		Resolver:               resolver,
+		ProjectResolver:        resolver,
+		ProjectContextResolver: resolver,
+		Sessions:               sessions,
 		BackendKindForLanguage: func(language string) (string, bool) {
 			kind, ok := backendByLanguage[language]
 			return kind, ok
@@ -236,12 +238,12 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 	}
 	language := scope.Language
 	sessionID := r.Header.Get("Mcp-Session-Id")
-	if scope.Selector == "" && lsp_routing.IsProjectSessionID(sessionID) {
-		http.NotFound(w, r)
+	deps := s.lspRouterDepsProd()
+	scope, ok = resolveLSPProjectContext(w, r, deps, scope)
+	if !ok {
 		return
 	}
 	if r.Method == http.MethodDelete {
-		deps := s.lspRouterDepsProd()
 		if scope.Selector != "" {
 			deleteLSPProjectSession(w, r, deps, scope)
 			return
@@ -258,7 +260,6 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	deps := s.lspRouterDepsProd()
 	if deps == nil || deps.Resolver == nil {
 		writeJSONRPCError(w, nil, jsonrpcInternalError, "lsp router is not configured")
 		return
@@ -310,6 +311,9 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 	}
 	if tb.Method == "" {
 		http.Error(w, "missing required field: method", http.StatusBadRequest)
+		return
+	}
+	if !initializeLSPProjectContext(w, r, deps, &tb, &scope) {
 		return
 	}
 
@@ -377,7 +381,7 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if projectWorkspace != nil {
-		forwardBody, workspace := prepareLSPProjectToolCall(w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
+		forwardBody, workspace := prepareLSPProjectToolCall(r.Context(), w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
 		if workspace == nil {
 			return
 		}
@@ -912,7 +916,7 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 		if projectSession != nil && deps.ProjectDemand != nil {
 			var managed bool
 			finish, managed = projectSession.BeginProjectNotification(*projectWorkspace)
-			if managed && finish == nil {
+			if (managed || scope.LocatorDirectory != "") && finish == nil {
 				w.WriteHeader(http.StatusAccepted)
 				return
 			}
