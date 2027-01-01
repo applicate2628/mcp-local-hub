@@ -20,6 +20,7 @@ const schedulerCOMUTF8Preamble = `$utf8=[System.Text.UTF8Encoding]::new($false);
 type schedulerCOMRequest struct {
 	Operation          string `json:"operation"`
 	Name               string `json:"name,omitempty"`
+	VisibleOnly        bool   `json:"visible_only,omitempty"`
 	Prefix             string `json:"prefix,omitempty"`
 	ExpectedCommand    string `json:"expected_command,omitempty"`
 	ExpectedArguments  string `json:"expected_arguments,omitempty"`
@@ -53,7 +54,7 @@ type schedulerCOMResponse struct {
 // The script is fixed code. Request values arrive solely through JSON stdin;
 // task names are never interpolated into PowerShell source.
 const schedulerCOMScript = `$r=[Console]::In.ReadToEnd()|ConvertFrom-Json;try{
-$readOperation=$r.operation -in @('list','status','export','observe_gui_task','verify_owned_gui')
+$readOperation=$r.operation -in @('list','status','export','observe_entrypoint_task','verify_owned_gui')
 function Get-TaskProperty($object,[string]$name){
  if(!$readOperation -or $null -eq $object){return ,$object.$name}
  # Invoke the getter as a method. PowerShell property syntax can suppress
@@ -149,9 +150,9 @@ function Test-OwnedWorkspaceAction($task,$request){
  return (Get-OwnerSID ([string]$def.Principal.UserId)) -ceq [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 }
 $s=New-Object -ComObject 'Schedule.Service';$s.Connect();$f=$s.GetFolder('\');
-# Include hidden tasks in named lookups so hidden does not mean absent; preserve List's visible-only scope.
-$flags=1;if($r.operation -eq 'list'){$flags=0};$all=@($f.GetTasks($flags));$n=([string]$r.name).TrimStart('\');
-if($r.operation -in @('observe_gui_task','verify_owned_gui','delete_owned_gui')){
+# Named absence checks include hidden registrations. Isolating a failed list row keeps its visible-only scope.
+$flags=1;if($r.operation -eq 'list' -or ($r.operation -eq 'observe_entrypoint_task' -and $r.visible_only)){$flags=0};$all=@($f.GetTasks($flags));$n=([string]$r.name).TrimStart('\');
+if($r.operation -in @('observe_entrypoint_task','verify_owned_gui','delete_owned_gui')){
  $matches=@($all|Where-Object {(Get-TaskProperty $_ 'Name') -ieq $n});
  if($matches.Count -gt 1 -or ($matches.Count -eq 1 -and (Get-TaskProperty $matches[0] 'Name') -cne $n)){[pscustomobject]@{ok=$false;kind='task_definition_mismatch'}|ConvertTo-Json -Compress;exit}
 }else{$matches=@($all|Where-Object {(Get-TaskProperty $_ 'Name') -ceq $n})}
@@ -209,7 +210,7 @@ if($r.operation -eq 'stop_owned_workspace'){
 };
 if($r.operation -eq 'delete'){$f.DeleteTask($t.Name,0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit};
 if($r.operation -eq 'stop'){if([int]$t.State -ne 4){[pscustomobject]@{ok=$false;kind='task_not_running'}|ConvertTo-Json -Compress;exit};$t.Stop(0);[pscustomobject]@{ok=$true}|ConvertTo-Json -Compress;exit};
-if($r.operation -notin @('status','export','observe_gui_task')){[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='operation'}|ConvertTo-Json -Compress;exit};
+if($r.operation -notin @('status','export','observe_entrypoint_task')){[pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='operation'}|ConvertTo-Json -Compress;exit};
 [pscustomobject]@{ok=$true;task=(Get-TaskRow $t)}|ConvertTo-Json -Compress -Depth 4
 }catch{
  $h=[uint32]([int64]$_.Exception.HResult -band 0xffffffffL);$kind='scheduler_unavailable'

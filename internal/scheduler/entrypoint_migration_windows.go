@@ -423,6 +423,7 @@ type ownedEntrypointTaskBackend interface {
 	ownedEntrypointTaskInventory
 	List(prefix string) ([]TaskStatus, error)
 	ExportXML(name string) ([]byte, error)
+	observeEntrypointTask(context.Context, string, bool) (ownedTaskSnapshot, error)
 	ImportXML(name string, xml []byte) error
 }
 
@@ -767,31 +768,18 @@ func (t *OwnedEntrypointTaskTxn) InventoryExport() error {
 	for _, listed := range snapshots {
 		status := listed.status
 		name := canonicalOwnedEntrypointTaskName(status.Name)
-		if !strings.HasPrefix(name, `\mcp-local-hub-`) {
-			return fmt.Errorf("entrypoint task inventory: non-hub task %q", name)
-		}
 		if _, exists := seen[name]; exists {
 			return fmt.Errorf("entrypoint task inventory: duplicate task %q", name)
 		}
 		seen[name] = struct{}{}
-		if !sameWindowsUser(status.Owner, t.owner) {
-			return fmt.Errorf("entrypoint task inventory: foreign owner for %q", name)
-		}
-		if listed.xml == "" {
-			return fmt.Errorf("entrypoint task inventory export %q: %w: empty task XML", name, ErrTaskCorrupt)
-		}
-		raw := []byte(listed.xml)
-		shape, err := parseOwnedEntrypointTaskXML(raw)
+		current, err := t.readLiveTask(name, listed)
 		if err != nil {
-			return fmt.Errorf("entrypoint task inventory parse %q: %w", name, err)
+			return fmt.Errorf("entrypoint task inventory: %w", err)
 		}
-		if shape.uri != name {
-			return fmt.Errorf("entrypoint task inventory: XML URI mismatch for %q", name)
-		}
-		if !t.isPriorCommand(shape.command) && !sameWindowsEntrypointPath(shape.command, t.runtime) {
+		if !t.acceptsCommand(current.shape.command) {
 			continue
 		}
-		snapshot := ownedEntrypointTaskSnapshot{name: status.Name, xml: append([]byte(nil), raw...)}
+		snapshot := ownedEntrypointTaskSnapshot{name: status.Name, xml: current.raw}
 		if t.store != nil {
 			ref, retainErr := t.store.Retain(t.ctx, snapshot.xml)
 			if retainErr != nil {
@@ -883,7 +871,6 @@ func (t *OwnedEntrypointTaskTxn) VerifyRuntimeAfterGUIAutorunRemoval(name string
 }
 
 type ownedGUIAutorunTaskBackend interface {
-	observeOwnedGUI(context.Context, string) ([]byte, error)
 	verifyOwnedGUI(context.Context, string, string, []byte) error
 	deleteOwnedGUI(context.Context, string, string, []byte) error
 }
@@ -916,7 +903,8 @@ func (t *OwnedEntrypointTaskTxn) guiAutorunProjection(ctx context.Context, name 
 		return "", "", nil, errors.New("guarded GUI autorun task verification unavailable")
 	}
 	snapshot, captured := t.inventory[name]
-	raw, err := owner.observeOwnedGUI(ctx, name)
+	observed, err := t.backend.observeEntrypointTask(ctx, name, false)
+	raw := []byte(observed.xml)
 	if errors.Is(err, ErrTaskNotFound) {
 		for _, row := range rows {
 			if row.TaskName == name {
@@ -1046,16 +1034,48 @@ func ownedEntrypointTaskDigest(rows []ownedEntrypointTaskDigestRow) (string, err
 	return sha256Hex(raw), nil
 }
 
-// RestoreImport imports every captured raw XML body, then performs the
-// symmetric set/readback check. It deliberately continues after an import
-// failure so a later task is never abandoned without a restore attempt.
+// RestoreImport restores the retained definitions, then verifies the exact
+// set. Recovery may reopen after any successful import, before the journal
+// advanced. Only a fresh observation can establish that a row is already done.
 func (t *OwnedEntrypointTaskTxn) RestoreImport() error {
 	if err := t.requireInventory(); err != nil {
 		return err
 	}
+	live, err := t.readLiveTasks()
+	// Per-row refusals do not prevent recovery of independent tasks.
 	var errs []error
+	if err != nil {
+		errs = append(errs, fmt.Errorf("entrypoint task restore observation: %w", err))
+	}
 	for _, key := range t.sortedInventoryNames() {
 		snapshot := t.inventory[key]
+		current, ok := live[key]
+		if !ok {
+			// A failed listing can leave healthy rows independently readable.
+			// It cannot confirm any vacancy. A successful listing, on the
+			// other hand, intentionally omits hidden and foreign registrations.
+			listFailed := live == nil
+			observed, lookupErr := t.backend.observeEntrypointTask(context.Background(), snapshot.name, listFailed)
+			switch {
+			case listFailed && lookupErr == nil:
+				current, lookupErr = t.readLiveTask(key, observed)
+				if lookupErr == nil && !t.acceptsCommand(current.shape.command) {
+					lookupErr = errors.New("unrelated task command")
+				}
+			case !listFailed && lookupErr == ErrTaskNotFound && observed.xml == "":
+				// The hidden-inclusive lookup confirms a missing retained row.
+				lookupErr = nil
+			case lookupErr == nil:
+				lookupErr = errors.New("registration outside the observed task set")
+			}
+			if lookupErr != nil {
+				errs = append(errs, fmt.Errorf("entrypoint task restore lookup %q: %w", snapshot.name, lookupErr))
+				continue
+			}
+		}
+		if current.invalid || bytes.Equal(current.raw, snapshot.xml) {
+			continue
+		}
 		if err := t.backend.ImportXML(snapshot.name, snapshot.xml); err != nil {
 			errs = append(errs, fmt.Errorf("entrypoint task restore import %q: %w", key, err))
 		}
@@ -1111,47 +1131,72 @@ func (e *EntrypointTaskPartialProgressError) Unwrap() error {
 	return e.Cause
 }
 
-func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypointTaskShape, ownedEntrypointTaskSnapshot, []byte) error) ([]ownedEntrypointTaskDigestRow, error) {
+type liveEntrypointTask struct {
+	invalid bool
+	shape   ownedEntrypointTaskShape
+	raw     []byte
+}
+
+func (t *OwnedEntrypointTaskTxn) readLiveTasks() (map[string]liveEntrypointTask, error) {
 	// Read the task definitions afresh, including after a canceled upgrade
 	// has entered rollback and reimported the captured preimages.
 	snapshots, err := t.backend.listOwnedTaskSnapshots(context.Background(), ownedEntrypointTaskPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("list owned tasks: %w", err)
 	}
-	type liveTask struct {
-		shape ownedEntrypointTaskShape
-		raw   []byte
-	}
-	live := make(map[string]liveTask, len(snapshots))
-	seen := make(map[string]struct{}, len(snapshots))
+	live := make(map[string]liveEntrypointTask, len(snapshots))
+	var errs []error
 	for _, listed := range snapshots {
-		status := listed.status
-		name := canonicalOwnedEntrypointTaskName(status.Name)
-		if !strings.HasPrefix(name, `\mcp-local-hub-`) {
-			return nil, fmt.Errorf("non-hub task %q", name)
+		name := canonicalOwnedEntrypointTaskName(listed.status.Name)
+		item, err := t.readLiveTask(name, listed)
+		if _, exists := live[name]; exists {
+			err = fmt.Errorf("duplicate task %q", name)
 		}
-		if _, exists := seen[name]; exists {
-			return nil, fmt.Errorf("duplicate task %q", name)
-		}
-		seen[name] = struct{}{}
-		if !sameWindowsUser(status.Owner, t.owner) {
-			return nil, fmt.Errorf("foreign owner for %q", name)
-		}
-		if listed.xml == "" {
-			return nil, fmt.Errorf("export %q: %w: empty task XML", name, ErrTaskCorrupt)
-		}
-		raw := []byte(listed.xml)
-		shape, err := parseOwnedEntrypointTaskXML(raw)
 		if err != nil {
-			return nil, fmt.Errorf("parse %q: %w", name, err)
-		}
-		if shape.uri != name {
-			return nil, fmt.Errorf("XML URI mismatch for %q", name)
-		}
-		if !t.isPriorCommand(shape.command) && !sameWindowsEntrypointPath(shape.command, t.runtime) {
+			errs = append(errs, err)
+			live[name] = liveEntrypointTask{invalid: true}
 			continue
 		}
-		live[name] = liveTask{shape: shape, raw: raw}
+		live[name] = item
+	}
+	// Preserve the scope of the original verification. An unrelated
+	// command is not ours even if its name has the Hub prefix.
+	for name, item := range live {
+		if !item.invalid && !t.acceptsCommand(item.shape.command) {
+			delete(live, name)
+		}
+	}
+	return live, errors.Join(errs...)
+}
+
+func (t *OwnedEntrypointTaskTxn) readLiveTask(name string, listed ownedTaskSnapshot) (liveEntrypointTask, error) {
+	if !strings.HasPrefix(name, `\mcp-local-hub-`) {
+		return liveEntrypointTask{}, fmt.Errorf("non-hub task %q", name)
+	}
+	if strings.TrimPrefix(listed.status.Name, "\\") != strings.TrimPrefix(name, "\\") {
+		return liveEntrypointTask{}, fmt.Errorf("task name mismatch for %q", name)
+	}
+	if !sameWindowsUser(listed.status.Owner, t.owner) {
+		return liveEntrypointTask{}, fmt.Errorf("foreign owner for %q", name)
+	}
+	if listed.xml == "" {
+		return liveEntrypointTask{}, fmt.Errorf("export %q: %w: empty task XML", name, ErrTaskCorrupt)
+	}
+	raw := []byte(listed.xml)
+	shape, err := parseOwnedEntrypointTaskXML(raw)
+	if err != nil {
+		return liveEntrypointTask{}, fmt.Errorf("parse %q: %w", name, err)
+	}
+	if shape.uri != name {
+		return liveEntrypointTask{}, fmt.Errorf("XML URI mismatch for %q", name)
+	}
+	return liveEntrypointTask{shape: shape, raw: raw}, nil
+}
+
+func (t *OwnedEntrypointTaskTxn) verify(optional string, check func(ownedEntrypointTaskShape, ownedEntrypointTaskSnapshot, []byte) error) ([]ownedEntrypointTaskDigestRow, error) {
+	live, err := t.readLiveTasks()
+	if err != nil {
+		return nil, err
 	}
 	if optional == "" && len(live) != len(t.inventory) {
 		return nil, errors.New("task set changed")

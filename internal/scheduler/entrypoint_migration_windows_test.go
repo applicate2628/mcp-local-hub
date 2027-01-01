@@ -21,11 +21,18 @@ type guiAutorunTaskBackendFake struct {
 	deleteCommand string
 }
 
-func (f *guiAutorunTaskBackendFake) observeOwnedGUI(ctx context.Context, name string) ([]byte, error) {
+func (f *entrypointTaskBackendFake) observeEntrypointTask(ctx context.Context, name string, visibleOnly bool) (ownedTaskSnapshot, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return ownedTaskSnapshot{}, err
 	}
-	return f.ExportXML(name)
+	if visibleOnly && f.omitSnapshot == name {
+		return ownedTaskSnapshot{}, ErrTaskNotFound
+	}
+	raw, err := f.ExportXML(name)
+	if err != nil {
+		return ownedTaskSnapshot{}, err
+	}
+	return ownedTaskSnapshot{status: TaskStatus{Name: name, Owner: f.owners[name]}, xml: string(raw)}, nil
 }
 
 func (f *guiAutorunTaskBackendFake) verifyOwnedGUI(ctx context.Context, name, _ string, expected []byte) error {
@@ -496,17 +503,83 @@ func TestEntrypointTaskTxnReopenRestoresRetainedXMLSnapshots(t *testing.T) {
 		t.Fatalf("close crashed transaction: %v", err)
 	}
 
-	reopened, err := reopenOwnedEntrypointTaskTxnWithStore(context.Background(), lockPath, priorCLI, runtime, backend, "test-user", store, backups)
-	if err != nil {
-		t.Fatalf("reopen transaction: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := reopened.Close(); err != nil {
-			t.Errorf("close reopened transaction: %v", err)
+	restore := func() error {
+		t.Helper()
+		reopened, err := reopenOwnedEntrypointTaskTxnWithStore(context.Background(), lockPath, priorCLI, runtime, backend, "test-user", store, backups)
+		if err != nil {
+			t.Fatalf("reopen transaction: %v", err)
 		}
-	})
-	if err := reopened.RestoreImport(); err != nil {
-		t.Fatalf("restore retained snapshots: %v", err)
+		err = reopened.RestoreImport()
+		if closeErr := reopened.Close(); closeErr != nil {
+			t.Fatalf("close reopened transaction: %v", closeErr)
+		}
+		return err
+	}
+	// Fail the first import. The other task must still be restored, and the
+	// next recovery must not submit that successful registration a second time.
+	names := sortedTaskNames(before)
+	failure := errors.New("first import interrupted")
+	backend.failImportFor[names[0]] = failure
+	if err := restore(); !errors.Is(err, failure) || !bytes.Equal(backend.tasks[names[1]], before[names[1]]) {
+		t.Fatalf("failed to preserve partial progress: %v", err)
+	}
+	start := backend.importCalls
+	if err := restore(); err != nil || backend.importCalls-start != 1 {
+		t.Errorf("partial recovery: imports=%d, want 1, err=%v", backend.importCalls-start, err)
+	}
+	// Reopen once more as if the process stopped after task readback but
+	// before recording the remaining recovery state.
+	start = backend.importCalls
+	if err := restore(); err != nil || backend.importCalls != start {
+		t.Errorf("completed recovery: imports=%d, want 0, err=%v", backend.importCalls-start, err)
+	}
+	// A broken observation for one name must not veto recovery of a
+	// different, independently observed registration.
+	bad := taskXML(names[1], "test-user", runtime, "gui", "wrong URI")
+	backend.tasks[names[0]] = bad
+	backend.tasks[names[1]] = taskXML(names[1], "test-user", runtime, "supervise --ensure-alive", "liveness")
+	start = backend.importCalls
+	if err := restore(); err == nil || !strings.Contains(err.Error(), "URI mismatch") ||
+		backend.importCalls-start != 1 || !bytes.Equal(backend.tasks[names[0]], bad) || !bytes.Equal(backend.tasks[names[1]], before[names[1]]) {
+		t.Errorf("bad task isolated: imports=%d err=%v", backend.importCalls-start, err)
+	}
+	backend.tasks[names[0]] = before[names[0]]
+	// A failure reading another task can abort the bulk request. Only an
+	// independent, affirmative observation permits restoring a visible row.
+	backend.snapshotErr = ErrPermissionDenied
+	backend.tasks[names[1]] = taskXML(names[1], "test-user", runtime, "supervise --ensure-alive", "liveness")
+	backend.exportHook = func(name string) error {
+		if name == names[0] {
+			return ErrPermissionDenied
+		}
+		return nil
+	}
+	start = backend.importCalls
+	if err := restore(); !errors.Is(err, ErrPermissionDenied) || backend.importCalls-start != 1 || !bytes.Equal(backend.tasks[names[1]], before[names[1]]) {
+		t.Errorf("bulk read failed: imports=%d err=%v", backend.importCalls-start, err)
+	}
+	backend.snapshotErr = nil
+	backend.exportHook = nil
+	backend.tasks[names[1]] = before[names[1]]
+	// A visible listing omits some registrations. A hidden occupant or an
+	// unsuccessful named lookup must never turn into an import.
+	hide := names[0]
+	backend.omitSnapshot = hide
+	start = backend.importCalls
+	if err := restore(); err == nil || backend.importCalls != start {
+		t.Errorf("unlisted occupant: imports=%d err=%v", backend.importCalls-start, err)
+	}
+	backend.omitSnapshot = ""
+	delete(backend.tasks, hide)
+	backend.exportHook = func(string) error { return ErrPermissionDenied }
+	start = backend.importCalls
+	if err := restore(); !errors.Is(err, ErrPermissionDenied) || backend.importCalls != start {
+		t.Errorf("unavailable named observation: imports=%d err=%v", backend.importCalls-start, err)
+	}
+	backend.exportHook = nil
+	start = backend.importCalls
+	if err := restore(); err != nil || backend.importCalls-start != 1 {
+		t.Errorf("missing retained task: imports=%d err=%v", backend.importCalls-start, err)
 	}
 	for _, name := range sortedTaskNames(before) {
 		got, err := backend.ExportXML(name)
@@ -569,6 +642,8 @@ type entrypointTaskBackendFake struct {
 	importCalls   int
 	importHook    func(string, []byte) error
 	exportHook    func(string) error
+	omitSnapshot  string
+	snapshotErr   error
 }
 
 type retainedTaskXMLStoreFake struct {
@@ -626,12 +701,18 @@ func (f *entrypointTaskBackendFake) listOwnedTaskSnapshots(ctx context.Context, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if f.snapshotErr != nil {
+		return nil, f.snapshotErr
+	}
 	statuses, err := f.List(prefix)
 	if err != nil {
 		return nil, err
 	}
 	snapshots := make([]ownedTaskSnapshot, 0, len(statuses))
 	for _, status := range statuses {
+		if status.Name == f.omitSnapshot {
+			continue
+		}
 		snapshots = append(snapshots, ownedTaskSnapshot{status: status, xml: string(f.tasks[status.Name])})
 	}
 	return snapshots, nil

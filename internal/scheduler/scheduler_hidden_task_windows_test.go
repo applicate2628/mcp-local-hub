@@ -55,6 +55,8 @@ $s|Add-Member ScriptMethod GetFolder {param($name);if($name -cne '\'){throw 'fix
 		{"visible-status", "status", visibleName, 4, false, "", ""},
 		{"hidden-status", "status", hiddenName, 4, false, "", ""},
 		{"hidden-export", "export", hiddenName, 4, false, "", ""},
+		{"hidden-not-visible", "observe_entrypoint_task", hiddenName, 4, false, "task_absent", ""},
+		{"hidden-observation-case-conflict", "observe_entrypoint_task", strings.ToUpper(hiddenName), 4, false, "task_definition_mismatch", ""},
 		{"hidden-stop-running", "stop", hiddenName, 4, false, "", "fixture-stop:fixture-hidden"},
 		{"hidden-stop-ready", "stop", hiddenName, 3, false, "task_not_running", ""},
 		{"hidden-delete", "delete", hiddenName, 4, false, "", "fixture-delete:fixture-hidden"},
@@ -77,7 +79,7 @@ $s|Add-Member ScriptMethod GetFolder {param($name);if($name -cne '\'){throw 'fix
 			}
 			fixture := `$script:fixture='` + strings.ReplaceAll(string(fixtureJSON), "'", "''") + `'|ConvertFrom-Json;` + fixtureBody
 			code := strings.Replace(schedulerCOMUTF8Preamble+schedulerCOMScript, serviceConnection, fixture, 1)
-			request := schedulerCOMRequest{Operation: tc.operation, Name: tc.taskName}
+			request := schedulerCOMRequest{Operation: tc.operation, Name: tc.taskName, VisibleOnly: tc.name == "hidden-not-visible"}
 			if tc.operation == "list" {
 				request.Prefix = "fixture-"
 			}
