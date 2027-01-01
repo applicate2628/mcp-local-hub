@@ -37,6 +37,7 @@ type supervisorControlProof struct {
 	validateCreator   func() error
 	originalOutcome   func() (bool, error)
 	verifyIndependent func(context.Context) error
+	verifyListeners   func(context.Context, []windowsProductIntentPortV1) error
 }
 
 func abortStartedSupervisor(launch SupervisorLaunch) error {

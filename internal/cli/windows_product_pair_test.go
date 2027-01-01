@@ -720,7 +720,7 @@ func TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared(t *t
 }
 
 func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
-	for _, tc := range []string{"missing restart", "missing readiness", "readiness failed", "ready"} {
+	for _, tc := range []string{"missing restart", "missing readiness", "restart failed", "unpromoted restart failed", "readiness failed", "ready"} {
 		t.Run(tc, func(t *testing.T) {
 			txn, paths, _ := newProductTxnFixture(t)
 			prior := []byte("prior-product")
@@ -748,6 +748,7 @@ func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
 			o.ReplacementAuthority.Quiescence = &receipt
 			launch := &fixtureSupervisorLaunch{}
 			starts, waits := 0, 0
+			startFailure := errors.New("prior start refused")
 			if tc != "missing restart" {
 				o.Deps.RestartPrior = func(path string) (SupervisorLaunch, error) {
 					starts++
@@ -755,6 +756,9 @@ func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
 						t.Fatal("wrong prior path")
 					}
 					assertPairFile(t, path, prior)
+					if tc == "restart failed" {
+						return launch, startFailure
+					}
 					return launch, nil
 				}
 			}
@@ -778,7 +782,20 @@ func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
 				t.Fatal("prior stop not recorded")
 			}
 			trigger := errors.New("injected rollback")
-			err = txn.rollback(trigger)
+			if tc == "unpromoted restart failed" {
+				deps := fixtureLaunchingUpgradeDeps{&fakeUpgradeDeps{startErr: startFailure}, launch}
+				opts := UpgradeOpts{WindowsProduct: txn, StateDir: paths.stateDir, BinaryPath: paths.product, Deps: deps,
+					WaitSupervisorReady: func(context.Context, time.Duration, string, UpgradeCandidateV1) error {
+						t.Fatal("wait after failed start")
+						return nil
+					}}
+				err = recoverUnpromotedUpgrade(t.Context(), opts, defaultSupervisorLockReleaseTimeout, preflight.PriorCLI.SHA256, trigger)
+				if !deps.startCalled {
+					t.Fatal("unpromoted start was not attempted")
+				}
+			} else {
+				err = txn.rollback(trigger)
+			}
 			if !errors.Is(err, trigger) {
 				t.Fatal("lost original error", err)
 			}
@@ -796,7 +813,14 @@ func TestWindowsProductTxnStoppedPriorRollbackRequiresReceiving(t *testing.T) {
 			if decodeErr != nil || !j.PriorFleetReaped || j.Phase == WindowsProductRecoverySettledRollback || launch.handoffs != 0 {
 				t.Fatal("lost restart obligation", decodeErr, err)
 			}
-			if tc == "readiness failed" {
+			if tc == "restart failed" || tc == "unpromoted restart failed" {
+				if !errors.Is(err, ErrWindowsProductRecoveryPending) || !errors.Is(err, startFailure) || waits != 0 {
+					t.Fatal("failed start lost pending or cause", err)
+				}
+				if launch.aborts != 1 || launch.binds != 0 || (tc == "restart failed" && starts != 1) {
+					t.Fatal("partial launch was not aborted exactly once")
+				}
+			} else if tc == "readiness failed" {
 				if !errors.Is(err, unready) || starts != 1 || waits != 1 || launch.aborts != 1 {
 					t.Fatal("unready prior not settled", err)
 				}
