@@ -52,6 +52,9 @@ type LazyProxyConfig struct {
 	// supervisor commit seam. Its zero value disables publication for callers
 	// that do not run under the supervisor (including standalone tests).
 	Readiness LazyProxyReadinessConfig
+	// ProjectProxy is the original automatic creator's bootstrap. A proxy in
+	// this mode serves confirmed synthetic replies and owns no backend lifecycle.
+	ProjectProxy *api.ProjectProxyBootstrapV1
 
 	// InflightMinRetryGap defaults to 2 seconds when zero. Applied to the
 	// inflight gate's retry-throttle on materialization failures.
@@ -220,7 +223,7 @@ type LazyProxy struct {
 	cfg                    LazyProxyConfig
 	gate                   *InflightGate
 	server                 *http.Server
-	listener               net.Listener // populated by Bind; consumed by Serve
+	listener               net.Listener // owned from Bind until shutdown, under mu
 	readiness              *lazyProxyReadinessPublisher
 	startupProjectSelector string
 	projectBindingObserver *api.RegistrySnapshotObserver
@@ -334,6 +337,11 @@ type LazyProxy struct {
 // and ToolsCallDebounce (5s) when zero. Returned proxy is not yet listening;
 // call ListenAndServe or attach Handler() to an httptest server.
 func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
+	if cfg.ProjectProxy != nil {
+		bootstrap := *cfg.ProjectProxy
+		cfg.ProjectProxy = &bootstrap
+		return &LazyProxy{cfg: cfg, stopDone: make(chan struct{})}
+	}
 	if cfg.InflightMinRetryGap == 0 {
 		cfg.InflightMinRetryGap = 2 * time.Second
 	}
@@ -445,6 +453,19 @@ func (p *LazyProxy) Handler() http.Handler {
 // path, or WriteConfiguredState for the explicit pre-Bind write that
 // uses the caller's already-loaded Registry instance.
 func (p *LazyProxy) Bind() error {
+	// Serialize socket creation and publication with the shutdown snapshot. A
+	// concurrent Stop must be able to settle even a socket not yet in Serve.
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed.Load() {
+		return http.ErrServerClosed
+	}
+	if p.server != nil {
+		return errors.New("lazy proxy is already bound")
+	}
+	if p.cfg.ProjectProxy != nil && !p.matchesProjectProxyBootstrap() {
+		return errors.New("project proxy bootstrap does not match listener configuration")
+	}
 	addr := fmt.Sprintf("127.0.0.1:%d", p.cfg.Port)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -456,13 +477,8 @@ func (p *LazyProxy) Bind() error {
 		ReadHeaderTimeout: 10 * time.Second,
 		// WriteTimeout 0: handlers own cancellation via r.Context().
 	}
-	// Publish listener + server under p.mu: Stop reads p.server on a different
-	// goroutine (the ListenAndServe-in-a-goroutine + concurrent Stop pattern), so
-	// an unsynchronized write here races that read.
-	p.mu.Lock()
 	p.listener = ln
 	p.server = srv
-	p.mu.Unlock()
 	return nil
 }
 
@@ -470,8 +486,12 @@ func (p *LazyProxy) Bind() error {
 // http.ErrServerClosed after a clean Stop.
 func (p *LazyProxy) Serve() error {
 	p.mu.Lock()
+	closed := p.closed.Load()
 	ln, srv := p.listener, p.server
 	p.mu.Unlock()
+	if closed {
+		return http.ErrServerClosed
+	}
 	if ln == nil || srv == nil {
 		return errors.New("proxy not bound — call Bind() first")
 	}
@@ -497,6 +517,9 @@ func (p *LazyProxy) runtimeWriter() api.LSPRuntimeWriter {
 // registry-flock concerns). Production CLI uses the split form so the
 // flock wraps check-plus-bind atomically.
 func (p *LazyProxy) ListenAndServe() error {
+	if p.cfg.ProjectProxy != nil {
+		return errors.New("automatic project proxy requires the supervisor bind handoff")
+	}
 	_ = p.runtimeWriter().PutLifecycle(api.LifecycleConfigured, "")
 	if err := p.Bind(); err != nil {
 		return err
@@ -526,6 +549,10 @@ func (p *LazyProxy) Stop(ctx context.Context) error {
 
 func (p *LazyProxy) finishStop(ctx context.Context) {
 	defer close(p.stopDone)
+	if p.cfg.ProjectProxy != nil {
+		p.stopErr = p.shutdownListener(ctx)
+		return
+	}
 	p.stopIdleReaper()
 	p.readiness.stop()
 	p.mu.Lock()
@@ -540,7 +567,6 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 	p.endpointPublishedAt = time.Time{}
 	p.startingSince = time.Time{}
 	p.lastBackendActivity = time.Time{}
-	srv := p.server
 	p.mu.Unlock()
 	p.resetDocRefs()
 
@@ -562,10 +588,7 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 	case <-ctx.Done():
 		pending = true
 	}
-	var shutdownErr error
-	if srv != nil {
-		shutdownErr = srv.Shutdown(ctx)
-	}
+	shutdownErr := p.shutdownListener(ctx)
 	if pending {
 		stopErr = <-backendDone
 	}
@@ -578,6 +601,26 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 		return
 	}
 	p.stopErr = errors.Join(shutdownErr, stopErr)
+}
+
+func (p *LazyProxy) shutdownListener(ctx context.Context) error {
+	p.mu.Lock()
+	ln, srv := p.listener, p.server
+	p.listener = nil
+	p.mu.Unlock()
+	var err error
+	if srv != nil {
+		// Mark the server shutting down first so a concurrent Serve observes
+		// ErrServerClosed even when it has just received our listener.
+		err = srv.Shutdown(ctx)
+	}
+	if ln != nil {
+		// Shutdown can only close listeners already registered by Serve.
+		if closeErr := ln.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
+			err = errors.Join(err, closeErr)
+		}
+	}
+	return err
 }
 
 func (p *LazyProxy) inflightKey() string {
@@ -607,6 +650,11 @@ func (p *LazyProxy) handleMCPProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, projectScoped bool) {
+	automatic := p.cfg.ProjectProxy != nil
+	if automatic && !projectScoped {
+		http.NotFound(w, r)
+		return
+	}
 	// Content-Type is a syntactic gate (415 Unsupported Media Type) and
 	// fires before any auth/origin check (403). Browsers issuing
 	// non-JSON cross-origin posts get a clear 415 rather than a
@@ -622,7 +670,12 @@ func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, pro
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	if projectScoped {
+	if automatic {
+		if !p.projectProxyRequestReady(r) {
+			http.NotFound(w, r)
+			return
+		}
+	} else if projectScoped {
 		selector, language := r.PathValue("selector"), r.PathValue("language")
 		if selector == "" || selector != p.startupProjectSelector || language != p.cfg.Language {
 			http.NotFound(w, r)
@@ -644,6 +697,15 @@ func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, pro
 	var req JSONRPCRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeRPCError(w, nil, rpcErrParseError, "parse error: "+err.Error())
+		return
+	}
+	if automatic && req.Method != "initialize" && req.Method != "tools/list" {
+		const unavailable = "method unavailable on this project proxy"
+		if len(req.ID) == 0 {
+			http.Error(w, unavailable, http.StatusForbidden)
+		} else {
+			writeRPCError(w, req.ID, rpcErrMethodNotFound, unavailable)
+		}
 		return
 	}
 	switch req.Method {
@@ -1343,6 +1405,9 @@ func endpointBackendAlive(ep MCPEndpoint) bool {
 // a permanent Starting row that counts against every other proxy's cold-start
 // slot. Publishing from the fn makes publication independent of any waiter.
 func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64, error) {
+	if p.cfg.ProjectProxy != nil {
+		return nil, 0, errors.New("automatic project proxy cannot materialize a backend")
+	}
 	// Fast path: cache hit.
 	for {
 		if p.closed.Load() {
@@ -2251,9 +2316,10 @@ func (p *LazyProxy) debounceWriteToolsCallTimestamp() {
 // for missing-binary so status / CLI can distinguish it from generic
 // internal errors without parsing message text.
 const (
-	rpcErrParseError    = -32700
-	rpcErrInternalError = -32603
-	rpcErrMissingBinary = -32010
+	rpcErrParseError     = -32700
+	rpcErrMethodNotFound = -32601
+	rpcErrInternalError  = -32603
+	rpcErrMissingBinary  = -32010
 )
 
 func writeJSON(w http.ResponseWriter, body []byte) {

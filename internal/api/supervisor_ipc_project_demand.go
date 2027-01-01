@@ -344,9 +344,17 @@ func exchangeRouteProjectDemand(conn net.Conn, request IPCRequest, state string,
 	if err := writeSupervisorIPCRequest(conn, request, prefix...); err != nil {
 		return ProjectDemandAck{}, fmt.Errorf("send request: %w", err)
 	}
+	result, err := readCorrelatedProjectIPCResult(conn, request.ID, request.Cmd != projectDemandReleaseCommand)
+	if err != nil {
+		return ProjectDemandAck{}, err
+	}
+	return decodeProjectDemandAck(result, request.Cmd, state)
+}
+
+func readCorrelatedProjectIPCResult(conn net.Conn, id int64, allowPreAdmissionError bool) (json.RawMessage, error) {
 	line, err := readSupervisorIPCLine(conn, SupervisorIPCResponseMaxBytes)
 	if err != nil {
-		return ProjectDemandAck{}, fmt.Errorf("read acknowledgement: %w", err)
+		return nil, fmt.Errorf("read acknowledgement: %w", err)
 	}
 	var response supervisorIPCRawResponse
 	var responseID *int64
@@ -354,16 +362,16 @@ func exchangeRouteProjectDemand(conn net.Conn, request IPCRequest, state string,
 		"id": &responseID, "ok": &response.OK, "final": &response.Final,
 		"result": &response.Result, "error": &response.Error,
 	}) || responseID == nil {
-		return ProjectDemandAck{}, errInvalidProjectDemandAck
+		return nil, errInvalidProjectDemandAck
 	}
 	if !response.OK && response.Final && response.Error != nil && len(response.Result) == 0 &&
-		(*responseID == request.ID || (*responseID == 0 && request.Cmd != projectDemandReleaseCommand)) {
-		return ProjectDemandAck{}, response.Error
+		(*responseID == id || (*responseID == 0 && allowPreAdmissionError)) {
+		return nil, response.Error
 	}
-	if *responseID != request.ID || !response.OK || !response.Final || response.Error != nil {
-		return ProjectDemandAck{}, errInvalidProjectDemandAck
+	if *responseID != id || !response.OK || !response.Final || response.Error != nil {
+		return nil, errInvalidProjectDemandAck
 	}
-	return decodeProjectDemandAck(response.Result, request.Cmd, state)
+	return response.Result, nil
 }
 
 var errInvalidProjectDemandAck = errors.New("invalid project demand acknowledgement")

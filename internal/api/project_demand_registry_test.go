@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sync"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -652,6 +654,273 @@ func TestProjectDemandConfirmationRefusesPersistedNullOrExpiredStop(t *testing.T
 			}
 			assertDemandRegistryPorts(t, reg)
 		})
+	}
+}
+
+func TestProjectProxyRegistryBindsDispatchedAndServesConfirmedAttempt(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	intentPath := writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched, bootstrap := proxyBootstrapFixture(t, reg, root, selector, launch)
+	tryProof := func(WorkspaceEntry) error {
+		t.Fatal("an ineligible attempt reached Bind")
+		return nil
+	}
+	if _, err := reg.ProjectProxyBootstrap(dispatched, launch.Owner, launch.CreatorGeneration+1); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("a different creator obtained a projection: %v", err)
+	}
+	if err := reg.CheckProjectProxyReady(t.Context(), bootstrap); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("dispatched attempt could serve: %v", err)
+	}
+	before, err := reg.readProjectDemandBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trustPath, err := DefaultLSPTrustedRootsPathReadOnly()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bound bool
+	if err := reg.WithProjectProxyBind(t.Context(), bootstrap, func(row WorkspaceEntry) error {
+		bound = true
+		if !registrationRegistryRowsMatch(row, dispatched.value.workspaceEntry()) {
+			t.Fatal("Bind did not receive the exact projected row")
+		}
+		lease, locked, err := reg.TryLSPRegistrationLease(LSPRegistrationKey{WorkspaceKey: row.WorkspaceKey, Language: row.Language})
+		if locked {
+			_ = lease.Release()
+		}
+		if err != nil || locked {
+			t.Fatalf("Bind did not hold the tuple lease: %v", err)
+		}
+		for _, check := range []struct {
+			name string
+			try  func() (func() error, bool, error)
+		}{
+			{"registry", reg.TryLock},
+			{"intent", func() (func() error, bool, error) { return tryLockSupervisorIntent(intentPath) }},
+		} {
+			unlock, locked, err := check.try()
+			if locked {
+				_ = unlock()
+			}
+			if err != nil || locked {
+				t.Fatalf("Bind did not hold the %s lock: %v", check.name, err)
+			}
+		}
+		trust := flock.New(trustPath + lspTrustedRootsLockSuffix)
+		locked, err = trust.TryLock()
+		closeErr := trust.Close()
+		if err != nil || closeErr != nil || locked {
+			t.Fatalf("Bind did not hold the trust read lock: lock=%v close=%v", err, closeErr)
+		}
+		return nil
+	}); err != nil || !bound {
+		t.Fatalf("exact dispatch could not bind: %v", err)
+	}
+	after, err := reg.readProjectDemandBytes()
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("Bind rewrote the reservation: %v", err)
+	}
+	if _, err := os.Lstat(h.regPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Bind wrote a legacy registry row: %v", err)
+	}
+	if _, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.CheckProjectProxyReady(t.Context(), bootstrap); err != nil {
+		t.Fatalf("exact confirmed project could not serve: %v", err)
+	}
+	if err := reg.WithProjectProxyBind(t.Context(), bootstrap, tryProof); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("confirmed attempt was allowed to bind again: %v", err)
+	}
+	if err := reg.SettleDispatchedProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandCreatorClosed); err != nil {
+		t.Fatal(err)
+	}
+	_, replacement := proxyBootstrapFixture(t, reg, root, selector, demandRegistryFixtureLaunch(2))
+	if replacement.RegistrationID != bootstrap.RegistrationID || replacement.AttemptID == bootstrap.AttemptID {
+		t.Fatal("replacement lost the stable binding or reused the old attempt")
+	}
+	if err := reg.WithProjectProxyBind(t.Context(), bootstrap, tryProof); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("stale bootstrap borrowed the replacement: %v", err)
+	}
+}
+
+func proxyBootstrapFixture(t *testing.T, reg *Registry, root, selector string, launch projectDemandLaunch) (ProjectDemandReservation, ProjectProxyBootstrapV1) {
+	t.Helper()
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	bootstrap, err := reg.ProjectProxyBootstrap(dispatched, launch.Owner, launch.CreatorGeneration)
+	if err != nil || !bootstrap.Valid() {
+		t.Fatalf("project the exact dispatch: %v", err)
+	}
+	return dispatched, bootstrap
+}
+
+func TestProjectProxyRegistryRejectsStaleOrConflictingBootstrap(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	base := t.TempDir()
+	root, selector := trustedDemandRegistryProject(t, base, "project")
+	_, bootstrap := proxyBootstrapFixture(t, reg, root, selector, demandRegistryFixtureLaunch(1))
+	refuse := func(WorkspaceEntry) error {
+		t.Fatal("invalid or conflicted bootstrap reached Bind")
+		return nil
+	}
+	for _, edit := range []func(*ProjectProxyBootstrapV1){
+		func(b *ProjectProxyBootstrapV1) { b.AttemptID += "-stale" },
+		func(b *ProjectProxyBootstrapV1) { b.CreatorID++ },
+		func(b *ProjectProxyBootstrapV1) { b.Owner.StartedAt = "2026-01-01T00:00:01Z" },
+		func(b *ProjectProxyBootstrapV1) { b.RegistryPath = filepath.Join(base, "other.yaml") },
+	} {
+		changed := bootstrap
+		edit(&changed)
+		if err := reg.WithProjectProxyBind(t.Context(), changed, refuse); err == nil {
+			t.Fatal("modified bootstrap was accepted")
+		}
+	}
+	legacyRoot := projectBindingFixtureDir(t, filepath.Join(base, "legacy"))
+	ordinary := newEnsuredLSPRegistration(WorkspaceKey(legacyRoot), legacyRoot, "go", "mcp-language-server", bootstrap.Port)
+	writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+	if err := reg.WithProjectProxyBind(t.Context(), bootstrap, refuse); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("legacy port collision did not veto Bind: %v", err)
+	}
+}
+
+func TestProjectProxyRegistryRejectsStoppedOrUntrustedBind(t *testing.T) {
+	for _, test := range []string{"stopped", "untrusted"} {
+		t.Run(test, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			writeDemandConfirmationIntentFixture(t)
+			reg := NewRegistry(h.regPath)
+			root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+			_, bootstrap := proxyBootstrapFixture(t, reg, root, selector, demandRegistryFixtureLaunch(1))
+			want := errProjectDemandUntrusted
+			if test == "stopped" {
+				want = errProjectDemandIntent
+				if err := NewAPI().WriteStopIntent(bootstrap.TaskName, DaemonIntent{Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: time.Now().UTC()}, "operator"); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := RemoveDefaultTrustedRoot(root); err != nil {
+				t.Fatal(err)
+			}
+			err := reg.WithProjectProxyBind(t.Context(), bootstrap, func(WorkspaceEntry) error {
+				t.Fatal("refused project reached Bind")
+				return nil
+			})
+			if !errors.Is(err, want) {
+				t.Fatalf("project admission refusal lost its error: %v", err)
+			}
+		})
+	}
+}
+
+func TestProjectProxyRegistryReportsBindLockReleaseFailure(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	ctx := t.Context()
+	// Keep the kernel-selected port until Bind enters. The harness supplies
+	// registry availability so we can exercise this exact port in isolation.
+	portProbe, err := NewListenerWithSOExclusiveContext(ctx, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if portProbe != nil {
+			_ = portProbe.Close()
+		}
+	}()
+	port := portProbe.Addr().(*net.TCPAddr).Port
+	address := portProbe.Addr().String()
+	loadManifest := loadLSPRegisterManifestFn
+	loadLSPRegisterManifestFn = func(language string) (*config.ServerManifest, config.LanguageSpec, error) {
+		manifest, spec, err := loadManifest(language)
+		if err != nil {
+			return nil, spec, err
+		}
+		selected := *manifest
+		selected.PortPool = &config.PortPool{Start: port, End: port}
+		return &selected, spec, nil
+	}
+	t.Cleanup(func() { loadLSPRegisterManifestFn = loadManifest })
+	intentPath := writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	dispatched, bootstrap := proxyBootstrapFixture(t, reg, root, selector, demandRegistryFixtureLaunch(1))
+	before, err := reg.readProjectDemandBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var listener net.Listener
+	defer func() {
+		if listener != nil {
+			_ = listener.Close()
+		}
+	}()
+	lockPath := supervisorIntentLockPath(intentPath)
+	unlockErr := errors.New("fixture could not confirm proxy bind intent unlock")
+	previous := flockUnlockFn
+	var occupiedAtUnlock bool
+	var collisionErr error
+	flockUnlockFn = func(lock *flock.Flock) error {
+		if lock.Path() != lockPath {
+			return previous(lock)
+		}
+		if listener != nil && listener.Addr().String() == address {
+			var competing net.Listener
+			competing, collisionErr = NewListenerWithSOExclusiveContext(ctx, address)
+			if competing != nil {
+				_ = competing.Close()
+			}
+			occupiedAtUnlock = IsPortBindRefusedErr(collisionErr) || errors.Is(collisionErr, syscall.EADDRINUSE)
+		}
+		return errors.Join(previous(lock), unlockErr)
+	}
+	t.Cleanup(func() {
+		flockUnlockFn = previous
+		unconfirmedLockReleasesMu.Lock()
+		delete(unconfirmedLockReleases, lockPath)
+		unconfirmedLockReleasesMu.Unlock()
+	})
+	err = reg.WithProjectProxyBind(ctx, bootstrap, func(row WorkspaceEntry) error {
+		if row.Port != port {
+			return errors.New("Bind did not receive the allocated loopback port")
+		}
+		if err := portProbe.Close(); err != nil {
+			return err
+		}
+		portProbe = nil
+		var err error
+		listener, err = NewListenerWithSOExclusiveContext(ctx, address)
+		return err
+	})
+	if !occupiedAtUnlock || !errors.Is(err, unlockErr) || !errors.Is(err, ErrLockReleaseUnconfirmed) || IsAppliedLockReleaseUnconfirmed(err) {
+		t.Fatalf("bound port or exact release error was missing: occupied=%t collision=%v err=%v", occupiedAtUnlock, collisionErr, err)
+	}
+	// The callback owner reclaims the bound socket after the failed handoff.
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	listener = nil
+	probe, err := NewListenerWithSOExclusiveContext(ctx, address)
+	if err != nil {
+		t.Fatalf("callback owner left the loopback port occupied: %v", err)
+	}
+	if err := probe.Close(); err != nil {
+		t.Fatal(err)
+	}
+	assertUnpublishedDispatch(t, reg, dispatched)
+	after, err := reg.readProjectDemandBytes()
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("failed Bind changed the demand registry: %v", err)
+	}
+	if _, err := os.Lstat(h.regPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("failed Bind wrote the ordinary registry: %v", err)
 	}
 }
 

@@ -67,6 +67,14 @@ type projectDemandReservation struct {
 	projectDemandAttempt
 }
 
+func (r projectDemandReservation) workspaceEntry() WorkspaceEntry {
+	d := r.Definition
+	return WorkspaceEntry{
+		WorkspaceKey: d.WorkspaceKey, WorkspacePath: d.WorkspacePath, ProjectSelector: d.Selector,
+		Language: d.Language, Backend: d.Backend, Port: r.Port, TaskName: d.TaskName, LSPRegistrationID: d.RegistrationID,
+	}
+}
+
 // ProjectDemandReservation is the immutable identity presented to the local
 // controller. It cannot itself authorize the launch of an existing attempt.
 type ProjectDemandReservation struct {
@@ -106,16 +114,12 @@ func (r ProjectDemandReservation) Descriptor(command string) (SupervisorDaemon, 
 	if r.value.AttemptID == "" || !filepath.IsAbs(command) || filepath.Clean(command) != command {
 		return SupervisorDaemon{}, errProjectDemandRegistration
 	}
-	d := r.value.Definition
-	row := WorkspaceEntry{
-		WorkspaceKey: d.WorkspaceKey, WorkspacePath: d.WorkspacePath, ProjectSelector: d.Selector,
-		Language: d.Language, Backend: d.Backend, Port: r.value.Port, TaskName: d.TaskName, LSPRegistrationID: d.RegistrationID,
-	}
+	row := r.value.workspaceEntry()
 	descriptor, ok := projectDemandDescriptorForRow(row, command)
 	if !ok {
 		return SupervisorDaemon{}, errProjectDemandRegistration
 	}
-	descriptor.ProjectDemandSelector = d.Selector
+	descriptor.ProjectDemandSelector = row.ProjectSelector
 	if !MatchProjectDemandBinding(row, descriptor) {
 		return SupervisorDaemon{}, errProjectDemandRegistration
 	}
@@ -468,7 +472,7 @@ func (r *Registry) prepareProjectDemandReservation(ctx context.Context, root, se
 			return attachErr
 		}
 	}
-	released, err := r.withProjectDemandRegistry(ctx, definition, true, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+	released, err := r.withProjectDemandRegistry(ctx, definition, projectDemandRegistryAccess{requireTrust: true, handoff: handoff}, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		index := file.index(definition)
 		var active *projectDemandAttempt
 		if index >= 0 {
@@ -508,7 +512,7 @@ func (r *Registry) prepareProjectDemandReservation(ctx context.Context, root, se
 		result = projectDemandReservation{definition, attempt}
 		newlyReserved = true
 		return true, nil
-	}, handoff, false)
+	})
 	if permit != nil && released {
 		if attachErr == nil {
 			permit.state.Store(projectDemandAttachedUnused)
@@ -652,21 +656,29 @@ func checkProjectDemandOrdinaryConflicts(reg *Registry, d projectDemandDefinitio
 }
 
 func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error, confirm bool) error {
-	_, err := r.withProjectDemandRegistry(ctx, d, requireTrust, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+	access := projectDemandRegistryAccess{requireTrust: requireTrust, fenceStop: confirm}
+	_, err := r.withProjectDemandRegistry(ctx, d, access, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		err := update(reg, file, alias)
 		return err == nil, err
-	}, nil, confirm)
+	})
 	return err
 }
 
-func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) (bool, error), handoff func(context.Context) error, confirm bool) (released bool, err error) {
+type projectDemandRegistryAccess struct {
+	requireTrust bool
+	fenceStop    bool
+	bind         func() error
+	handoff      func(context.Context) error
+}
+
+func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, access projectDemandRegistryAccess, update func(*Registry, *projectDemandRegistryFile, string) (bool, error)) (released bool, err error) {
 	if ctx == nil || r == nil || !filepath.IsAbs(r.path) || filepath.Clean(r.path) != r.path ||
 		!filepath.IsAbs(d.WorkspacePath) || d.WorkspaceKey != WorkspaceKey(d.WorkspacePath) || !validProjectDemandLanguage(d.Language) {
 		return false, errProjectDemandRegistryInvalid
 	}
 	ctx, cancel := context.WithTimeout(ctx, DefaultReconcileTimeout)
 	defer cancel()
-	if requireTrust {
+	if access.requireTrust {
 		if err := CheckProjectDemandTrust(d.WorkspacePath); err != nil {
 			return false, err
 		}
@@ -695,7 +707,7 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 			return err
 		}
 		defer func() { releaseAndJoinApplied(&err, unlock, "release project demand registry lock", applied) }()
-		if requireTrust {
+		if access.requireTrust {
 			if err := reg.Load(); err != nil {
 				return err
 			}
@@ -708,15 +720,12 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 		if err != nil {
 			return err
 		}
-		if requireTrust {
+		if access.requireTrust {
 			if err := verifyProjectBindingRoot(d.WorkspacePath, d.Selector); err != nil {
 				return err
 			}
 		}
-		if !changed {
-			return ctx.Err()
-		}
-		if confirm {
+		if access.fenceStop {
 			intentPath, pathErr := DefaultSupervisorIntentPathReadOnly()
 			if pathErr != nil {
 				return errors.Join(errProjectDemandIntent, pathErr)
@@ -728,7 +737,7 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 				return lockErr
 			}
 			defer func() {
-				releaseSupervisorIntentAndJoinApplied(&err, releaseIntent, "release project demand confirmation intent lock", applied)
+				releaseSupervisorIntentAndJoinApplied(&err, releaseIntent, "release project demand intent lock", applied)
 			}()
 			if err := ctx.Err(); err != nil {
 				return err
@@ -744,18 +753,24 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 				return err
 			}
 		}
+		if access.bind != nil {
+			return errors.Join(access.bind(), ctx.Err())
+		}
+		if !changed {
+			return ctx.Err()
+		}
 		applied, err = reg.saveProjectDemandRegistry(ctx, file, before)
 		return err
 	}
-	if requireTrust {
+	if access.requireTrust {
 		err = WithTrustedProjectLaunch(ctx, d.WorkspacePath, mutate)
 	} else {
 		err = mutate()
 	}
-	if err != nil || handoff == nil {
+	if err != nil || access.handoff == nil {
 		return false, err
 	}
-	return false, handoff(ctx)
+	return false, access.handoff(ctx)
 }
 
 // The sidecar is written by the registry owner while workspaces.yaml.lock

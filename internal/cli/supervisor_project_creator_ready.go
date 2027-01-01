@@ -10,6 +10,15 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
+var errAutomaticProjectProxyBindPending = errors.New("automatic project proxy bind is not acknowledged")
+
+func (t *automaticCreatorTicket) checkProxyBindForReadiness() error {
+	if t.proxyRequired.Load() && !t.proxyBound.Load() {
+		return errAutomaticProjectProxyBindPending
+	}
+	return nil
+}
+
 func (c *supervisorController) awaitAutomaticCreatorReady(ctx context.Context, ticket *automaticCreatorTicket) error {
 	wait := c.targetSettlementWait
 	if wait == nil {
@@ -19,22 +28,22 @@ func (c *supervisorController) awaitAutomaticCreatorReady(ctx context.Context, t
 		if err := c.requireAutomaticCreatorOpening(ctx, ticket); err != nil {
 			return err
 		}
-		_, err := c.observeAutomaticCreatorListener(ctx, ticket)
-		if err == nil {
+		_, pending := c.observeAutomaticCreatorReadiness(ctx, ticket)
+		if pending == nil {
 			break
 		}
-		if !errors.Is(err, errProjectDemandListenerPending) {
-			return err
+		if !errors.Is(pending, errProjectDemandListenerPending) && !errors.Is(pending, errAutomaticProjectProxyBindPending) {
+			return pending
 		}
 		if err := wait(ctx); err != nil {
-			return fmt.Errorf("wait for automatic project listener: %w", err)
+			return fmt.Errorf("wait for automatic project readiness: %w", errors.Join(pending, err))
 		}
 	}
 	if err := c.recheckAutomaticProjectStop(ticket.descriptor.TaskName); err != nil {
 		return err
 	}
 	confirmed, err := ticket.registry.ConfirmProjectDemandReservation(ctx, ticket.dispatched, ticket.owner, ticket.operation.id, func() error {
-		observed, err := c.observeAutomaticCreatorListener(ctx, ticket)
+		observed, err := c.observeAutomaticCreatorReadiness(ctx, ticket)
 		if err != nil {
 			return err
 		}
@@ -55,7 +64,7 @@ func (c *supervisorController) awaitAutomaticCreatorReady(ctx context.Context, t
 	if err := c.requireAutomaticCreatorOpening(ctx, ticket); err != nil {
 		return err
 	}
-	observed, err := c.observeAutomaticCreatorListener(ctx, ticket)
+	observed, err := c.observeAutomaticCreatorReadiness(ctx, ticket)
 	if err != nil {
 		return err
 	}
@@ -63,6 +72,16 @@ func (c *supervisorController) awaitAutomaticCreatorReady(ctx context.Context, t
 		return err
 	}
 	return c.publishAutomaticCreatorReady(ctx, ticket, confirmed, observed)
+}
+
+// Bootstrap can inspect the original listener before recording its signal.
+// Only readiness additionally requires the authenticated bind notification.
+func (c *supervisorController) observeAutomaticCreatorReadiness(ctx context.Context, ticket *automaticCreatorTicket) (DaemonRuntimeEntry, error) {
+	observed, err := c.observeAutomaticCreatorListener(ctx, ticket)
+	if err != nil {
+		return observed, err
+	}
+	return observed, ticket.checkProxyBindForReadiness()
 }
 
 func (c *supervisorController) requireAutomaticCreatorOpening(ctx context.Context, ticket *automaticCreatorTicket) error {

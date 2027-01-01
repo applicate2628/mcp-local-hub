@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
@@ -296,6 +297,13 @@ func TestMain(m *testing.M) {
 		_, _ = os.Stderr.WriteString("internal/cli: invalid test helper dispatch\n")
 		os.Exit(3)
 	}
+	if dispatch.projectProxy != "" {
+		if err := runCLIProjectProxyFixtureChild(os.Args, dispatch.projectProxy); err != nil {
+			_, _ = os.Stderr.WriteString("internal/cli: project proxy fixture child: " + err.Error() + "\n")
+			os.Exit(3)
+		}
+		os.Exit(0)
+	}
 	// Same-test-binary endpoint for the production hidden confirmation-marker
 	// command. The parent still uses the real current executable and strict
 	// process containment; this branch only replaces Cobra's ordinary main,
@@ -514,12 +522,17 @@ const (
 	cliPrecontrolHelperEnv      = "MCPHUB_TEST_OWNED_PRECONTROL_CHILD"
 	cliPrecontrolHelperSelector = "^TestSupervisorLaunchChildFixture$"
 	cliPrecontrolHelperRunArg   = "-test.run=" + cliPrecontrolHelperSelector
+	cliProjectProxyChildEnv     = "MCPHUB_TEST_OWNED_PROJECT_PROXY"
+	cliProjectProxyMarker       = "project-proxy-fixture"
+	cliProjectProxyPermit       = "project-proxy-entry"
+	cliProjectProxyProfile      = "project-proxy-profile"
 )
 
 type cliTestHelperDispatch struct {
 	invalid           bool
 	overlayDump       bool
 	forensicsStateDir string
+	projectProxy      string
 	productionArgv    bool
 	runSelectedTest   bool
 	mustExit          bool
@@ -545,6 +558,8 @@ func classifyCLITestHelperDispatch(args []string, lookup func(string) (string, b
 	productionArgvMarker := getenv(cliProductionArgvHelperEnv)
 	overlayActive := getenv(overlayMarkerHelperSentinelEnv) != ""
 	precontrol, precontrolPresent := lookup(cliPrecontrolHelperEnv)
+	projectProxy, projectProxyPresent := lookup(cliProjectProxyChildEnv)
+	workspaceProxyArgv := len(args) > 2 && args[1] == "daemon" && args[2] == "workspace-proxy"
 	candidates := []candidate{
 		{exitCodeRaw != "", exitCodeErr == nil && (selector == "^TestFormatChildExit_LargeExitCodeShowsHex$" || selector == "^TestFormatChildExit_RealProcessShowsExitCode$")},
 		{getenv(staleExitHelperSentinelEnv) != "", getenv(staleExitHelperSentinelEnv) == "1" && filepath.IsAbs(getenv(staleExitHelperReleaseEnv)) && selector == "^TestStaleExitReleaseHelper$"},
@@ -555,6 +570,7 @@ func classifyCLITestHelperDispatch(args []string, lookup func(string) (string, b
 		{productionArgvMarker != "" && !overlayActive, productionArgvMarker == "1" && len(args) == 2 && args[1] == "supervise"},
 		{getenv(codeGraphCompatHelperEnv) == "1", len(args) == 3 && args[1] == codeGraphCompatHelperRunArg && args[2] == "--"},
 		{precontrolPresent, runtime.GOOS == "windows" && precontrol == "1" && len(args) == 2 && args[1] == cliPrecontrolHelperRunArg},
+		{projectProxyPresent, runtime.GOOS == "windows" && projectProxy != "" && validCLIProjectProxyFixtureArgv(args)},
 	}
 	active := 0
 	selected := -1
@@ -571,7 +587,7 @@ func classifyCLITestHelperDispatch(args []string, lookup func(string) (string, b
 		return cliTestHelperDispatch{invalid: true}
 	}
 	if active == 0 {
-		if selector == "^TestProductionTerminateFn_HelperSleep$" || selector == "TestProductionTerminateFn_HelperSleep" || selector == "TestPidMatchesMcphub_HelperSleep" || selector == "^TestStaleExitReleaseHelper$" || selector == "^TestSpawnEnvDumpHelper$" || selector == cliPrecontrolHelperSelector || len(args) > 1 && (args[1] == "route" || args[1] == "supervise") {
+		if selector == "^TestProductionTerminateFn_HelperSleep$" || selector == "TestProductionTerminateFn_HelperSleep" || selector == "TestPidMatchesMcphub_HelperSleep" || selector == "^TestStaleExitReleaseHelper$" || selector == "^TestSpawnEnvDumpHelper$" || selector == cliPrecontrolHelperSelector || workspaceProxyArgv || len(args) > 1 && (args[1] == "route" || args[1] == "supervise") {
 			return cliTestHelperDispatch{invalid: true}
 		}
 		return cliTestHelperDispatch{}
@@ -585,9 +601,99 @@ func classifyCLITestHelperDispatch(args []string, lookup func(string) (string, b
 		return cliTestHelperDispatch{productionArgv: true}
 	case 8:
 		return cliTestHelperDispatch{runSelectedTest: true, mustExit: true}
+	case 9:
+		return cliTestHelperDispatch{projectProxy: projectProxy}
 	default:
 		return cliTestHelperDispatch{runSelectedTest: true}
 	}
+}
+
+func validCLIProjectProxyFixtureArgv(args []string) bool {
+	if len(args) != 9 || args[1] != "daemon" || args[2] != "workspace-proxy" ||
+		args[3] != "--port" || args[5] != "--workspace" || args[7] != "--language" || args[8] != "go" {
+		return false
+	}
+	port, err := strconv.Atoi(args[4])
+	return err == nil && port > 0 && port <= 65535 && filepath.IsAbs(args[6])
+}
+
+// This test-only command entry cannot fall through into m.Run or ordinary
+// installed state. The parent supplies a private fixture marker and permit.
+func runCLIProjectProxyFixtureChild(args []string, nonce string) error {
+	if err := os.Unsetenv(cliProjectProxyChildEnv); err != nil {
+		return err
+	}
+	if !validCLIProjectProxyFixtureArgv(args) {
+		return errors.New("invalid fixture workspace-proxy arguments")
+	}
+	state := os.Getenv("MCPHUB_STATE_DIR_OVERRIDE")
+	rel, relErr := filepath.Rel(os.TempDir(), state)
+	physical, err := api.ResolveProjectOriginDirectory(state)
+	if err != nil || !filepath.IsAbs(state) || !strings.EqualFold(state, physical) ||
+		relErr != nil || rel == "." || !filepath.IsLocal(rel) {
+		return errors.New("fixture proxy requires a private local test state directory")
+	}
+	marker, err := api.ReadStateFileInodeAnchored(filepath.Join(state, cliProjectProxyMarker))
+	if err != nil || nonce == "" || string(marker) != nonce {
+		return errors.New("fixture proxy marker is missing or inconsistent")
+	}
+	workspace, err := api.ResolveProjectOriginDirectory(args[6])
+	if err != nil || !strings.EqualFold(workspace, filepath.Join(state, "a")) {
+		return errors.New("workspace is outside the fixture project")
+	}
+	current, err := os.Stat(".")
+	if err != nil {
+		return err
+	}
+	project, err := os.Stat(workspace)
+	if err != nil || !os.SameFile(current, project) {
+		return errors.New("fixture proxy started with a different working directory")
+	}
+	profile := filepath.Join(state, cliProjectProxyProfile)
+	defaultRegistry, err := api.DefaultRegistryPath()
+	if err != nil || os.Getenv("LOCALAPPDATA") != profile ||
+		defaultRegistry != filepath.Join(profile, "mcp-local-hub", "workspaces.yaml") {
+		return errors.New("fixture proxy registry or profile is outside test state")
+	}
+	// Keep fallback executable discovery inside the disposable profile.
+	if err := os.Setenv("PATH", filepath.Join(profile, "empty-path")); err != nil {
+		return err
+	}
+	launch, err := api.DecodeProjectProxyLaunch(os.Getenv(api.ProjectProxyLaunchEnv))
+	if err != nil || launch.Supervisor.StateDir != state ||
+		launch.TaskName != api.LSPIntentTaskNameForWorkspaceLanguage(api.WorkspaceKey(workspace), "go") {
+		return errors.New("fixture proxy requires the Supervisor locator for this test state")
+	}
+	restore := api.SetDaemonStateRootForTest(state)
+	defer restore()
+	api.EnableSupervisorIPCTestPipeIsolation()
+	if !strings.HasPrefix(api.SupervisorIPCAddress(state), `\\.\pipe\mcphub-supervisor-test-`) {
+		return errors.New("fixture proxy does not have an isolated Supervisor pipe")
+	}
+	permit, cancelPermit := context.WithTimeout(context.Background(), api.DefaultReconcileTimeout)
+	defer cancelPermit()
+	for {
+		path := filepath.Join(state, cliProjectProxyPermit)
+		if _, err := os.Lstat(path); err == nil {
+			value, err := api.ReadStateFileInodeAnchored(path)
+			if err != nil || string(value) != nonce {
+				return errors.New("fixture proxy entry permit is invalid")
+			}
+			break
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err := waitForNextTargetSettlementProbe(permit); err != nil {
+			return err
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := newDaemonWorkspaceProxyCmd()
+	cmd.SilenceErrors = true
+	cmd.SilenceUsage = true
+	cmd.SetArgs(args[3:])
+	return cmd.ExecuteContext(ctx)
 }
 
 func validCLIOverlayProductionArgv(args []string) bool {

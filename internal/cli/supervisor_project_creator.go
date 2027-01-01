@@ -26,6 +26,9 @@ type automaticCreatorTicket struct {
 
 	starterEntered atomic.Bool
 	neverEntered   atomic.Bool // exact native proof that process creation was never entered
+	proxyRequired  atomic.Bool // launch issued a project-proxy selector
+	proxyClaimed   atomic.Bool // the original creator claimed its bootstrap
+	proxyBound     atomic.Bool // Supervisor accepted its authenticated post-bind notification
 	accountingErr  error       // published by closing accounted
 	closureOnce    sync.Once
 	settlementErr  error // owned by the once-only registry operation

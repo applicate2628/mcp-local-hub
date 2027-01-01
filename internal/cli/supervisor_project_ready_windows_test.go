@@ -238,6 +238,7 @@ func requireProjectDemandFixtureReply(t *testing.T, ctx context.Context, d api.S
 type nativeReadyProjectFixture struct {
 	*automaticReservationFixture
 	ctx          context.Context
+	lock         *api.SupervisorLock
 	records      *daemonCreatorRecords
 	start        automaticReservationStart
 	starts       atomic.Int32
@@ -247,9 +248,16 @@ type nativeReadyProjectFixture struct {
 
 func newNativeReadyProjectFixture(t *testing.T) *nativeReadyProjectFixture {
 	t.Helper()
+	return newNativeReadyProjectFixtureWithCommand(t, func(_ *automaticReservationFixture, dir string) string {
+		return buildProjectDemandListenerFixture(t, dir)
+	})
+}
+
+func newNativeReadyProjectFixtureWithCommand(t *testing.T, command func(*automaticReservationFixture, string) string) *nativeReadyProjectFixture {
+	t.Helper()
 	regular := newAutomaticReservationFixture(t)
-	dir := filepath.Dir(regular.registryPath)
-	regular.command = buildProjectDemandListenerFixture(t, dir)
+	dir := filepath.Dir(regular.intentPath)
+	regular.command = command(regular, dir)
 	lock, err := api.AcquireSupervisorLock(filepath.Join(dir, "supervisor.lock"))
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +300,7 @@ func newNativeReadyProjectFixture(t *testing.T) *nativeReadyProjectFixture {
 		settleFixtureSpawnWorkers(t, workers, cancel)
 		<-bridgeDone
 	})
-	f := &nativeReadyProjectFixture{automaticReservationFixture: regular, ctx: ctx, records: records, fifoExits: fifoExits}
+	f := &nativeReadyProjectFixture{automaticReservationFixture: regular, ctx: ctx, lock: lock, records: records, fifoExits: fifoExits}
 
 	c.portOwnerFn = func(port int) (int, bool, error) {
 		probe, done := context.WithTimeout(ctx, portGateProbeDeadline)

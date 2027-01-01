@@ -2228,10 +2228,16 @@ func handleIPCConn(conn net.Conn, deps ipcDispatchDeps) {
 		return
 	}
 	if deps.aggregateConn != nil &&
-		(first[0] == api.RouteAggregateStatusMarker || first[0] == api.OperatorAggregateStatusMarker || first[0] == api.RouteProjectDemandMarker) {
+		(first[0] == api.RouteAggregateStatusMarker || first[0] == api.OperatorAggregateStatusMarker ||
+			first[0] == api.RouteProjectDemandMarker || first[0] == api.ProjectProxyBootstrapMarker) {
 		conn = deps.aggregateConn
 	}
 	switch first[0] {
+	case api.ProjectProxyBootstrapMarker:
+		if err := serveProjectProxyBootstrap(conn, deps); err != nil && deps.events != nil {
+			_ = deps.events.TryEmit(api.SupervisorEvent{Severity: "warn", Source: "ipc", Event: "project-proxy-bootstrap-incomplete"})
+		}
+		return
 	case api.RouteProjectDemandMarker:
 		if err := serveRouteProjectDemand(conn, deps); err != nil && deps.events != nil {
 			_ = deps.events.TryEmit(api.SupervisorEvent{Severity: "warn", Source: "ipc", Event: "project-demand-exchange-incomplete"})
@@ -4309,6 +4315,9 @@ func makePreparedDaemonStarter(events *api.SupervisorEventLog, tracker *DaemonRu
 			}
 		}
 		creators.prepareRouteAggregateLaunch(operation, d, cmd)
+		if err := creators.prepareProjectProxyLaunch(d, cmd, projectLaunch); err != nil {
+			return err
+		}
 		process.NoConsole(cmd)
 
 		// PER-SPAWN Job Object (ADR #239 Option B, decision deadline
