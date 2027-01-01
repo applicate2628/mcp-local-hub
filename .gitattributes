@@ -1,1 +1,10 @@
 /docs/modernization/audits/2026-08-12-audit-register.md text eol=lf
+
+# Generated README projections are compared byte for byte with their descriptors.
+/servers/fetch/README.md text eol=lf
+/servers/sequential-thinking/README.md text eol=lf
+
+# The public vcpkg contract verifies the original decision bytes and Git blobs.
+/work-items/decisions/2026-07-25-vcpkg-mcp-tool-contracts.md text eol=lf
+/work-items/decisions/2026-07-29-vcpkg-pinstatus-remote-query-admission.md text eol=lf
+/work-items/decisions/2026-07-30-vcpkg-mcp-bounded-public-result-contract.md text eol=lf

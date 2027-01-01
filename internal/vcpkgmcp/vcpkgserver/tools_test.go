@@ -977,6 +977,13 @@ func TestRegisteredVcpkgToolsOverBudgetProjectionBijection(t *testing.T) {
 func TestRegisteredVcpkgToolGuardRejectsDefectClasses(t *testing.T) {
 	sources := readVcpkgProductionSources(t)
 	toolsSource := string(vcpkgProductionSourceByName(t, sources, "tools.go").source)
+	// Insert into the registration function without matching a line ending
+	// or depending on the declaration that happens to follow it.
+	insertRegistration := func(statement string) []vcpkgProductionSource {
+		const entry = "func registerTools(vs *VcpkgServer) error {"
+		changed := strings.Replace(toolsSource, entry, entry+" "+statement+";", 1)
+		return replaceVcpkgProductionSource(t, sources, "tools.go", changed)
+	}
 	fixtures := append([]registeredVcpkgToolFixture(nil), registeredVcpkgToolFixtures...)
 	for _, tc := range []struct {
 		name      string
@@ -985,10 +992,8 @@ func TestRegisteredVcpkgToolGuardRejectsDefectClasses(t *testing.T) {
 		wantGuard string
 	}{
 		{
-			name: "eighth_registration",
-			sources: replaceVcpkgProductionSource(t, sources, "tools.go", strings.Replace(toolsSource,
-				"\n}\n\nfunc (vs *VcpkgServer) discoverRootTool",
-				"\n\tregisterProjectableTool(vs, &mcp.Tool{Name: \"eighth\"}, vs.discoverRootTool)\n}\n\nfunc (vs *VcpkgServer) discoverRootTool", 1)),
+			name:     "eighth_registration",
+			sources:  insertRegistration(`registerProjectableTool(vs, &mcp.Tool{Name: "eighth"}, vs.discoverRootTool)`),
 			fixtures: fixtures, wantGuard: "registration_count",
 		},
 		{
@@ -1021,9 +1026,7 @@ func TestRegisteredVcpkgToolGuardRejectsDefectClasses(t *testing.T) {
 		{
 			name: "cross_file_helper_addtool",
 			sources: appendVcpkgProductionSource(
-				replaceVcpkgProductionSource(t, sources, "tools.go", strings.Replace(toolsSource,
-					"\n}\n\nfunc (vs *VcpkgServer) discoverRootTool",
-					"\n\tregisterExtraVcpkgTool(vs)\n}\n\nfunc (vs *VcpkgServer) discoverRootTool", 1)),
+				insertRegistration(`registerExtraVcpkgTool(vs)`),
 				vcpkgProductionSource{name: "zz_cross_file_addtool.go", source: []byte("package vcpkgserver\n\nfunc registerExtraVcpkgTool(vs *VcpkgServer) {\n\tvs.server.AddTool(nil, nil)\n}\n")},
 			),
 			fixtures: fixtures, wantGuard: "registration_direct_addtool",
@@ -1129,6 +1132,9 @@ func replaceVcpkgProductionSource(t *testing.T, sources []vcpkgProductionSource,
 	updated := append([]vcpkgProductionSource(nil), sources...)
 	for index := range updated {
 		if updated[index].name == name {
+			if string(updated[index].source) == replacement {
+				t.Fatalf("registration fixture did not change %s", name)
+			}
 			updated[index].source = []byte(replacement)
 			return updated
 		}
