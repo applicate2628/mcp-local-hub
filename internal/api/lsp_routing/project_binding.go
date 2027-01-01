@@ -37,7 +37,7 @@ func (r *WorkspaceResolver) resolveProjectDirectory(ctx context.Context, directo
 	if r == nil {
 		return "", "", view, errProjectOriginRegistry
 	}
-	dir, err := canonicalProjectOriginDirectory(directory)
+	dir, err := api.ResolveProjectOriginDirectory(directory)
 	if err != nil {
 		return "", "", view, ErrInvalidPath
 	}
@@ -51,7 +51,7 @@ func (r *WorkspaceResolver) resolveProjectDirectory(ctx context.Context, directo
 	}
 	root, err = r.projectBindingRootFromView(dir, nil, view, true)
 	if err != nil {
-		if errors.Is(err, ErrWorkspaceNotFound) || errors.Is(err, errProjectOriginAmbiguous) || errors.Is(err, errProjectOriginAlias) {
+		if errors.Is(err, ErrWorkspaceNotFound) || errors.Is(err, errProjectOriginAmbiguous) || errors.Is(err, api.ErrProjectOriginAlias) {
 			return "", "", view, err
 		}
 		return "", "", view, errProjectOriginBoundary
@@ -152,7 +152,7 @@ func projectEnrollmentRegistryBoundaries(view api.RegistrySnapshotView, root, se
 	nested := make(map[string]bool)
 	for i := 0; i < view.LSPCount(); i++ {
 		row, _ := view.LSPCandidate(i)
-		physical, err := projectOriginRegistrationDirectory(root, row.WorkspacePath)
+		physical, err := api.ResolveRegisteredProjectDirectory(root, row.WorkspacePath)
 		rel, inside := projectPathRelative(root, physical)
 		sameRoot := err == nil && inside && rel == "."
 		lexicalRel, lexicalInside := projectPathRelative(root, row.WorkspacePath)

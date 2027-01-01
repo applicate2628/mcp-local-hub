@@ -1,0 +1,333 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+
+	"mcp-local-hub/internal/config"
+)
+
+func TestProjectDemandRegistryColdDefinitionRetainsIdentity(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	ctx := t.Context()
+	base := t.TempDir()
+	aRoot, aSelector := trustedDemandRegistryProject(t, base, "a")
+	bRoot, bSelector := trustedDemandRegistryProject(t, base, "b")
+
+	// Use the ordinary writer before demand enrollment, then pin its actual bytes.
+	ordinaryRoot := projectBindingFixtureDir(t, filepath.Join(base, "ordinary"))
+	ordinary := newEnsuredLSPRegistration(WorkspaceKey(ordinaryRoot), ordinaryRoot, "go", "mcp-language-server", 65000)
+	writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+	before, err := ReadStateFileInodeAnchoredWithAuditSink(h.regPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reserved := reserveDemandRegistryFixture(t, ctx, reg, aRoot, aSelector)
+	if _, visible, err := reg.projectDemandDefinition(aSelector, "go"); err != nil || visible {
+		t.Fatalf("reservation was visible as a binding: visible=%t err=%v", visible, err)
+	}
+	assertDemandRegistryPorts(t, reg, reserved.Port)
+	if _, err := reg.reserveProjectDemand(ctx, aRoot, aSelector, "go"); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("same tuple accepted a second attempt: %v", err)
+	}
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched, err := reg.dispatchProjectDemand(ctx, reserved, launch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.settleProjectDemand(ctx, reserved, projectDemandSettlement{AttemptID: reserved.AttemptID, Kind: projectDemandAbandonReserved}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("stale pre-dispatch settlement accepted: %v", err)
+	}
+	wrong := projectDemandSettlement{AttemptID: dispatched.AttemptID, Launch: demandRegistryFixtureLaunch(2), Kind: projectDemandCreatorClosed}
+	if err := reg.settleProjectDemand(ctx, dispatched, wrong); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("different creator settled a reservation: %v", err)
+	}
+	readinessErr := errors.New("fixture readiness unproved")
+	if _, err := reg.confirmProjectDemand(ctx, dispatched, func() error { return readinessErr }); !errors.Is(err, readinessErr) {
+		t.Fatalf("confirmation accepted unproved readiness: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, reserved.Port)
+	if _, visible, err := reg.projectDemandDefinition(aSelector, "go"); err != nil || visible {
+		t.Fatalf("dispatched attempt visible before readiness: visible=%t err=%v", visible, err)
+	}
+	confirmed, err := reg.confirmProjectDemand(ctx, dispatched, func() error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if definition, visible, err := reg.projectDemandDefinition(aSelector, "go"); err != nil || !visible || definition != confirmed.Definition {
+		t.Fatalf("confirmed binding readback: visible=%t err=%v", visible, err)
+	}
+	closed := projectDemandSettlement{AttemptID: confirmed.AttemptID, Launch: confirmed.Launch, Kind: projectDemandCreatorClosed}
+	if err := reg.settleProjectDemand(ctx, confirmed, closed); err != nil {
+		t.Fatal(err)
+	}
+	assertDemandRegistryPorts(t, reg)
+	b := reserveDemandRegistryFixture(t, ctx, reg, bRoot, bSelector)
+	returned := reserveDemandRegistryFixture(t, ctx, reg, aRoot, aSelector)
+	if b.Port != confirmed.Port || returned.Port == confirmed.Port || returned.Definition != confirmed.Definition || returned.AttemptID == confirmed.AttemptID {
+		t.Fatalf("cold identity or port handoff changed: prior=%d sibling=%d returned=%d", confirmed.Port, b.Port, returned.Port)
+	}
+	if err := reg.settleProjectDemand(ctx, confirmed, closed); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("old creator released a replacement attempt: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, b.Port, returned.Port)
+
+	for _, reservation := range []projectDemandReservation{b, returned} {
+		proof := projectDemandSettlement{AttemptID: reservation.AttemptID, Kind: projectDemandAbandonReserved}
+		if err := reg.settleProjectDemand(ctx, reservation, proof); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertDemandRegistryPorts(t, reg)
+	if definition, visible, err := reg.projectDemandDefinition(aSelector, "go"); err != nil || !visible || definition != confirmed.Definition {
+		t.Fatalf("cold binding disappeared: visible=%t err=%v", visible, err)
+	}
+	if _, visible, err := reg.projectDemandDefinition(bSelector, "go"); err != nil || visible {
+		t.Fatalf("abandoned binding became visible: visible=%t err=%v", visible, err)
+	}
+	after, err := ReadStateFileInodeAnchoredWithAuditSink(h.regPath, nil)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("demand lifecycle changed ordinary registry bytes: %v", err)
+	}
+	path, err := DefaultSupervisorIntentPathReadOnly()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("legacy Supervisor intent must remain absent: %v", err)
+	}
+}
+
+func TestProjectDemandRegistryRefusesLegacyPortCollisionAtConfirmation(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	ctx := t.Context()
+	base := t.TempDir()
+	root, selector := trustedDemandRegistryProject(t, base, "project")
+	reserved := reserveDemandRegistryFixture(t, ctx, reg, root, selector)
+	dispatched, err := reg.dispatchProjectDemand(ctx, reserved, demandRegistryFixtureLaunch(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := projectBindingFixtureDir(t, filepath.Join(base, "legacy"))
+	ordinary := newEnsuredLSPRegistration(WorkspaceKey(legacy), legacy, "go", "mcp-language-server", dispatched.Port)
+	// A legacy executable can write its own independent row on this port.
+	writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+	if _, err := reg.confirmProjectDemand(ctx, dispatched, func() error {
+		t.Error("readiness proof requested after the port collision")
+		return nil
+	}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("confirmation ignored the legacy port collision: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, dispatched.Port)
+	if err := RemoveDefaultTrustedRoot(root); err != nil {
+		t.Fatal(err)
+	}
+	proof := projectDemandSettlement{AttemptID: dispatched.AttemptID, Launch: dispatched.Launch, Kind: projectDemandNeverCreated}
+	if err := reg.settleProjectDemand(ctx, dispatched, proof); err != nil {
+		t.Fatalf("proven settlement must work after trust revocation: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg)
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if current, found := reg.Get(ordinary.WorkspaceKey, ordinary.Language); !found || !registrationRegistryRowsMatch(current, ordinary) {
+		t.Fatal("settlement changed the legacy writer's row")
+	}
+}
+
+func TestProjectDemandRegistryRefusesLegacyAlias(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("covered by the Windows junction fixture")
+	}
+	testProjectDemandRegistryRefusesLegacyAlias(t, os.Symlink)
+}
+
+func testProjectDemandRegistryRefusesLegacyAlias(t *testing.T, linkProject func(target, alias string) error) {
+	t.Helper()
+	for _, stage := range []string{"reserve", "confirm"} {
+		t.Run(stage, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			reg := NewRegistry(h.regPath)
+			ctx := t.Context()
+			base := t.TempDir()
+			root, selector := trustedDemandRegistryProject(t, base, "project")
+			alias := filepath.Join(base, "previous-registration-path")
+			if err := linkProject(root, alias); err != nil {
+				t.Fatalf("create project alias: %v", err)
+			}
+			t.Cleanup(func() {
+				if err := os.Remove(alias); err != nil {
+					t.Errorf("remove project alias: %v", err)
+				}
+			})
+			rootInfo, err := os.Stat(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if aliasInfo, err := os.Stat(alias); err != nil || !os.SameFile(aliasInfo, rootInfo) {
+				t.Fatalf("fixture alias does not identify the intended physical directory: %v", err)
+			}
+			legacyPath, err := CanonicalWorkspacePathLegacyCompat(alias)
+			if err != nil {
+				t.Fatal(err)
+			}
+			const legacyPort = 65000
+			ordinary := newEnsuredLSPRegistration(WorkspaceKey(legacyPath), legacyPath, "go", "mcp-language-server", legacyPort)
+			key := WorkspaceKey(root)
+			if ordinary.WorkspaceKey == key || ordinary.TaskName == LSPTaskNameForWorkspaceLanguage(key, "go") || ordinary.ProjectSelector != "" {
+				t.Fatal("fixture must use a different ordinary key and task, with no selector")
+			}
+
+			var attempt func() error
+			if stage == "reserve" {
+				if err := WriteStateFileBytesAtomic(reg.projectDemandRegistryPath(), []byte("version: 1\nprojects: []\n")); err != nil {
+					t.Fatal(err)
+				}
+				attempt = func() error {
+					_, err := reg.reserveProjectDemand(ctx, root, selector, "go")
+					return err
+				}
+			} else {
+				reserved := reserveDemandRegistryFixture(t, ctx, reg, root, selector)
+				if reserved.Port == legacyPort {
+					t.Fatal("fixture must isolate the alias conflict from port conflicts")
+				}
+				dispatched, err := reg.dispatchProjectDemand(ctx, reserved, demandRegistryFixtureLaunch(1))
+				if err != nil {
+					t.Fatal(err)
+				}
+				attempt = func() error {
+					_, err := reg.confirmProjectDemand(ctx, dispatched, func() error {
+						t.Error("readiness proof requested after the ordinary alias conflict")
+						return nil
+					})
+					return err
+				}
+			}
+			writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+			paths := []string{reg.path, reg.projectDemandRegistryPath()}
+			before := make([][]byte, len(paths))
+			for i, path := range paths {
+				before[i], err = ReadStateFileInodeAnchoredWithAuditSink(path, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := attempt(); err == nil {
+				t.Errorf("%s accepted the ordinary legacy alias for the same physical project and language", stage)
+			}
+			for i, path := range paths {
+				after, err := ReadStateFileInodeAnchoredWithAuditSink(path, nil)
+				if err != nil || !bytes.Equal(before[i], after) {
+					t.Errorf("%s changed persisted %s: %v", stage, filepath.Base(path), err)
+				}
+			}
+		})
+	}
+}
+
+func TestProjectDemandRegistryRequiresExplicitProjects(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	pool := config.PortPool{Start: 55000, End: 55000}
+	for _, tc := range []struct {
+		name     string
+		contents string
+		valid    bool
+	}{
+		{name: "missing", contents: "version: 1\n"},
+		{name: "null", contents: "version: 1\nprojects: null\n"},
+		{name: "empty-list", contents: "version: 1\nprojects: []\n", valid: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := WriteStateFileBytesAtomic(reg.projectDemandRegistryPath(), []byte(tc.contents)); err != nil {
+				t.Fatal(err)
+			}
+			check := func(name string, port int, err error) {
+				t.Helper()
+				if tc.valid {
+					if port != pool.Start || err != nil {
+						t.Errorf("%s with empty projects list = (%d, %v), want %d", name, port, err, pool.Start)
+					}
+				} else if port != 0 || !errors.Is(err, errProjectDemandRegistryInvalid) {
+					t.Errorf("%s with incomplete projects list = (%d, %v), want invalid registry", name, port, err)
+				}
+			}
+			port, err := AllocatePort(reg, pool)
+			check("workspace allocation", port, err)
+			port, err = reg.AllocateSerenaPort(pool)
+			check("Serena allocation", port, err)
+		})
+	}
+}
+
+func trustedDemandRegistryProject(t *testing.T, base, name string) (string, string) {
+	t.Helper()
+	root := projectBindingFixtureDir(t, filepath.Join(base, name))
+	if err := BlessDefaultTrustedRoot(root); err != nil {
+		t.Fatal(err)
+	}
+	return root, projectBindingFixtureSelector(t, root)
+}
+
+func reserveDemandRegistryFixture(t *testing.T, ctx context.Context, reg *Registry, root, selector string) projectDemandReservation {
+	t.Helper()
+	reservation, err := reg.reserveProjectDemand(ctx, root, selector, "go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return reservation
+}
+
+func demandRegistryFixtureLaunch(generation uint64) projectDemandLaunch {
+	return projectDemandLaunch{
+		Owner:             SupervisorLockOwner{PID: 12345, StartedAt: "2026-01-01T00:00:00Z"},
+		CreatorGeneration: generation,
+	}
+}
+
+func assertDemandRegistryPorts(t *testing.T, reg *Registry, ports ...int) {
+	t.Helper()
+	got, err := reg.projectDemandPorts()
+	if err != nil || len(got) != len(ports) {
+		t.Fatalf("demand port readback = %v, want %v, err=%v", got, ports, err)
+	}
+	for _, port := range ports {
+		if !got[port] {
+			t.Fatalf("demand port %d missing in %v", port, got)
+		}
+	}
+}
+
+func writeOrdinaryDemandRegistryFixture(t *testing.T, reg *Registry, row WorkspaceEntry) {
+	t.Helper()
+	unlocked, err := reg.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := unlocked(); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.PutLSP(row); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+}

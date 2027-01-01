@@ -16,8 +16,6 @@ import (
 
 const gitMarker = ".git"
 
-var errProjectOriginAlias = errors.New("cannot verify the registered project directory alias; register its physical directory")
-
 // ResolveResult is the write-free path inference result for one
 // (workspace, language) routing decision.
 type ResolveResult struct {
@@ -200,9 +198,9 @@ func (r *WorkspaceResolver) projectBindingRootFromView(dir string, languages []s
 			continue
 		}
 		if localOrigin {
-			directory, err := projectOriginRegistrationDirectory(dir, candidate.WorkspacePath)
+			directory, err := api.ResolveRegisteredProjectDirectory(dir, candidate.WorkspacePath)
 			if err != nil {
-				if errors.Is(err, errProjectOriginAlias) && candidate.WorkspaceKey != "" {
+				if errors.Is(err, api.ErrProjectOriginAlias) && candidate.WorkspaceKey != "" {
 					unresolvedAliasByKey[candidate.WorkspaceKey] = true
 				}
 				continue
@@ -236,7 +234,7 @@ func (r *WorkspaceResolver) projectBindingRootFromView(dir string, languages []s
 	for current := dir; ; current = filepath.Dir(current) {
 		path := clients.CanonicalProjectKey(current)
 		if len(unresolvedAliasByKey) != 0 && unresolvedAliasByKey[api.WorkspaceKey(current)] {
-			return "", errProjectOriginAlias
+			return "", api.ErrProjectOriginAlias
 		}
 		if ambiguous[path] {
 			return "", errProjectOriginAmbiguous

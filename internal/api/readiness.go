@@ -890,15 +890,8 @@ func checkServerReadinessWithBudget(m *config.ServerManifest, scope AdmissionSco
 	// native-http offset overflow and registry read/resolve failure. AllocatePort
 	// remains the registration-time owner for OS-bound/foreign-bound/free-port
 	// decisions.
-	var allocatedPorts map[int]bool
-	var registryLoadErr error
-	// register resolves the path (DefaultRegistryPath) AND loads it before
-	// allocating; BOTH can fail (no resolvable home/state dir in a headless
-	// session → path error; corrupt file → load error). Either leaves register
-	// unable to allocate, so capture it and let checkPool surface it as
-	// blocking rather than silently reporting the pool ready while register
-	// fails (Codex #377 r5/r7).
-	allocatedPorts, registryLoadErr = loadRegistryAllocatedPorts()
+	// Registration needs both the workspace rows and any project reservations.
+	allocatedPorts, registryLoadErr := loadRegistryAllocatedPorts()
 	checkPool := func(pp manifestPortPool, nativeHTTP bool) {
 		p := pp.pool
 		if p == nil || p.End < p.Start {
@@ -914,13 +907,13 @@ func checkServerReadinessWithBudget(m *config.ServerManifest, scope AdmissionSco
 			})
 		}
 		if registryLoadErr != nil {
+			// The GUI receives a diagnostic without absolute state-file paths.
+			reason, fix := registryPortReadFailure(registryLoadErr)
 			add(ReadinessRequirement{
-				Name: portPoolName(p),
-				OK:   false,
-				// Reason is GUI-rendered — do not echo registryLoadErr, which
-				// wraps the absolute workspaces.yaml path (Codex pre-catch r9).
-				Reason: "the workspace registry could not be read or resolved (register reads it before allocating a pool port)",
-				Fix:    "Fix or remove the corrupt workspaces.yaml registry (register reads it before allocating a pool port).",
+				Name:   portPoolName(p),
+				OK:     false,
+				Reason: reason,
+				Fix:    fix,
 			})
 			return
 		}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"mcp-local-hub/internal/config"
@@ -323,10 +324,18 @@ func (e projectDemandEnrollment) checkRegistry(reg *Registry) error {
 		if row.Language == "" && (sameKey || sameSelector || samePath) {
 			return errProjectDemandRegistration
 		}
-		if row.Language != e.language || (!sameKey && !sameSelector && !samePath) {
+		if !strings.EqualFold(strings.TrimSpace(row.Language), e.language) {
 			continue
 		}
-		if row.WorkspaceKey != e.key || selected {
+		if !sameKey && !sameSelector && !samePath {
+			// Old registrations could store an alias key and path without a
+			// selector. Inspect only candidates for the requested language.
+			physical, err := ResolveRegisteredProjectDirectory(e.root, row.WorkspacePath)
+			if err != nil || projectBindingPathIdentity(physical) != pathIdentity {
+				continue
+			}
+		}
+		if row.Language != e.language || row.WorkspaceKey != e.key || selected {
 			return errProjectBindingAmbiguous
 		}
 		selected = true

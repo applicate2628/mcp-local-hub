@@ -388,7 +388,7 @@ func (r *Registry) Remove(workspaceKey, language string) {
 	r.Workspaces = kept
 }
 
-// AllocatedPorts returns the set of ports currently assigned across all entries.
+// AllocatedPorts returns the ports in the loaded workspace rows without I/O.
 func (r *Registry) AllocatedPorts() map[int]bool {
 	out := map[int]bool{}
 	for _, e := range r.Workspaces {
@@ -397,6 +397,29 @@ func (r *Registry) AllocatedPorts() map[int]bool {
 		}
 	}
 	return out
+}
+
+var errReadProjectDemandPorts = errors.New("read project demand port reservations")
+
+// checkedAllocatedPorts combines the loaded rows with project demand reservations.
+// Callers persisting an allocation hold the registry lock across this read and
+// their write. Pathless registries contain only their in-memory workspace rows.
+func (r *Registry) checkedAllocatedPorts() (map[int]bool, error) {
+	if r == nil {
+		return nil, errors.New("port allocation requires a workspace registry")
+	}
+	ports := r.AllocatedPorts()
+	if r.path == "" {
+		return ports, nil
+	}
+	projectPorts, err := r.projectDemandPorts()
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errReadProjectDemandPorts, err)
+	}
+	for port := range projectPorts {
+		ports[port] = true
+	}
+	return ports, nil
 }
 
 // ListByWorkspace returns every entry with the given workspace_key.
@@ -484,8 +507,8 @@ func (r *Registry) RemoveSerena(workspaceKey string) {
 	r.Remove(workspaceKey, SerenaLanguageSentinel)
 }
 
-// AllocateSerenaPort returns the first free port in pool that is NOT in
-// the registry's AllocatedPorts set. Unlike AllocatePort, it does not
+// AllocateSerenaPort returns the first port in pool without a workspace
+// assignment or project demand reservation. Unlike AllocatePort, it does not
 // attempt an OS-level bind probe — the serena daemon will bind the port
 // itself at spawn time, and the in-flight CLI does not need the probe to
 // reserve a port slot in workspaces.yaml. Returns ErrPortPoolExhausted
@@ -494,7 +517,10 @@ func (r *Registry) AllocateSerenaPort(pool config.PortPool) (int, error) {
 	if pool.Start <= 0 || pool.End < pool.Start {
 		return 0, fmt.Errorf("AllocateSerenaPort: invalid port pool {start=%d,end=%d}", pool.Start, pool.End)
 	}
-	taken := r.AllocatedPorts()
+	taken, err := r.checkedAllocatedPorts()
+	if err != nil {
+		return 0, err
+	}
 	for p := pool.Start; p <= pool.End; p++ {
 		if taken[p] {
 			continue
