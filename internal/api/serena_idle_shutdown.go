@@ -25,7 +25,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -179,46 +178,21 @@ func runSerenaWakeReadiness(ctx context.Context, taskName string, port int, read
 	return nil
 }
 
-// serenaStopReadCache is the FIX-5 hot-path guard. Every /serena/mcp request
-// classifies the daemon's stop via readSerenaUnifiedStopForTask, which used to
-// read+parse the full supervisor-intent.json (and walk the secure-read DACL
-// posture) UNCONDITIONALLY — even in steady state when no stop exists. This
-// cache memoizes the parsed stops sub-block using the same file-identity and
-// content-check policy as RegistrySnapshotObserver. Atomic replacement is
-// detected even when mtime and size are preserved. Every 32nd unchanged lookup
-// compares the anchored bytes, bounding staleness after an in-place rewrite
-// that also preserves the metadata. Unchanged bytes need no new decode.
-//
-// Correctness under concurrent writes: this cache backs ONLY the read-only stop
-// CLASSIFICATION (the lock-free read in WakeIdleSerenaDaemon). Every MUTATION
-// (WriteStopIntentIdleGuarded SET, ClearStopIntentIfReason compare-and-clear)
-// re-reads the file FRESH under the supervisor-intent flock and stays
-// authoritative — the cache never participates in a write decision. A write
-// concurrent with a cache hit can still be observed on the next lookup. An
-// in-place rewrite preserving all metadata may remain stale for at most the
-// next registrySnapshotCompareEvery lookups; it is not an immediate revocation
-// mechanism. Read/decode failures refuse the wake and leave the cache invalid.
+// This memo is only for read-only classification. SET and compare-and-clear
+// still re-read the authoritative file under the supervisor-intent lease.
 var serenaStopReadCache struct {
-	mu      sync.Mutex
-	path    string
-	info    os.FileInfo
-	bytes   []byte
-	stops   map[string]DaemonIntent // the parsed UnifiedStopsFile().Tasks; nil when the file is absent
-	valid   bool
-	lookups uint8
-	// Deterministic package-test seam; production uses the anchored reader.
-	readFnForTest func(string, func(string, string, map[string]any) error) ([]byte, error)
+	mu            sync.Mutex
+	path          string
+	stamp         stateCacheStamp
+	unchangedHits int
+	readFnForTest stateCacheReadFunc
+	stops         map[string]DaemonIntent
+	valid         bool
 }
 
-// ReadSerenaUnifiedStopForTask returns the current stop directive for taskName
-// from the UNIFIED supervisor-intent.json stops sub-block via the same
-// identity/content-checked cache WakeIdleSerenaDaemon uses. A missing intent file or
-// absent entry returns the zero DaemonIntent (Desired==""), which IsActiveStop
-// treats as "not a stop" (default-running). Read-only.
-//
-// A cache hit avoids reading and parsing. A replacement, changed metadata or
-// periodic content check re-reads under serenaStopReadCache.mu, then decodes only
-// changed bytes. Mutation decisions continue to use fresh flock-protected reads.
+// ReadSerenaUnifiedStopForTask returns the observed stop directive for taskName
+// from the supervisor-intent stops sub-block. A missing file or task returns
+// a zero DaemonIntent. The memo is not mutation authority.
 func ReadSerenaUnifiedStopForTask(taskName string) (DaemonIntent, error) {
 	return readSerenaUnifiedStopForTask(canonicalIntentTaskKey(taskName))
 }
@@ -241,74 +215,37 @@ func readSerenaUnifiedStopForTaskWithAuditSink(taskName string, sink func(level,
 		return DaemonIntent{}, fmt.Errorf("serena idle wake: resolve supervisor-intent path: %w", err)
 	}
 
-	serenaStopReadCache.mu.Lock()
-	defer serenaStopReadCache.mu.Unlock()
-
-	info, err := os.Stat(path)
-	if err != nil {
-		serenaStopReadCache.valid = false
-		if !os.IsNotExist(err) {
-			return DaemonIntent{}, fmt.Errorf("serena idle wake: stat supervisor-intent.json: %w", err)
+	memo := &serenaStopReadCache
+	memo.mu.Lock()
+	defer memo.mu.Unlock()
+	before, statErr := statStateCacheFile(path)
+	if statErr != nil {
+		memo.valid = false
+		if !os.IsNotExist(statErr) {
+			return DaemonIntent{}, fmt.Errorf("serena idle wake: stat supervisor-intent.json: %w", statErr)
 		}
-		// Absence is a fresh observation, not a reusable file-identity key.
-		serenaStopReadCache.path = path
-		serenaStopReadCache.info = nil
-		serenaStopReadCache.bytes = nil
-		serenaStopReadCache.stops = nil
-		serenaStopReadCache.lookups = 0
-		serenaStopReadCache.valid = true
+		// Absence has no file identity and cannot match an empty file.
+		memo.path, memo.stamp, memo.unchangedHits, memo.stops, memo.valid = path, stateCacheStamp{}, 0, nil, true
 		return DaemonIntent{}, nil
 	}
-
-	if serenaStopReadCache.valid &&
-		serenaStopReadCache.path == path &&
-		sameRegistryFileInfo(serenaStopReadCache.info, info) &&
-		serenaStopReadCache.lookups < registrySnapshotCompareEvery-1 {
-		serenaStopReadCache.lookups++
-		return serenaStopReadCache.stops[taskName], nil
+	if memo.valid && memo.path == path && memo.stamp.matches(before) && memo.unchangedHits < stateCacheCompareEvery-1 {
+		memo.unchangedHits++
+		return memo.stops[taskName], nil
 	}
-
-	reuseStops := serenaStopReadCache.valid && serenaStopReadCache.path == path && serenaStopReadCache.info != nil
-	serenaStopReadCache.valid = false
-	// Windows Stat may defer loading the file ID until SameFile. Resolve it
-	// before reading, so a replacement cannot supply the "before" identity.
-	if !os.SameFile(info, info) {
-		return DaemonIntent{}, fmt.Errorf("serena idle wake: cannot resolve supervisor-intent.json file identity")
+	memo.valid = false
+	raw, readErr := before.read(path, sink, memo.readFnForTest)
+	if readErr != nil {
+		return DaemonIntent{}, fmt.Errorf("serena idle wake: read supervisor-intent.json: %w", readErr)
 	}
-	read := ReadStateFileInodeAnchoredWithAuditSink
-	if serenaStopReadCache.readFnForTest != nil {
-		read = serenaStopReadCache.readFnForTest
+	intent, _, decodeErr := decodeSupervisorIntentFile(path, raw)
+	if decodeErr != nil {
+		return DaemonIntent{}, fmt.Errorf("serena idle wake: decode supervisor-intent.json: %w", decodeErr)
 	}
-	raw, rerr := read(path, sink)
-	if rerr != nil {
-		return DaemonIntent{}, fmt.Errorf("serena idle wake: read supervisor-intent.json: %w", rerr)
+	var stops map[string]DaemonIntent
+	if intent != nil {
+		stops = UnifiedStopsFile(intent, nil).Tasks
 	}
-	after, err := os.Stat(path)
-	if err != nil {
-		return DaemonIntent{}, fmt.Errorf("serena idle wake: stat supervisor-intent.json after read: %w", err)
-	}
-	if !sameRegistryFileInfo(info, after) {
-		// Do not publish old bytes under a replacement's identity. The caller's
-		// next attempt takes a fresh observation through this same owner.
-		return DaemonIntent{}, fmt.Errorf("serena idle wake: supervisor-intent.json changed during anchored read")
-	}
-	stops := serenaStopReadCache.stops
-	if !reuseStops || !bytes.Equal(serenaStopReadCache.bytes, raw) {
-		intent, _, rerr := decodeSupervisorIntentFile(path, raw)
-		if rerr != nil {
-			return DaemonIntent{}, fmt.Errorf("serena idle wake: decode supervisor-intent.json: %w", rerr)
-		}
-		stops = nil
-		if intent != nil {
-			stops = UnifiedStopsFile(intent, nil).Tasks
-		}
-	}
-	serenaStopReadCache.path = path
-	serenaStopReadCache.info = after
-	serenaStopReadCache.bytes = raw
-	serenaStopReadCache.stops = stops
-	serenaStopReadCache.lookups = 0
-	serenaStopReadCache.valid = true
+	memo.path, memo.stamp, memo.unchangedHits, memo.stops, memo.valid = path, before, 0, stops, true
 	return stops[taskName], nil
 }
 

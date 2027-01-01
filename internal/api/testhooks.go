@@ -231,7 +231,7 @@ func SetDaemonStateRootForTest(root string) (restore func()) {
 	orig := daemonStateRootOverride
 	daemonStateRootOverride = root
 	// FIX-5: the serena stop-read cache is keyed by the supervisor-intent path
-	// (which changes with the state root), identity and checked content. Reset it on
+	// (which changes with the state root) AND the file (identity, size and modification time). Reset it on
 	// every state-root switch so a test that reuses a previously-seen path (or a
 	// fast-mtime-tick filesystem) never reads a stale cached classification from
 	// a prior test. Cheap and test-only.
@@ -274,9 +274,8 @@ func resetSerenaStopReadCache() {
 	serenaStopReadCache.valid = false
 	serenaStopReadCache.stops = nil
 	serenaStopReadCache.path = ""
-	serenaStopReadCache.info = nil
-	serenaStopReadCache.bytes = nil
-	serenaStopReadCache.lookups = 0
+	serenaStopReadCache.stamp = stateCacheStamp{}
+	serenaStopReadCache.unchangedHits = 0
 	serenaStopReadCache.readFnForTest = nil
 }
 
@@ -351,6 +350,20 @@ func SetTestCurrentWindowsUserFn(fn func() (string, error)) (restore func()) {
 	orig := currentWindowsUserFn
 	currentWindowsUserFn = fn
 	return func() { currentWindowsUserFn = orig }
+}
+
+// SetTestLivenessPrincipalSIDFn supplies the SID used by the fake setup scheduler
+// fixture. Native setup always uses the platform resolver.
+func SetTestLivenessPrincipalSIDFn(fn func() (string, error)) (restore func()) {
+	if !testing.Testing() {
+		panic("api.SetTestLivenessPrincipalSIDFn called outside a test binary")
+	}
+	if fn == nil {
+		panic("api.SetTestLivenessPrincipalSIDFn called with nil resolver")
+	}
+	prev := livenessPrincipalSIDFn
+	livenessPrincipalSIDFn = fn
+	return func() { livenessPrincipalSIDFn = prev }
 }
 
 // SetClientWriteFallbackForTest reverts the client-adapter writer hook

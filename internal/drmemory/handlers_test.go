@@ -360,7 +360,7 @@ func (*fakeErr) Error() string { return "spawn failed: access denied" }
 // probe seam — never spawning the real (slow) drmemory.exe.
 func TestStatusTool_Available(t *testing.T) {
 	ds := &DrMemoryServer{
-		probeVersion: func() (string, string, bool) {
+		probeVersion: func(context.Context) (string, string, bool) {
 			return `C:\fake\drmemory.exe`, "Dr. Memory version 2.6.0 build 0", true
 		},
 	}
@@ -390,7 +390,7 @@ func TestStatusTool_Available(t *testing.T) {
 // cannot resolve drmemory.exe (no install).
 func TestStatusTool_Unavailable(t *testing.T) {
 	ds := &DrMemoryServer{
-		probeVersion: func() (string, string, bool) {
+		probeVersion: func(context.Context) (string, string, bool) {
 			return "", "", false
 		},
 	}
@@ -418,7 +418,7 @@ func TestStatusTool_Unavailable(t *testing.T) {
 // version is empty (a present install must never report available:false).
 func TestStatusTool_AvailableVersionUnknown(t *testing.T) {
 	ds := &DrMemoryServer{
-		probeVersion: func() (string, string, bool) {
+		probeVersion: func(context.Context) (string, string, bool) {
 			return `C:\fake\drmemory.exe`, "", true
 		},
 	}
@@ -449,5 +449,33 @@ func TestDrmemoryEnabledRequiresExplicitOptIn(t *testing.T) {
 	t.Setenv(enableUnsafeDrmemoryEnv, "1")
 	if !drmemoryEnabled() {
 		t.Fatal("drmemory should be enabled with opt-in =1")
+	}
+}
+
+func TestRunTool_UnreadableReportPreservesOutput(t *testing.T) {
+	image, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	t.Setenv("LOCALAPPDATA", home)
+	t.Setenv("XDG_CACHE_HOME", home)
+	ds := &DrMemoryServer{
+		findExe: func() (string, error) { return image, nil },
+		run:     defaultRun,
+	}
+	reply, err := ds.runTool(t.Context(), newRequest(t, map[string]any{
+		"exe": reportFixtureTarget, "cwd": t.TempDir(),
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got runResult
+	if err := json.Unmarshal([]byte(contentText(t, reply)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Error == "" || got.ExitCode != 0 || filepath.Base(got.ResultsPath) != "results.txt" ||
+		!strings.Contains(got.Stderr, "report fixture ran") || got.CommandLine == "" {
+		t.Fatalf("unreadable report lost error or completed-run metadata: %+v", got)
 	}
 }

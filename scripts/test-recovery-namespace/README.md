@@ -54,6 +54,16 @@ Go duration strings up to ten minutes. Each process has a separate ten-second
 cleanup bound. The Go bootstrap above is ordinary compilation of the launcher;
 an invoking automation should also bound that outer command.
 
+The default `-scope full` uses the complete fixture, including one private
+owner-assignment attempt. Add `-scope without-wrong-owner` to the launcher
+command for partial diagnostics. This selects the two handle tests and six
+boundary cases. To report success, the launcher requires the exact test start
+and pass events, four original-actor handle observations, and absence of both
+`temp\wrong-owner-fixture` and `proof\wrong-owner-attempt.json`. The launcher
+marks the output as **PARTIAL**, records the scope and selector in
+`proof\inputs.json`, and reports actual wrong-owner receiving as **UNVERIFIED**.
+The launcher accepts only the two named scopes.
+
 The launcher prints the fresh evidence directory. It retains that directory
 on success and failure so the result can be inspected. It never reuses or
 automatically removes a previous evidence directory.
@@ -105,11 +115,11 @@ object after verifying its exact recorded junction target.
 | `WrongOwner` | Prepares the exact `temp\wrong-owner-fixture` directory and makes one owner-assignment call for Builtin Users (`S-1-5-32-545`), which is outside the product's owner allowlist. It reads back the actual owner and records success or the Windows error. |
 | `Handles` | Opens the live actor for observation, verifies its executable is the exact private `bin\api.test.exe`, and calls `GetProcessHandleCount`. It records the real count, PID, creation `FILETIME`, and image path. |
 
-No privilege adjustment or elevation is attempted for `WrongOwner`. A normal
-token may be unable to assign the requested owner. In that case the existing
-test logs **UNVERIFIED actual wrong-owner receiving**, and the launcher repeats
-that limitation. A refused assignment is not evidence that the production
-reader rejected an actual foreign owner.
+The full scope attempts the owner assignment inside the `wrong_owner` subtest
+using the ordinary token. If the assignment succeeds, the test requires
+`ErrWrongOwner` from the production reader and an unchanged snapshot. If
+Windows refuses the assignment, the subtest skips with **UNVERIFIED actual
+wrong-owner receiving**, and the launcher repeats that limitation.
 
 The two handle tests require equality of their actual before/after counts.
 The launcher additionally requires all four observations to match the original
@@ -119,8 +129,8 @@ count is never substituted for an observed count.
 ## Evidence and limits
 
 `proof` retains build/test output, process settlement observations, selected
-source and binary hashes, snapshots, all handle measurements, and the one
-owner-assignment result. These files include local paths and account security
+source and binary hashes, snapshots, all handle measurements, and in full
+scope the one owner-assignment result. These files include local paths and account security
 identifiers; inspect them privately rather than publishing them wholesale.
 
 The selected-source digest list is explicit in `inputs.json`; it is not a

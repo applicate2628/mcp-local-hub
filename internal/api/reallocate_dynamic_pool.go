@@ -1,11 +1,46 @@
 package api
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"mcp-local-hub/internal/config"
 )
+
+var ErrLSPReallocationStale = errors.New("stale LSP port reallocation")
+
+func checkLSPReallocationIntent(current *SupervisorIntentFile, d SupervisorDaemon) (int, error) {
+	if current == nil {
+		return -1, fmt.Errorf("%w: supervisor intent missing", ErrLSPReallocationStale)
+	}
+	canonicalTask := canonicalIntentTaskKey(d.TaskName)
+	stop := supervisorStopArtifactsForTask(current, canonicalTask).stop
+	if stopped, _ := stop.IsActiveStop(time.Now().UTC()); stopped {
+		return -1, fmt.Errorf("%w: active stop in supervisor intent", ErrLSPReallocationStale)
+	}
+	idx := -1
+	for i := range current.Daemons {
+		if canonicalIntentTaskKey(current.Daemons[i].TaskName) != canonicalTask {
+			continue
+		}
+		if idx >= 0 {
+			return -1, fmt.Errorf("%w: duplicate supervisor intent descriptor", ErrLSPReallocationStale)
+		}
+		idx = i
+	}
+	if idx < 0 {
+		return -1, fmt.Errorf("%w: supervisor intent descriptor missing", ErrLSPReallocationStale)
+	}
+	live := current.Daemons[idx]
+	d.TaskName, live.TaskName = canonicalTask, canonicalTask
+	if supervisorIntentTargetFingerprint(&d) != supervisorIntentTargetFingerprint(&live) {
+		return -1, fmt.Errorf("%w: supervisor intent descriptor changed", ErrLSPReallocationStale)
+	}
+	return idx, nil
+}
 
 // ReallocateDynamicPoolPort performs the atomic, crash-consistent port move for
 // ONE dynamic-pool proxy descriptor (serena / workspace-LSP) whose loopback pool
@@ -41,6 +76,84 @@ import (
 // reserved new port, and both stores are rewritten consistently (never a
 // cross-daemon double-alloc, never a permanent LSP brick).
 func ReallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaemon) (newPort int, err error) {
+	var lease *LSPRegistrationLease
+	newPort, lease, err = ReallocateDynamicPoolPortHeld(registryPath, intentPath, d, func() bool { return true })
+	if lease != nil {
+		defer releaseAndJoinApplied(&err, lease.Release, "reallocate: release LSP registration lease", newPort > 0)
+	}
+	return newPort, err
+}
+
+// ReallocateDynamicPoolPortHeld requires a current predicate for LSP writes.
+// The caller must release any nonnil lease, even when err is nonnil.
+func ReallocateDynamicPoolPortHeld(registryPath, intentPath string, d SupervisorDaemon, current func() bool) (newPort int, lease *LSPRegistrationLease, err error) {
+	if !IsWorkspaceLSPProxyDescriptor(d) {
+		newPort, err = reallocateDynamicPoolPort(registryPath, intentPath, d, nil, nil)
+		return newPort, nil, err
+	}
+
+	if current == nil || !current() {
+		return 0, nil, ErrLSPReallocationStale
+	}
+	r := NewRegistry(registryPath)
+	expected, err := func() (entry WorkspaceEntry, err error) {
+		unlock, err := r.Lock()
+		if err != nil {
+			return entry, err
+		}
+		defer ReleaseAndJoin(&err, unlock, "reallocate: unlock registry snapshot")
+		if err = r.Load(); err != nil {
+			return entry, err
+		}
+		rowIdx, err := findDynamicPoolPortRow(r.Workspaces, canonicalIntentTaskKey(d.TaskName), d.TaskName, true)
+		if err != nil {
+			return entry, err
+		}
+		return r.Workspaces[rowIdx], nil
+	}()
+	if err != nil {
+		return 0, nil, err
+	}
+	if d.LSPRegistrationID != expected.LSPRegistrationID {
+		return 0, nil, fmt.Errorf("%w: registration ID changed for task %q", ErrLSPReallocationStale, d.TaskName)
+	}
+	language := expected.Language
+	if language == "" || language == SerenaLanguageSentinel {
+		return 0, nil, fmt.Errorf("%w: no LSP language for task %q", ErrLSPReallocationStale, d.TaskName)
+	}
+	path, err := CanonicalWorkspacePathForCleanup(expected.WorkspacePath)
+	if err != nil {
+		return 0, nil, err
+	}
+	lease, err = r.claimLSPRegistration(context.Background(), WorkspaceKey(path), expected.WorkspaceKey, []string{language})
+	if err != nil {
+		return 0, lease, err
+	}
+	newPort, err = reallocateDynamicPoolPort(registryPath, intentPath, d, &expected, current)
+	return newPort, lease, err
+}
+
+func findDynamicPoolPortRow(rows []WorkspaceEntry, wantKey, taskName string, unique bool) (int, error) {
+	rowIdx := -1
+	for i := range rows {
+		if canonicalIntentTaskKey(rows[i].TaskName) != wantKey {
+			continue
+		}
+		if !unique {
+			return i, nil
+		}
+		if rowIdx >= 0 {
+			return -1, fmt.Errorf("%w: multiple workspaces.yaml rows for task %q", ErrLSPReallocationStale, taskName)
+		}
+		rowIdx = i
+	}
+	if rowIdx < 0 {
+		return -1, fmt.Errorf("reallocate: no workspaces.yaml row for task %q; cannot move its port without a registry row", taskName)
+	}
+	return rowIdx, nil
+}
+
+func reallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaemon, expected *WorkspaceEntry, stillCurrent func() bool) (newPort int, err error) {
 	isSerena := IsSerenaProxyDescriptor(d)
 	isLSP := IsWorkspaceLSPProxyDescriptor(d)
 	if !isSerena && !isLSP {
@@ -68,15 +181,24 @@ func ReallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 	// of this leading-backslash normalization (the cli canonicalizer is unreachable
 	// from here).
 	wantKey := canonicalIntentTaskKey(d.TaskName)
-	rowIdx := -1
-	for i := range reg.Workspaces {
-		if canonicalIntentTaskKey(reg.Workspaces[i].TaskName) == wantKey {
-			rowIdx = i
-			break
+	rowIdx, lookupErr := findDynamicPoolPortRow(reg.Workspaces, wantKey, d.TaskName, expected != nil)
+	if lookupErr != nil {
+		return 0, lookupErr
+	}
+	if expected != nil {
+		entry := reg.Workspaces[rowIdx]
+		if entry.LSPRegistrationID != d.LSPRegistrationID || !registrationRegistryRowsMatch(entry, *expected) {
+			return 0, fmt.Errorf("%w: registry row changed for task %q", ErrLSPReallocationStale, d.TaskName)
 		}
 	}
-	if rowIdx < 0 {
-		return 0, fmt.Errorf("reallocate: no workspaces.yaml row for task %q; cannot move its port without a registry row", d.TaskName)
+	if isLSP {
+		current, err := ReadSupervisorIntent(intentPath)
+		if err != nil {
+			return 0, fmt.Errorf("read supervisor intent before LSP port allocation: %w", err)
+		}
+		if _, err := checkLSPReallocationIntent(current, d); err != nil {
+			return 0, fmt.Errorf("before LSP port allocation: %w", err)
+		}
 	}
 
 	pool, err := reallocPoolForDescriptor(d, isSerena)
@@ -97,6 +219,9 @@ func ReallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 
 	// Step 3: registry row → new port FIRST (atomic temp+rename; Save is the
 	// lock-held variant — we already hold reg.Lock()).
+	if expected != nil && (stillCurrent == nil || !stillCurrent()) {
+		return 0, fmt.Errorf("%w: worker no longer current for task %q", ErrLSPReallocationStale, d.TaskName)
+	}
 	reg.Workspaces[rowIdx].Port = newPort
 	if err := reg.Save(); err != nil {
 		return 0, fmt.Errorf("reallocate: save registry with new port %d: %w", newPort, err)
@@ -116,14 +241,25 @@ func ReallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 		// + serena self-validate reject. Mutating the slice element in place keeps
 		// Port + argv + RuntimeSpec provably consistent.
 		idx := -1
-		for i := range f.Daemons {
-			if canonicalIntentTaskKey(f.Daemons[i].TaskName) == wantKey {
-				idx = i
-				break
+		if isLSP {
+			checked, err := checkLSPReallocationIntent(f, d)
+			if err != nil {
+				return false, fmt.Errorf("before LSP port mutation: %w", err)
 			}
-		}
-		if idx < 0 {
-			return false, fmt.Errorf("reallocate: descriptor %q not present in supervisor-intent", d.TaskName)
+			if expected != nil && (stillCurrent == nil || !stillCurrent()) {
+				return false, fmt.Errorf("%w: worker no longer current for task %q", ErrLSPReallocationStale, d.TaskName)
+			}
+			idx = checked
+		} else {
+			for i := range f.Daemons {
+				if canonicalIntentTaskKey(f.Daemons[i].TaskName) == wantKey {
+					idx = i
+					break
+				}
+			}
+			if idx < 0 {
+				return false, fmt.Errorf("reallocate: descriptor %q not present in supervisor-intent", d.TaskName)
+			}
 		}
 		// applyReallocatedPortToDescriptor is the SINGLE owner of the "move a
 		// dynamic-pool descriptor to newPort" mutation (Port field + --port argv +

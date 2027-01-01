@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os/exec"
+	"sync/atomic"
 
 	"mcp-local-hub/internal/oneapi"
 	"mcp-local-hub/internal/process"
@@ -84,6 +85,19 @@ func runCaptureLimited(ctx context.Context, binPath, workingDir string, args []s
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
+	// CommandContext can report a killed analyzer as an ordinary ExitError.
+	// Record only an acknowledged kill: a late ctx.Err() alone cannot
+	// invalidate diagnostics from an analyzer that already finished.
+	var canceled atomic.Bool
+	if cancel := cmd.Cancel; cancel != nil {
+		cmd.Cancel = func() error {
+			err := cancel()
+			if err == nil {
+				canceled.Store(true)
+			}
+			return err
+		}
+	}
 	err := cmd.Run()
 	res := &captureResult{Stdout: stdout.Bytes(), Stderr: stderr.Bytes()}
 	// When the cap is hit we close our reader side; the child may then exit with a
@@ -94,6 +108,9 @@ func runCaptureLimited(ctx context.Context, binPath, workingDir string, args []s
 	}
 	if err == nil {
 		return res, nil
+	}
+	if canceled.Load() {
+		return nil, ctx.Err()
 	}
 	if ee, ok := err.(*exec.ExitError); ok {
 		res.ExitCode = ee.ExitCode()

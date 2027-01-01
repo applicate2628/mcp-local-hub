@@ -182,7 +182,9 @@ type reconcileTestFixture struct {
 
 func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *reconcileTestFixture {
 	t.Helper()
-	tmpHome := apitest.HardenedTempDir(t)
+	// These tests own the supplied daemon set; route seeding has separate coverage.
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
+	tmpHome := apitest.ShortHardenedTempDir(t)
 	// handleReconcile's apply-mode branch now calls
 	// RepairSerenaIntentFromRegistry(deps.stateDir), which resolves the
 	// WORKSPACE REGISTRY through api.DefaultRegistryPath() — a resolver
@@ -196,6 +198,12 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 	// supervisor-intent.json so both resolvers agree.
 	t.Setenv("LOCALAPPDATA", tmpHome)
 	t.Setenv("XDG_STATE_HOME", tmpHome)
+	return newReconcileTestFixtureInStateDir(t, tmpHome, intent)
+}
+
+// The caller owns the isolated state and the separate registry environment.
+func newReconcileTestFixtureInStateDir(t *testing.T, tmpHome string, intent *api.SupervisorIntentFile) *reconcileTestFixture {
+	t.Helper()
 	intentPath := filepath.Join(tmpHome, "supervisor-intent.json")
 	if intent == nil {
 		intent = &api.SupervisorIntentFile{Version: 1}
@@ -232,22 +240,17 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 	loop.RegisterHandler(func(ev api.LoopEvent) {
 		switch ev.Kind {
 		case evReapScan:
-			prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-			updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-			stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-			ctrl.handleReapScan(prev, updated, stops)
-			if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-				close(doneCh)
-			}
+			ctrl.consumeReapScan(ev, func(delta api.LoopEvent) {
+				postedCount.Add(1)
+				postedCh <- delta
+			})
 			return
 		case evReapFollowup:
 			generation, _ := ev.Body[reapFollowupGenerationBodyKey].(int)
 			ctrl.handleReapFollowup(ev.TaskName, generation)
 			return
 		case evControllerBarrier:
-			if done, ok := ev.Body[controllerBarrierResultBodyKey].(chan struct{}); ok {
-				close(done)
-			}
+			ctrl.handleControllerBarrier(ev)
 			return
 		}
 		postedCount.Add(1)
@@ -1801,13 +1804,7 @@ func TestReconcileApply_CacheRefreshObservableBeforeReturn(t *testing.T) {
 			default:
 			}
 			<-gate
-			prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-			updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-			stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-			ctrl.handleReapScan(prev, updated, stops)
-			if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-				close(doneCh)
-			}
+			ctrl.consumeReapScan(ev, ctrl.handleLoopEvent)
 			return
 		}
 	})
@@ -1956,7 +1953,7 @@ func TestReconcileApply_SyncBarrierBoundedOnFullStoppedLoop(t *testing.T) {
 		// Pre-fix: the blocking Post on a full/stopped loop hangs here forever.
 		// Post-fix: PostCtx returns DeadlineExceeded within ~80ms and the barrier
 		// returns.
-		ctrl.refreshSupervisorIntentSync(updated, stops)
+		ctrl.refreshSupervisorIntentSync(updated, stops, mcpFrontRouteObservation{})
 		close(returned)
 	}()
 

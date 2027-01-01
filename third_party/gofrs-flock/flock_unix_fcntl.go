@@ -275,21 +275,19 @@ func (f *Flock) Unlock() error {
 	return f.unlockLegacyLocked()
 }
 
-func (f *Flock) unlockLocked() error {
+func (f *Flock) unlockLocked() (unlockErr, closeErr error) {
 
 	// If we aren't locked or if the lockfile instance is nil
 	// just return a nil error because we are unlocked.
 	if (!f.l && !f.r) || f.fh == nil {
-		return nil
+		return nil, nil
 	}
 
 	if err := f.doUnlock(); err != nil {
-		return err
+		return err, nil
 	}
 
-	f.reset()
-
-	return nil
+	return nil, f.reset()
 }
 
 // https://github.com/golang/go/blob/09aeb6e33ab426eff4676a3baf694d5a3019e9fc/src/cmd/go/internal/lockedfile/internal/filelock/filelock_fcntl.go#L163

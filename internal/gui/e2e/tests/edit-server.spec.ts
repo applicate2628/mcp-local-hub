@@ -1,32 +1,5 @@
-import { test, expect } from "../fixtures/hub";
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// serversDir matches what defaultManifestDir() (internal/api/scan.go) returns
-// in the E2E environment. The binary lives at e2e/bin/mcphub.exe and probes:
-//   1. exeDir/servers         = e2e/bin/servers/   (sibling, first match wins)
-//   2. exeDir/../servers      = e2e/servers/       (parent)
-//   3. fallback (PR #11)      = e2e/bin/servers/   (after CWD fallback removed)
-//
-// After the first add-server test calls /api/manifest/create, the binary
-// creates e2e/bin/servers/ via the fallback path. Every subsequent request
-// then resolves to e2e/bin/servers/ (sibling check succeeds). Seeds must
-// therefore target bin/servers/ to be visible to the binary — otherwise
-// seedManifest writes to e2e/servers/ but the binary reads from bin/servers/
-// and the form loads empty. global-setup.ts wipes BOTH dirs at run start.
-const serversDir = resolve(__dirname, "..", "bin", "servers");
-
-// seedManifest writes <name>/manifest.yaml into e2e/bin/servers/ so the
-// GUI binary can serve it via /api/manifest/get?name=<name>. Uses unique
-// name prefixes to avoid collisions when workers > 1 (CI).
-function seedManifest(name: string, yaml: string): void {
-  const dir = join(serversDir, name);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "manifest.yaml"), yaml, "utf-8");
-}
+import { test, expect, manifestPath, seedManifest } from "../fixtures/hub";
+import { writeFileSync, readFileSync } from "node:fs";
 
 test.describe("Edit server screen", () => {
   // -----------------------------------------------------------------------
@@ -37,6 +10,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-load",
       [
         "name: e2e-edit-load",
@@ -67,6 +41,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-disabled",
       [
         "name: e2e-edit-disabled",
@@ -94,6 +69,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-save",
       [
         "name: e2e-edit-save",
@@ -120,7 +96,7 @@ test.describe("Edit server screen", () => {
     await expect(page.locator('[data-action="reinstall"]')).toBeVisible();
     // On-disk YAML must reflect the new command.
     const onDisk = readFileSync(
-      join(serversDir, "e2e-edit-save", "manifest.yaml"),
+      manifestPath(hub, "e2e-edit-save"),
       "utf-8",
     );
     expect(onDisk).toContain("command:");
@@ -134,6 +110,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-force",
       [
         "name: e2e-edit-force",
@@ -154,7 +131,7 @@ test.describe("Edit server screen", () => {
     // Simulate an external write to disk while the user had the form open.
     // This changes the on-disk hash so the subsequent Save will 409.
     writeFileSync(
-      join(serversDir, "e2e-edit-force", "manifest.yaml"),
+      manifestPath(hub, "e2e-edit-force"),
       [
         "name: e2e-edit-force",
         "kind: global",
@@ -180,7 +157,7 @@ test.describe("Edit server screen", () => {
     );
     // The on-disk file must reflect the user's command (node, not python).
     const final = readFileSync(
-      join(serversDir, "e2e-edit-force", "manifest.yaml"),
+      manifestPath(hub, "e2e-edit-force"),
       "utf-8",
     );
     expect(final).toContain("node");
@@ -196,6 +173,7 @@ test.describe("Edit server screen", () => {
   }) => {
     // Inject a daemon with an unknown field — hasNestedUnknown returns true.
     seedManifest(
+      hub,
       "e2e-edit-readonly",
       [
         "name: e2e-edit-readonly",
@@ -264,6 +242,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-guard",
       [
         "name: e2e-edit-guard",
@@ -303,6 +282,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-matrix",
       [
         "name: e2e-edit-matrix",
@@ -340,6 +320,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-advanced",
       [
         "name: e2e-edit-advanced",
@@ -375,6 +356,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-rename",
       [
         "name: e2e-edit-rename",
@@ -416,6 +398,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-hashcancel",
       [
         "name: e2e-edit-hashcancel",
@@ -449,6 +432,7 @@ test.describe("Edit server screen", () => {
     hub,
   }) => {
     seedManifest(
+      hub,
       "e2e-edit-hashaccept",
       [
         "name: e2e-edit-hashaccept",
@@ -498,6 +482,7 @@ test.describe("Edit server screen", () => {
     // renders when daemons.length >= 4; read-only mode requires ALL inputs
     // disabled.
     seedManifest(
+      hub,
       "e2e-matrix-ro",
       [
         "name: e2e-matrix-ro",
@@ -594,6 +579,7 @@ test.describe("Edit server screen", () => {
     const name = "e2e-reload-nested";
     // Start clean: no nested-unknown.
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -611,6 +597,7 @@ daemons:
     await page.locator("#field-command").fill("new");
     // Simulate an external edit that ALSO adds a nested-unknown field.
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -640,6 +627,7 @@ daemons:
   test("Paste YAML button is disabled in edit mode", async ({ page, hub }) => {
     const name = "e2e-paste-disabled-in-edit";
     seedManifest(
+      hub,
       name,
       `name: ${name}
 kind: global
@@ -673,6 +661,7 @@ daemons:
     const dirName = "e2e-legacy-name";
     const yamlNameField = "Legacy_Server_UPPER";
     seedManifest(
+      hub,
       dirName,
       `name: ${yamlNameField}
 kind: global

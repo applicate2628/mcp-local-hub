@@ -23,10 +23,32 @@ type GenerateOpts struct {
 	WorkspaceFolder string
 }
 
+// ManagedRecipeGenericManifestError reports why the generic installer cannot
+// handle this entry. It is independent of host availability probes.
+func (e *MarketplaceEntry) ManagedRecipeGenericManifestError() error {
+	if e.ManagedRecipe == "" {
+		return nil
+	}
+	return fmt.Errorf("entry %q uses managed recipe %q; this client cannot generate a generic manifest for it", e.ID, e.ManagedRecipe)
+}
+
 // GenerateDraftManifest projects a catalog entry into draft YAML.
 // Returns (yaml, warnings, error). Warnings are operator-facing
 // stderr lines; the YAML is operator-facing stdout content.
 func GenerateDraftManifest(e *MarketplaceEntry, opts GenerateOpts) (string, []string, error) {
+	if e.Kind == MarketplaceProjectProviderKind {
+		return "", nil, fmt.Errorf("entry %q describes a project provider and cannot generate a server manifest", e.ID)
+	}
+	if err := e.ManagedRecipeGenericManifestError(); err != nil {
+		return "", nil, err
+	}
+	if marker := kiCadMarketplaceInstallGlob(e); marker != "" {
+		binding, reason := resolveKiCadMarketplaceInstall(e, marker)
+		if binding.path == "" {
+			return "", nil, admissionErrorFromFinding(availabilityProbeBlocker(e.Availability, e.ID, reason))
+		}
+		e = binding.project(e, marker)
+	}
 	switch e.Transport {
 	case "stdio":
 		return generateCommandDraft(e, opts, config.TransportStdioBridge)

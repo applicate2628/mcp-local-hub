@@ -99,13 +99,13 @@ func TestF4ParentPostTokenFaultAdmission(t *testing.T) {
 	if !f4AllowedCell(cell) || !f4NeedsBarrier(cell) {
 		t.Error("post-token fault has no external parent and custodian barrier owner")
 	}
-	if f4AllowedFault(cell, "") || !f4AllowedFault(cell, "observer_stop_deadline") || !f4AllowedFault(cell, "continue_failed") {
-		t.Error("post-token held-cancel must select only admitted stop-deadline and continue-failure faults")
+	if f4AllowedFault(cell, "") || !f4AllowedFault(cell, "observer_stop_deadline") || !f4AllowedFault(cell, "continue_failed") || !f4AllowedFault(cell, "detach_failed") {
+		t.Error("post-token held-cancel lacks exact admitted stop, Continue or detach failure")
 	}
 	// The remaining accepted PAO faults stay explicitly non-runnable until
 	// their own custodian/finalizer oracle is implemented and verified.
 	for _, fault := range []string{
-		"detach_failed", "target_job_terminate_failed",
+		"target_job_terminate_failed",
 		"target_job_close_failed", "child_wait_unsettled", "stdin_join_fault", "stdout_eof_fault",
 		"stderr_eof_fault", "late_status", "guardian_close_failed",
 	} {
@@ -119,6 +119,13 @@ func TestF4ParentPostTokenContinueFailureCauseIsExact(t *testing.T) {
 	cause, name := f4ExpectedCause("posttoken_held_cancel", "continue_failed")
 	if cause != cstwatchdogwire.CauseChildFault || name != "continue_failed" {
 		t.Fatalf("continue failure cause not selected: id=%d name=%q", cause, name)
+	}
+}
+
+func TestF4ParentPostTokenDetachFailureCauseIsExact(t *testing.T) {
+	cause, name := f4ExpectedCause("posttoken_held_cancel", "detach_failed")
+	if cause != cstwatchdogwire.CauseChildFault || name != "detach_failed" {
+		t.Fatalf("detach failure cause not selected: id=%d name=%q", cause, name)
 	}
 }
 

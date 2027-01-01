@@ -3,12 +3,14 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import threading
 import time
 from collections.abc import Mapping, Sequence
-from contextlib import suppress
+from contextlib import ExitStack
 from pathlib import Path
 
-from .jobs import JobContext
+from .aedt_discovery import aedt_candidates, file_product_version
+from .jobs import JobCancelled, JobContext, JobTimedOut
 from .safety import require_windows
 
 CONFIGURE_SCRIPT = r"""# -*- coding: utf-8 -*-
@@ -122,23 +124,23 @@ finally:
 
 def find_ansysedt(environ: Mapping[str, str] | None = None) -> Path:
     require_windows()
-    env = os.environ if environ is None else environ
-    override = env.get("MCPHUB_ANSYSEDT_EXE", "").strip()
+    override, candidates = aedt_candidates(environ)
     if override:
-        candidate = Path(override).resolve()
-        if candidate.is_file() and candidate.name.lower() == "ansysedt.exe":
-            return candidate
+        if candidates:
+            return candidates[0]
         raise FileNotFoundError("MCPHUB_ANSYSEDT_EXE is not a regular ansysedt.exe")
 
-    roots = [Path(env[name]) for name in ("ProgramFiles", "ProgramW6432") if env.get(name)]
-    candidates: set[Path] = set()
-    for root in roots:
-        candidates.update(root.glob("ANSYS Inc/v*/AnsysEM/ansysedt.exe"))
-        candidates.update(root.glob("AnsysEM/AnsysEM*/Win64/ansysedt.exe"))
-    regular = sorted((path.resolve() for path in candidates if path.is_file()), reverse=True)
+    # Keep legacy installations without readable metadata behind versioned ones.
+    regular = []
+    for candidate in candidates:
+        try:
+            version = tuple(map(int, file_product_version(candidate).split(".")))
+        except OSError:
+            version = ()
+        regular.append((version, candidate))
     if not regular:
         raise FileNotFoundError("Ansys Electronics Desktop executable was not found")
-    return regular[0]
+    return max(regular)[1]
 
 
 def aedt_command(
@@ -171,27 +173,39 @@ def batch_failure_code(text: str) -> str | None:
     return None
 
 
-def terminate_process_tree(process: subprocess.Popen[bytes]) -> None:
+# Retain the original handles when bounded teardown cannot verify exit.
+_pending_processes: set[subprocess.Popen[bytes]] = set()
+_pending_processes_lock = threading.Lock()
+
+def _stop_process_handle(ctx: JobContext, process: subprocess.Popen[bytes]) -> bool:
+    if process.poll() is None:
+        ctx.cleanup("stop AEDT process", process.kill)
+    return ctx.cleanup("wait for AEDT process exit", lambda: process.wait(timeout=15))
+
+
+def terminate_process_tree(ctx: JobContext, process: subprocess.Popen[bytes]) -> bool:
+    """Confirm a stop only when the owned tree stop succeeds and the original process exits."""
     if process.poll() is not None:
-        return
+        return False
     system_root = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
     taskkill = system_root / "System32" / "taskkill.exe"
-    if taskkill.is_file():
-        with suppress(Exception):
-            subprocess.run(
-                [str(taskkill), "/PID", str(process.pid), "/T", "/F"],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=15,
-                check=False,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-    if process.poll() is None:
-        with suppress(Exception):
-            process.kill()
-    with suppress(Exception):
-        process.wait(timeout=15)
+
+    def stop_tree() -> None:
+        stopped = subprocess.run(
+            [str(taskkill), "/PID", str(process.pid), "/T", "/F"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if stopped.returncode != 0:
+            raise RuntimeError(f"AEDT process tree stop exited with code {stopped.returncode}")
+
+    confirmed = taskkill.is_file() and ctx.cleanup("stop AEDT process tree", stop_tree)
+    reaped = _stop_process_handle(ctx, process)
+    return confirmed and reaped
 
 
 def run_aedt_process(
@@ -209,25 +223,65 @@ def run_aedt_process(
     merged_env = os.environ.copy()
     if environ is not None:
         merged_env.update(environ)
-    with output_log.open("wb") as stream:
-        process = subprocess.Popen(
-            list(command),
-            cwd=ctx.output_dir,
-            env=merged_env,
-            stdin=subprocess.DEVNULL,
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            creationflags=creationflags,
-        )
-        ctx.install_cancel(lambda: terminate_process_tree(process))
+    with ExitStack() as launch_resources:
+        with _pending_processes_lock:
+            exited = {process for process in _pending_processes if process.poll() is not None}
+            _pending_processes.difference_update(exited)
+            if _pending_processes:
+                raise RuntimeError(
+                    "AEDT cannot start while an earlier owned process still has unconfirmed exit"
+                )
+            ctx.check()
+            stream = launch_resources.enter_context(output_log.open("wb"))
+            process = subprocess.Popen(
+                list(command),
+                cwd=ctx.output_dir,
+                env=merged_env,
+                stdin=subprocess.DEVNULL,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+            )
+        stop_lock = threading.Lock()
+        interruption: JobCancelled | JobTimedOut | None = None
+        stop_attempted = False
+
+        def stop_for_request() -> None:
+            nonlocal interruption, stop_attempted
+            with stop_lock:
+                cause = ctx.interruption()
+                if cause is None or stop_attempted or process.poll() is not None:
+                    return
+                stop_attempted = True
+                if terminate_process_tree(ctx, process):
+                    interruption = cause
+
         try:
-            while process.poll() is None:
-                ctx.check()
+            ctx.install_cancel(stop_for_request)
+            while True:
+                if ctx.interruption() is not None:
+                    stop_for_request()
+                with stop_lock:
+                    if interruption is not None:
+                        raise interruption
+                    returncode = process.poll()
+                    if returncode is not None:
+                        return returncode
+                    if stop_attempted:
+                        raise RuntimeError("AEDT process exit could not be confirmed after a stop request")
                 time.sleep(min(0.2, max(0.01, ctx.remaining())))
-            return int(process.returncode or 0)
         finally:
-            if process.poll() is None:
-                terminate_process_tree(process)
-            else:
-                with suppress(Exception):
-                    process.wait(timeout=5)
+            ctx.remove_cancel(stop_for_request)
+            with stop_lock:
+                try:
+                    if process.poll() is None:
+                        if stop_attempted:
+                            _stop_process_handle(ctx, process)
+                        else:
+                            terminate_process_tree(ctx, process)
+                    elif not stop_attempted:
+                        ctx.cleanup("wait for AEDT process exit", lambda: process.wait(timeout=5))
+                finally:
+                    with _pending_processes_lock:
+                        if process.returncode is None:
+                            _pending_processes.add(process)

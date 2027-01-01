@@ -340,6 +340,30 @@ func (w *windowsScheduler) Stop(name string) error {
 	return err
 }
 
+func (w *windowsScheduler) StopOwnedWorkspaceTask(ctx context.Context, expected TaskSpec) error {
+	name := strings.TrimPrefix(expected.Name, `\`)
+	if ctx == nil || name == "" || strings.Contains(name, `\`) || !filepath.IsAbs(expected.Command) || !filepath.IsAbs(expected.WorkingDir) || len(expected.Args) == 0 {
+		return fmt.Errorf("%w: incomplete workspace task stop expectation", ErrTaskCorrupt)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	result, err := schedulerCOM(ctx, schedulerCOMRequest{
+		Operation:          "stop_owned_workspace",
+		Name:               `\` + name,
+		ExpectedCommand:    expected.Command,
+		ExpectedArguments:  joinTaskArgs(expected.Args),
+		ExpectedWorkingDir: expected.WorkingDir,
+	})
+	if err != nil {
+		return err
+	}
+	if !result.Stopped {
+		return fmt.Errorf("%w: workspace task owner did not confirm its original instance stopped", ErrUnavailable)
+	}
+	return nil
+}
+
 // statusQueryTimeout bounds the per-task `schtasks /Query`. Measured at ~177ms
 // on a loaded reference host, so 15s never cuts a healthy answer; its job is to
 // stop a wedged schtasks child from blocking the caller forever. Status sits on
@@ -363,21 +387,44 @@ func (w *windowsScheduler) List(prefix string) ([]TaskStatus, error) {
 }
 
 func (w *windowsScheduler) ListContext(ctx context.Context, prefix string) ([]TaskStatus, error) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	response, err := schedulerCOM(ctx, schedulerCOMRequest{Operation: "list", Prefix: prefix})
+	snapshots, err := w.listOwnedTaskSnapshots(ctx, prefix)
 	if err != nil {
 		return nil, err
 	}
-	results := make([]TaskStatus, 0, len(response.Tasks))
+	results := make([]TaskStatus, 0, len(snapshots))
+	for _, snapshot := range snapshots {
+		results = append(results, snapshot.status)
+	}
+	return results, nil
+}
+
+type ownedTaskSnapshot struct {
+	status TaskStatus
+	xml    string
+}
+
+func (*noopScheduler) listOwnedTaskSnapshots(context.Context, string) ([]ownedTaskSnapshot, error) {
+	return nil, nil
+}
+
+// Keep XML private to the scheduler, paired with the owner and task identity
+// received in the same visible-task listing.
+func (w *windowsScheduler) listOwnedTaskSnapshots(ctx context.Context, prefix string) ([]ownedTaskSnapshot, error) {
+	response, err := schedulerCOM(ctx, schedulerCOMRequest{Operation: "list", Prefix: prefix})
+	if err != nil {
+		if ctx != nil && ctx.Err() != nil {
+			return nil, errors.Join(ctx.Err(), err)
+		}
+		return nil, err
+	}
+	results := make([]ownedTaskSnapshot, 0, len(response.Tasks))
 	for _, task := range response.Tasks {
 		status, statusErr := taskStatusFromCOM(task)
 		if statusErr != nil {
 			return nil, statusErr
 		}
 		if sameWindowsUser(status.Owner, w.username) {
-			results = append(results, status)
+			results = append(results, ownedTaskSnapshot{status: status, xml: task.XML})
 		}
 	}
 	return results, nil

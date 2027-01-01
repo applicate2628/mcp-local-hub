@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -238,10 +239,13 @@ func TestRunReconcileMCPFront_FailsClosedWhenRouteNotLive(t *testing.T) {
 	seedSupervisorOwnedRoutePort(t, 19399)
 
 	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
+	// Exercise the listener-refusal path without consuming the production budget.
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	cmd.SetContext(ctx)
 	err := runReconcileMCPFront(cmd, false)
-	if err == nil {
-		t.Fatalf("expected an error when the route port is not live, got nil")
+	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "wait for built-in route listener") {
+		t.Fatalf("expected listener readiness to expire before generation admission, got %v", err)
 	}
 
 	if _, statErr := os.Stat(reportPath); !os.IsNotExist(statErr) {

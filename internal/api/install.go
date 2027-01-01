@@ -136,7 +136,7 @@ func admitRuntimeMcphubImage(path string) error {
 		return fmt.Errorf("runtime product image must be clean and absolute")
 	}
 	if runtime.GOOS == "windows" {
-		_, err := binaryadmission.AdmitWindowsRole(binaryadmission.WindowsArtifact{Path: path, Role: binaryadmission.WindowsArtifactRoleProduct})
+		_, err := binaryadmission.AdmitWindowsRuntimeProduct(path)
 		return err
 	}
 	info, err := os.Stat(path)
@@ -296,6 +296,8 @@ type Plan struct {
 	// clientConfigSettlements is populated only by a lower locked writer after
 	// exact readback. It is never a planning prediction or wire field.
 	clientConfigSettlements []ClientConfigSettlementV1
+	managedCodexActivation  *managedInstallCodexActivation
+	managedCodexFirstSource managedCodexFirstSource
 	Notices                 []string
 	// FullInstall is true when BuildPlan was called with an empty daemonFilter
 	// — i.e. the plan covers the whole manifest. Only a full install can
@@ -377,14 +379,20 @@ type ClientUpdatePlan struct {
 
 // InstallOpts controls an install invocation.
 type InstallOpts struct {
+	// SeedOverlay is an optional post-commit discovery hook supplied by the
+	// CLI. The overlay writer depends on api's secured state-file operations.
+	SeedOverlay                func(context.Context, *config.ServerManifest, string) error `json:"-" yaml:"-"`
 	requireExistingStdioBridge bool
 	ProjectClientRollback      *InstallProjectClientRollback
 	ProjectClientCreate        *InstallProjectClientCreate
 	SerenaPreparationPolicy    *SerenaPreparationPolicyV2
 	Server                     string
-	DaemonFilter               string   // empty = all daemons in the manifest
-	ClientsInclude             []string // empty = default install clients
-	IncludeAllClients          bool
+	// ExpectedManifestHash binds the install to the selected manifest bytes.
+	// An empty value keeps the ordinary install-by-name behavior.
+	ExpectedManifestHash string
+	DaemonFilter         string   // empty = all daemons in the manifest
+	ClientsInclude       []string // empty = default install clients
+	IncludeAllClients    bool
 	// SkipClientConfigWrites materializes daemon/supervisor intent while
 	// producing no client-config updates. It conflicts with client selectors.
 	SkipClientConfigWrites bool
@@ -401,6 +409,7 @@ type InstallOpts struct {
 
 // InstallAllOpts controls a bulk install.
 type InstallAllOpts struct {
+	SeedOverlay       func(context.Context, *config.ServerManifest, string) error `json:"-" yaml:"-"`
 	ManifestDir       string
 	ClientsInclude    []string
 	IncludeAllClients bool
@@ -478,6 +487,18 @@ func refuseWorkspaceScopedInstall(m *config.ServerManifest, w io.Writer) error {
 	return fmt.Errorf("server %q is workspace-scoped; use `mcphub register <workspace> [language...]`", m.Name)
 }
 
+// InstallAndClose runs one headless install on a dedicated command API.
+// Callers sharing a longer-lived API must use Install and close admissions
+// only at the end of that lifetime.
+func (a *API) InstallAndClose(opts InstallOpts) (err error) {
+	defer func() {
+		if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
+			err = errors.Join(err, closeErr)
+		}
+	}()
+	return a.Install(opts)
+}
+
 // Install performs the full install flow for one server: reads manifest,
 // runs preflight, builds plan, creates scheduler tasks, writes client configs,
 // starts daemons.
@@ -499,7 +520,14 @@ func (a *API) Install(opts InstallOpts) error {
 // wrapper and the command adapter. The optional receipt callback observes the
 // one plan instance that is subsequently applied; it must not re-plan.
 func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1)) error {
+	return a.installWithFrozenPlanAttempt(ctx, opts, receipt, nil)
+}
+
+func (a *API) installWithFrozenPlanAttempt(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), attempt *installAttemptMutation) error {
 	if opts.ProjectClientRollback != nil {
+		if opts.ExpectedManifestHash != "" {
+			return errors.New("install: manifest revision is unsupported for project client rollback")
+		}
 		err := a.rollbackProjectClientAttachment(ctx, opts, opts.Writer)
 		if receipt != nil {
 			r := InstallMutationReceiptV1{DryRun: opts.DryRun, Committed: err == nil && !opts.DryRun}
@@ -514,9 +542,34 @@ func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, recei
 	if err := validateInstallProjectClientCreate(opts); err != nil {
 		return err
 	}
-	return withInstallManifestLease(opts, func(opts InstallOpts) error {
-		return a.installWithAdoptLeaseHeld(ctx, opts, receipt)
-	})
+	if attempt == nil && !opts.DryRun {
+		attempt = &installAttemptMutation{}
+	}
+	return withInstallManifestLeaseObserved(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
+		return a.installWithAdoptLeaseHeld(ctx, opts, receipt, borrow, attempt)
+	}, manifestMutationLeaseOwner{}, attempt)
+}
+
+// installManifestLeaseBorrow names the real lease already owned by the
+// enclosing Install. It is synchronous and is revoked by that owner before
+// settlement. It is not a copyable permission or a settlement handle.
+type installManifestLeaseBorrow struct {
+	manifest string
+	original *AdoptManifestLease
+	self     *installManifestLeaseBorrow
+}
+
+func (b *installManifestLeaseBorrow) holds(manifest string) bool {
+	return b != nil && b.self == b && b.original != nil && b.original.impl != nil && b.manifest == manifest
+}
+
+// buildPlan still uses the single ordinary planner. Keep the original lease
+// tied to the exact parsed manifest at the point where the plan is frozen.
+func (b *installManifestLeaseBorrow) buildPlan(m *config.ServerManifest, opts BuildPlanOpts, raw []byte) (*Plan, error) {
+	if b != nil && (m == nil || !b.holds(m.Name)) {
+		return nil, newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false)
+	}
+	return buildRawManifestInstallPlan(m, opts, raw)
 }
 
 // withInstallManifestLease excludes adopt/de-adopt before the authoritative
@@ -524,14 +577,22 @@ func (a *API) installWithFrozenPlan(ctx context.Context, opts InstallOpts, recei
 // outlive provenance close and mistake the missing receipt for an unrelated
 // server. Keep the existing outermost lease through apply and rollback; previews
 // remain read-only. Callers already inside adopt use the lease-held body.
-func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts) error) (err error) {
+func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error) error {
+	return withInstallManifestLeaseUsing(opts, apply, manifestMutationLeaseOwner{})
+}
+
+func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner) error {
+	return withInstallManifestLeaseObserved(opts, apply, owner, nil)
+}
+
+func withInstallManifestLeaseObserved(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner, attempt *installAttemptMutation) (err error) {
 	if err := checkManifestName(opts.Server); err != nil {
 		return err
 	}
 	if opts.DryRun {
-		return apply(opts)
+		return apply(opts, nil)
 	}
-	lease, acquired, leaseErr := acquireAdoptLeaseForApply(manifestMutationLeaseOwner{}, opts.Server)
+	lease, acquired, leaseErr := acquireAdoptLeaseForApply(owner, opts.Server)
 	if leaseErr != nil || !acquired {
 		if leaseErr == nil {
 			leaseErr = newLeaseFailure(adoptLeaseFailureBusy, true, false)
@@ -544,15 +605,26 @@ func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts) error) (
 	}
 	terminal := &installCompletionWriter{Writer: w}
 	opts.Writer = terminal
+	var borrow *installManifestLeaseBorrow
+	if original, ok := lease.(*AdoptManifestLease); ok && original != nil &&
+		!IsSerenaServer(opts.Server) && opts.ProjectClientCreate == nil {
+		borrow = &installManifestLeaseBorrow{manifest: opts.Server, original: original}
+		borrow.self = borrow
+	}
 	defer func() {
+		if borrow != nil {
+			borrow.original = nil
+		}
 		if unlockErr := lease.Unlock(); unlockErr != nil {
 			err = errors.Join(err, fmt.Errorf("install: release per-manifest lease for %q: %w", opts.Server, unlockErr))
+		} else if attempt != nil {
+			attempt.manifestReleased = true
 		}
 		if err == nil && terminal.complete {
 			printInstallCompletion(w, terminal.withWarnings)
 		}
 	}()
-	return apply(opts)
+	return apply(opts, borrow)
 }
 
 // Progress and rollback diagnostics stream normally; terminal success waits for
@@ -574,9 +646,10 @@ func printInstallCompletion(w io.Writer, withWarnings bool) {
 	}
 }
 
-// installWithAdoptLeaseHeld loads and applies one plan while its caller owns
-// the canonical manifest lease (or is performing a read-only dry run).
-func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1)) error {
+// installWithAdoptLeaseHeld loads and applies one plan under the manifest lease.
+// Ordinary installs supply admission for the selected bytes. Adopt has already
+// checked admission under its own lease, and dry runs have no effects.
+func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow, attempt *installAttemptMutation) error {
 	w := opts.Writer
 	if w == nil {
 		w = os.Stderr
@@ -598,8 +671,14 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 	//    18 manifests the daemon sees — previously install opened disk
 	//    and failed or saw a stale subset.
 	data, err := loadManifestYAMLEmbedFirstFromDir(opts.Server, manifestDir)
+	selectedHash, err := selectedInstallManifestRevision(data, opts.ExpectedManifestHash, err)
 	if err != nil {
 		return fmt.Errorf("load manifest %s: %w", opts.Server, err)
+	}
+	if attempt != nil {
+		if err := admitInstallAttemptLeaseHeld(ctx, opts.Server, opts.ExpectedManifestHash, selectedHash, attempt); err != nil {
+			return err
+		}
 	}
 	m, err := parseManifestForName(opts.Server, data)
 	if err != nil {
@@ -623,11 +702,16 @@ func (a *API) installWithAdoptLeaseHeld(ctx context.Context, opts InstallOpts, r
 		return err
 	}
 	// 3. Build plan (opts resolved by the shared single owner).
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(opts))
+	plan, err := borrow.buildPlan(m, a.installBuildPlanOpts(opts), data)
 	if err != nil {
 		return err
 	}
-	bindPlanSupervisorIntentManifestHash(plan, ManifestHashContent(data))
+	if attempt != nil && attempt.request != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		attempt.effectsMayHaveStarted = true
+	}
 	return a.installFrozenPlanCore(ctx, m, plan, opts, authorityRequest, w, receipt)
 }
 
@@ -666,11 +750,9 @@ func (a *API) installFrozenPlanCoreWithManagedDeps(ctx context.Context, m *confi
 	// receiving port re-reads every client after commit; no post-write
 	// observation can become the expected identity.
 	frozen := frozenInstallMutationReceipt(plan, opts)
+	frozen.remoteHTTP = m.Transport == config.TransportRemoteHTTP
 	defer func() {
 		frozen.ClientConfigSettlements = append([]ClientConfigSettlementV1(nil), plan.clientConfigSettlements...)
-		if !opts.DryRun && err == nil {
-			frozen.Committed = true
-		}
 		if receipt != nil {
 			receipt(frozen)
 		}
@@ -710,6 +792,16 @@ func (a *API) installFrozenPlanCoreWithManagedDeps(ctx context.Context, m *confi
 	materializationCommitted, err := a.executeManagedRegistrationInstall(ctx, m, plan, opts, authorityRequest, w, allClients, clientConstructionFailures, deps)
 	if materializationCommitted && !opts.DryRun {
 		frozen.Committed = true
+		// Discovery is best effort. Never convert a completed install into
+		// a retryable mutation or refresh from an incomplete install.
+		if err == nil && opts.SeedOverlay != nil {
+			if seedErr := opts.SeedOverlay(ctx, m, opts.DaemonFilter); seedErr != nil {
+				_ = LogHubMcpEvent("warn", "daemon-env-overlay-seed-failed", map[string]any{"server": m.Name, "error": seedErr.Error()})
+				if w != nil {
+					fmt.Fprintln(w, "Warning: installed server, but binary discovery failed. Retry discovery from the GUI.")
+				}
+			}
+		}
 	}
 	// The rollback proof is produced under inner locks. Consume it only after
 	// their deferred releases have settled, while every caller still holds the
@@ -777,6 +869,7 @@ func (a *API) InstallAllWithOpts(opts InstallAllOpts) []InstallResult {
 		var receipt InstallMutationReceiptV1
 		err := a.installUsingEmbedFirstWithReceipt(InstallOpts{
 			Server:            name,
+			SeedOverlay:       opts.SeedOverlay,
 			ClientsInclude:    opts.ClientsInclude,
 			IncludeAllClients: opts.IncludeAllClients,
 			DryRun:            opts.DryRun,
@@ -824,6 +917,7 @@ func (a *API) InstallAllFrom(opts InstallAllOpts) []InstallResult {
 		var receipt InstallMutationReceiptV1
 		err := a.installFromManifestDirWithReceipt(InstallOpts{
 			Server:            e.Name(),
+			SeedOverlay:       opts.SeedOverlay,
 			ClientsInclude:    opts.ClientsInclude,
 			IncludeAllClients: opts.IncludeAllClients,
 			DryRun:            opts.DryRun,
@@ -905,20 +999,26 @@ func (a *API) installFromManifestDir(opts InstallOpts, manifestDir string) error
 }
 
 func (a *API) installFromManifestDirWithReceipt(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1)) error {
-	return withInstallManifestLease(opts, func(opts InstallOpts) error {
-		return a.installFromManifestDirWithAdoptLeaseHeld(opts, manifestDir, receipt)
+	return withInstallManifestLease(opts, func(opts InstallOpts, borrow *installManifestLeaseBorrow) error {
+		return a.installFromManifestDirWithAdoptLeaseHeld(opts, manifestDir, receipt, borrow)
 	})
 }
 
-func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1)) error {
+func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifestDir string, receipt func(InstallMutationReceiptV1), borrow *installManifestLeaseBorrow) error {
 	w := opts.Writer
 	if w == nil {
 		w = os.Stderr
 	}
 	manifestPath := filepath.Join(manifestDir, opts.Server, "manifest.yaml")
 	data, err := os.ReadFile(manifestPath)
+	selectedHash, err := selectedInstallManifestRevision(data, opts.ExpectedManifestHash, err)
 	if err != nil {
 		return fmt.Errorf("open %s: %w", manifestPath, err)
+	}
+	if !opts.DryRun {
+		if err := admitInstallAttemptLeaseHeld(context.Background(), opts.Server, opts.ExpectedManifestHash, selectedHash, nil); err != nil {
+			return err
+		}
 	}
 	m, err := parseManifestForName(opts.Server, data)
 	if err != nil {
@@ -935,12 +1035,42 @@ func (a *API) installFromManifestDirWithAdoptLeaseHeld(opts InstallOpts, manifes
 	if err := preflightWithScope(m, installScopeFromOpts(opts)); err != nil {
 		return err
 	}
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(opts))
+	plan, err := borrow.buildPlan(m, a.installBuildPlanOpts(opts), data)
 	if err != nil {
 		return err
 	}
-	bindPlanSupervisorIntentManifestHash(plan, ManifestHashContent(data))
 	return a.installFrozenPlanCore(context.Background(), m, plan, opts, authorityRequest, w, receipt)
+}
+
+// Check the selected bytes under the install lease, before parsing, preflight,
+// or running the frozen plan. The same bytes then feed planning and execution.
+func selectedInstallManifestRevision(raw []byte, expectedHash string, readErr error) (string, error) {
+	if readErr != nil {
+		if expectedHash != "" && errors.Is(readErr, os.ErrNotExist) {
+			return "", ErrManifestHashMismatch
+		}
+		return "", readErr
+	}
+	selectedHash := ManifestHashContent(raw)
+	if expectedHash != "" && selectedHash != expectedHash {
+		return "", ErrManifestHashMismatch
+	}
+	return selectedHash, nil
+}
+
+// Called after parsing the same raw manifest and passing preflight. A semantic
+// preview alone never supplies the original source or declared project scope.
+func buildRawManifestInstallPlan(m *config.ServerManifest, opts BuildPlanOpts, raw []byte) (*Plan, error) {
+	plan, err := BuildPlanWithOpts(m, opts)
+	if err != nil {
+		return nil, err
+	}
+	revision := ManifestHashContent(raw)
+	bindPlanSupervisorIntentManifestHash(plan, revision)
+	if len(raw) != 0 && opts.ProjectClientCreate == nil {
+		plan.managedCodexFirstSource = managedCodexFirstSource{revision, opts.CodexProjectRoot, opts.CodexWorkingDir}
+	}
+	return plan, nil
 }
 
 func bindPlanSupervisorIntentManifestHash(plan *Plan, manifestHash string) {
@@ -1794,14 +1924,17 @@ func singleHealthProbe(port int) *HealthProbe {
 	return singleHealthProbeContext(context.Background(), port)
 }
 
-// singleHealthProbeContext keeps the established three-second health budget
-// while allowing a caller-owned cancellation boundary (such as a provisional
-// install admission) to abort the HTTP exchange and reap its process tree.
-func singleHealthProbeContext(parent context.Context, port int) (probe *HealthProbe) {
+// singleHealthProbeContext keeps the established short health budget while
+// allowing the caller's cancellation to stop the HTTP exchange.
+func singleHealthProbeContext(parent context.Context, port int) *HealthProbe {
 	ctx, cancel := context.WithTimeout(parent, MCPReadinessProbeBudget)
 	defer cancel()
-	url := clients.HubLoopbackURL(port, "/mcp")
 	client := healthProbeHTTPClient()
+	return exchangeMCPHealthProbe(ctx, port, client, client)
+}
+
+func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient *http.Client) (probe *HealthProbe) {
+	url := clients.HubLoopbackURL(port, "/mcp")
 
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcphub-health","version":"1"}}}`
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(initBody))
@@ -1820,7 +1953,7 @@ func singleHealthProbeContext(parent context.Context, port int) (probe *HealthPr
 	_ = resp.Body.Close()
 	if sessionID != "" {
 		defer func() {
-			if err := cleanupHealthProbeSession(client, url, sessionID); err != nil {
+			if err := cleanupHealthProbeSession(cleanupClient, url, sessionID); err != nil {
 				cleanup := MCPReadinessResult{
 					SchemaVersion: "mcp-readiness-v1", State: MCPReadinessUnready,
 					Stage:     MCPReadinessStageSessionCleanup,
@@ -1954,27 +2087,15 @@ func (a *API) Uninstall(server string) (*UninstallReport, error) {
 		if client == nil || !client.Exists() {
 			continue
 		}
-		entry, err := client.GetEntry(m.Name)
+		removed, err := removeUninstallEntry(client, m.Name, func(entry *clients.MCPEntry) bool {
+			return isHubOwnedEntryForAnyExpectedURL(entry, m.Name, b.Daemon, expectedHubURLs(m, b))
+		})
 		if err != nil {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("read %s entry from %s: %v", m.Name, b.Client, err))
-			continue
-		}
-		if entry == nil {
-			// No entry under this name in this client; nothing to
-			// remove. Not a warning — the binding may have been
-			// removed manually or the client never received it.
-			continue
-		}
-		expectedURLs := expectedHubURLs(m, b)
-		if !isHubOwnedEntryForAnyExpectedURL(entry, m.Name, b.Daemon, expectedURLs) {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("refusing to remove %s from %s: entry is not hub-managed (neither relay tuple nor URL matches what this manifest would install)", m.Name, b.Client))
-			continue
-		}
-		if err := client.RemoveEntry(m.Name); err != nil {
 			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("remove %s from %s: %v", m.Name, b.Client, err))
-			continue
 		}
-		report.ClientsUpdated = append(report.ClientsUpdated, b.Client)
+		if removed {
+			report.ClientsUpdated = append(report.ClientsUpdated, b.Client)
+		}
 	}
 	return report, nil
 }
@@ -2148,7 +2269,7 @@ func stripHubLoopbackHostPrefix(u string) (string, bool) {
 // match would delete any task whose name starts with
 // "mcp-local-hub-<server>-" (e.g. uninstalling "se" would otherwise
 // sweep up "mcp-local-hub-serena-*"). Best-effort: task deletion by
-// prefix + RemoveEntry across every known client. An entry that does
+// prefix and matching hub relays across known clients. An entry that does
 // not exist is not an error.
 func (a *API) uninstallWithoutManifest(server string) (*UninstallReport, error) {
 	report := &UninstallReport{Server: server}
@@ -2183,22 +2304,17 @@ func (a *API) uninstallWithoutManifest(server string) (*UninstallReport, error) 
 		if client == nil || !client.Exists() {
 			continue
 		}
-		// Only touch clients that actually had an entry; RemoveEntry would
-		// otherwise rewrite every client config file (generating a backup)
-		// just to delete a nonexistent key.
-		entry, err := client.GetEntry(server)
+		// A missing manifest cannot prove URL ownership. The retired gdb
+		// default relay still carries the complete server/daemon identity.
+		removed, err := removeUninstallEntry(client, server, func(entry *clients.MCPEntry) bool {
+			return isHubOwnedEntry(entry, server, "default", "")
+		})
 		if err != nil {
-			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("lookup %s in %s: %v", server, name, err))
-			continue
-		}
-		if entry == nil {
-			continue
-		}
-		if err := client.RemoveEntry(server); err != nil {
 			report.ClientWarns = append(report.ClientWarns, fmt.Sprintf("remove %s from %s: %v", server, name, err))
-			continue
 		}
-		report.ClientsUpdated = append(report.ClientsUpdated, name)
+		if removed {
+			report.ClientsUpdated = append(report.ClientsUpdated, name)
+		}
 	}
 	return report, nil
 }
@@ -3873,8 +3989,12 @@ func executeInstallToWithSymlinkConsents(w io.Writer, m *config.ServerManifest, 
 	// invoking `mcphub.exe relay`. HTTP-native adapters ignore these fields.
 	// Use an absolute canonical path to avoid PATH/CWD lookup when clients
 	// spawn the relay command.
-	allClients := clients.AllClients()
-	symlinkConsentWriters := clientConfigSymlinkConsentWriters(symlinkConsents)
+	var allClients map[string]clients.Client
+	var symlinkConsentWriters map[string]clients.WriteConfigFileFunc
+	if actions.clients {
+		allClients = clients.AllClients()
+		symlinkConsentWriters = clientConfigSymlinkConsentWriters(symlinkConsents)
+	}
 	var forwardOnlyClientErr *InstallForwardCommittedError
 
 clientUpdates:
@@ -3946,7 +4066,7 @@ clientUpdates:
 				TargetEntryName: u.EntryName,
 				Entry:           entry,
 				ExpectedSource:  expectedSource,
-				WriteConfig:     configWriter,
+				WriteConfig:     p.managedCodexActivation.firstProjectWriter(m.Name, u.EntryName, expectedSource, configWriter),
 			})
 			if relocateErr != nil {
 				return failAfterRollback(fmt.Errorf("relocate Codex entry %s to %s: %w", m.Name, u.EntryName, relocateErr))
@@ -3969,6 +4089,9 @@ clientUpdates:
 				}
 				fmt.Fprintf(w, "  rollback: restored Codex logical %s from target %s\n", m.Name, targetName)
 			})
+			if p.managedCodexActivation != nil {
+				p.managedCodexActivation.observe(result)
+			}
 			settlement, settlementErr := NewClientConfigSettlementOwnerV1().Accept(ClientConfigOperationInstall, result)
 			if settlement != (ClientConfigSettlementV1{}) {
 				p.clientConfigSettlements = append(p.clientConfigSettlements, settlement)
@@ -4080,7 +4203,7 @@ clientUpdates:
 	}
 	postCommitWarnings := false
 	for _, backupPath := range installBackupPaths {
-		if err := pruneBackupsForBackupPath(backupPath, keepN); err != nil {
+		if err := pruneBackupsForBackupPath(backupPath, keepN, installBackupPaths...); err != nil {
 			postCommitWarnings = true
 			fmt.Fprintf(w, "warning: backup retention lock lifecycle failed; install changes remain committed: %v\n", err)
 		}
@@ -4404,7 +4527,10 @@ func (a *API) stopKillCore(server, daemonFilter string, handledTasks map[string]
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		results = append(results, RestartResult{TaskName: t.Name})
 	}
 	return results, nil
@@ -4528,7 +4654,10 @@ func (a *API) restartWithFrozenDispatch(ctx context.Context, server, daemonFilte
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		if err := sch.Run(t.Name); err != nil {
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
@@ -4761,7 +4890,10 @@ func (a *API) restartAllWithFrozenDispatch(ctx context.Context) ([]RestartResult
 				continue
 			}
 		}
-		_ = sch.Stop(t.Name) // no-op for completed actions; preserve for the edge case of a mid-launch task
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		if err := sch.Run(t.Name); err != nil {
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
@@ -4869,7 +5001,10 @@ func (a *API) StopAll() ([]RestartResult, error) {
 			results = append(results, RestartResult{TaskName: t.Name, Err: "kill daemon: " + err.Error()})
 			continue
 		}
-		_ = sch.Stop(t.Name)
+		if err := sch.Stop(t.Name); err != nil {
+			results = append(results, RestartResult{TaskName: t.Name, Err: "stop scheduled task: " + err.Error()})
+			continue
+		}
 		results = append(results, RestartResult{TaskName: t.Name})
 	}
 	return results, nil
@@ -4898,6 +5033,7 @@ const (
 	portKillNoListener
 	portKillKilled
 	portKillIdentityMismatch
+	portKillProbeUnknown
 )
 
 var forceKillByPortFn = killDaemonByPortOutcome
@@ -4931,22 +5067,27 @@ func killDaemonByPortOutcome(port int, timeout time.Duration) (portKillOutcome, 
 	if port == 0 {
 		return portKillNoPort, nil
 	}
-	if lookupProcess == nil {
+	// Keep the legacy platform gate: an owner probe alone does not
+	// make the Windows port operation available on other platforms.
+	if lookupProcess == nil || stopPortPIDProbe == nil {
 		return portKillLookupUnavailable, nil
 	}
-	pid, _, _, ok := lookupProcess(port)
-	if !ok {
+	pid, found, err := stopPortPIDProbe(port)
+	if err != nil {
+		return portKillProbeUnknown, fmt.Errorf("query port %d before kill: %w", port, err)
+	}
+	if !found {
 		return portKillNoListener, nil
 	}
 	if err := requireMcphubPortOwnerPID(port, pid); err != nil {
 		if errors.Is(err, process.ErrProcessAlreadyExited) {
 			// pr301 r5 Finding 2: the PID owning this port exited between
-			// lookupProcess and the owner-SID gate's OpenProcess (a TOCTOU
+			// the port probe and the owner-SID gate's OpenProcess (a TOCTOU
 			// window). The owner-SID arm surfaces the canonical
 			// ErrProcessAlreadyExited sentinel. A gone port owner is the
 			// already-released SUCCESS condition — there is nothing left to
 			// taskkill — so return the benign no-listener outcome (nil error),
-			// identical to the !ok no-listener branch above. Treating it as a
+			// identical to the observed vacancy above. Treating it as a
 			// portKillIdentityMismatch FAILURE would report a failed kill for a
 			// daemon that is already gone.
 			return portKillNoListener, nil
@@ -4958,7 +5099,11 @@ func killDaemonByPortOutcome(port int, timeout time.Duration) (portKillOutcome, 
 	}
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if _, _, _, stillUp := lookupProcess(port); !stillUp {
+		_, stillUp, err := stopPortPIDProbe(port)
+		if err != nil {
+			return portKillProbeUnknown, fmt.Errorf("killed pid %d; port %d release unknown: %w", pid, port, err)
+		}
+		if !stillUp {
 			return portKillKilled, nil
 		}
 		time.Sleep(daemonPortReleasePollInterval)

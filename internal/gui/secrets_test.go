@@ -108,6 +108,9 @@ func TestSecretsInit_OK(t *testing.T) {
 	if body.VaultState != "ok" {
 		t.Errorf("vault_state=%q", body.VaultState)
 	}
+	if got := rec.Body.String(); got != "{\"vault_state\":\"ok\"}\n" {
+		t.Errorf("normal init response changed: %q", got)
+	}
 }
 
 // --- Step 3.B.3: POST /api/secrets/init 409 BLOCKED ---
@@ -299,6 +302,48 @@ func TestSecretsInit_HTTPFailureProjection(t *testing.T) {
 			}
 			if fake.initCalls != 1 {
 				t.Errorf("init calls=%d", fake.initCalls)
+			}
+		})
+	}
+}
+
+func TestSecretsInit_HTTPReleaseOutcome(t *testing.T) {
+	release := errors.Join(api.ErrLockReleaseUnconfirmed, errors.New("HTTP-PRIVATE-RELEASE /synthetic-private/lock"))
+	verified := errors.Join(api.ErrAppliedLockReleaseUnconfirmed, release)
+	primary := errors.New("HTTP-PRIVATE-PRIMARY /synthetic-private/target")
+	for _, tt := range []struct {
+		name   string
+		result api.SecretsInitResult
+		err    error
+		status int
+	}{
+		{"verified_release_only", api.SecretsInitResult{VaultState: "ok"}, &api.SecretsRecoveryPersistenceError{PersistenceCause: verified}, http.StatusOK},
+		{"release_without_verification", api.SecretsInitResult{VaultState: "ok"}, &api.SecretsRecoveryPersistenceError{PersistenceCause: release}, http.StatusInternalServerError},
+		{"primary_and_release", api.SecretsInitResult{VaultState: "ok"}, &api.SecretsRecoveryPersistenceError{PersistenceCause: verified, InitError: &api.SecretsInitFailed{CleanupStatus: "ok", Cause: primary}}, http.StatusInternalServerError},
+		{"missing_result", api.SecretsInitResult{}, &api.SecretsRecoveryPersistenceError{PersistenceCause: verified}, http.StatusInternalServerError},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &fakeSecretsAPI{initResult: tt.result, initErr: tt.err}
+			s := newEphemeralServer(t, Config{Port: 9081})
+			s.secrets = fake
+			rec := serveHTTPInitProof(t, s, http.MethodPost, "/api/secrets/init")
+			if tt.status == http.StatusOK {
+				var body map[string]any
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+					t.Fatal(err)
+				}
+				if rec.Code != tt.status || rec.Header().Get("Content-Type") != "application/json" ||
+					len(body) != 2 || body["vault_state"] != "ok" || body["warning"] != "lock_release_unconfirmed" {
+					t.Fatalf("unexpected verified release response: status=%d body=%q", rec.Code, rec.Body.String())
+				}
+			} else {
+				body := assertHTTPInitContained(t, rec, tt.status, "HTTP-PRIVATE-RELEASE", "HTTP-PRIVATE-PRIMARY", "/synthetic-private")
+				if body["code"] != "SECRETS_INIT_FAILED" || body["vault_state"] != nil || body["warning"] != nil || body["cleanup_status"] != nil {
+					t.Fatalf("failure was promoted to verified init: %+v", body)
+				}
+			}
+			if fake.initCalls != 1 {
+				t.Errorf("init calls=%d, want 1", fake.initCalls)
 			}
 		})
 	}

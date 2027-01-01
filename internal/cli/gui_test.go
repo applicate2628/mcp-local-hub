@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"mcp-local-hub/internal/api"
@@ -502,6 +503,73 @@ func TestHandleIncumbentActivationResultGuidance(t *testing.T) {
 			if tt.wantOutput != "" && !strings.Contains(out.String(), tt.wantOutput) {
 				t.Errorf("output = %q, want substring %q", out.String(), tt.wantOutput)
 			}
+		})
+	}
+}
+
+func TestPresentActivatedGUI(t *testing.T) {
+	const port = 19123
+	const listening = "GUI listening on http://127.0.0.1:19123\n"
+	for _, tc := range []struct {
+		name      string
+		activate  bool
+		serveDone bool
+		cancel    bool
+		wantErr   error
+	}{
+		{name: "activation", activate: true},
+		{name: "server completion", serveDone: true},
+		{name: "cancellation", cancel: true, wantErr: context.Canceled},
+		{name: "activation and completion ready", activate: true, serveDone: true},
+		{name: "activation and cancellation ready", activate: true, cancel: true, wantErr: context.Canceled},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				activated := make(chan struct{})
+				serveDone := make(chan struct{})
+				signal := func() {
+					if tc.activate {
+						close(activated)
+					}
+					if tc.serveDone {
+						close(serveDone)
+					}
+					if tc.cancel {
+						cancel()
+					}
+				}
+				var out bytes.Buffer
+				type result struct {
+					active bool
+					err    error
+				}
+				done := make(chan result, 1)
+				competing := tc.activate && (tc.serveDone || tc.cancel)
+				if competing {
+					signal() // Both channels must be ready before the select.
+				}
+				go func() {
+					active, err := presentActivatedGUI(ctx, activated, serveDone, &out, port)
+					done <- result{active, err}
+				}()
+				if !competing {
+					synctest.Wait()
+					if got := out.String(); got != "" {
+						t.Errorf("announced GUI before listener activation: %q", got)
+					}
+					signal()
+				}
+				got := <-done
+				if got.active {
+					if !tc.activate || got.err != nil || out.String() != listening {
+						t.Fatalf("activation: result=%+v, output=%q", got, out.String())
+					}
+				} else if (!tc.serveDone && !tc.cancel) || !errors.Is(got.err, tc.wantErr) || out.Len() != 0 {
+					t.Fatalf("terminal listener outcome: result=%+v, output=%q", got, out.String())
+				}
+			})
 		})
 	}
 }

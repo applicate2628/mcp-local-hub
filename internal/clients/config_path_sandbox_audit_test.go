@@ -36,6 +36,12 @@ func installReportModeAudit(t *testing.T, roots ...string) func() int {
 func TestSandboxAudit_FlagsAdapterResolvedOutsideSandbox(t *testing.T) {
 	// A sandbox that contains nothing: every real adapter path is an escape.
 	sandbox := t.TempDir()
+	codexHome := t.TempDir()
+	t.Setenv("CODEX_HOME", codexHome)
+	// Keep the audit temp allowance scoped to the test sandbox.
+	t.Setenv("TMPDIR", sandbox)
+	t.Setenv("TMP", sandbox)
+	t.Setenv("TEMP", sandbox)
 	escapes := installReportModeAudit(t, sandbox)
 
 	// AllClients is the seam production code uses; it must be audited.
@@ -58,27 +64,12 @@ func TestSandboxAudit_FlagsAdapterResolvedOutsideSandbox(t *testing.T) {
 
 func TestSandboxAudit_SilentWhenEveryAdapterIsSandboxed(t *testing.T) {
 	home := t.TempDir()
-	// Reproduce the isolation an internal/cli fixture installs: home roots plus
-	// every non-home config root the registry reads. This is the POSITIVE
-	// control — if it fires, the audit has a false-positive problem and the
-	// guard is unusable.
-	if runtime.GOOS == "windows" {
-		t.Setenv("USERPROFILE", home)
+	// Use the same environment as the isolated client config test fixtures.
+	restoreEnv, err := ApplyClientConfigSandboxEnvironment(home)
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
-	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
-	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
-	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
-	t.Setenv("ProgramData", filepath.Join(home, "ProgramData"))
-	t.Setenv("MIMOCODE_TEST_MANAGED_CONFIG_DIR", filepath.Join(home, "ProgramData", "opencode"))
-	for _, k := range []string{
-		"COPILOT_HOME", "KIMI_CODE_HOME",
-		"MIMOCODE_HOME", "MIMOCODE_CONFIG", "MIMOCODE_CONFIG_DIR", "MIMOCODE_CONFIG_CONTENT",
-	} {
-		t.Setenv(k, "")
-	}
+	t.Cleanup(restoreEnv)
 
 	escapes := installReportModeAudit(t, home)
 	_ = AllClients()

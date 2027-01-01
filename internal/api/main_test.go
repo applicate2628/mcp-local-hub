@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,6 +12,22 @@ import (
 	"mcp-local-hub/internal/autostart"
 	"mcp-local-hub/internal/clients"
 )
+
+const apiTestChildTempParentEnv = "MCPHUB_API_TEST_CHILD_TEMP_PARENT"
+
+// apiTestMainRoot owns immutable fixtures shared by tests only while m.Run is
+// active. Their lifetime ends with the existing package-root cleanup below.
+var apiTestMainRoot string
+
+// Keep an abrupt helper's TestMain sandbox in scratch owned and cleaned by its
+// parent. The fixture's separate state namespace is unchanged.
+func newAPITestChildTempParent() (string, error) {
+	base := os.TempDir()
+	if !filepath.IsAbs(base) {
+		return "", errors.New("API test helper temp base is not absolute")
+	}
+	return os.MkdirTemp(base, "mcphub-api-test-child-*")
+}
 
 // TestMain installs the supervisor IPC test-pipe discriminator for the whole
 // internal/api test binary. Without it, SupervisorIPCAddress resolves the
@@ -63,14 +80,21 @@ import (
 // os.Exit-safety: defers do NOT run after os.Exit, so cleanup is performed
 // explicitly after capturing m.Run()'s exit code.
 func TestMain(m *testing.M) {
+	dispatch := classifyAPITestHelperDispatch(os.Args, os.Getenv)
+	if dispatch.invalid {
+		_, _ = os.Stderr.WriteString("internal/api TestMain: invalid helper invocation\n")
+		os.Exit(3)
+	}
 	// caller_start_time oracle child fast-path. Sentinel-gated, short-circuits
 	// BEFORE m.Run() so the child never runs the suite. It emits one
 	// intent-audit row into a parent-chosen state dir after a deliberate delay,
 	// giving TestIntentAudit_CallerStartTimeAgainstIndependentOracle a process
 	// start time it can check against the PARENT's clock rather than against
 	// the helper under test. Body lives in intent_audit_caller_oracle_test.go.
-	if stateDir := os.Getenv(callerStartTimeChildStateDirEnv); stateDir != "" {
-		runCallerStartTimeOracleChild(stateDir)
+	if dispatch.callerStartTimeStateDir != "" {
+		runCallerStartTimeOracleChild(dispatch.callerStartTimeStateDir)
+		_, _ = os.Stderr.WriteString("internal/api TestMain: caller-start-time helper returned unexpectedly\n")
+		os.Exit(3)
 	}
 
 	EnableSupervisorIPCTestPipeIsolation()
@@ -85,7 +109,7 @@ func TestMain(m *testing.M) {
 	priorMimoCodeDisable, hadMimoCodeDisable := os.LookupEnv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP")
 	_ = os.Setenv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP", "1")
 
-	tmp, err := os.MkdirTemp("", "mcphub-api-test-state-*")
+	tmp, err := os.MkdirTemp(dispatch.tempParent, "mcphub-api-test-state-*")
 	if err != nil {
 		panic("internal/api TestMain: create global test-state temp dir: " + err.Error())
 	}
@@ -181,12 +205,14 @@ func TestMain(m *testing.M) {
 	prevSerenaWakeReconcile := serenaWakeReconcileFn
 	prevAutoRegisterReconcile := autoRegisterReconcileFn
 	prevLoopbackPortOwner := loopbackPortOwnerFn
+	prevStopPortPIDProbe := stopPortPIDProbe
 	prevAutostartOwnerStart := installAutostartOwnerStartFn
 	prevAutostartBackendFactory := installAutostartBackendFactoryFn
 	prevProxyReadiness := proxyReadinessFn
 	prevAutoRegisterReadiness := autoRegisterReadinessFn
 	prevTaskkillTree := taskkillProcessTreeByPIDFn
 	prevStopForceKillPID := stopForceKillPIDFn
+	prevSupervisorForceStopOwner := supervisorForceStopOwnerFn
 	prevSnapshotProcesses := snapshotProcessesFn
 	prevFrozenStdioBridgeAdmission := frozenStdioBridgeAdmissionFn
 	serenaWakeReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
@@ -196,6 +222,10 @@ func TestMain(m *testing.M) {
 		return ReconcileResponse{}, ErrSupervisorIPCUnavailable
 	}
 	loopbackPortOwnerFn = func(int) (int, bool, error) { return 0, false, nil }
+	stopPortPIDProbe = func(int) (int, bool, error) { return 0, false, nil }
+	supervisorForceStopOwnerFn = func(context.Context, SupervisorDaemon) (ForceStopResultV1, error) {
+		return ForceStopResultV1{}, ErrSupervisorIPCUnavailable
+	}
 	installAutostartOwnerStartFn = func() error {
 		return errors.New("autostart owner start sealed by TestMain default-stub")
 	}
@@ -246,7 +276,15 @@ func TestMain(m *testing.M) {
 	// internal/clients/config_path_sandbox_audit.go.
 	auditRestore := clients.EnforceSandboxedConfigPaths(tmp)
 
+	apiTestMainRoot = tmp
 	code := m.Run()
+	apiTestMainRoot = ""
+	// Keep the package sandbox and cleanup for every returning helper.
+	// For a non-returning fixture the parent owns its private temp root.
+	if dispatch.runSelectedTest && dispatch.mustExit && code == 0 {
+		_, _ = os.Stderr.WriteString("internal/api TestMain: non-returning helper returned unexpectedly\n")
+		code = 3
+	}
 
 	if escapes := auditRestore(); escapes > 0 && code == 0 {
 		code = 1
@@ -271,12 +309,14 @@ func TestMain(m *testing.M) {
 	serenaWakeReconcileFn = prevSerenaWakeReconcile
 	autoRegisterReconcileFn = prevAutoRegisterReconcile
 	loopbackPortOwnerFn = prevLoopbackPortOwner
+	stopPortPIDProbe = prevStopPortPIDProbe
 	installAutostartOwnerStartFn = prevAutostartOwnerStart
 	installAutostartBackendFactoryFn = prevAutostartBackendFactory
 	proxyReadinessFn = prevProxyReadiness
 	autoRegisterReadinessFn = prevAutoRegisterReadiness
 	taskkillProcessTreeByPIDFn = prevTaskkillTree
 	stopForceKillPIDFn = prevStopForceKillPID
+	supervisorForceStopOwnerFn = prevSupervisorForceStopOwner
 	snapshotProcessesFn = prevSnapshotProcesses
 	frozenStdioBridgeAdmissionFn = prevFrozenStdioBridgeAdmission
 	if cleanupErr := apitest.RemoveTestMainRoot(tmp); cleanupErr != nil {

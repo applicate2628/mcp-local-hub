@@ -9,6 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestReadStateFileBeneathRootNoFollowPOSIXReadsVerifiedFinalHandle(t *testing.T) {
@@ -27,6 +30,74 @@ func TestReadStateFileBeneathRootNoFollowPOSIXReadsVerifiedFinalHandle(t *testin
 	}
 	if string(got) != string(want) {
 		t.Fatalf("bytes=%q, want %q", got, want)
+	}
+}
+
+func TestReadStateFileBeneathRootNoFollowPOSIXRejectsFIFOWithoutWriter(t *testing.T) {
+	root := t.TempDir()
+	fifo := filepath.Join(root, "fifo")
+	if err := unix.Mkfifo(fifo, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	const wait = 3 * time.Second
+	var got []byte
+	var readErr error
+	var finished time.Time
+	var closed int
+	done := make(chan struct{})
+	deadline := time.Now().Add(wait)
+	go func() {
+		defer close(done)
+		got, readErr = readStateFileBeneathRootNoFollowWithClose(
+			context.Background(), root, []string{"fifo"}, stateReadBeneathRootPolicy{
+				maxBytes: maxStateFileBytes, expectedSHA256: stateReadDigest(nil),
+			}, nil, func(fd int) error {
+				if err := unix.Close(fd); err != nil {
+					return err
+				}
+				closed++
+				return nil
+			})
+		finished = time.Now()
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(time.Until(deadline)):
+		t.Error("reader did not reject a FIFO without a writer before its deadline")
+		// Release a blocked open only after recording failure, then join
+		// the reader before inspecting its result or removing the fixture.
+		writer, err := unix.Open(fifo, unix.O_WRONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		if err != nil {
+			t.Errorf("open rescue writer: %v", err)
+		} else {
+			defer func() {
+				if err := unix.Close(writer); err != nil {
+					t.Errorf("close rescue writer: %v", err)
+				}
+			}()
+		}
+		select {
+		case <-done:
+		case <-time.After(wait):
+			panic("FIFO reader remained active after the bounded rescue")
+		}
+	}
+
+	if !finished.Before(deadline) {
+		t.Error("FIFO refusal completed after the original deadline")
+	}
+	if got != nil {
+		t.Errorf("FIFO read returned bytes: %q", got)
+	}
+	requireStateReadCategory(t, readErr, StateFileReadErrorUnsafeObjectOrIO)
+	var typed *StateFileReadError
+	if !errors.As(readErr, &typed) || typed.Operation != "stat-final" || typed.Cause != nil {
+		t.Errorf("FIFO refusal = %v, want type rejection after a successful stat", readErr)
+	}
+	if closed != 2 {
+		t.Errorf("closed %d descriptors, want FIFO and retained root", closed)
 	}
 }
 

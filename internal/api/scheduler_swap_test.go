@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 
 	"mcp-local-hub/internal/scheduler"
@@ -138,4 +139,7 @@ func installSwapWeeklyHarness(t *testing.T) {
 	previousRoot := daemonStateRootOverride
 	daemonStateRootOverride = t.TempDir()
 	t.Cleanup(func() { daemonStateRootOverride = previousRoot })
+
+	// The fake scheduler consumes a descriptor path without starting a Product image.
+	t.Cleanup(SetTestCanonicalMcphubPath(filepath.Join(daemonStateRootOverride, mcphubShortName)))
 }

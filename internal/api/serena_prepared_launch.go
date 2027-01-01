@@ -34,7 +34,10 @@ type PreparedSerenaLaunchObservation struct {
 }
 
 func (a *API) ObservePreparedSerenaLaunch(ctx context.Context, task string) (launch *PreparedSerenaLaunchObservation, retErr error) {
-	if a == nil || ctx == nil || ctx.Err() != nil || task == "" {
+	if ctx != nil && ctx.Err() != nil {
+		return nil, errors.Join(errors.New("SERENA_PREPARED_LAUNCH_INPUT_MISSING"), ctx.Err())
+	}
+	if a == nil || ctx == nil || task == "" {
 		return nil, errors.New("SERENA_PREPARED_LAUNCH_INPUT_MISSING")
 	}
 	if _, finite := ctx.Deadline(); !finite {
@@ -180,7 +183,10 @@ func (a *API) ObservePreparedSerenaLaunch(ctx context.Context, task string) (lau
 }
 
 func (o *PreparedSerenaLaunchObservation) validateSource(ctx context.Context) error {
-	if o == nil || ctx == nil || ctx.Err() != nil || o.api == nil || !o.received || o.namespaceClose.ValidateSource(o.namespace) != nil {
+	if ctx != nil && ctx.Err() != nil {
+		return errors.Join(errors.New("SERENA_PREPARED_LAUNCH_RECEIVING_UNAVAILABLE"), ctx.Err())
+	}
+	if o == nil || ctx == nil || o.api == nil || !o.received || o.namespaceClose.ValidateSource(o.namespace) != nil {
 		return errors.New("SERENA_PREPARED_LAUNCH_RECEIVING_UNAVAILABLE")
 	}
 	if err := o.source.Validate(o.epoch); err != nil {

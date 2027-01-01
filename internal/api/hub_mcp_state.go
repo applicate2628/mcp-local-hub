@@ -84,7 +84,13 @@ func writeHubMcpStateFile(name string, payload []byte) error {
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(dir, name)
+	return writeHubMcpStateFileAt(filepath.Join(dir, name), payload)
+}
+
+// writeHubMcpStateFileAt takes a path made from the bound state directory and
+// a validated or fixed Hub state file leaf.
+func writeHubMcpStateFileAt(target string, payload []byte) error {
+	name := filepath.Base(target)
 	// v0.4.2 fix: state-file writes inherit the v0.4.0
 	// secure-write relax lane (PR #185). The parent-dir DACL of
 	// %LOCALAPPDATA%\mcp-local-hub can be broadened on real

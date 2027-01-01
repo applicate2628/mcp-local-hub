@@ -27,6 +27,7 @@ type routeAggregateSupervisor struct {
 	launch    api.RouteAggregateLaunch
 	launchEnv string
 	binding   *routeAggregateBinding // daemonCreatorRecords.mu
+	ownerScan sync.Mutex             // only the optional operator diagnostic
 
 	beforeDetach func(*routeAggregateBinding) // fixture barrier; nil in production
 }
@@ -58,13 +59,20 @@ func (r *daemonCreatorRecords) prepareRouteAggregateLaunch(operation *daemonCrea
 		}
 	}
 	cmd.Env = env
+	canonical := api.BuildBuiltinRouteDaemon(d.Command, d.Port)
 	if r == nil || r.routeAggregate == nil || operation == nil ||
-		!reflect.DeepEqual(d, api.BuildBuiltinRouteDaemon(d.Command, d.Port)) ||
+		!reflect.DeepEqual(d, canonical) ||
 		!samePath(d.Command, r.routeAggregate.launch.Peer.ImagePath) {
 		return
 	}
 	r.mu.Lock()
 	operation.routeAggregateStarted = make(chan struct{})
+	if operation.task == api.BuiltinRouteTaskName && d.Port > 0 && d.Port <= 65535 && len(cmd.Args) > 0 &&
+		samePath(cmd.Path, d.Command) && reflect.DeepEqual(cmd.Args[1:], canonical.Args) {
+		if digest, err := bindMCPFrontRouteDescriptor("source", &canonical); err == nil {
+			operation.routeOwnerLaunch = &routeOwnerLaunch{descriptor: canonical, sourceDigest: digest}
+		}
+	}
 	r.mu.Unlock()
 	cmd.Env = append(cmd.Env, r.routeAggregate.launchEnv)
 }
@@ -78,38 +86,38 @@ func (r *daemonCreatorRecords) routeAggregateOperation() *daemonCreatorOperation
 	return nil
 }
 
-func (r *daemonCreatorRecords) observeRouteAggregatePeer(ctx context.Context, conn net.Conn, tracker *DaemonRuntimeTracker) (*daemonCreatorOperation, int, error) {
+func (r *daemonCreatorRecords) observeRouteAggregatePeer(ctx context.Context, conn net.Conn, tracker *DaemonRuntimeTracker) (*daemonCreatorOperation, int, int, error) {
 	refused := errors.New("current original route peer required")
 	if r == nil || r.routeAggregate == nil || tracker == nil {
-		return nil, 0, refused
+		return nil, 0, 0, refused
 	}
 	peer, err := observeAggregateIPCClient(conn)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	r.mu.Lock()
 	operation := r.routeAggregateOperation()
 	if operation == nil || operation.routeAggregateStarted == nil || operation.owner == nil {
 		r.mu.Unlock()
-		return nil, 0, refused
+		return nil, 0, 0, refused
 	}
 	creator, started := operation.owner, operation.routeAggregateStarted
 	r.mu.Unlock()
 
 	identity, err := creator.ObserveCreatorIdentity(ctx)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	observed := identity.Snapshot()
 	expected := r.routeAggregate.launch.Peer
 	if !observed.RootAlive || !observed.CurrentJobMember || !observed.OriginalJobBound ||
 		!samePath(observed.ExecutablePath, expected.ImagePath) ||
 		!strings.EqualFold(observed.OwnerSID, expected.UserSID) {
-		return nil, 0, refused
+		return nil, 0, 0, refused
 	}
 	original := api.SupervisorLockOwner{PID: observed.OriginalPID, StartedAt: observed.OriginalStartedAt}
 	if err := api.ValidateSupervisorStatusServerIdentityV1(original, peer, observed.OwnerSID, expected.SessionID, observed.ExecutablePath); err != nil {
-		return nil, 0, errors.Join(refused, err)
+		return nil, 0, 0, errors.Join(refused, err)
 	}
 
 	// The child can establish its pipe while the spawn owner is still
@@ -117,19 +125,30 @@ func (r *daemonCreatorRecords) observeRouteAggregatePeer(ctx context.Context, co
 	select {
 	case <-started:
 	case <-ctx.Done():
-		return nil, 0, ctx.Err()
+		return nil, 0, 0, ctx.Err()
 	}
+	birth, err := time.Parse(time.RFC3339Nano, observed.OriginalStartedAt)
+	if err != nil {
+		return nil, 0, 0, refused
+	}
+	generation, err := r.currentRouteAggregateGeneration(tracker, operation, observed.OriginalPID, birth)
+	if err != nil {
+		return nil, 0, 0, errors.Join(refused, err)
+	}
+	return operation, generation, observed.OriginalPID, ctx.Err()
+}
+
+func (r *daemonCreatorRecords) currentRouteAggregateGeneration(tracker *DaemonRuntimeTracker, operation *daemonCreatorOperation, pid int, birth time.Time) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	row, current := tracker.Get(api.BuiltinRouteTaskName)
-	birth, err := time.Parse(time.RFC3339Nano, observed.OriginalStartedAt)
-	if err != nil || !current || r.routeAggregateOperation() != operation || operation.starting ||
+	if !current || r.routeAggregateOperation() != operation || operation.starting ||
 		operation.startupErr != nil || operation.terminal != nil ||
 		operation.generation <= 0 || row.PIDGeneration != operation.generation ||
-		row.CurrentPID != observed.OriginalPID || !row.StartedAt.Equal(birth) {
-		return nil, 0, refused
+		row.CurrentPID != pid || !row.StartedAt.Equal(birth) {
+		return 0, errAggregatePeerChanged
 	}
-	return operation, operation.generation, ctx.Err()
+	return operation.generation, nil
 }
 
 // aggregateIPCConn serializes native handle inspection with the existing
@@ -155,20 +174,25 @@ func observeAggregateIPCClient(conn net.Conn) (api.SupervisorProcessIdentityV1, 
 }
 
 type routeAggregateBinding struct {
-	conn       net.Conn
-	operation  *daemonCreatorOperation
-	generation int
-	done       chan struct{}
-	closeOnce  sync.Once
-	ready      bool                 // daemonCreatorRecords.mu
-	pending    *routeAggregateQuery // daemonCreatorRecords.mu
-	err        error                // published by closing done
+	conn        net.Conn
+	operation   *daemonCreatorOperation
+	generation  int
+	originalPID int
+	done        chan struct{}
+	closeOnce   sync.Once
+	ready       bool                 // daemonCreatorRecords.mu
+	pending     *routeAggregateQuery // daemonCreatorRecords.mu
+	err         error                // published by closing done
 }
 
 type routeAggregateQuery struct {
-	challenge api.RouteAggregateStatusChallenge
-	reply     chan api.RouteAggregateStatusProof
-	received  bool // daemonCreatorRecords.mu
+	challenge     api.RouteAggregateStatusChallenge
+	reply         chan api.RouteAggregateStatusProof
+	writeAdmitted bool // daemonCreatorRecords.mu
+	received      bool // daemonCreatorRecords.mu
+	finished      chan struct{}
+	status        api.RouteAggregateStatus // published by closing finished
+	err           error                    // published by closing finished
 }
 
 var (
@@ -220,7 +244,7 @@ func serveRouteAggregateStatus(conn net.Conn, deps ipcDispatchDeps) error {
 	if err := conn.SetDeadline(deadline); err != nil {
 		return err
 	}
-	original, generation, err := creators.observeRouteAggregatePeer(ctx, conn, deps.runtimeTracker)
+	original, generation, originalPID, err := creators.observeRouteAggregatePeer(ctx, conn, deps.runtimeTracker)
 	if err != nil {
 		return writeAggregateFailure(conn, 0, "ROUTE_AGGREGATE_PEER_DENIED", "current original route peer required")
 	}
@@ -229,7 +253,7 @@ func serveRouteAggregateStatus(conn net.Conn, deps ipcDispatchDeps) error {
 	if err != nil {
 		return writeAggregateFailure(conn, 0, "ROUTE_AGGREGATE_INVALID", "invalid bounded route attach")
 	}
-	b := &routeAggregateBinding{conn: conn, operation: original, generation: generation, done: make(chan struct{})}
+	b := &routeAggregateBinding{conn: conn, operation: original, generation: generation, originalPID: originalPID, done: make(chan struct{})}
 	creators.mu.Lock()
 	s := creators.routeAggregate
 	prior := s.binding
@@ -251,7 +275,14 @@ func serveRouteAggregateStatus(conn net.Conn, deps ipcDispatchDeps) error {
 			s.beforeDetach(b)
 		}
 		creators.revokeRouteAggregateBinding(b)
+		// Release the query's reader wait before joining its worker.
 		close(b.done)
+		creators.mu.Lock()
+		pending := b.pending
+		creators.mu.Unlock()
+		if pending != nil {
+			<-pending.finished
+		}
 	}()
 	if err := writeIPCFrame(conn, api.IPCResponse{
 		ID: req.ID, OK: true, Result: api.RouteAggregateControlAttached{Generation: generation}, Final: true,
@@ -272,7 +303,7 @@ func serveRouteAggregateStatus(conn net.Conn, deps ipcDispatchDeps) error {
 	for {
 		proof, err := api.ReadRouteAggregateStatusProof(conn)
 		if err != nil {
-			if !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
+			if !api.IsRouteAggregatePeerClosed(err) {
 				err = errors.Join(errAggregateMalformed, err)
 			}
 			b.err = err
@@ -280,7 +311,7 @@ func serveRouteAggregateStatus(conn net.Conn, deps ipcDispatchDeps) error {
 		}
 		creators.mu.Lock()
 		q := b.pending
-		valid := s.binding == b && q != nil && !q.received &&
+		valid := s.binding == b && q != nil && q.writeAdmitted && !q.received &&
 			proof.ID == q.challenge.ID && proof.Challenge == q.challenge.Challenge &&
 			proof.Generation == q.challenge.Generation && proof.Ownership == api.RouteAggregateNotOwner
 		if valid {
@@ -327,89 +358,144 @@ func (r *daemonCreatorRecords) queryRouteAggregateStatus(ctx context.Context, id
 	q := &routeAggregateQuery{
 		challenge: api.RouteAggregateStatusChallenge{ID: id, Challenge: hex.EncodeToString(nonce[:]), Generation: b.generation},
 		reply:     make(chan api.RouteAggregateStatusProof, 1),
+		finished:  make(chan struct{}),
 	}
 	b.pending = q
 	r.mu.Unlock()
-	defer func() {
+
+	// From write admission, the binding owns the exchange until an exact
+	// proof or a transport/lifetime failure settles the one query slot.
+	go func() {
+		q.status, q.err = r.completeRouteAggregateQuery(ctx, b, q, tracker)
 		r.mu.Lock()
 		b.pending = nil
+		close(q.finished)
 		r.mu.Unlock()
 	}()
-
-	current, generation, err := r.observeRouteAggregatePeer(ctx, b.conn, tracker)
-	if err != nil || current != b.operation || generation != b.generation {
-		if ctx.Err() != nil {
-			return zero, ctx.Err()
-		}
-		r.revokeRouteAggregateBinding(b)
-		<-b.done
-		return zero, errAggregatePeerChanged
-	}
-	sent, err := writeRouteAggregateQuery(ctx, b.conn, q.challenge)
-	if err != nil {
-		if sent || ctx.Err() == nil {
-			r.revokeRouteAggregateBinding(b)
-			<-b.done
-		}
-		if cause := ctx.Err(); cause != nil {
-			return zero, cause
-		}
-		return zero, errors.Join(errAggregateUnavailable, err)
-	}
 	select {
 	case <-ctx.Done():
-		r.revokeRouteAggregateBinding(b)
-		<-b.done
 		return zero, ctx.Err()
-	case <-b.done:
-		return zero, errors.Join(errAggregateUnavailable, b.err)
-	case proof := <-q.reply:
-		current, generation, err := r.observeRouteAggregatePeer(ctx, b.conn, tracker)
+	case <-q.finished:
 		if cause := ctx.Err(); cause != nil {
-			r.revokeRouteAggregateBinding(b)
-			<-b.done
 			return zero, cause
 		}
-		r.mu.Lock()
-		stillBound := r.routeAggregate.binding == b
-		r.mu.Unlock()
-		if !stillBound || err != nil || current != b.operation || generation != b.generation {
-			r.revokeRouteAggregateBinding(b)
-			<-b.done
-			return zero, errAggregatePeerChanged
-		}
-		return api.RouteAggregateStatus{Ownership: proof.Ownership, Generation: generation}, nil
+		return q.status, q.err
 	}
 }
 
-func writeRouteAggregateQuery(ctx context.Context, conn net.Conn, challenge api.RouteAggregateStatusChallenge) (bool, error) {
-	deadline, _ := ctx.Deadline()
-	if err := conn.SetWriteDeadline(deadline); err != nil {
-		return false, err
+func (r *daemonCreatorRecords) completeRouteAggregateQuery(operator context.Context, b *routeAggregateBinding, q *routeAggregateQuery, tracker *DaemonRuntimeTracker) (api.RouteAggregateStatus, error) {
+	var zero api.RouteAggregateStatus
+	if cause := operator.Err(); cause != nil {
+		return zero, cause
 	}
-	wakeup := make(chan struct{})
-	stop := context.AfterFunc(ctx, func() {
-		defer close(wakeup)
-		_ = conn.SetWriteDeadline(time.Now())
-	})
-	defer func() {
-		if !stop() {
-			<-wakeup
-		}
-	}()
-	frame, err := json.Marshal(api.IPCResponse{ID: challenge.ID, OK: true, Result: challenge})
+	peerErr := r.checkRouteAggregateBinding(operator, b, tracker)
+	if cause := operator.Err(); cause != nil {
+		return zero, cause
+	}
+	if peerErr != nil {
+		r.revokeRouteAggregateBinding(b)
+		return zero, peerErr
+	}
+
+	frame, err := json.Marshal(api.IPCResponse{ID: q.challenge.ID, OK: true, Result: q.challenge})
 	if err != nil {
-		return false, err
-	}
-	if err := ctx.Err(); err != nil {
-		return false, err
+		return zero, errors.Join(errAggregateUnavailable, err)
 	}
 	frame = append(frame, '\n')
-	n, err := conn.Write(frame)
-	if err == nil && n != len(frame) {
-		err = io.ErrShortWrite
+	ctx, cancel := context.WithTimeout(aggregateIPCContext(r), api.SupervisorAggregateStatusTimeout)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
+	if err := b.conn.SetWriteDeadline(deadline); err != nil {
+		if cause := operator.Err(); cause != nil {
+			return zero, cause
+		}
+		r.revokeRouteAggregateBinding(b)
+		return zero, errors.Join(errAggregateUnavailable, err)
 	}
-	return n != 0, err
+
+	r.mu.Lock()
+	if cause := operator.Err(); cause != nil {
+		r.mu.Unlock()
+		return zero, cause
+	}
+	if cause := ctx.Err(); cause != nil {
+		r.mu.Unlock()
+		r.revokeRouteAggregateBinding(b)
+		return zero, cause
+	}
+	if r.routeAggregate.binding != b {
+		r.mu.Unlock()
+		return zero, errAggregatePeerChanged
+	}
+	q.writeAdmitted = true
+	r.mu.Unlock()
+
+	writeWakeup := make(chan struct{})
+	stopWriteWakeup := context.AfterFunc(ctx, func() {
+		defer close(writeWakeup)
+		_ = b.conn.SetWriteDeadline(time.Now())
+	})
+	defer func() {
+		if !stopWriteWakeup() {
+			<-writeWakeup
+		}
+	}()
+
+	sent, writeErr := b.conn.Write(frame)
+	remaining := len(frame) - sent
+	if writeErr == nil && remaining != 0 {
+		writeErr = io.ErrShortWrite
+	}
+	if writeErr != nil {
+		writeErr = fmt.Errorf("write route aggregate challenge (%d sent, %d remaining): %w", sent, remaining, writeErr)
+	}
+	if api.IsRouteAggregatePeerClosed(writeErr) || sent > 0 && remaining > 0 {
+		r.revokeRouteAggregateBinding(b)
+		return zero, errors.Join(errAggregateUnavailable, writeErr)
+	}
+	if sent == 0 && errors.Is(writeErr, io.ErrShortWrite) {
+		// A confirmed zero-byte write leaves the stream unmodified.
+		peerErr := r.checkRouteAggregateBinding(ctx, b, tracker)
+		if peerErr != nil {
+			r.revokeRouteAggregateBinding(b)
+		}
+		return zero, errors.Join(errAggregateUnavailable, writeErr, peerErr)
+	}
+
+	// A complete or uncertain write can already have reached the peer.
+	// Keep its slot until the reader produces the exact proof or the budget ends.
+	select {
+	case <-ctx.Done():
+		r.revokeRouteAggregateBinding(b)
+		return zero, errors.Join(ctx.Err(), writeErr)
+	case <-b.done:
+		return zero, errors.Join(errAggregateUnavailable, b.err, writeErr)
+	case proof := <-q.reply:
+		if err := r.checkRouteAggregateBinding(ctx, b, tracker); err != nil {
+			r.revokeRouteAggregateBinding(b)
+			return zero, errors.Join(err, writeErr)
+		}
+		if writeErr != nil {
+			// A matching proof settles the stream. It does not erase the
+			// transport failure reported by the original write.
+			return zero, errors.Join(errAggregateUnavailable, writeErr)
+		}
+		return api.RouteAggregateStatus{Ownership: proof.Ownership, Generation: proof.Generation}, nil
+	}
+}
+
+func (r *daemonCreatorRecords) checkRouteAggregateBinding(ctx context.Context, b *routeAggregateBinding, tracker *DaemonRuntimeTracker) error {
+	current, generation, originalPID, err := r.observeRouteAggregatePeer(ctx, b.conn, tracker)
+	if cause := ctx.Err(); cause != nil {
+		return errors.Join(cause, err)
+	}
+	r.mu.Lock()
+	stillBound := r.routeAggregate.binding == b && r.routeAggregateOperation() == b.operation && b.operation.terminal == nil
+	r.mu.Unlock()
+	if !stillBound || err != nil || current != b.operation || generation != b.generation || originalPID != b.originalPID {
+		return errors.Join(errAggregatePeerChanged, err)
+	}
+	return nil
 }
 
 func serveOperatorAggregateStatus(conn net.Conn, deps ipcDispatchDeps) (retErr error) {
@@ -445,7 +531,13 @@ func serveOperatorAggregateStatus(conn net.Conn, deps ipcDispatchDeps) (retErr e
 		retErr = errors.Join(retErr, conn.Close())
 		<-readerDone
 	}()
-	result, err := creators.queryRouteAggregateStatus(ctx, req.ID, deps.runtimeTracker)
+	var result any
+	if req.Version == api.SupervisorRouteOwnerStatusVersion {
+		result, err = creators.verifyRouteOwnerStatus(ctx, deps.runtimeTracker,
+			creators.checkRouteAggregateBinding, api.ObserveOriginalIPv4LoopbackListenerPID)
+	} else {
+		result, err = creators.queryRouteAggregateStatus(ctx, req.ID, deps.runtimeTracker)
+	}
 	if cause := ctx.Err(); cause != nil {
 		return cause
 	}
@@ -463,6 +555,9 @@ func serveOperatorAggregateStatus(conn net.Conn, deps ipcDispatchDeps) (retErr e
 		case errors.Is(err, context.DeadlineExceeded), errors.Is(err, os.ErrDeadlineExceeded):
 			return writeAggregateFailure(conn, req.ID, "OPERATOR_AGGREGATE_TIMEOUT", "live route query timed out")
 		default:
+			if req.Version == api.SupervisorRouteOwnerStatusVersion {
+				return writeAggregateFailure(conn, req.ID, "OPERATOR_AGGREGATE_UNAVAILABLE", "current route listener observation unavailable")
+			}
 			return writeAggregateFailure(conn, req.ID, "OPERATOR_AGGREGATE_UNAVAILABLE", "no live route reply available")
 		}
 	}

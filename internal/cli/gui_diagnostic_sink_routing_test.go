@@ -259,12 +259,14 @@ func TestRestartV3TargetPortWarningRoutesToStderrSink(t *testing.T) {
 			t.Fatal("Spawn must not be reached: TargetPort resolves the port, it does not spawn")
 			return nil, nil
 		},
-		Confirm: func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
-		Exit:    func() {},
+		Confirm:              func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
+		ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	}
 
 	deps, err := buildRestartV3ParentDependencies(
-		context.Background(), cmd, &phaseGCLILease{},
+		context.Background(), cmd, &releaseOnceLease{lease: &phaseGCLILease{}},
 		filepath.Join(t.TempDir(), "pidport"),
 		func() int { return 9125 },
 		[]string{"gui"}, runtime,

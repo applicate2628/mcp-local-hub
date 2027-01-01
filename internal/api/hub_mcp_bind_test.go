@@ -12,6 +12,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -261,4 +262,69 @@ func containsString(haystack, needle string) bool {
 		}
 	}
 	return false
+}
+
+func TestBindHubMcpListenerRefusesRouteWitnessBeforeTokensAndCallback(t *testing.T) {
+	hubMcpStateTestHelper(t)
+	before := []byte("{\"port\":0, \"instance_id\":\"fixture\", \"route_qualification_transaction_id\":null}\n")
+	if err := writeHubMcpStateFile(hubMcpEndpointFileLeaf, before); err != nil {
+		t.Fatalf("seed endpoint: %v", err)
+	}
+	const client = "test-witness-bind-client"
+	callbackCalled := false
+	res, err := BindHubMcpListener(context.Background(), []string{client}, func() error {
+		callbackCalled = true
+		return errors.New("test callback prevents opening a socket")
+	})
+	if res != nil {
+		_ = res.Listener.Close()
+		t.Error("listener opened")
+	}
+	if !errors.Is(err, ErrHubEndpointRouteWitnessPresent) {
+		t.Errorf("expected Route-witness refusal, got %v", err)
+	}
+	if callbackCalled {
+		t.Error("manifest callback ran")
+	}
+	if _, err := readHubMcpStateFile(hubMcpTokensFileLeaf); !isHubMcpStateMissingErr(err) {
+		t.Errorf("token file no longer absent: %v", err)
+	}
+	if _, ok := CurrentTokenTable().Tokens[client]; ok {
+		t.Error("token was published")
+	}
+	after, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
+	if err != nil || !bytes.Equal(after, before) {
+		t.Errorf("endpoint bytes changed, read error %v", err)
+	}
+}
+
+func TestBindHubMcpListenerRejectsInvalidEndpointBeforeEffects(t *testing.T) {
+	for _, raw := range []string{"null", "{\"port\":\"fixture\"}"} {
+		t.Run(raw, func(t *testing.T) {
+			hubMcpStateTestHelper(t)
+			before := []byte(raw)
+			if err := writeHubMcpStateFile(hubMcpEndpointFileLeaf, before); err != nil {
+				t.Fatalf("seed endpoint: %v", err)
+			}
+			callbackCalled := false
+			res, err := BindHubMcpListener(context.Background(), []string{"test-invalid-endpoint-bind"}, func() error {
+				callbackCalled = true
+				return errors.New("test callback prevents opening a socket")
+			})
+			if res != nil {
+				_ = res.Listener.Close()
+				t.Error("listener opened")
+			}
+			if err == nil || callbackCalled {
+				t.Errorf("invalid endpoint reached listener setup: callback=%t error=%v", callbackCalled, err)
+			}
+			if _, err := readHubMcpStateFile(hubMcpTokensFileLeaf); !isHubMcpStateMissingErr(err) {
+				t.Errorf("token file no longer absent: %v", err)
+			}
+			after, err := readHubMcpStateFile(hubMcpEndpointFileLeaf)
+			if err != nil || !bytes.Equal(after, before) {
+				t.Errorf("endpoint bytes changed, read error %v", err)
+			}
+		})
+	}
 }

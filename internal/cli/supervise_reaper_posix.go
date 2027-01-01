@@ -75,6 +75,7 @@ import (
 type ReaperResult struct {
 	KilledPIDs        []int         // PIDs killed (after ownership + StartedAt gate)
 	SkippedPIDs       []int         // PIDs alive but failed an ownership or StartedAt gate
+	DisplacedPIDs     []int         // exact original generation disproved (Windows)
 	DeadPIDs          []int         // PIDs already gone (no kill needed)
 	KillErrors        map[int]error // PIDs where kill returned a non-ESRCH error; entries retained in state
 	ClearedTransients int           // size of supervisor-state.transient_pids[] before clear

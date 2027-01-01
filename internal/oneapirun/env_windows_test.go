@@ -11,12 +11,11 @@ import (
 
 // TestCommandExtensions_WindowsUsesChildPathExt verifies the Windows
 // extension-probe list comes from the CHILD env's PATHEXT (not the process
-// env), with the bare-name probe first.
+// env) in its declared order.
 func TestCommandExtensions_WindowsUsesChildPathExt(t *testing.T) {
 	env := []string{"PATHEXT=.EXE;.BAT"}
 	got := commandExtensions("icx-cl", env)
-	// "" (bare) first, then the two PATHEXT extensions in order.
-	want := []string{"", ".EXE", ".BAT"}
+	want := []string{".EXE", ".BAT"}
 	if len(got) != len(want) {
 		t.Fatalf("commandExtensions = %v, want %v", got, want)
 	}
@@ -41,8 +40,8 @@ func TestCommandExtensions_DefaultWhenPathExtAbsent(t *testing.T) {
 	if !foundExe {
 		t.Errorf("default PATHEXT probe set missing .EXE: %v", got)
 	}
-	if got[0] != "" {
-		t.Errorf("bare-name probe must be first, got %v", got)
+	if len(got) == 0 || got[0] != ".COM" {
+		t.Errorf("default extension order starts with .COM, got %v", got)
 	}
 }
 
@@ -60,6 +59,9 @@ func TestCommandExtensions_CommandAlreadyHasExtension(t *testing.T) {
 // Windows half of the BUG 1 fix).
 func TestResolveCommandPath_WindowsPathExtMatching(t *testing.T) {
 	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "icx-cl"), []byte("extensionless marker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	exePath := filepath.Join(dir, "icx-cl.exe")
 	if err := os.WriteFile(exePath, []byte("MZ"), 0o644); err != nil {
 		t.Fatal(err)

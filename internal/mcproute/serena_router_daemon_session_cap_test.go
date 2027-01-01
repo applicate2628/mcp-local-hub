@@ -243,7 +243,7 @@ func TestDaemonSessionStore_ReservedInvalidationFailureAndCancellationReleasePla
 			resolved := make(chan error, 1)
 			go func() {
 				_, _, _, err := st.resolveDaemonSession(ctx, upstream.Client(), upstream.URL, id,
-					&api.WorkspaceEntry{WorkspaceKey: "beta"}, defaultProtocolVersion, tc.upstreamTimeout, nil)
+					&api.WorkspaceEntry{WorkspaceKey: "beta"}, defaultProtocolVersion, tc.upstreamTimeout, nil, nil)
 				resolved <- err
 			}()
 			select {
@@ -287,7 +287,7 @@ func TestDaemonSessionStore_ResolveDaemonSessionPanicReleasesReservation(t *test
 	func() {
 		defer func() { recovered = recover() }()
 		_, _, _, _ = st.resolveDaemonSession(context.Background(), client, "http://upstream.invalid", id,
-			&api.WorkspaceEntry{WorkspaceKey: "beta"}, defaultProtocolVersion, time.Second, nil)
+			&api.WorkspaceEntry{WorkspaceKey: "beta"}, defaultProtocolVersion, time.Second, nil, nil)
 	}()
 
 	if !transport.entered {

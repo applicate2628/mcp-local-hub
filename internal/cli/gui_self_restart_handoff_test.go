@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -199,7 +201,7 @@ func TestRestartV3_SamePortStandbyBindWaitsForParentClose(t *testing.T) {
 		done <- runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
 			Handoff: raw, PID: os.Getpid(), PidportPath: filepath.Join(stateDir, gui.PidportFileLeaf),
 			Port: port, Version: "same-port-slow-bind-test", Deadlines: deadlines,
-			StartRuntime: func(ctx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease) error {
+			StartRuntime: func(ctx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease, _ *gui.HandoffMarkerStore) error {
 				boundListener <- bound
 				ready := make(chan struct{})
 				defer lease.Release()
@@ -274,9 +276,18 @@ func (phaseGCLIChild) PID() int                                     { return 426
 func (phaseGCLIChild) TerminateBeforeRelease(context.Context) error { return nil }
 func (phaseGCLIChild) DetachAtRelease() error                       { return nil }
 
+func unexpectedRestartExitReleaseFailure(t *testing.T) func(error) error {
+	return func(err error) error {
+		t.Errorf("unexpected GUI restart lease release failure: %v", err)
+		return nil
+	}
+}
+
 type phaseGCLILease struct{ releases int }
 
 func (l *phaseGCLILease) Release() { l.releases++ }
+
+func (l *phaseGCLILease) ReleaseErr() error { l.releases++; return nil }
 
 type phaseGSupervisorStopper struct{ stops, quiesces int }
 
@@ -304,31 +315,145 @@ func TestRestartV3_SuccessfulHandoffExitSkipsManagerStop(t *testing.T) {
 	}
 }
 
+func TestRestartV3_CLIReceiverKeepsActivatedRuntimeOnMarkerFault(t *testing.T) {
+	markerErr := errors.New("marker settlement unconfirmed")
+	runtimeErr := errors.New("GUI runtime stopped")
+	for _, tc := range []struct {
+		name                 string
+		runErr               error
+		runtimeErr           error
+		cancelContext        bool
+		wantCancelBeforeWait bool
+	}{
+		{name: "marker fault waits for actual runtime error", runtimeErr: runtimeErr},
+		{name: "protocol failure cancels and receives runtime", runErr: markerErr, runtimeErr: runtimeErr, wantCancelBeforeWait: true},
+		{name: "requested shutdown preserves the normal command result", runtimeErr: context.Canceled, cancelContext: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if tc.cancelContext {
+				cancel()
+			}
+			completion := &guiRunCompletion{done: make(chan struct{}), err: tc.runtimeErr}
+			close(completion.done)
+			cancellations := 0
+			result := gui.RestartChildResult{Activated: true, CommitErr: markerErr}
+			got := receiveRestartV3ChildRuntime(ctx, result, tc.runErr, func() { cancellations++ }, completion)
+			if tc.cancelContext {
+				if got != nil {
+					t.Fatalf("requested shutdown returned %v", got)
+				}
+			} else if !errors.Is(got, runtimeErr) || errors.Is(got, markerErr) != (tc.runErr != nil) {
+				t.Fatalf("receiver error=%v, protocol=%v runtime=%v", got, tc.runErr, tc.runtimeErr)
+			}
+			wantCancellations := 1 // Deferred ownership cleanup after receiving runtime completion.
+			if tc.wantCancelBeforeWait {
+				wantCancellations++
+			}
+			if cancellations != wantCancellations {
+				t.Fatalf("runtime cancellation calls=%d, want %d", cancellations, wantCancellations)
+			}
+		})
+	}
+}
+
+type phaseGLegacyCLILease struct{ releases int }
+
+func (l *phaseGLegacyCLILease) Release() { l.releases++ }
+
+type phaseGObservedCLILease struct {
+	phaseGLegacyCLILease
+	calls int
+	err   error
+}
+
+func (l *phaseGObservedCLILease) ReleaseErr() error {
+	l.calls++
+	return l.err
+}
+
+func TestRestartV3_ParentCompositionRequiresObservedReleaseAndCachesFailure(t *testing.T) {
+	stateDir := apitest.HardenedTempDir(t)
+	runtime := restartV3ParentRuntime{
+		SettingsGet: func(string) (string, error) { return "", nil },
+		Spawn: func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error) {
+			return nil, errors.New("unexpected spawn")
+		},
+		Confirm: func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
+		Exit:    func() { t.Error("unexpected clean exit") }, ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t), ExitReleaseFailure: func() {},
+	}
+	build := func(lease *releaseOnceLease) (gui.RestartCoordinatorDependencies, error) {
+		return buildRestartV3ParentDependencies(t.Context(), newGuiCmdReal(), lease,
+			filepath.Join(stateDir, gui.PidportFileLeaf), func() int { return 9125 }, nil, runtime)
+	}
+	legacy := &phaseGLegacyCLILease{}
+	if _, err := build(&releaseOnceLease{lease: legacy}); err == nil || legacy.releases != 0 {
+		t.Fatalf("legacy lease admission error=%v release attempts=%d", err, legacy.releases)
+	}
+	releaseErr := errors.New("synthetic release observation")
+	observed := &phaseGObservedCLILease{err: releaseErr}
+	lease := &releaseOnceLease{lease: observed}
+	deps, err := build(lease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deps.Lease != lease {
+		t.Fatal("coordinator did not retain the acquisition-bound release wrapper")
+	}
+	for i := 0; i < 2; i++ {
+		if err := deps.Lease.ReleaseErr(); !errors.Is(err, releaseErr) {
+			t.Fatalf("caller %d observed %v, want %v", i, err, releaseErr)
+		}
+	}
+	if observed.calls != 1 || observed.releases != 0 {
+		t.Fatalf("observed releases=%d legacy releases=%d", observed.calls, observed.releases)
+	}
+}
+
 func TestRestartV3_ParentCompositionUsesParserAwareArgvAndRetainedLease(t *testing.T) {
-	lease := &phaseGCLILease{}
+	lease := &releaseOnceLease{lease: &phaseGCLILease{}}
+	stateDir := apitest.HardenedTempDir(t)
+	store := gui.NewHandoffMarkerStore(stateDir, gui.DefaultRestartDeadlines())
+	settled := store.DeferBeginUntilChildSettled()
 	var spawnedArgv []string
 	var spawnedHandoff gui.SelfRestartHandoff
 	runtime := restartV3ParentRuntime{
+		markerStore: store,
 		SettingsGet: func(string) (string, error) { return "19125", nil },
 		Spawn: func(argv []string, handoff gui.SelfRestartHandoff) (gui.RestartParentChild, error) {
 			spawnedArgv = append([]string(nil), argv...)
 			spawnedHandoff = handoff
 			return phaseGCLIChild{}, nil
 		},
-		Confirm: func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
-		Exit:    func() {},
+		Confirm:              func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
+		ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	}
 	deps, err := buildRestartV3ParentDependencies(
 		context.Background(), newGuiCmdReal(), lease,
-		filepath.Join(apitest.HardenedTempDir(t), gui.PidportFileLeaf),
+		filepath.Join(stateDir, gui.PidportFileLeaf),
 		func() int { return 9125 },
 		[]string{"gui", "--port", "9125", "--no-tray"}, runtime,
 	)
 	if err != nil {
 		t.Fatalf("buildRestartV3ParentDependencies: %v", err)
 	}
-	if deps.Lease != lease {
-		t.Fatal("coordinator did not retain the CLI-owned lease reference")
+	if deps.Lease != lease || deps.MarkerStore != store {
+		t.Fatal("coordinator did not retain the CLI-owned lease and marker store")
+	}
+	begin := gui.HandoffBegin{Generation: "synthetic-next-handoff", Route: gui.HandoffRoutePortChange,
+		OldPort: 9125, NewPort: 19125, OldPID: os.Getpid()}
+	if record, err := deps.MarkerStore.Begin(begin); record != nil || err == nil {
+		t.Fatalf("new restart during inherited settlement: record=%+v error=%v", record, err)
+	}
+	if record, err := store.Read(); record != nil || err != nil {
+		t.Fatalf("blocked begin changed marker: record=%+v error=%v", record, err)
+	}
+	settled()
+	if _, err := deps.MarkerStore.Begin(begin); err != nil {
+		t.Fatalf("begin after child settlement: %v", err)
 	}
 	targetPort, err := deps.TargetPort(9125)
 	if err != nil || targetPort != 19125 {
@@ -357,15 +482,17 @@ func TestRestartV3_ParentCompositionUsesParserAwareArgvAndRetainedLease(t *testi
 // (the real [1024,65535] handoff gate), so it proved nothing about production.
 func TestRestartV3_ParentCompositionPrivilegedActualPortRefused(t *testing.T) {
 	cmd := newGuiCmdReal()
-	lease := &phaseGCLILease{}
+	lease := &releaseOnceLease{lease: &phaseGCLILease{}}
 	runtime := restartV3ParentRuntime{
 		SettingsGet: func(string) (string, error) { return "", nil },
 		Spawn: func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error) {
 			t.Fatal("Spawn must be unreachable for a refused privileged actual port")
 			return phaseGCLIChild{}, nil
 		},
-		Confirm: func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
-		Exit:    func() {},
+		Confirm:              func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error { return nil },
+		ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	}
 	deps, err := buildRestartV3ParentDependencies(
 		context.Background(), cmd, lease,
@@ -393,7 +520,8 @@ func TestRestartV3_ParentCompositionPrivilegedActualPortRefused(t *testing.T) {
 	}
 }
 
-func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
+func setupCLIChildRestart(t *testing.T) (string, int, gui.RestartDeadlines, *gui.HandoffMarkerStore, string) {
+	t.Helper()
 	stateDir := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR", stateDir)
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
@@ -434,13 +562,18 @@ func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 		t.Fatalf("EncodeSelfRestartHandoff: %v", err)
 	}
 
+	return stateDir, targetPort, deadlines, store, raw
+}
+
+func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
+	stateDir, targetPort, deadlines, store, raw := setupCLIChildRestart(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
 		done <- runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
 			Handoff: raw, PID: os.Getpid(), PidportPath: filepath.Join(stateDir, "gui.pidport"),
 			Port: targetPort, Version: "phase-f-test", Deadlines: deadlines,
-			StartRuntime: func(ctx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease) error {
+			StartRuntime: func(ctx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease, _ *gui.HandoffMarkerStore) error {
 				ready := make(chan struct{})
 				defer lease.Release()
 				return server.ContinueWithGUIListener(ctx, ready, owner, bound)
@@ -472,6 +605,60 @@ func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("restart child startup did not stop after cancellation")
+	}
+}
+
+func TestRestartV3_ActivationFailureDoesNotReleaseUnsettledRuntimeLease(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		breakRecord bool
+		wantUnheld  bool
+	}{
+		{name: "terminal record settled", wantUnheld: true},
+		{name: "terminal record refused", breakRecord: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir, targetPort, deadlines, _, raw := setupCLIChildRestart(t)
+			disableRestartV3ForGUICompletionTest(t)
+			pidportPath := filepath.Join(stateDir, "gui.pidport")
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			cmd := newGuiCmdReal()
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+
+			var runtimeLease gui.SingleInstanceLease
+			defer func() {
+				if runtimeLease != nil {
+					runtimeLease.Release() // Settle test-owned resources after the lock probe.
+				}
+			}()
+			err := runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
+				Handoff: raw, PID: os.Getpid(), PidportPath: pidportPath,
+				Port: targetPort, Version: "phase-f-test", Deadlines: deadlines,
+				StartRuntime: func(runtimeCtx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, _ net.Listener, lease gui.SingleInstanceLease, _ *gui.HandoffMarkerStore) error {
+					runtimeLease = lease
+					if tc.breakRecord {
+						if err := os.WriteFile(pidportPath, []byte("{"), 0600); err != nil {
+							return fmt.Errorf("inject malformed owner record: %w", err)
+						}
+					}
+					// A missing bound listener stops the runtime before activation.
+					return startGuiServerWithStartup(cmd, runtimeCtx, cancel, lease, targetPort, true, true, false, false, pidportPath,
+						&guiServerStartup{server: server, listenerOwner: owner})
+				},
+			})
+			if err == nil || !strings.Contains(err.Error(), "continue GUI server: nil bound listener") {
+				t.Fatalf("activation error = %v; want rejected listener", err)
+			}
+			if got := strings.Contains(err.Error(), "settle GUI owner record before flock release"); got != tc.breakRecord {
+				t.Errorf("activation error = %v; terminal record failure = %t, want %t", err, got, tc.breakRecord)
+			}
+			unheld, err := gui.ProbeSingleInstanceLockUnheld(pidportPath)
+			if err != nil || unheld != tc.wantUnheld {
+				t.Errorf("GUI flock probe = %t, %v; want unheld=%t", unheld, err, tc.wantUnheld)
+			}
+		})
 	}
 }
 
@@ -535,7 +722,7 @@ func TestRestartV3_ActivatedChildAcceptsSecondRestart(t *testing.T) {
 		done <- runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
 			Handoff: raw, PID: os.Getpid(), PidportPath: filepath.Join(stateDir, "gui.pidport"),
 			Port: childPort, Version: "phase-j-child-second-restart-test", Deadlines: deadlines,
-			StartRuntime: func(runtimeCtx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease) error {
+			StartRuntime: func(runtimeCtx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease, store *gui.HandoffMarkerStore) error {
 				if owner != server.GUIListenerOwner() {
 					return errors.New("activated child listener owner differs from server restart owner")
 				}
@@ -550,7 +737,7 @@ func TestRestartV3_ActivatedChildAcceptsSecondRestart(t *testing.T) {
 					ownedLease,
 					childPort,
 					filepath.Join(stateDir, "gui.pidport"),
-					&guiServerStartup{server: server, listenerOwner: owner, bound: bound},
+					&guiServerStartup{server: server, listenerOwner: owner, bound: bound, markerStore: store},
 					[]string{"gui"},
 					restartV3ParentRuntime{
 						SettingsGet: func(string) (string, error) { return strconv.Itoa(secondTargetPort), nil },
@@ -567,7 +754,9 @@ func TestRestartV3_ActivatedChildAcceptsSecondRestart(t *testing.T) {
 								return confirmCtx.Err()
 							}
 						},
-						Exit: func() {},
+						ReportReleaseFailure: unexpectedRestartExitReleaseFailure(t),
+						ExitReleaseFailure:   func() {},
+						Exit:                 func() {},
 					},
 				)
 				if err != nil {

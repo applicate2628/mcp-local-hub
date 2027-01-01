@@ -100,6 +100,15 @@ type PruneSerenaDeleteResult struct {
 //
 // Existence-tolerant: a backend with no matching rows is a no-op success.
 func (a *API) PruneWorkspace(workspacePath string, backend string, purpose PrunePurpose) (*PruneReport, error) {
+	return a.pruneWorkspace(workspacePath, backend, purpose, nil)
+}
+
+// PruneSelectedWorkspace applies a previously previewed explicit selection.
+func (a *API) PruneSelectedWorkspace(candidate WorkspacePruneCandidate, backend string) (*PruneReport, error) {
+	return a.pruneWorkspace(candidate.workspace, backend, PrunePurposeExplicit, &candidate)
+}
+
+func (a *API) pruneWorkspace(workspacePath, backend string, purpose PrunePurpose, selection *WorkspacePruneCandidate) (*PruneReport, error) {
 	switch purpose {
 	case PrunePurposeAutomatic, PrunePurposeExplicit:
 	default:
@@ -111,33 +120,28 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 		return nil, fmt.Errorf("PruneWorkspace: invalid backend %q (want \"lsp\", \"serena\", or \"all\")", backend)
 	}
 
-	canonical, err := CanonicalWorkspacePathForCleanup(workspacePath)
+	canonical, keys, err := workspacePruneKeys(workspacePath)
 	if err != nil {
 		return nil, err
 	}
-	wsKey := WorkspaceKey(canonical)
-	legacyCanonical, err := CanonicalWorkspacePathLegacyCompat(workspacePath)
-	if err != nil {
-		return nil, err
-	}
-	legacyWSKey := WorkspaceKey(legacyCanonical)
+	wsKey, legacyWSKey := keys[0], keys[1]
 
 	regPath, err := registryPathForRegister()
 	if err != nil {
 		return nil, err
 	}
 
-	// Read the registry once up front (brief lock) to learn which backends
-	// actually have rows. This drives the existence-tolerant routing below: we
-	// only invoke a teardown owner for a backend that has rows, so a workspace
-	// with only a serena row (or only LSP rows, or nothing) prunes cleanly
-	// without the "is not registered" hard error unregisterWithManifest raises
-	// on an empty LSP set. The decision is read-only — the mutation happens in
-	// the teardown owners below under their own locks, mirroring the CLI's
-	// classify-then-mutate phase split.
-	hasLSP, hasSerena, err := workspaceBackendPresence(regPath, wsKey, legacyWSKey)
-	if err != nil {
-		return nil, err
+	// An addressed request resolves backend presence directly. A preview-based
+	// request takes its scope from the selection and each teardown owner checks
+	// that selection under its lock before applying any effects.
+	var hasLSP, hasSerena bool
+	if selection != nil {
+		hasLSP, hasSerena = selection.lspRows > 0, selection.hasSerena
+	} else {
+		hasLSP, hasSerena, err = workspaceBackendPresence(regPath, keys, nil)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	report := &PruneReport{Workspace: canonical, WorkspaceKey: wsKey, Backend: backend}
@@ -148,6 +152,12 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 
 	wantLSP := (backend == "lsp" || backend == "all") && hasLSP
 	wantSerena := (backend == "serena" || backend == "all") && hasSerena
+	if selection != nil && !wantLSP && !wantSerena {
+		// No teardown owner will run. Distinguish a real backend no-op from
+		// a selection whose previously absent backend has since appeared.
+		_, _, err := workspaceBackendPresence(regPath, keys, selection)
+		return report, err
+	}
 
 	// Wire the production teardown closures and route them through the SHARED
 	// two-phase sequencer so this owner and the CLI share ONE home for the
@@ -156,11 +166,27 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 	// kill-by-port + scheduler delete + client-entry removal); the serena delete
 	// removes the sentinel row under its own brief registry lock AFTER the
 	// descriptor teardown succeeds.
+	publishSerenaGeneration := func() (string, error) {
+		return PublishSerenaRemovalFenceGenerationForKeys(filepath.Dir(regPath), wsKey, legacyWSKey)
+	}
+	var stagedGeneration string
 	td := PruneWorkspaceTeardown{
-		LSPUnregister:      func(p string, langs []string) (*UnregisterReport, error) { return a.Unregister(p, langs) },
+		LSPUnregister: func(p string, langs []string) (*UnregisterReport, error) {
+			return a.unregisterSelected(p, langs, selection)
+		},
 		RemoveSerenaIntent: a.RemoveSerenaSupervisorIntentForWorkspace,
 		BeginSerenaPendingRemoval: func(generation string) (func() error, error) {
 			reg := NewRegistry(regPath)
+			if selection != nil {
+				return reg.beginSerenaPendingRemoval(wsKey, legacyWSKey, func(locked *Registry) (string, error) {
+					if err := selection.validate(locked, keys); err != nil {
+						return "", err
+					}
+					var err error
+					stagedGeneration, err = publishSerenaGeneration()
+					return stagedGeneration, err
+				})
+			}
 			return reg.BeginSerenaPendingRemoval(wsKey, legacyWSKey, generation)
 		},
 		// Fence every key BeginSerenaPendingRemoval may actually mark. Repair
@@ -168,9 +194,6 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 		// legacy-only row must carry the same live fence/generation transaction.
 		AcquireSerenaRemovalFence: func() (func() error, error) {
 			return AcquireSerenaRemovalFences(filepath.Dir(regPath), wsKey, legacyWSKey)
-		},
-		PublishSerenaRemovalFenceGeneration: func() (string, error) {
-			return PublishSerenaRemovalFenceGenerationForKeys(filepath.Dir(regPath), wsKey, legacyWSKey)
 		},
 		DeleteSerenaRow: func() (result PruneSerenaDeleteResult) {
 			reg := NewRegistry(regPath)
@@ -185,6 +208,15 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 				return result
 			}
 			keys := dedupeWorkspaceKeys(wsKey, legacyWSKey)
+			if selection != nil {
+				for _, key := range keys {
+					row, found := reg.GetSerena(key)
+					if found && (!row.PendingSerenaRemoval || row.PendingSerenaRemovalGeneration != stagedGeneration) {
+						result.MutationErr = fmt.Errorf("%w: Serena removal no longer owns row %s", ErrWorkspacePruneSelectionChanged, key)
+						return result
+					}
+				}
+			}
 			n, committed, serr := reg.RemoveSerenaRowsAndSave(keys...)
 			if !committed {
 				result.MutationErr = serr
@@ -194,6 +226,9 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 			result.PostCommitErr = serr
 			return result
 		},
+	}
+	if selection == nil {
+		td.PublishSerenaRemovalFenceGeneration = publishSerenaGeneration
 	}
 
 	if err := PruneWorkspacePhases(workspacePath, canonical, nil, wantLSP, wantSerena, td, report); err != nil {
@@ -211,11 +246,15 @@ func (a *API) PruneWorkspace(workspacePath string, backend string, purpose Prune
 // worktrees growing. Reading the registry directly (SerenaEntries + LSPEntries)
 // covers both. The brief read lock is released before the caller prunes, so it
 // does not nest with PruneWorkspace's own per-workspace locks.
-func (a *API) ListAllWorkspaceRows() (rows []*WorkspaceEntry, err error) {
+func (a *API) ListAllWorkspaceRows() ([]*WorkspaceEntry, error) {
 	regPath, err := registryPathForRegister()
 	if err != nil {
 		return nil, err
 	}
+	return listAllWorkspaceRows(regPath)
+}
+
+func listAllWorkspaceRows(regPath string) (rows []*WorkspaceEntry, err error) {
 	reg := NewRegistry(regPath)
 	unlock, lerr := reg.Lock()
 	if lerr != nil {
@@ -359,7 +398,7 @@ func PruneWorkspacePhases(workspacePath, canonical string, lspLangs []string, wa
 // serena (sentinel) row. Read-only — it never mutates. Mirrors the CLI's
 // classify pass but collapsed to the two-bit "which backends are present"
 // signal PruneWorkspace's existence-tolerant routing needs.
-func workspaceBackendPresence(regPath, wsKey, legacyWSKey string) (hasLSP bool, hasSerena bool, err error) {
+func workspaceBackendPresence(regPath string, keys [2]string, selection *WorkspacePruneCandidate) (hasLSP bool, hasSerena bool, err error) {
 	reg := NewRegistry(regPath)
 	unlock, lerr := reg.Lock()
 	if lerr != nil {
@@ -369,7 +408,12 @@ func workspaceBackendPresence(regPath, wsKey, legacyWSKey string) (hasLSP bool, 
 	if lerr := reg.Load(); lerr != nil {
 		return false, false, lerr
 	}
-	for _, key := range dedupeWorkspaceKeys(wsKey, legacyWSKey) {
+	if selection != nil {
+		if err := selection.validate(reg, keys); err != nil {
+			return false, false, err
+		}
+	}
+	for _, key := range dedupeWorkspaceKeys(keys[0], keys[1]) {
 		for _, e := range reg.ListByWorkspace(key) {
 			if e.Language == SerenaLanguageSentinel {
 				hasSerena = true

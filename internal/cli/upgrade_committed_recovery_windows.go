@@ -22,6 +22,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -29,12 +30,12 @@ type upgradeCommittedRecoveryDeps struct {
 	ReadJournal      func(context.Context, string, WindowsProductJournalAllowance) ([]byte, *api.StateFileReadObservation, error)
 	AcquireExecuting func(context.Context) (*binaryadmission.WindowsCanonicalEntrySetV2, error)
 	currentRegistry  bool
-	AdmitProduct    func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error)
-	BuildInfo       func() (string, string, string)
-	Recover         func(windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error)
-	AcquireFence    func(context.Context, string) (upgradeCommittedFence, error)
-	LstatJournal    func(string) (os.FileInfo, error)
-	ValidatePending func(windowsProductRecoveryRequest, windowsProductRecoveryJournalV3) error
+	AdmitProduct     func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error)
+	BuildInfo        func() (string, string, string)
+	Recover          func(windowsProductRecoveryRequest) (*WindowsProductPairRecoverySettled, error)
+	AcquireFence     func(context.Context, string) (upgradeCommittedFence, error)
+	LstatJournal     func(string) (os.FileInfo, error)
+	ValidatePending  func(windowsProductRecoveryRequest, windowsProductRecoveryJournalV3) error
 }
 
 type windowsRecoveryCommandPolicy uint8
@@ -143,6 +144,15 @@ func pendingReservationAbsenceProjection(cause error) string {
 		return ""
 	}
 	message := "; absence_check=" + string(absence.check)
+	if absence.check == windowsProductAbsenceProcessIdentity {
+		stage, code, hasCode := process.PIDHandleObservationFailure(absence.cause)
+		if stage != "" {
+			message += "; identity_stage=" + stage
+			if hasCode {
+				message += fmt.Sprintf("; identity_win32=%d", code)
+			}
+		}
+	}
 	switch {
 	case errors.Is(absence.cause, context.DeadlineExceeded):
 		message += "; absence_reason=DEADLINE_EXCEEDED"
@@ -363,6 +373,10 @@ func runWindowsProductRecoveryCommandWithDeps(cmd *cobra.Command, stateDir, exec
 	if cmd == nil || deps.AdmitProduct == nil || deps.BuildInfo == nil || deps.Recover == nil {
 		return errors.New(prefix + "_NOT_ADMITTED: recovery dependencies incomplete")
 	}
+	repair, _ := cmd.Flags().GetBool("repair-adopted-supervisor")
+	if repair && policy != windowsRecoveryCommandCommitted {
+		return errors.New("adopted supervisor repair requires committed recovery")
+	}
 	if deps.AcquireFence == nil {
 		deps.AcquireFence = func(ctx context.Context, dir string) (upgradeCommittedFence, error) {
 			return api.AcquireUpgradeFence(ctx, dir)
@@ -478,7 +492,7 @@ func runWindowsProductRecoveryCommandWithDeps(cmd *cobra.Command, stateDir, exec
 	if err != nil {
 		return fmt.Errorf("%w: invalid V3 journal: %w", ErrWindowsProductRecoveryIdentity, err)
 	}
-	if !recoveryCommandAdmitsJournal(policy, journal) {
+	if !recoveryCommandAdmitsJournal(policy, journal) || repair && journal.Phase != WindowsProductRecoveryCommitDecided {
 		failureID = prefix + "_NOT_ADMITTED"
 		return errors.New("journal is outside the selected recovery policy")
 	}
@@ -534,13 +548,6 @@ func runWindowsProductRecoveryCommandWithDeps(cmd *cobra.Command, stateDir, exec
 		if err := deps.ValidatePending(req, journal); err != nil {
 			return err
 		}
-		reread, subsequentOriginal, err := deps.ReadJournal(ctx, v3Path, allowance)
-		evidence.retain(windowsProductJournalReadOutcome{phase: "command-admission-recheck", path: v3Path, allowance: allowance, original: subsequentOriginal, readError: err})
-		if err != nil || !bytes.Equal(reread, raw) {
-			return fmt.Errorf("%w: admitted journal changed", ErrWindowsProductRecoveryIdentity)
-		}
-		sum := sha256.Sum256(raw)
-		req.ExpectedJournalSHA256 = hex.EncodeToString(sum[:])
 		req.RequirePriorSettlementOnSettledRollback = true
 	} else {
 		if _, err := readCommittedRecoveryRegular(journal.Receipts.V3.Path); err != nil {
@@ -556,6 +563,24 @@ func runWindowsProductRecoveryCommandWithDeps(cmd *cobra.Command, stateDir, exec
 			evidence.receipt.Artifact.Version != execIdentity.Version || evidence.receipt.Artifact.Machine != execIdentity.Machine ||
 			evidence.receipt.Artifact.Subsystem != execIdentity.Subsystem {
 			return fmt.Errorf("%w: canonical Product, receipt, journal or executor compatibility differs", ErrWindowsProductRecoveryIdentity)
+		}
+	}
+	if policy == windowsRecoveryCommandPending || repair {
+		reread, subsequentOriginal, err := deps.ReadJournal(ctx, v3Path, allowance)
+		evidence.retain(windowsProductJournalReadOutcome{phase: "command-admission-recheck", path: v3Path, allowance: allowance, original: subsequentOriginal, readError: err})
+		if err != nil || !bytes.Equal(reread, raw) {
+			return fmt.Errorf("%w: admitted journal changed", ErrWindowsProductRecoveryIdentity)
+		}
+		sum := sha256.Sum256(raw)
+		req.ExpectedJournalSHA256 = hex.EncodeToString(sum[:])
+		if repair {
+			// Repair owns the sole launch. Publication must only observe the
+			// recovered GUI, even if it exits after the readiness check.
+			bindAdoptedSupervisorRepairObservation(&req)
+			expected := req.ExpectedJournalSHA256
+			req.RepairAdoptedSupervisor = func(ctx context.Context, admitted windowsProductRecoveryJournalV3, tasks WindowsProductTaskTxn) error {
+				return repairCommittedAdoptedSupervisor(ctx, admitted, allowance, evidence, expected, tasks)
+			}
 		}
 	}
 	failureID, failureStage = prefix+"_OWNER_FAILED", "complete committed forward recovery"
@@ -620,7 +645,8 @@ func recoveryCommandAdmitsJournal(policy windowsRecoveryCommandPolicy, j windows
 		return false
 	}
 	if policy == windowsRecoveryCommandCommitted {
-		return j.Phase == WindowsProductRecoveryCommitDecided && j.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent
+		return (j.Phase == WindowsProductRecoveryCommitDecided || j.Phase == WindowsProductRecoverySettledCommit) &&
+			j.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent
 	}
 	if policy != windowsRecoveryCommandPending {
 		return false

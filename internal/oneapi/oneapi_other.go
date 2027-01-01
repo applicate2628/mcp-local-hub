@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// rootProbePaths returns the candidate Intel oneAPI install roots on POSIX
+// RootProbePaths returns the candidate Intel oneAPI install roots on POSIX
 // hosts (Linux + macOS), in priority order:
 //
 //  1. $ONEAPI_ROOT, if set.
@@ -17,7 +17,7 @@ import (
 // DetectRoot picks the FIRST that exists as a directory. On a host without
 // oneAPI all candidates are absent, so DetectRoot returns ("", false) and the
 // SetvarsEnv / DLLDirs consumers degrade to os.Environ() — the clean no-op.
-func rootProbePaths() []string {
+func RootProbePaths() []string {
 	var paths []string
 	if r := os.Getenv("ONEAPI_ROOT"); r != "" {
 		paths = append(paths, r)
@@ -31,7 +31,7 @@ func rootProbePaths() []string {
 
 // realDirExists reports whether path is an existing directory. Retained on
 // POSIX so the test seam (which overrides dirExists) has a real default,
-// even though rootProbePaths returns nothing in production.
+// even though RootProbePaths returns nothing in production.
 func realDirExists(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -422,11 +423,62 @@ func (a *API) TransitionMCPFrontRoutingEpochIn(path string, expected, next MCPFr
 	return a.TransitionMCPFrontRoutingEpochInContext(context.Background(), path, expected, next)
 }
 
-// TransitionMCPFrontRoutingEpochInContext is the sole routing storage writer.
+// IsBuiltinRouteDaemon checks the built-in role without changing the recorded task spelling.
+func IsBuiltinRouteDaemon(row SupervisorDaemon) bool {
+	ok, err := recognizeBuiltinRouteDaemon(row)
+	return err == nil && ok
+}
+
+// UniqueBuiltinRouteDaemon returns the single reserved Route row, if present.
+// It refuses duplicates even when one row uses the legacy bare task key.
+func UniqueBuiltinRouteDaemon(intent *SupervisorIntentFile) (*SupervisorDaemon, error) {
+	if intent == nil {
+		return nil, nil
+	}
+	var found *SupervisorDaemon
+	for i := range intent.Daemons {
+		row := &intent.Daemons[i]
+		matched, err := recognizeBuiltinRouteDaemon(*row)
+		if err != nil {
+			return nil, fmt.Errorf("descriptor-mismatch: %w", err)
+		}
+		if !matched {
+			continue
+		}
+		if found != nil {
+			return nil, errors.New("descriptor-mismatch: multiple built-in route task rows")
+		}
+		found = row
+	}
+	return found, nil
+}
+
+// TransitionMCPFrontRoutingEpochWithRouteDescriptor admits a preparing epoch
+// only while the exact previously verified destination row is still current.
+func (a *API) TransitionMCPFrontRoutingEpochWithRouteDescriptor(ctx context.Context, expected, next MCPFrontRoutingTargetSnapshot, route SupervisorDaemon) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if next.State != MCPFrontRoutingTargetFrontPreparing || route.Port != next.Port || route.Command == "" ||
+		!IsBuiltinRouteDaemon(route) {
+		return &MCPFrontTargetInvalidError{Detail: "routing admission requires a complete canonical destination descriptor"}
+	}
+	intentPath, err := DefaultSupervisorIntentPathReadOnly()
+	if err != nil {
+		return err
+	}
+	return a.transitionMCPFrontRoutingEpochInContext(ctx, SettingsPath(), expected, next, intentPath, &route)
+}
+
+func (a *API) TransitionMCPFrontRoutingEpochInContext(ctx context.Context, path string, expected, next MCPFrontRoutingTargetSnapshot) error {
+	return a.transitionMCPFrontRoutingEpochInContext(ctx, path, expected, next, "", nil)
+}
+
+// transitionMCPFrontRoutingEpochInContext is the sole routing storage writer.
 // It performs one exact epoch compare-and-set inside the existing exclusive
 // operation-lifetime lease and settings lock, then verifies the persisted epoch
 // before publishing the one committed event.
-func (a *API) TransitionMCPFrontRoutingEpochInContext(ctx context.Context, path string, expected, next MCPFrontRoutingTargetSnapshot) error {
+func (a *API) transitionMCPFrontRoutingEpochInContext(ctx context.Context, path string, expected, next MCPFrontRoutingTargetSnapshot, intentPath string, route *SupervisorDaemon) error {
 	if err := validateMCPFrontRoutingEpoch(expected, true); err != nil {
 		return fmt.Errorf("expected routing epoch: %w", err)
 	}
@@ -436,7 +488,13 @@ func (a *API) TransitionMCPFrontRoutingEpochInContext(ctx context.Context, path 
 	if !validMCPFrontRoutingEpochTransition(expected, next) {
 		return &MCPFrontTargetInvalidError{Detail: fmt.Sprintf("routing epoch transition %+v -> %+v is not allowed", expected, next)}
 	}
-	return withMCPFrontRoutingFileLease(ctx, path, true, func() error {
+	return withMCPFrontRoutingFileLease(ctx, path, true, func() (err error) {
+		var releaseIntent func() error
+		defer func() {
+			if releaseIntent != nil {
+				releaseSupervisorIntentAndJoin(&err, releaseIntent, "release routing admission intent flock")
+			}
+		}()
 		return mutateRawSettingsMapLockedThen(path, func(raw map[string]string) error {
 			actual, err := mcpFrontRoutingEpochFromRaw(raw, true)
 			if err != nil {
@@ -447,6 +505,33 @@ func (a *API) TransitionMCPFrontRoutingEpochInContext(ctx context.Context, path 
 					Expected: expected.State, Actual: actual.State,
 					Generation: expected.Generation, ActualGeneration: actual.Generation,
 					ExpectedPort: expected.Port, ActualPort: actual.Port,
+				}
+			}
+			if route != nil {
+				// Startup and route staging take the routing lease before
+				// the intent lock. Keep that order and hold both until the
+				// settings writer has committed and verified the epoch.
+				lease, err := AcquireStateFileObservedLease(ctx, intentPath)
+				if err != nil {
+					return fmt.Errorf("lock routing admission intent: %w", err)
+				}
+				releaseIntent = func() error {
+					_, closeErr := lease.CloseObserved()
+					return closeErr
+				}
+				intent, err := ReadSupervisorIntentIfPresentObserved(ctx, intentPath)
+				if err != nil {
+					return fmt.Errorf("read routing admission destination: %w", err)
+				}
+				row, err := UniqueBuiltinRouteDaemon(intent)
+				if err != nil {
+					return err
+				}
+				if !reflect.DeepEqual(row, route) {
+					return errors.New("descriptor-mismatch: verified route destination changed before epoch transition")
+				}
+				if err := ctx.Err(); err != nil {
+					return err
 				}
 			}
 			raw[MCPFrontRoutingTargetSettingKey] = string(next.State)

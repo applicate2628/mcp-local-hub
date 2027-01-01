@@ -148,6 +148,56 @@ func newUpgradeGUICommandC3Fixture(t *testing.T) *upgradeGUICommandC3Fixture {
 	return f
 }
 
+func newQualifiedUpgradeAutorunOffFixture(t *testing.T) (*qualifiedUpgradeGUICommandFixture, func()) {
+	t.Helper()
+	_, legacySet := os.LookupEnv(canonicalEntryFixtureEnv)
+	_, currentSet := os.LookupEnv(canonicalCommandFixtureEnv)
+	_, priorSet := os.LookupEnv(canonicalPriorCommandFixtureEnv)
+	if legacySet && !currentSet && !priorSet {
+		f := newQualifiedUpgradeGUICommandFixture(t)
+		useQualifiedUpgradeAutorunOffGUIAbsence(t, f.target)
+		return f, nil
+	}
+
+	f, verifyPriorRestored := newQualifiedCurrentUpgradeCommandFixture(t)
+	targets, err := binaryadmission.CanonicalEntryTargetsV2(f.target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	useQualifiedUpgradeCommandTransaction(t, f, targets.ProductPath, targets.IdentityPath, true)
+	useQualifiedUpgradeAutorunOffGUIAbsence(t, targets.ProductPath)
+	return f, verifyPriorRestored
+}
+
+func useQualifiedUpgradeAutorunOffGUIAbsence(t *testing.T, priorPath string) {
+	t.Helper()
+	priorProbe := findRunningGUIsOnTargetFn
+	probed := false
+	t.Cleanup(func() {
+		findRunningGUIsOnTargetFn = priorProbe
+		if !probed {
+			t.Error("upgrade did not probe GUI absence for its private prior runtime")
+		}
+	})
+	// Only the fixture's admitted private prior runtime is known to have no GUI.
+	findRunningGUIsOnTargetFn = func(target string) ([]api.ProcessInfo, error) {
+		if !cleanAbsolutePath(target) || !samePath(target, priorPath) {
+			return nil, fmt.Errorf("GUI probe target %q differs from private prior runtime %q", target, priorPath)
+		}
+		probed = true
+		return nil, nil
+	}
+}
+
+type upgradeAutorunOffFixtureDeps struct {
+	UpgradeDeps
+	rejectPriorStart func(string) (SupervisorLaunch, error)
+}
+
+func (d upgradeAutorunOffFixtureDeps) StartSupervisor(path string) (SupervisorLaunch, error) {
+	return d.rejectPriorStart(path)
+}
+
 func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 	for _, tc := range []struct {
 		name                      string
@@ -155,11 +205,23 @@ func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 	}{
 		{name: "ordinary committed Product"},
 		{name: "committed Product retains later policy failure", readbackFailure: true},
-		{name: "rollback retains operation and policy failures", rollback: true, readbackFailure: true},
+		{name: "rollback projects OFF after exact restoration", rollback: true},
+		{name: "rollback retains later policy failure", rollback: true, readbackFailure: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			f := newQualifiedUpgradeGUICommandFixture(t)
+			f, verifyPriorRestored := newQualifiedUpgradeAutorunOffFixture(t)
 			useQualifiedUpgradeCommandSuccessorBackend(t, f)
+			rejectPriorStart := func(path string) (SupervisorLaunch, error) {
+				err := fmt.Errorf("unexpected prior supervisor start at %q", path)
+				t.Error(err)
+				return nil, err
+			}
+			runFixture := runInstallUpgradeWindowsFn
+			t.Cleanup(func() { runInstallUpgradeWindowsFn = runFixture })
+			runInstallUpgradeWindowsFn = func(ctx context.Context, opts UpgradeOpts) error {
+				opts.Deps = upgradeAutorunOffFixtureDeps{UpgradeDeps: opts.Deps, rejectPriorStart: rejectPriorStart}
+				return runFixture(ctx, opts)
+			}
 			cmd := newUpgradeCmdReal()
 			cmd.SetContext(t.Context())
 			cmd.SetErr(io.Discard)
@@ -171,54 +233,94 @@ func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 			}
 			before := []byte("gui.autorun_enabled: \"false\"\nother.preference: retained\n")
 			writeStateSidecarBytes(t, settings, before)
-			backend := &fakeAutostartBackend{installed: true}
 			readbackErr := errors.New("injected OFF absence readback failure")
-			backend.statusFn = func(autostart.Options) (autostart.State, error) {
-				if f.tasks == nil || !f.tasks.closed || backend.installed || backend.disableCalls != 1 || len(backend.enableCalls) != 0 {
-					return autostart.StateAbsent, fmt.Errorf("OFF before transaction/task-close settlement: tasks=%+v backend=%+v", f.tasks, backend)
+			projections := 0
+			cleanupDigest := strings.Repeat("d", 64)
+			newFixtureTxn := newWindowsProductTxnFn
+			newWindowsProductTxnFn = func(req windowsProductTxnRequest) (*WindowsProductTxn, error) {
+				txn, err := newFixtureTxn(req)
+				if err != nil || txn == nil {
+					return txn, err
 				}
-				if tc.rollback && !f.tasks.restored {
-					return autostart.StateAbsent, errors.New("OFF preceded original enabled Task restoration")
+				txn.Opts.Deps.RestartPrior = rejectPriorStart
+				txn.Opts.Tasks = &upgradeGUIProjectedTaskFake{
+					WindowsProductTaskTxn: txn.Opts.Tasks,
+					verify:                func(string, bool) (string, error) { return cleanupDigest, nil },
+					settle: func(expected string) error {
+						projections++
+						if expected != cleanupDigest || f.tasks.closed || f.tasks.restored || f.successorReady != 1 {
+							t.Fatalf("OFF outside committed Product task lease: tasks=%+v expected=%q", f.tasks, expected)
+						}
+						raw, err := os.ReadFile(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3))
+						if err != nil {
+							return err
+						}
+						journal, err := decodeWindowsProductRecoveryJournalV3(raw)
+						if err != nil || journal.Phase != WindowsProductRecoverySettledCommit {
+							t.Fatalf("OFF preceded durable handoff: phase=%s error=%v", journal.Phase, err)
+						}
+						if verifyPriorRestored != nil && journal.EntryBundle == nil {
+							t.Fatal("settled commit omitted the V2 bundle journal")
+						}
+						probe, acquired, err := api.TryAcquireUpgradeFence(context.Background(), f.stateDir)
+						if acquired {
+							return errors.Join(errors.New("outer fence released before OFF readback"), probe.Release())
+						}
+						if err != nil {
+							return err
+						}
+						if tc.readbackFailure {
+							return readbackErr
+						}
+						return nil
+					},
+					settleRestored: func() error {
+						projections++
+						if f.tasks.closed || !f.tasks.restored || !f.tasks.discarded {
+							t.Fatalf("OFF preceded exact rollback cleanup: tasks=%+v", f.tasks)
+						}
+						if _, err := os.Stat(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)); !errors.Is(err, os.ErrNotExist) {
+							t.Fatalf("OFF preceded rollback journal removal: %v", err)
+						}
+						if verifyPriorRestored != nil {
+							verifyPriorRestored()
+						}
+						probe, acquired, err := api.TryAcquireUpgradeFence(context.Background(), f.stateDir)
+						if acquired {
+							return errors.Join(errors.New("outer fence released before restored OFF readback"), probe.Release())
+						}
+						if err != nil {
+							return err
+						}
+						if tc.readbackFailure {
+							return readbackErr
+						}
+						return nil
+					},
 				}
-				probe, acquired, err := api.TryAcquireUpgradeFence(context.Background(), f.stateDir)
-				if acquired {
-					return autostart.StateAbsent, errors.Join(errors.New("outer fence released before OFF readback"), probe.Release())
-				}
-				if err != nil {
-					return autostart.StateAbsent, err
-				}
-				if tc.readbackFailure {
-					return autostart.StateAbsent, readbackErr
-				}
-				return autostart.StateAbsent, nil
+				return txn, nil
 			}
-			priorBackend := autostartBackendFactoryFn
-			autostartBackendFactoryFn = func() (autostart.Backend, error) { return backend, nil }
-			t.Cleanup(func() { autostartBackendFactoryFn = priorBackend })
 			if tc.rollback {
 				f.fault = errors.New("injected Product promotion failure")
 			}
 			err := runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, f.candidate, f.target, upgradeGUIFencedDepsForCommand(cmd), f.input)
-			if tc.readbackFailure {
-				if !errors.Is(err, readbackErr) || output.Len() != 0 {
-					t.Fatalf("policy failure/corresponding completion lost: err=%v output=%q", err, output.String())
-				}
-			} else if err != nil || output.String() != "v0.5 upgrade complete.\n" {
-				t.Fatalf("clean OFF completion: err=%v output=%q", err, output.String())
-			}
-			if backend.disableCalls != 1 || backend.installed || len(backend.enableCalls) != 0 {
-				t.Fatalf("restored shim survived outer OFF: %+v", backend)
-			}
 			if tc.rollback {
-				if !errors.Is(err, f.fault) || !f.tasks.restored || f.successorStarts != 0 {
-					t.Fatalf("original/policy outcomes lost or successor started after rollback: %v", err)
+				if !errors.Is(err, f.fault) || !f.tasks.restored || f.successorStarts != 0 || projections != 1 || output.Len() != 0 || errors.Is(err, readbackErr) != tc.readbackFailure {
+					t.Fatalf("rollback changed original task settlement: err=%v projections=%d output=%q", err, projections, output.String())
 				}
 				if _, statErr := os.Stat(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")); !errors.Is(statErr, os.ErrNotExist) {
 					t.Fatalf("rollback left committed receipt: %v", statErr)
 				}
 			} else {
-				if f.tasks.restored || f.successorStarts != 1 || f.successorReady != 1 {
-					t.Fatal("committed Product did not complete exactly one successor handoff")
+				if tc.readbackFailure {
+					if !errors.Is(err, readbackErr) || output.Len() != 0 {
+						t.Fatalf("policy failure/corresponding completion lost: err=%v output=%q", err, output.String())
+					}
+				} else if err != nil || output.String() != "Upgrade complete.\n" {
+					t.Fatalf("clean OFF completion: err=%v output=%q", err, output.String())
+				}
+				if projections != 1 || f.tasks.restored || f.successorStarts != 1 || f.successorReady != 1 {
+					t.Fatalf("committed Product handoff or OFF count: projections=%d", projections)
 				}
 				if _, statErr := os.Stat(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")); statErr != nil {
 					t.Fatalf("committed receipt lost: %v", statErr)
@@ -287,7 +389,7 @@ func TestUpgradeDefaultCompletionOutputCompatibility(t *testing.T) {
 			if err != nil {
 				t.Fatalf("default settled Product result changed on stdout failure: %v", err)
 			}
-			if attempted != "v0.5 upgrade complete.\n" {
+			if attempted != "Upgrade complete.\n" {
 				t.Fatalf("default completion attempt=%q", attempted)
 			}
 			if f.factoryCalls != 1 || f.txn == nil || f.tasks == nil || !f.tasks.closed || f.successorStarts != 1 || f.successorReady != 1 {
@@ -386,25 +488,6 @@ func TestUpgradeGUICommandFinalizationSettlesBeforeCompletion(t *testing.T) {
 					t.Fatalf("prepared reporting aborted Product settlement: %v", err)
 				}
 			}
-			projectOff := func() error {
-				order = append(order, "project-off")
-				if lease.released != 0 {
-					t.Fatal("GUI reservation released before current policy readback")
-				}
-				unheld, err := gui.ProbeSingleInstanceLockUnheld(leasePath)
-				if err != nil || unheld {
-					t.Fatalf("real GUI reservation missing during current policy readback: %v", err)
-				}
-				probe, acquired, err := api.TryAcquireUpgradeFence(t.Context(), stateDir)
-				if acquired {
-					_ = probe.Release()
-					t.Fatal("outer fence released before current policy readback")
-				}
-				if err != nil {
-					t.Fatal(err)
-				}
-				return projectionErr
-			}
 			cmd := newUpgradeCmdReal()
 			var completionAttempt string
 			cmd.SetOut(upgradeGUICommandWriter(func(p []byte) (int, error) {
@@ -430,7 +513,7 @@ func TestUpgradeGUICommandFinalizationSettlesBeforeCompletion(t *testing.T) {
 				return len(p), nil
 			}))
 			const completion = "UPGRADE_GUI_TXN_SETTLED: requested Product transaction complete"
-			err = finishV5UpgradeWindowsCommand(cmd, true, completion, errors.Join(priorErr, preparedOutputErr), projectOff, lease, fence)
+			err = finishV5UpgradeWindowsCommand(cmd, true, completion, errors.Join(priorErr, preparedOutputErr, projectionErr), lease, fence)
 			for _, cause := range []error{priorErr, preparedErr, projectionErr, releaseErr, tc.finalErr} {
 				if cause != nil && !errors.Is(err, cause) {
 					t.Fatalf("finalization lost original cause %v: %v", cause, err)
@@ -440,11 +523,11 @@ func TestUpgradeGUICommandFinalizationSettlesBeforeCompletion(t *testing.T) {
 				t.Fatalf("short completion was accepted: %v", err)
 			}
 			if preparedErr != nil || priorErr != nil || projectionErr != nil || releaseErr != nil {
-				if completionAttempt != "" || strings.Join(order, ">") != "project-off>gui-release" {
+				if completionAttempt != "" || strings.Join(order, ">") != "gui-release" {
 					t.Fatalf("unsettled output/order: output=%q order=%v", completionAttempt, order)
 				}
 			} else {
-				if completionAttempt != completion+"\n" || strings.Join(order, ">") != "project-off>gui-release>completion-write" {
+				if completionAttempt != completion+"\n" || strings.Join(order, ">") != "gui-release>completion-write" {
 					t.Fatalf("settled output/order: output=%q order=%v", completionAttempt, order)
 				}
 				if tc.finalErr == nil && !tc.finalShort && err != nil {
@@ -610,18 +693,42 @@ func (h *upgradeGUIAuthorityJobHold) Wait() (process.PIDWaitObservation, error) 
 	return process.PIDWaitObservation{}, errors.New("unexpected wait")
 }
 
+func syntheticGUICommands(lookup func(int) (process.ProcessIdentity, error)) func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+	return func(_ context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+		rows := make(map[int]process.ProcessIdentity, len(pids))
+		for _, pid := range pids {
+			row, err := lookup(pid)
+			if err != nil {
+				return nil, err
+			}
+			rows[pid] = row
+		}
+		return rows, nil
+	}
+}
+
 func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 	for _, tc := range []struct {
-		name                            string
-		mutate                          func(*upgradeGUIObservationInputs, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityJobHold, string, time.Time)
-		wantGUI, wantTray, wantJob      int
-		wantID                          string
-		pair                            bool
-		cancelPortOwners, cancelRecheck bool
+		name                                                      string
+		mutate                                                    func(*upgradeGUIObservationInputs, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityHold, *upgradeGUIAuthorityJobHold, string, time.Time)
+		wantGUI, wantTray, wantJob                                int
+		wantID                                                    string
+		pair                                                      bool
+		adopted, driftParent, driftJob, driftIntent, newer, child bool
+		cancelPortOwners, cancelRecheck                           bool
+		lateCancel, driftGeneration                               bool
+		missing, mismatched                                       int
+		recheckOnly, wrongChronology                              bool
 	}{
 		{name: "stable v2 owner and pre-exit recheck", wantGUI: 1, wantTray: 1, wantJob: 1},
 		{name: "PortOwners cancellation retains acquired cleanup", cancelPortOwners: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "PortOwners recheck cancellation retains acquired cleanup", cancelRecheck: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted older Job supervisor", adopted: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted parent changed", adopted: true, driftParent: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted Job changed", adopted: true, driftJob: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "committed adopted intent changed", adopted: true, driftIntent: true, wantGUI: 1, wantTray: 1, wantJob: 1},
+		{name: "adopted refuses younger Job supervisor", adopted: true, newer: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "adopted refuses GUI parent", adopted: true, child: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "committed adopted supervisor requires"},
 		{name: "held younger GUI-child Job pair", pair: true, wantGUI: 1, wantTray: 1, wantJob: 1},
 		{name: "missing v2 owner record", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, target string, _ time.Time) {
 			in.OwnerPath = func() (string, error) { return filepath.Join(filepath.Dir(target), "absent-owner"), nil }
@@ -656,22 +763,29 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			}
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "GUI role contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, target string, _ time.Time) {
-			old := in.CommandIdentity
-			in.CommandIdentity = func(ctx context.Context, pid int) (process.ProcessIdentity, error) {
-				if pid == 101 {
-					return process.ProcessIdentity{PID: 101, ExecutablePath: target, CommandLine: target + " daemon", CreationDateUnix: time.Date(2026, 9, 28, 8, 0, 0, 0, time.UTC).Unix()}, nil
-				}
-				return old(ctx, pid)
+			original := in.CommandIdentities
+			in.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+				rows, err := original(ctx, pids)
+				row := rows[101]
+				row.CommandLine = target + " daemon"
+				rows[101] = row
+				return rows, err
 			}
-		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "GUI SID contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.SIDMatches = func(pid int) (bool, error) { return pid != 101, nil }
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "cancelled metadata after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
-			in.CommandIdentity = func(context.Context, int) (process.ProcessIdentity, error) {
-				return process.ProcessIdentity{}, context.Canceled
+			in.CommandIdentities = func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+				return nil, context.Canceled
 			}
-		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "missing tray row", missing: 102, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "wrong supervisor row PID", mismatched: 100, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "wrong supervisor chronology before command collection", wrongChronology: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "fresh pre-exit batch missing GUI", recheckOnly: true, missing: 101, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "late successful command set after cancellation", lateCancel: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
+		{name: "GUI generation changed while reading commands", driftGeneration: true, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "tray parent contradicts held metadata", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ParentPID = func(int) (int, error) { return 999, nil }
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
@@ -686,14 +800,33 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 		{name: "missing supervisor query hold result", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.HoldJob = func(int) (process.HeldPIDJobObservation, error) { return nil, nil }
 		}, wantGUI: 1, wantTray: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
+		{name: "ordinary admission refuses older adopted Job supervisor", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+			job.member = true
+			in.ParentPID = func(pid int) (int, error) {
+				if pid == 100 {
+					return 77, nil
+				}
+				return 101, nil
+			}
+		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
 		{name: "supervisor Job owned", mutate: func(_ *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			job.member = true
+			job.closeErr = os.ErrPermission
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
 		{name: "supervisor Job unknown", mutate: func(_ *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, job *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			job.queryErr = os.ErrPermission
 		}, wantGUI: 1, wantTray: 1, wantJob: 1, wantID: "UPGRADE_GUI_SUPERVISOR_INDEPENDENCE_UNPROVEN"},
-		{name: "failure after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+		{name: "process inventory unavailable", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) { return nil, os.ErrPermission }
+		}, wantID: "UPGRADE_GUI_DUPLICATE"},
+		{name: "failure after GUI hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
+			lookup := in.CurrentIdentity
+			in.CurrentIdentity = func(pid int) (process.PIDHandleIdentity, error) {
+				if pid == 102 {
+					return process.PIDHandleIdentity{}, os.ErrPermission
+				}
+				return lookup(pid)
+			}
 		}, wantGUI: 1, wantID: "UPGRADE_GUI_IDENTITY_AMBIGUOUS"},
 		{name: "failure after tray hold", mutate: func(in *upgradeGUIObservationInputs, _, _ *upgradeGUIAuthorityHold, _ *upgradeGUIAuthorityJobHold, _ string, _ time.Time) {
 			in.ParentPID = func(int) (int, error) { return 0, os.ErrPermission }
@@ -709,7 +842,7 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			guiStart := time.Date(2026, 9, 28, 8, 0, 0, 0, time.UTC)
 			trayStart := guiStart.Add(time.Second)
 			supervisorStart := guiStart.Add(-time.Hour)
-			if tc.pair {
+			if tc.pair || tc.newer {
 				supervisorStart = guiStart.Add(2 * time.Second)
 			}
 			record := gui.GUIOwnerRecord{Version: 2, State: "active", PID: 101, StartTime: guiStart, Port: 8721, Generation: "test-owned-v2"}
@@ -722,14 +855,32 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			trayHold := &upgradeGUIAuthorityHold{identity: process.PIDHandleIdentity{PID: 102, ExecutablePath: target, StartedAt: trayStart}}
 			jobHold := &upgradeGUIAuthorityJobHold{identity: process.PIDHandleIdentity{PID: 100, ExecutablePath: target, StartedAt: supervisorStart}}
 			base := map[int]process.PIDHandleIdentity{101: guiHold.identity, 102: trayHold.identity, 100: jobHold.identity}
+			inventoryCalls := 0
+			guiRow := api.ProcessInfo{PID: 101, Cmdline: target + " gui"}
+			trayRow := api.ProcessInfo{PID: 102, Cmdline: target + " tray"}
+			inventoryRows := []api.ProcessInfo{guiRow, trayRow}
+			inventory := func(received context.Context, patterns []string) ([]api.ProcessInfo, error) {
+				if received != ctx || len(patterns) != 1 || patterns[0] != "mcphub.exe" {
+					t.Fatal("expected the existing mcphub.exe inventory under the caller context")
+				}
+				inventoryCalls++
+				return inventoryRows, nil
+			}
 			inputs := upgradeGUIObservationInputs{
 				OwnerPath:        func() (string, error) { return ownerPath, nil },
 				VerifyListener:   func(context.Context, string, int, int) error { return nil },
 				ProbeLeaseUnheld: func(string) (bool, error) { return false, nil },
-				FindGUIs:         func(context.Context, string) ([]api.ProcessInfo, error) { return []api.ProcessInfo{{PID: 101}}, nil },
-				ListProcesses: func(context.Context, []string) ([]api.ProcessInfo, error) {
-					return []api.ProcessInfo{{PID: 102, Cmdline: target + " tray"}}, nil
+				FindGUIs: func(ctx context.Context, target string) ([]api.ProcessInfo, error) {
+					rows, err := inventory(ctx, []string{"mcphub.exe"})
+					var guis []api.ProcessInfo
+					for _, row := range rows {
+						if cmdlineIsGUIOnTarget(row.Cmdline, target) {
+							guis = append(guis, row)
+						}
+					}
+					return guis, err
 				},
+				ListProcesses: inventory,
 				HoldTermination: func(pid int) (process.HeldPIDGeneration, error) {
 					if pid == 101 {
 						return guiHold, nil
@@ -752,14 +903,14 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 					}
 					return id, nil
 				},
-				CommandIdentity: func(_ context.Context, pid int) (process.ProcessIdentity, error) {
+				CommandIdentities: syntheticGUICommands(func(pid int) (process.ProcessIdentity, error) {
 					id, ok := base[pid]
 					if !ok {
 						return process.ProcessIdentity{}, os.ErrNotExist
 					}
 					role := map[int]string{100: "supervise", 101: "gui", 102: "tray"}[pid]
 					return process.ProcessIdentity{PID: pid, ExecutablePath: target, CommandLine: target + " " + role, CreationDateUnix: id.StartedAt.Unix()}, nil
-				},
+				}),
 				SIDMatches: func(int) (bool, error) { return true, nil },
 				ParentPID:  func(int) (int, error) { return 101, nil },
 				SupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
@@ -791,8 +942,99 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			if tc.mutate != nil {
 				tc.mutate(&inputs, guiHold, trayHold, jobHold, target, supervisorStart)
 			}
-			if tc.pair {
+			commands, commandCalls := inputs.CommandIdentities, 0
+			inputs.CommandIdentities = func(received context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+				commandCalls++
+				if received != ctx || len(pids) != 3 || pids[0] != 101 || pids[1] != 102 || pids[2] != 100 {
+					t.Fatal("expected one command set for the three held roles under the caller context")
+				}
+				rows, err := commands(received, pids)
+				if !tc.recheckOnly || commandCalls > 1 {
+					if tc.missing != 0 {
+						delete(rows, tc.missing)
+					}
+					if tc.mismatched != 0 {
+						row := rows[tc.mismatched]
+						row.PID++
+						rows[tc.mismatched] = row
+					}
+				}
+				if tc.lateCancel {
+					cancel()
+				}
+				if tc.driftGeneration {
+					guiHold.identity.StartedAt = guiHold.identity.StartedAt.Add(500 * time.Millisecond)
+				}
+				return rows, err
+			}
+			if tc.wrongChronology {
+				inputs.SupervisorOwner = func(string) (api.SupervisorLockOwner, error) {
+					return api.SupervisorLockOwner{PID: 100, StartedAt: guiStart.Format(time.RFC3339Nano)}, nil
+				}
+			}
+			if tc.pair || tc.adopted {
 				jobHold.member = true
+			}
+			if tc.adopted && !tc.child {
+				inputs.ParentPID = func(pid int) (int, error) {
+					if pid == 100 {
+						return 77, nil
+					}
+					return 101, nil
+				}
+			}
+			if tc.adopted && tc.wantID == "" {
+				held, err := observeUpgradeGUIHeldTopologyWithInputsMode(ctx, stateDir, target, inputs, upgradeGUICommittedAdopted)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() {
+					if err := held.Close(); err != nil || guiHold.closed != 1 || trayHold.closed != 1 || jobHold.closed != 1 {
+						t.Fatalf("adopted cleanup: %v", err)
+					}
+				}()
+				if validateUpgradeGUIIdentitySnapshot(held.Identity) == nil || validateUpgradeGUIOwnedPairIdentitySnapshot(held.Identity) == nil {
+					t.Fatal("committed adopted owner admitted as ordinary topology")
+				}
+				if err := recheckUpgradeGUIBeforeExit(ctx, held); err == nil {
+					t.Fatal("ordinary pre-exit admitted the repair topology")
+				}
+				if err := recheckUpgradeGUIIncumbent(ctx, held); err != nil {
+					t.Fatal(err)
+				}
+				if tc.driftParent {
+					held.inputs.ParentPID = func(int) (int, error) { return 78, nil }
+				}
+				if tc.driftJob {
+					jobHold.member = false
+				}
+				if tc.driftIntent {
+					held.IntentHash[0]++
+				}
+				if tc.driftParent || tc.driftJob || tc.driftIntent {
+					if err := recheckUpgradeGUIIncumbent(ctx, held); err == nil || guiHold.terminated+trayHold.terminated != 0 {
+						t.Fatal("metadata drift reached GUI termination")
+					}
+					return
+				}
+				check := held.inputs.CommandIdentities
+				held.inputs.CommandIdentities = func(ctx context.Context, pids []int) (map[int]process.ProcessIdentity, error) {
+					if len(pids) != 1 || pids[0] != 100 {
+						t.Fatal("post-exit command proof must target the surviving original supervisor")
+					}
+					return commands(ctx, pids)
+				}
+				held.inputs.FindGUIs = func(context.Context, string) ([]api.ProcessInfo, error) { return nil, nil }
+				held.inputs.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) { return nil, nil }
+				if err := recheckCommittedAdoptedSupervisor(ctx, held); err != nil || jobHold.queries != 3 {
+					t.Fatalf("retained post-exit supervisor proof=%v calls=%d", err, jobHold.queries)
+				}
+				held.inputs.CommandIdentities = check
+				held.inputs.ParentPID = func(int) (int, error) { return 101, nil }
+				if err := recheckCommittedAdoptedSupervisor(ctx, held); err == nil || jobHold.queries != 4 {
+					t.Fatal("post-exit supervisor drift escaped observation")
+				}
+				return
 			}
 			if tc.wantID == "" {
 				var held *upgradeGUIHeldTopology
@@ -805,6 +1047,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				if inventoryCalls != 1 {
+					t.Errorf("admission took %d process inventories, want one fresh GUI/tray census", inventoryCalls)
+				}
 				recheckErr := recheckUpgradeGUIBeforeExit(ctx, held)
 				if tc.cancelRecheck {
 					if !errors.Is(recheckErr, context.Canceled) || !errors.Is(recheckErr, cancelPrimary) || !errors.Is(recheckErr, cancelCleanup) || !pendingRuntimeStopsRecovery(recheckErr) || cancelHold.closed != 1 {
@@ -813,8 +1058,35 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				} else if recheckErr != nil {
 					t.Fatalf("stable v2 pre-exit recheck: %v", recheckErr)
 				}
+				if inventoryCalls != 2 {
+					t.Errorf("admission and pre-exit took %d inventories, want one fresh census per observation", inventoryCalls)
+				}
+				if !tc.cancelRecheck {
+					inventoryRows = nil
+					if err := recheckUpgradeGUIAndTrayAbsent(ctx, held); err != nil || inventoryCalls != 3 {
+						t.Errorf("post-exit absence=%v, total inventories=%d, want nil and three", err, inventoryCalls)
+					}
+					for _, relaunched := range []api.ProcessInfo{guiRow, trayRow} {
+						inventoryRows = []api.ProcessInfo{relaunched}
+						before := inventoryCalls
+						err := recheckUpgradeGUIAndTrayAbsent(ctx, held)
+						if err == nil || !strings.Contains(err.Error(), "UPGRADE_GUI_RELAUNCH_RACE") || inventoryCalls != before+1 {
+							t.Errorf("post-exit PID %d refusal=%v, inventories=%d", relaunched.PID, err, inventoryCalls-before)
+						}
+					}
+					held.inputs.ListProcesses = func(context.Context, []string) ([]api.ProcessInfo, error) {
+						cancel()
+						return nil, os.ErrPermission
+					}
+					if err := recheckUpgradeGUIAndTrayAbsent(ctx, held); !errors.Is(err, context.Canceled) || !errors.Is(err, os.ErrPermission) || !errors.Is(err, api.ErrProbeTimeout) {
+						t.Errorf("post-exit inventory lost cancellation or collector failure: %v", err)
+					}
+				}
 				if err := held.Close(); err != nil {
 					t.Fatal(err)
+				}
+				if commandCalls != 2 {
+					t.Fatalf("command set calls=%d, want one at admission and another before exit", commandCalls)
 				}
 				if jobHold.queries != 2 {
 					t.Fatalf("stable same-handle Job query count=%d, want admission and recheck", jobHold.queries)
@@ -823,6 +1095,9 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				terminates, reserves := 0, 0
 				_, err := exitAndReserveUpgradeGUIWithOps(ctx, stateDir, target, upgradeGUIExitOps{
 					Observe: func(ctx context.Context, sd, target string) (*upgradeGUIHeldTopology, error) {
+						if tc.adopted {
+							return observeUpgradeGUIHeldTopologyWithInputsMode(ctx, sd, target, inputs, upgradeGUICommittedAdopted)
+						}
 						return observeUpgradeGUIHeldTopologyWithInputs(ctx, sd, target, inputs)
 					},
 					PreExitCheck:  recheckUpgradeGUIBeforeExit,
@@ -833,6 +1108,16 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 				if err == nil || !strings.Contains(err.Error(), tc.wantID) || terminates != 0 || reserves != 0 {
 					t.Fatalf("refusal=%v terminations=%d reservations=%d", err, terminates, reserves)
 				}
+				if (tc.wrongChronology && commandCalls != 0) || (tc.recheckOnly && commandCalls != 2) ||
+					(!tc.recheckOnly && !tc.wrongChronology && (tc.missing != 0 || tc.mismatched != 0) && commandCalls != 1) {
+					t.Fatalf("unexpected command set calls: %d", commandCalls)
+				}
+				if jobHold.closeErr != nil && (!errors.Is(err, errUpgradeGUIObservationRelease) || !errors.Is(err, jobHold.closeErr)) {
+					t.Fatal("admission failure dropped the acquired release failure")
+				}
+				if tc.lateCancel && !errors.Is(err, context.Canceled) {
+					t.Fatalf("lost command cancellation: %v", err)
+				}
 				if tc.cancelPortOwners && (!errors.Is(err, context.Canceled) || !errors.Is(err, cancelPrimary) || !errors.Is(err, cancelCleanup) || !pendingRuntimeStopsRecovery(err) || cancelHold.closed != 1) {
 					t.Fatalf("cancelled initial PortOwners lost acquired outcomes: %v", err)
 				}
@@ -842,6 +1127,96 @@ func TestUpgradeGUIHeldGenerationAuthority(t *testing.T) {
 			}
 			if jobHold.queries > 0 && tc.wantJob != 1 {
 				t.Fatalf("Job query without held supervisor: %d", jobHold.queries)
+			}
+		})
+	}
+}
+
+func TestCommittedAdoptedObservationRetainsForwardGuards(t *testing.T) {
+	fixture, _, _ := committedRecoveryFixture(t)
+	req := windowsProductRecoveryRequest{StateDir: fixture.stateDir, Context: context.Background()}
+	bindAdoptedSupervisorRepairObservation(&req)
+	for _, change := range []string{"wrong phase", "different Product"} {
+		t.Run(change, func(t *testing.T) {
+			journal := fixture.journal
+			want := "no committed GUI-owned obligation"
+			if change == "wrong phase" {
+				journal.Phase = WindowsProductRecoveryPrepared
+			} else {
+				journal.Product.NewSHA256 = strings.Repeat("0", 64)
+				want = "committed Product readback differs"
+			}
+			err := req.RestoreSettledGUI(journal)
+			if !errors.Is(err, ErrWindowsProductRecoveryPending) || !strings.Contains(err.Error(), want) {
+				t.Fatalf("repair observation missed guard: %v", err)
+			}
+		})
+	}
+	for _, phase := range []WindowsProductRecoveryPhase{WindowsProductRecoveryCommitDecided, WindowsProductRecoverySettledCommit} {
+		t.Run(string(phase), func(t *testing.T) {
+			journal := fixture.journal
+			journal.Phase = phase
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			observations := 0
+			err := checkGUIOwnedForwardWithObserver(ctx, journal, func() error {
+				t.Fatal("observation released the GUI lease")
+				return nil
+			}, func(limit context.Context) error {
+				observations++
+				if _, bounded := limit.Deadline(); !bounded {
+					t.Fatal("committed GUI proof lost its owner deadline")
+				}
+				cancel()
+				return nil
+			}, false)
+			if observations != 1 || !errors.Is(err, context.Canceled) || !errors.Is(err, ErrWindowsProductRecoveryPending) {
+				t.Fatalf("late cancellation or observer count lost: calls=%d err=%v", observations, err)
+			}
+		})
+	}
+}
+
+func TestUpgradeGUIObservationReleaseStopsForwardHealth(t *testing.T) {
+	primary := errors.New("UPGRADE_GUI_TASK_DRIFT: private observation")
+	cleanup := errors.New("private handle cleanup")
+	if err := (&upgradeGUIHeldTopology{Supervisor: &upgradeGUIAuthorityJobHold{}}).Close(); err != nil {
+		t.Fatalf("clean release failed: %v", err)
+	}
+	for _, first := range []bool{true, false} {
+		t.Run(fmt.Sprintf("initial=%t", first), func(t *testing.T) {
+			hold := &upgradeGUIAuthorityJobHold{closeErr: cleanup}
+			held := &upgradeGUIHeldTopology{Supervisor: hold}
+			observations := 0
+			observe := func() error {
+				observations++
+				if observations > 1 {
+					t.Fatal("cleanup failure was polled again")
+				}
+				return errors.Join(primary, held.Close())
+			}
+			var err error
+			if first {
+				fixture, _, _ := committedRecoveryFixture(t)
+				prev := findRunningGUIsOnTargetFn
+				t.Cleanup(func() { findRunningGUIsOnTargetFn = prev })
+				findRunningGUIsOnTargetFn = func(string) ([]api.ProcessInfo, error) {
+					t.Fatal("release failure triggered a relaunch probe")
+					return nil, nil
+				}
+				err = restoreGUIOwnedForwardWithObserver(context.Background(), fixture.journal, func() error {
+					t.Fatal("release failure transferred GUI reservation")
+					return nil
+				}, func(context.Context) error { return observe() })
+			} else {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				err = waitUpgradeGUIForwardHealth(ctx, observe)
+			}
+			if observations != 1 || hold.closed != 1 || !errors.Is(err, errUpgradeGUIObservationRelease) ||
+				!errors.Is(err, primary) || !errors.Is(err, cleanup) || !errors.Is(err, ErrWindowsProductRecoveryPending) ||
+				errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "private") {
+				t.Fatalf("release classification lost: observations=%d closes=%d err=%v", observations, hold.closed, err)
 			}
 		})
 	}
@@ -1474,7 +1849,7 @@ func assertCanonicalPrepareHeldDirectory(t *testing.T, txn *WindowsProductTxn) {
 
 func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRecovery(t *testing.T) {
 	f := newQualifiedUpgradeGUICommandFixture(t)
-	actors := startQualifiedUpgradeGUIActors(t, f)
+	actors := startQualifiedUpgradeGUIActors(t, f, f.target)
 	held := actors.held
 	cmd := newUpgradeCmdReal()
 	cmd.SetContext(t.Context())
@@ -1519,7 +1894,8 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 			t.Fatal("old independent exit path used")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair:   func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn {
 				t.Fatal("exact pair/transaction changed")
@@ -1582,10 +1958,59 @@ func TestUpgradeGUIOwnedPairCallerPersistsBeforeExitAndRetainsPendingOnFailedRec
 	}
 }
 
+type upgradeGUIProjectedTaskFake struct {
+	WindowsProductTaskTxn
+	verify         func(string, bool) (string, error)
+	settle         func(string) error
+	settleRestored func() error
+}
+
+func (f *upgradeGUIProjectedTaskFake) verifyUpgradeRuntimeSHA256(expected string, replay bool) (string, error) {
+	return f.verify(expected, replay)
+}
+
+func (f *upgradeGUIProjectedTaskFake) settleUpgradeAutorun(expected string) error {
+	return f.settle(expected)
+}
+
+func (f *upgradeGUIProjectedTaskFake) settleRestoredUpgradeAutorun() error {
+	if f.settleRestored != nil {
+		return f.settleRestored()
+	}
+	return nil
+}
+
 func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff(t *testing.T) {
-	f := newQualifiedUpgradeGUICommandFixture(t)
+	t.Run("success", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, false, false) })
+	t.Run("failed-gui-proof", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, false, true) })
+}
+
+func TestUpgradeGUIOwnedCurrentPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff(t *testing.T) {
+	t.Run("success", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, true, false) })
+	t.Run("failed-gui-proof", func(t *testing.T) { testUpgradeGUIOwnedTaskProjection(t, true, true) })
+}
+
+func testUpgradeGUIOwnedTaskProjection(t *testing.T, current, failGUIProof bool) {
+	t.Helper()
+	var f *qualifiedUpgradeGUICommandFixture
+	var targets binaryadmission.WindowsCanonicalEntrySetTargetsV2
+	if current {
+		f, _ = newQualifiedCurrentUpgradeCommandFixture(t)
+		var err error
+		targets, err = binaryadmission.CanonicalEntryTargetsV2(f.target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		useQualifiedUpgradeCommandTransaction(t, f, targets.ProductPath, targets.IdentityPath, true)
+	} else {
+		f = newQualifiedUpgradeGUICommandFixture(t)
+	}
+	priorPath := f.target
+	if current {
+		priorPath = targets.ProductPath
+	}
 	useQualifiedUpgradeCommandSuccessorBackend(t, f)
-	actors := startQualifiedUpgradeGUIActors(t, f)
+	actors := startQualifiedUpgradeGUIActors(t, f, priorPath)
 	held := actors.held
 	cmd := newUpgradeCmdReal()
 	cmd.SetContext(t.Context())
@@ -1604,36 +2029,57 @@ func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHa
 		t.Fatal(err)
 	}
 	writeStateSidecarBytes(t, settings, []byte("gui.autorun_enabled: \"false\"\n"))
-	backend := &fakeAutostartBackend{installed: true}
-	var receiptAtProjection []byte
-	backend.statusFn = func(autostart.Options) (autostart.State, error) {
-		if forward != 1 || lease.released != 1 || backend.installed || len(backend.enableCalls) != 0 {
-			return autostart.StateAbsent, fmt.Errorf("OFF did not follow completed GUI handoff: forward=%d release=%d backend=%+v", forward, lease.released, backend)
-		}
-		if backend.disableCalls == 2 && !f.tasks.closed {
-			return autostart.StateAbsent, errors.New("final OFF preceded task close")
-		}
-		probe, acquired, err := api.TryAcquireUpgradeFence(context.Background(), f.stateDir)
-		if acquired {
-			return autostart.StateAbsent, errors.Join(errors.New("OFF followed outer fence release"), probe.Release())
-		}
-		if err != nil {
-			return autostart.StateAbsent, err
-		}
-		raw, err := os.ReadFile(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json"))
-		if err != nil {
-			return autostart.StateAbsent, err
-		}
-		if receiptAtProjection == nil {
-			receiptAtProjection = raw
-		} else if !bytes.Equal(receiptAtProjection, raw) {
-			return autostart.StateAbsent, errors.New("OFF rewrote original committed receipt")
-		}
-		return autostart.StateAbsent, nil
-	}
+	legacyBackend := &fakeAutostartBackend{installed: true}
 	priorBackend := autostartBackendFactoryFn
-	autostartBackendFactoryFn = func() (autostart.Backend, error) { return backend, nil }
+	autostartBackendFactoryFn = func() (autostart.Backend, error) { return legacyBackend, nil }
 	t.Cleanup(func() { autostartBackendFactoryFn = priorBackend })
+	failedProof := errors.New("injected failure before GUI readiness")
+	journalPath := filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)
+	receiptPath := filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")
+	var committedJournal windowsProductRecoveryJournalV3
+	var journalAtHandoff, receiptAtHandoff []byte
+	projectedDigest := strings.Repeat("d", 64)
+	taskPresent := true
+	projections := 0
+	newFixtureTxn := newWindowsProductTxnFn
+	newWindowsProductTxnFn = func(req windowsProductTxnRequest) (*WindowsProductTxn, error) {
+		txn, err := newFixtureTxn(req)
+		if err != nil || txn == nil {
+			return txn, err
+		}
+		txn.Opts.Tasks = &upgradeGUIProjectedTaskFake{
+			WindowsProductTaskTxn: txn.Opts.Tasks,
+			verify: func(expected string, replay bool) (string, error) {
+				if expected != "" || replay || !taskPresent {
+					t.Fatalf("initial task projection called with unexpected state: %s %v %v", expected, replay, taskPresent)
+				}
+				return projectedDigest, nil
+			},
+			settle: func(expected string) error {
+				if expected != projectedDigest || forward != 1 || lease.released != 1 || !taskPresent || f.tasks.closed {
+					t.Fatal("OFF preceded verified GUI handoff or used a different task set")
+				}
+				probe, acquired, err := api.TryAcquireUpgradeFence(t.Context(), f.stateDir)
+				if acquired {
+					return errors.Join(errors.New("OFF followed outer fence release"), probe.Release())
+				}
+				if err != nil {
+					return err
+				}
+				raw, err := os.ReadFile(receiptPath)
+				if err != nil {
+					return err
+				}
+				if !bytes.Equal(raw, receiptAtHandoff) {
+					t.Fatal("receipt changed between GUI handoff and OFF projection")
+				}
+				taskPresent = false
+				projections++
+				return nil
+			},
+		}
+		return txn, nil
+	}
 	deps := upgradeGUIFencedDeps{
 		Classify: func(string, string, string) (upgradeGUIProductOutcome, error) {
 			return upgradeGUINewTransactionRequired, nil
@@ -1647,12 +2093,32 @@ func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHa
 			t.Fatal("old exit path")
 			return nil, nil
 		},
-		ObservePair: func(context.Context, string, string) (*upgradeGUIHeldTopology, error) { return held, nil },
+		PreflightPair: func(context.Context, string, upgradeSupervisorProbeSource) error { return nil },
+		ObservePair: func(_ context.Context, stateDir, target string) (*upgradeGUIHeldTopology, error) {
+			if stateDir != f.stateDir || target != priorPath {
+				t.Fatalf("observed a different prior Product: state=%s target=%s", stateDir, target)
+			}
+			return held, nil
+		},
 		ExitPair: func(ctx context.Context, got *upgradeGUIHeldTopology, txn *WindowsProductTxn) (gui.OwnedSingleInstanceLease, error) {
 			if got != held || txn != f.txn || txn.prepared == nil || txn.prepared.journal.Phase != WindowsProductRecoveryGUIOwnedStopPending {
-				t.Fatal("stop before V3 pending readback")
+				t.Fatal("stop before GUI-owned pending readback")
 			}
-			assertCanonicalPrepareHeldDirectory(t, txn)
+			if current {
+				pending, err := v2TxnReadFixtureJournal(journalPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				e := pending.EntryBundle
+				if pending.Phase != WindowsProductRecoveryGUIOwnedStopPending ||
+					e.Bundle.BeforeKind != binaryadmission.WindowsCanonicalEntryBeforeBundleV2 || len(e.Moves) != 0 ||
+					e.PriorRuntime == nil || e.PriorRuntime.Path != priorPath ||
+					e.PriorRuntime.SHA256 != held.PriorRuntime.Artifact().SHA256 || e.Expected.Product.SHA256 != f.candidateDigest {
+					t.Fatal("stop preceded durable binding of the original and staged Product")
+				}
+			} else {
+				assertCanonicalPrepareHeldDirectory(t, txn)
+			}
 			if err := verifyUpgradePriorRuntimeTopology(ctx, held.PriorRuntime, held); err != nil {
 				t.Fatal(err)
 			}
@@ -1669,48 +2135,106 @@ func TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHa
 			return lease, nil
 		},
 		ObserveAfterPair: func(ctx context.Context, stateDir, target string, ports []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error) {
-			if stops != 1 || stateDir != f.stateDir || target != f.target || len(ports) != 0 {
-				t.Fatalf("post-stop observation order/ports: stops=%d ports=%v", stops, ports)
+			if stops != 1 || stateDir != f.stateDir || target != priorPath || len(ports) != 0 || f.successorStarts != 0 {
+				t.Fatalf("post-stop observation order/ports: stops=%d target=%s ports=%v successor starts=%d", stops, target, ports, f.successorStarts)
 			}
 			return observeWindowsProductPairQuiescence(ctx, stateDir, target, ports)
 		},
 		AfterCommitPair: func(journal windowsProductRecoveryJournalV3, release func() error) error {
 			forward++
-			if backend.disableCalls != 0 || !backend.installed {
-				t.Fatal("OFF removed Task before required RUNNING handoff")
+			if !taskPresent || f.successorStarts != 1 || f.successorReady != 1 || lease.released != 0 {
+				t.Fatal("GUI handoff requires the ready successor, enabled Task and held reservation")
 			}
-			if journal.Phase != WindowsProductRecoveryCommitDecided || journal.Quiescence == nil || !journal.PriorFleetReaped || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent {
-				t.Fatalf("forward before settled V3: %+v", journal)
+			if journal.Phase != WindowsProductRecoveryCommitDecided || journal.Quiescence == nil || !journal.PriorFleetReaped ||
+				journal.PreSettlement == nil || journal.PreSettlement.GUIOwner != windowsProductGUIOwnerConfirmedPresent {
+				t.Fatalf("forward before settled fleet: %+v", journal)
 			}
-			if _, err := os.Stat(filepath.Join(f.stateDir, UpgradeReceiptSchemaV3+".json")); err != nil {
-				t.Fatalf("receipt not read back before GUI return: %v", err)
+			receiptAtHandoff = mustReadFile(t, receiptPath)
+			receipt, err := DecodeUpgradeReceipt(receiptAtHandoff)
+			if err != nil || receipt.V3 == nil || receipt.V3.TransactionID != journal.TransactionID ||
+				receipt.V3.TaskSetSHA256 != projectedDigest || receipt.V3.Artifact.SHA256 != f.candidateDigest {
+				t.Fatalf("GUI handoff lacks the published transaction receipt: %v", err)
 			}
-			raw, err := os.ReadFile(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3))
-			if err != nil {
-				t.Fatal("committed journal removed before GUI handoff", err)
-			}
-			persisted, err := decodeWindowsProductRecoveryJournalV3(raw)
-			if err != nil || persisted.Phase != WindowsProductRecoveryCommitDecided || persisted.EntrySet == nil {
+			journalAtHandoff = mustReadFile(t, journalPath)
+			committedJournal, err = decodeWindowsProductRecoveryJournalV3(journalAtHandoff)
+			if err != nil || committedJournal.Phase != WindowsProductRecoveryCommitDecided || committedJournal.TransactionID != journal.TransactionID {
 				t.Fatalf("GUI handoff lacks the durable complete-set commit decision: %v", err)
 			}
-			return release()
+			if current {
+				bundle := receipt.V3.EntryBundle
+				if committedJournal.EntryBundle == nil || committedJournal.EntrySet != nil || bundle == nil ||
+					bundle.TransactionID != journal.TransactionID || bundle.CanonicalEntryPath != f.target ||
+					bundle.ProductPath != targets.ProductPath || bundle.IdentityPath != targets.IdentityPath ||
+					bundle.IdentitySHA256 != committedJournal.EntryBundle.Expected.Identity.SHA256 {
+					t.Fatal("GUI handoff receipt and recovery do not bind the installed V2 entry bundle")
+				}
+			} else if committedJournal.EntrySet == nil {
+				t.Fatal("GUI handoff lacks the legacy entry-set commit decision")
+			}
+			if err := release(); err != nil {
+				return err
+			}
+			if failGUIProof {
+				return failedProof
+			}
+			return nil
 		},
 	}
-	if err := runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, f.candidate, f.target, deps, f.input); err != nil {
+	err := runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, f.candidate, f.target, deps, f.input)
+	if legacyBackend.disableCalls != 0 || !legacyBackend.installed {
+		t.Fatalf("GUI readiness path made an unguarded task delete: calls=%d taskPresent=%v", legacyBackend.disableCalls, legacyBackend.installed)
+	}
+	if stops != 1 || forward != 1 || lease.released != 1 || f.successorStarts != 1 || f.successorReady != 1 || !f.tasks.closed {
+		t.Fatalf("command did not settle the expected owners: err=%v stops=%d forward=%d release=%d", err, stops, forward, lease.released)
+	}
+	if current {
+		installed, acquireErr := binaryadmission.AcquireWindowsCanonicalEntrySetV2(t.Context(), targets, committedJournal.EntryBundle.Expected)
+		if installed != nil {
+			acquireErr = errors.Join(acquireErr, installed.Close())
+		}
+		if acquireErr != nil || installed == nil {
+			t.Fatalf("installed Product and identity do not match the committed bundle: %v", acquireErr)
+		}
+		v2TxnAssertFixtureRoot(t, filepath.Dir(f.target), targets)
+	}
+	if failGUIProof {
+		if !errors.Is(err, failedProof) || !errors.Is(err, ErrWindowsProductRecoveryPending) ||
+			projections != 0 || !taskPresent || f.tasks.discarded || f.txn.prepared.journal.Phase != WindowsProductRecoveryCommitDecided {
+			t.Fatalf("failed GUI proof: err=%v projections=%d taskPresent=%v phase=%s", err, projections, taskPresent, f.txn.prepared.journal.Phase)
+		}
+		if !bytes.Equal(mustReadFile(t, journalPath), journalAtHandoff) ||
+			!bytes.Equal(mustReadFile(t, receiptPath), receiptAtHandoff) {
+			t.Fatal("failed GUI proof changed the durable commit decision or receipt")
+		}
+		return
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
-	if backend.disableCalls != 2 || backend.installed || len(backend.enableCalls) != 0 {
-		t.Fatalf("pair/final OFF projection missing: %+v", backend)
+	if projections != 1 || taskPresent {
+		t.Fatalf("OFF projection count=%d, task present=%v", projections, taskPresent)
 	}
-	if stops != 1 || forward != 1 || lease.released != 1 || f.successorStarts != 1 || f.successorReady != 1 || f.txn.prepared.journal.Phase != WindowsProductRecoverySettledCommit {
-		t.Fatalf("settlement stops=%d forward=%d release=%d phase=%s", stops, forward, lease.released, f.txn.prepared.journal.Phase)
+	if !f.tasks.discarded || f.txn.prepared.journal.Phase != WindowsProductRecoverySettledCommit {
+		t.Fatalf("successful GUI handoff left unsettled recovery: phase=%s", f.txn.prepared.journal.Phase)
 	}
-	if _, err := os.Stat(filepath.Join(f.stateDir, WindowsProductRecoveryFileLeafV3)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(journalPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("settled journal remains: %v", err)
 	}
 }
 
 func TestUpgradeGUIOwnedCommittedForwardRetainsJournalUntilGUIProof(t *testing.T) {
+	for _, afterDelete := range []bool{false, true} {
+		name := "before-OFF-removal"
+		if afterDelete {
+			name = "after-OFF-removal"
+		}
+		t.Run(name, func(t *testing.T) {
+			testUpgradeGUIOwnedCommitRetryAfterGUIExit(t, afterDelete)
+		})
+	}
+}
+
+func testUpgradeGUIOwnedCommitRetryAfterGUIExit(t *testing.T, afterDelete bool) {
 	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
 	f.journal.Mode = WindowsProductPairModeUpgrade
 	f.journal.PreSettlement = &windowsProductPreSettlementV3{Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
@@ -1732,42 +2256,137 @@ func TestUpgradeGUIOwnedCommittedForwardRetainsJournalUntilGUIProof(t *testing.T
 		t.Fatal(err)
 	}
 	tasks := &recoveryTaskTxnFake{digest: f.journal.TaskSetSHA256}
-	forwardCalls := 0
-	req := f.request(tasks)
-	req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) { return true, nil }
-	req.StartSupervisor = func(string) (SupervisorLaunch, error) {
-		t.Fatal("committed successor must not restart")
-		return &fixtureSupervisorLaunch{}, nil
+	forwardCalls, deletes, reopens := 0, 0, 0
+	healthyGUI, healthySupervisor, taskPresent := false, true, true
+	crashAtOFF := true
+	interrupted := errors.New("injected interruption during committed autorun cleanup")
+	originalFull := strings.Repeat("d", 64)
+	projectedTasks := &upgradeGUIProjectedTaskFake{
+		WindowsProductTaskTxn: tasks,
+		verify: func(expected string, replay bool) (string, error) {
+			if expected != f.journal.TaskSetSHA256 || !replay {
+				t.Fatalf("task recovery expectation=%s replay=%v", expected, replay)
+			}
+			return expected, nil
+		},
+		settle: func(expected string) error {
+			if expected != f.journal.TaskSetSHA256 || forwardCalls != 2 {
+				t.Fatalf("task removed without proved successor: calls=%d digest=%s", forwardCalls, expected)
+			}
+			raw, err := os.ReadFile(journalPath)
+			if err != nil {
+				return err
+			}
+			journal, err := decodeWindowsProductRecoveryJournalV3(raw)
+			if err != nil || journal.Phase != WindowsProductRecoverySettledCommit {
+				t.Fatalf("task removal preceded durable GUI proof: phase=%s error=%v", journal.Phase, err)
+			}
+			if crashAtOFF && !afterDelete {
+				return interrupted
+			}
+			if taskPresent {
+				deletes++
+				taskPresent = false
+			}
+			if crashAtOFF {
+				return interrupted
+			}
+			return nil
+		},
 	}
-	req.WaitSupervisorReady = func(context.Context, string, string) error { t.Fatal("committed successor must not wait"); return nil }
+	req := f.request(projectedTasks)
+	req.ObserveSuccessorReady = func(context.Context, string, string) (bool, error) { return healthySupervisor, nil }
+	req.StartSupervisor = func(string) (SupervisorLaunch, error) {
+		t.Fatal("committed recovery tried to relaunch the departed successor")
+		return nil, nil
+	}
+	req.WaitSupervisorReady = func(context.Context, string, string) error {
+		t.Fatal("committed cleanup waited for a departed successor")
+		return nil
+	}
 	req.Deps.AdmitProduct = func(input binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
 		hash, err := hashRecoveryFile(input.Path)
-		if err != nil {
-			return binaryadmission.WindowsArtifact{}, err
+		if err != nil || hash != input.SHA256 {
+			return binaryadmission.WindowsArtifact{}, errors.Join(errors.New("canonical successor identity differs"), err)
 		}
-		return binaryadmission.WindowsArtifact{Path: input.Path, Role: binaryadmission.WindowsArtifactRoleProduct, Machine: 34404,
-			Subsystem: binaryadmission.WindowsGUISubsystem, Version: "0.4.38", Commit: strings.Repeat("a", 40), BuildDate: "2026-09-29T00:00:00Z", SHA256: hash}, nil
+		return binaryadmission.WindowsArtifact{Path: input.Path, Role: input.Role, Machine: 34404,
+			Subsystem: binaryadmission.WindowsGUISubsystem, Version: "0.4.38", Commit: strings.Repeat("a", 40),
+			BuildDate: "2026-09-29T00:00:00Z", SHA256: hash}, nil
 	}
-	req.Deps.PublishCommitted = func(WindowsProductCommitEvent) (string, error) {
+	publish := windowsProductEventPublisher(f.stateDir)
+	var publishedReceiptHash string
+	req.Deps.PublishCommitted = func(event WindowsProductCommitEvent) (string, error) {
 		forwardCalls++
-		if forwardCalls == 1 {
-			return "", fmt.Errorf("%w: GUI/tray not healthy", ErrWindowsProductRecoveryPending)
+		digest, err := publish(event)
+		if err != nil {
+			return digest, err
 		}
-		return strings.Repeat("f", 64), nil
+		publishedReceiptHash = event.ReceiptSHA256
+		if !healthyGUI {
+			return digest, fmt.Errorf("%w: GUI/tray not healthy", ErrWindowsProductRecoveryPending)
+		}
+		return digest, restoreGUIOwnedForwardWithObserver(t.Context(), f.journal, nil, func(context.Context) error {
+			if !healthyGUI || !taskPresent {
+				t.Fatal("initial GUI proof obtained after GUI exit or task removal")
+			}
+			return nil
+		})
+	}
+	req.ReconcileCommitted = func(journal windowsProductRecoveryJournalV3) error {
+		raw, err := os.ReadFile(f.receiptV3)
+		if err != nil {
+			return err
+		}
+		decoded, err := DecodeUpgradeReceipt(raw)
+		if err != nil || decoded.V3 == nil || decoded.V3.TransactionID != journal.TransactionID ||
+			decoded.V3.TaskSetSHA256 != journal.TaskSetSHA256 ||
+			fmt.Sprintf("%x", sha256.Sum256(raw)) != publishedReceiptHash {
+			t.Fatalf("settled receipt diverged from published identity: receipt=%+v error=%v", decoded, err)
+		}
+		return nil
+	}
+	req.SettleCommittedAutorun = func(j windowsProductRecoveryJournalV3) (bool, error) {
+		return true, completeSettledWindowsProductAutorun(j.TaskSetSHA256, func() (string, string, error) {
+			if taskPresent {
+				return f.journal.TaskSetSHA256, originalFull, nil
+			}
+			return f.journal.TaskSetSHA256, f.journal.TaskSetSHA256, nil
+		}, func() (WindowsProductTaskTxn, error) {
+			reopens++
+			if !taskPresent {
+				t.Fatal("idempotent cleanup tried to reopen already discarded task material")
+			}
+			return projectedTasks, nil
+		})
+	}
+	req.RestoreSettledGUI = func(windowsProductRecoveryJournalV3) error {
+		t.Fatal("settled OFF recovery tried to prove the departed GUI again")
+		return nil
 	}
 	if _, err := reconcileWindowsProductRecovery(req); err == nil {
 		t.Fatal("committed forward falsely settled without GUI proof")
 	}
-	if _, err := os.Stat(journalPath); err != nil {
-		t.Fatalf("commit_decided journal lost after GUI failure: %v", err)
-	}
 	assertPairFile(t, f.product, f.newProduct)
-	if tasks.restoreCalls != 0 {
-		t.Fatalf("old Product rollback after commit decision: %d", tasks.restoreCalls)
+	if tasks.restoreCalls != 0 || deletes != 0 || !taskPresent {
+		t.Fatalf("failed GUI proof changed committed tasks: restored=%d deleted=%d present=%v", tasks.restoreCalls, deletes, taskPresent)
+	}
+	healthyGUI = true
+	if settled, err := reconcileWindowsProductRecovery(req); settled != nil || !errors.Is(err, interrupted) || taskPresent == afterDelete {
+		t.Fatalf("OFF interruption result=%+v error=%v deletes=%d present=%v", settled, err, deletes, taskPresent)
+	}
+	crashAtOFF, healthyGUI, healthySupervisor = false, false, false
+	raw, err := os.ReadFile(journalPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	durable, err := decodeWindowsProductRecoveryJournalV3(raw)
+	if err != nil || durable.Phase != WindowsProductRecoverySettledCommit || !recoveryCommandAdmitsJournal(windowsRecoveryCommandCommitted, durable) {
+		t.Fatalf("cleanup is not durably admitted by the committed recovery command: phase=%s error=%v", durable.Phase, err)
 	}
 	settled, err := reconcileWindowsProductRecovery(req)
-	if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit || forwardCalls != 2 {
-		t.Fatalf("forward retry settled=%+v err=%v calls=%d", settled, err, forwardCalls)
+	if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit || forwardCalls != 2 ||
+		taskPresent || deletes != 1 || reopens != map[bool]int{false: 1, true: 0}[afterDelete] {
+		t.Fatalf("retry result=%+v error=%v calls=%d deletes=%d reopens=%d present=%v", settled, err, forwardCalls, deletes, reopens, taskPresent)
 	}
 	if _, err := os.Stat(journalPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("settled forward journal remains: %v", err)
@@ -2614,7 +3233,7 @@ func TestPendingJoinedHeldCleanupStopsInitialAndFinalReceiving(t *testing.T) {
 				probeCtx, cancelProbe := context.WithCancel(observationCtx)
 				defer cancelProbe()
 				_, _, received := observeWindowsProductIntentPortsWithInputs(probeCtx, `C:\fixture\mcphub.exe`, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false,
-					func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(int) (process.PIDHandleIdentity, error) {
+					func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(int) (process.PIDHandleIdentity, error) {
 						joined = errors.Join(mismatch, held.Close())
 						cancelProbe()
 						return process.PIDHandleIdentity{}, joined
@@ -2740,7 +3359,7 @@ func TestPendingCancellationRetainsRoleAndCurrentPortCaptureOutcomes(t *testing.
 			cancel()
 			return process.PIDHandleIdentity{}, failure
 		}, ParentPID: func(int) (int, error) { return 203, nil }, SIDMatches: func(int) (bool, error) { return true, nil }}
-		_, _, _, err := captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, 203, [32]byte{1}, rows, inputs, func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
+		_, _, _, err := captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, 203, [32]byte{1}, rows, inputs, func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(context.Context, []int) (map[int]process.ProcessIdentity, error) {
 			return map[int]process.ProcessIdentity{501: {PID: 501, ExecutablePath: target, CommandLine: strings.Join(argv, " "), CreationDateUnix: now.Unix()}}, nil
 		})
 		if !errors.Is(err, context.Canceled) || !errors.Is(err, primary) || !errors.Is(err, cleanup) || !pendingRuntimeStopsRecovery(err) || lookups != 2 || query.closed != 1 {
@@ -2750,7 +3369,7 @@ func TestPendingCancellationRetainsRoleAndCurrentPortCaptureOutcomes(t *testing.
 	t.Run("nil-error cancellation remains cancellation", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		_, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false, func(context.Context, int) (int, bool, error) { return 501, true, nil }, func(int) (process.PIDHandleIdentity, error) {
+		_, _, err := observeWindowsProductIntentPortsWithInputs(ctx, target, []windowsProductIntentPortV1{{TaskName: `\fixture`, Port: 9137}}, false, func(context.Context) (map[int]int, error) { return map[int]int{9137: 501}, nil }, func(int) (process.PIDHandleIdentity, error) {
 			cancel()
 			return process.PIDHandleIdentity{PID: 501, ExecutablePath: target, StartedAt: now}, nil
 		})

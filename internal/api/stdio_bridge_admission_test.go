@@ -4,20 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/mcpcompat/readinesswire"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -28,13 +32,50 @@ const (
 
 // Direct probe tests own the same API custody path as install. Their terminal
 // boundary must not discard a child if an assertion or probe fails.
-func admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenStdioBridgeAdmissionRequest) (err error) {
+func admitFrozenStdioBridgeRequest(t *testing.T, ctx context.Context, request FrozenStdioBridgeAdmissionRequest) (err error) {
+	t.Helper()
 	a := NewAPI()
+	var helperParent string
+	var helperStartUnconfirmed bool
 	defer func() {
 		if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
+			if helperParent != "" {
+				closeErr = fmt.Errorf("admission helper temp parent retained at %q: %w", helperParent, closeErr)
+				t.Error(closeErr)
+			}
 			err = errors.Join(err, closeErr)
+			return
+		}
+		if helperParent != "" {
+			if helperStartUnconfirmed {
+				t.Errorf("admission helper startup unconfirmed; retained temp parent %q", helperParent)
+				return
+			}
+			if cleanupErr := apitest.RemoveTestMainRoot(helperParent); cleanupErr != nil {
+				t.Error(cleanupErr)
+			}
 		}
 	}()
+	const helperRun = "-test.run=^TestFrozenStdioBridgeAdmissionHelper$"
+	if request.Command == os.Args[0] && len(request.Args) == 1 && request.Args[0] == helperRun {
+		helperParent, err = newAPITestChildTempParent()
+		if err != nil {
+			return err
+		}
+		start := startStdioBridgeProvisionalFn
+		startStdioBridgeProvisionalFn = func(cmd *exec.Cmd) (*process.ProvisionalProcess, error) {
+			if len(cmd.Args) != 2 || cmd.Args[0] != request.Command || cmd.Args[1] != helperRun {
+				return start(cmd)
+			}
+			cmd.Env = append(cmd.Environ(), apiTestChildTempParentEnv+"="+helperParent)
+			helperStartUnconfirmed = true
+			child, startErr := start(cmd)
+			noProcess, _ := startErr.(*process.ProvisionalNoProcessError)
+			helperStartUnconfirmed = child == nil && noProcess == nil
+			return child, startErr
+		}
+		defer func() { startStdioBridgeProvisionalFn = start }()
+	}
 	owners, err := a.reserveStdioBridgeAdmissions(ctx, []FrozenStdioBridgeAdmissionRequest{request})
 	if err != nil {
 		return err
@@ -43,9 +84,10 @@ func admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenStdioBridg
 	return a.admitFrozenStdioBridgeRequest(ctx, request, owners[0])
 }
 
-func admitFrozenStdioBridgeRequests(ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
+func admitFrozenStdioBridgeRequests(t *testing.T, ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
+	t.Helper()
 	for _, request := range requests {
-		if err := admitFrozenStdioBridgeRequest(ctx, request); err != nil {
+		if err := admitFrozenStdioBridgeRequest(t, ctx, request); err != nil {
 			return err
 		}
 	}
@@ -95,6 +137,15 @@ func TestFrozenStdioBridgeAdmissionHelper(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch request.Method {
 		case "initialize":
+			if mode == "slow-initialize" {
+				timer := time.NewTimer(MCPReadinessProbeBudget + 200*time.Millisecond)
+				defer timer.Stop()
+				select {
+				case <-timer.C:
+				case <-r.Context().Done():
+					return
+				}
+			}
 			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}}}}`)
 		case "tools/list":
 			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}`)
@@ -196,11 +247,30 @@ func TestFrozenStdioBridgeAdmissionProbeReapsSuccessfulProvisionalTree(t *testin
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
 	}
-	if err := admitFrozenStdioBridgeRequest(context.Background(), request); err != nil {
+	if err := admitFrozenStdioBridgeRequest(t, context.Background(), request); err != nil {
 		t.Fatalf("admit = %v", err)
 	}
 	if portInUse(port) {
 		t.Fatalf("provisional admission left port %d in use", port)
+	}
+}
+
+func TestFrozenStdioBridgeAdmissionAllowsColdInitializeAndReaps(t *testing.T) {
+	port := reserveAdmissionPort(t)
+	t.Setenv(stdioBridgeAdmissionHelperEnv, "slow-initialize")
+	t.Setenv(stdioBridgeAdmissionHelperPortEnv, strconv.Itoa(port))
+	t.Cleanup(SetDaemonStateRootForTest(t.TempDir()))
+
+	request := FrozenStdioBridgeAdmissionRequest{
+		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
+		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
+		Port: port, StartDeadline: 3 * MCPReadinessProbeBudget,
+	}
+	if err := admitFrozenStdioBridgeRequest(t, t.Context(), request); err != nil {
+		t.Fatalf("admit cold helper within startup deadline: %v", err)
+	}
+	if portInUse(port) {
+		t.Fatalf("cold provisional admission left port %d in use", port)
 	}
 }
 
@@ -210,7 +280,7 @@ func TestFrozenStdioBridgeAdmissionProbeReturnsTypedLegacyProtocolFailureAndReap
 	t.Setenv(stdioBridgeAdmissionHelperPortEnv, strconv.Itoa(port))
 	t.Cleanup(SetDaemonStateRootForTest(t.TempDir()))
 
-	err := admitFrozenStdioBridgeRequest(context.Background(), FrozenStdioBridgeAdmissionRequest{
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), FrozenStdioBridgeAdmissionRequest{
 		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
@@ -233,13 +303,14 @@ func TestFrozenStdioBridgeAdmissionCancellationReapsProvisionalTree(t *testing.T
 	defer cancel()
 
 	started := time.Now()
-	err := admitFrozenStdioBridgeRequest(ctx, FrozenStdioBridgeAdmissionRequest{
+	err := admitFrozenStdioBridgeRequest(t, ctx, FrozenStdioBridgeAdmissionRequest{
 		ManifestName: "probe", DaemonName: "default", Command: os.Args[0],
 		Args: []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}, WorkingDir: t.TempDir(),
 		Port: port, StartDeadline: 2 * time.Second,
 	})
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("admit canceled = %v, want deadline exceeded", err)
+	var reaped *stdioBridgeAdmissionReapedError
+	if !errors.Is(err, context.DeadlineExceeded) || !errors.As(err, &reaped) {
+		t.Fatalf("admit canceled = %v, want deadline exceeded with provisional owner reaped", err)
 	}
 	if elapsed := time.Since(started); elapsed > time.Second {
 		t.Fatalf("canceled admission returned after %s, want bounded cleanup", elapsed)
@@ -278,7 +349,7 @@ func TestFrozenStdioBridgeAdmissionProbesExactExistingGenerationWithoutSpawningD
 	}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := admitFrozenStdioBridgeRequest(context.Background(), request); err != nil {
+	if err := admitFrozenStdioBridgeRequest(t, context.Background(), request); err != nil {
 		t.Fatalf("admit existing = %v", err)
 	}
 }
@@ -307,7 +378,7 @@ func TestFrozenStdioBridgeAdmissionRejectsExistingGenerationWorkingDirAndDeadlin
 			if err := WriteSupervisorIntent(filepath.Join(stateDir, supervisorIntentFileLeaf), &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{existing}}); err != nil {
 				t.Fatal(err)
 			}
-			err := admitFrozenStdioBridgeRequest(context.Background(), request)
+			err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 			if err == nil || !strings.Contains(err.Error(), "does not exactly match") {
 				t.Fatalf("admit drifted generation = %v, want exact-generation refusal", err)
 			}
@@ -345,7 +416,7 @@ func TestFrozenStdioBridgeAdmissionExistingProbeHonorsFrozenDeadline(t *testing.
 		t.Fatal(err)
 	}
 	started := time.Now()
-	err := admitFrozenStdioBridgeRequest(context.Background(), request)
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 	if elapsed := time.Since(started); elapsed > 1500*time.Millisecond {
 		t.Fatalf("existing probe elapsed %s, want frozen one-second deadline instead of generic health timeout", elapsed)
 	}
@@ -367,7 +438,7 @@ func TestFrozenStdioBridgeAdmissionRejectsMismatchedExistingGenerationBeforeSpaw
 	}}}); err != nil {
 		t.Fatal(err)
 	}
-	err := admitFrozenStdioBridgeRequest(context.Background(), request)
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), request)
 	if err == nil || !strings.Contains(err.Error(), "does not exactly match") {
 		t.Fatalf("admit mismatched generation = %v, want exact-generation refusal", err)
 	}
@@ -401,4 +472,61 @@ func reserveAdmissionPort(t *testing.T) int {
 		t.Fatal(err)
 	}
 	return port
+}
+
+// A provisional child returned alongside a startup error still belongs to the
+// installer. Only start and settlement are faked; the install and admission
+// paths must retain the original handle through the final command boundary.
+func TestInstallAndCloseStdioBridgeCustody(t *testing.T) {
+	const name = "setup-custody"
+	for _, tc := range []string{"retry", "refusal", "success"} {
+		t.Run(tc, func(t *testing.T) {
+			first := errors.New("initial cleanup refused")
+			terminal := errors.New("terminal cleanup refused")
+			startup := errors.New("startup failed after acquisition")
+			dir := setupInstallLeaseRemoteFixture(t, name)
+			if tc != "success" {
+				writeManifest(t, dir, name, "name: "+name+"\nkind: global\ntransport: stdio-bridge\ncommand: go\nbase_args: [version]\ndaemons:\n  - name: default\n    port: 19304\nclient_bindings: []\n")
+			}
+			previousStart, previousSettle := startStdioBridgeProvisionalFn, settleStdioBridgeProvisionalFn
+			previousAdmission, previousPort := frozenStdioBridgeAdmissionFn, preflightPortInUse
+			t.Cleanup(func() {
+				startStdioBridgeProvisionalFn, settleStdioBridgeProvisionalFn = previousStart, previousSettle
+				frozenStdioBridgeAdmissionFn, preflightPortInUse = previousAdmission, previousPort
+			})
+			frozenStdioBridgeAdmissionFn = nil
+			preflightPortInUse = func(int) bool { return false }
+			original := new(process.ProvisionalProcess)
+			starts, attempts := 0, 0
+			startStdioBridgeProvisionalFn = func(*exec.Cmd) (*process.ProvisionalProcess, error) {
+				starts++
+				return original, startup
+			}
+			settleStdioBridgeProvisionalFn = func(child *process.ProvisionalProcess, timeout time.Duration) error {
+				if child != original || timeout <= 0 {
+					t.Fatal("settlement lost original child or deadline")
+				}
+				attempts++
+				if attempts == 1 {
+					return first
+				}
+				if tc == "refusal" {
+					return terminal
+				}
+				return nil
+			}
+			a := NewAPI()
+			err := a.InstallAndClose(InstallOpts{Server: name, Writer: io.Discard})
+			if tc == "success" {
+				if err != nil || starts != 0 || attempts != 0 {
+					t.Fatalf("ordinary command install: err=%v starts=%d attempts=%d", err, starts, attempts)
+				}
+			} else if starts != 1 || attempts != 2 || !errors.Is(err, startup) || !errors.Is(err, first) || errors.Is(err, terminal) != (tc == "refusal") {
+				t.Fatalf("install: starts=%d attempts=%d err=%v", starts, attempts, err)
+			}
+			if !a.stdioBridgeAdmissionClosed() {
+				t.Fatal("command returned with admissions open")
+			}
+		})
+	}
 }

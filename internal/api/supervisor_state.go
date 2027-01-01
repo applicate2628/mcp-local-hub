@@ -291,6 +291,9 @@ type TransientPID struct {
 	PID       int    `json:"pid"`
 	Kind      string `json:"kind"`
 	StartedAt string `json:"started_at"`
+	// OriginalStartKnown marks the exact kernel creation time; legacy
+	// rows can contain the earlier reservation timestamp.
+	OriginalStartKnown bool `json:"original_start_known,omitempty"`
 }
 
 // ReadSupervisorState reads + parses the supervisor's runtime state. Unknown
@@ -420,15 +423,18 @@ func MutateSupervisorStateIfChanged(path string, mutate func(*SupervisorStateFil
 	return MutateSupervisorStateIfChangedContext(context.Background(), path, mutate)
 }
 
-// MutateSupervisorStateIfChangedContext is MutateSupervisorStateIfChanged with
-// a context-aware flock acquire. The caller's mutate function runs while
-// path+".lock" is held.
+// MutateSupervisorStateIfChangedContext observes cancellation while waiting for
+// path+".lock" and before publishing a mutation under that lock. A started
+// atomic write is not cancellable; its actual result is returned to the caller.
 func MutateSupervisorStateIfChangedContext(ctx context.Context, path string, mutate func(*SupervisorStateFile) (bool, error)) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if strings.TrimSpace(path) == "" {
 		return fmt.Errorf("empty supervisor state path")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("mkdir supervisor state dir: %w", err)
@@ -441,6 +447,9 @@ func MutateSupervisorStateIfChangedContext(ctx context.Context, path string, mut
 	}
 	defer func() { _ = lk.Unlock() }()
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	file, err := ReadSupervisorState(path)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
@@ -450,6 +459,9 @@ func MutateSupervisorStateIfChangedContext(ctx context.Context, path string, mut
 	}
 	raw, changed, err := prepareSupervisorStateMutation(file, mutate)
 	if err != nil || !changed {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	return WriteStateFileBytesLockHeld(path, raw)

@@ -132,6 +132,10 @@ func (c *continueClient) readYAML() (map[string]any, error) {
 }
 
 func (c *continueClient) writeYAML(m map[string]any) error {
+	return c.writeYAMLWithWriter(m, nil)
+}
+
+func (c *continueClient) writeYAMLWithWriter(m map[string]any, writer WriteConfigFileFunc) error {
 	out, err := yaml.Marshal(m)
 	if err != nil {
 		return err
@@ -139,7 +143,7 @@ func (c *continueClient) writeYAML(m map[string]any) error {
 	// Route through WriteConfigFile so production gets the
 	// SecureWriteClientConfig pipeline (handle-relative + DACL-bound) for
 	// token-bearing rewrites; tests get the os.WriteFile fallback.
-	return WriteConfigFile(c.path, out)
+	return writeConfigFileWith(writer, c.path, out)
 }
 
 // continueServerList normalizes the value at m[continueMCPKey] (which yaml.v3
@@ -239,6 +243,10 @@ func (c *continueClient) AddEntry(entry MCPEntry) error {
 // RemoveEntry drops the list item whose inner `name` equals name. Idempotent:
 // absence is a no-op. Other list items and unrelated top-level keys survive.
 func (c *continueClient) RemoveEntry(name string) error {
+	return c.removeEntryWithWriter(name, nil)
+}
+
+func (c *continueClient) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
 	m, err := c.readYAML()
 	if err != nil {
 		return err
@@ -255,7 +263,7 @@ func (c *continueClient) RemoveEntry(name string) error {
 		out = append(out, item)
 	}
 	m[continueMCPKey] = out
-	return c.writeYAML(m)
+	return c.writeYAMLWithWriter(m, writer)
 }
 
 func (c *continueClient) GetEntry(name string) (*MCPEntry, error) {

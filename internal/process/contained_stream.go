@@ -50,6 +50,7 @@ type ContainedStreamOptions struct {
 	AbsoluteCleanupDeadline time.Time
 	StdoutByteLimit         int64
 	StderrByteLimit         int64
+	combinedOutput          bool
 }
 
 // ContainedRunError preserves a primary lifecycle cause plus an optional
@@ -103,9 +104,10 @@ type containedInputFile interface {
 }
 
 type containedWaitResult struct {
-	exitCode int
-	exited   bool
-	err      error
+	exitCode   int
+	exited     bool
+	err        error
+	cleanupErr error
 }
 
 type containedChild interface {
@@ -146,8 +148,9 @@ func defaultContainedStreamDependencies() containedStreamDependencies {
 }
 
 type containedPlatformError struct {
-	stage ContainedRunStage
-	cause error
+	stage   ContainedRunStage
+	cause   error
+	cleanup error
 }
 
 func (e *containedPlatformError) Error() string { return "contained platform operation failed" }
@@ -392,16 +395,22 @@ func runContainedStreamCore(
 	stdoutReadCloser = ownCloser(stdoutRead)
 	stdoutWriteCloser = ownCloser(stdoutWrite)
 
-	stderrRead, stderrWrite, err := deps.pipe()
-	if err != nil {
-		return containedError(
-			ContainedStagePipeSetup,
-			err,
-			closeOwned(stdoutWriteCloser, stdoutReadCloser, childCloser),
-		)
+	// A merged output sink needs one native pipe so the child's write order is
+	// preserved. Only the stdout slots own and close its two endpoints.
+	var stderrRead containedReadFile
+	stderrWrite := stdoutWrite
+	if !options.combinedOutput {
+		stderrRead, stderrWrite, err = deps.pipe()
+		if err != nil {
+			return containedError(
+				ContainedStagePipeSetup,
+				err,
+				closeOwned(stdoutWriteCloser, stdoutReadCloser, childCloser),
+			)
+		}
+		stderrReadCloser = ownCloser(stderrRead)
+		stderrWriteCloser = ownCloser(stderrWrite)
 	}
-	stderrReadCloser = ownCloser(stderrRead)
-	stderrWriteCloser = ownCloser(stderrWrite)
 
 	stdin, err := deps.openNull()
 	if err != nil {
@@ -419,10 +428,12 @@ func runContainedStreamCore(
 	if err := child.start(cmd, stdin, stdoutWrite, stderrWrite); err != nil {
 		stage := ContainedStageStart
 		cause := err
+		var cleanupErr error
 		var platformErr *containedPlatformError
 		if errors.As(err, &platformErr) {
 			stage = platformErr.stage
 			cause = platformErr.cause
+			cleanupErr = platformErr.cleanup
 			if stage == ContainedStageContainment {
 				cause = errors.Join(ErrContainmentUnavailable, cause)
 			}
@@ -430,7 +441,7 @@ func runContainedStreamCore(
 		return containedError(
 			stage,
 			cause,
-			closeOwned(stdinCloser, stderrWriteCloser, stderrReadCloser, stdoutWriteCloser, stdoutReadCloser, childCloser),
+			errors.Join(cleanupErr, closeOwned(stdinCloser, stderrWriteCloser, stderrReadCloser, stdoutWriteCloser, stdoutReadCloser, childCloser)),
 		)
 	}
 	if receipt != nil {
@@ -465,10 +476,14 @@ func runContainedStreamCore(
 	if stderrTarget == nil {
 		stderrTarget = io.Discard
 	}
-	go func() {
-		_, copyErr := io.Copy(stderrTarget, stderrSource)
-		stderrDone <- streamResult{err: copyErr}
-	}()
+	if options.combinedOutput {
+		stderrCompleted = true
+	} else {
+		go func() {
+			_, copyErr := io.Copy(stderrTarget, stderrSource)
+			stderrDone <- streamResult{err: copyErr}
+		}()
+	}
 	go func() {
 		waitDone <- child.wait()
 	}()
@@ -623,6 +638,7 @@ joinLoop:
 	cleanupErr = errors.Join(cleanupErr, childCloser.close())
 	stdoutErr, stderrErr = stdoutResult.err, stderrResult.err
 	finalWait = waitResult
+	cleanupErr = errors.Join(cleanupErr, waitResult.cleanupErr)
 
 	var primaryStage ContainedRunStage
 	var primary error

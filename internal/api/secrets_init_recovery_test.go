@@ -658,43 +658,41 @@ func TestSecretsInit_RecoveryNamespaceBoundary(t *testing.T) {
 		})
 	}
 	if runtime.GOOS == "windows" {
-		fixtureRoot := os.Getenv("MCPHUB_RECOVERY_NAMESPACE_ROOT")
-		if !filepath.IsAbs(fixtureRoot) {
-			t.Fatal("private namespace fixture binding missing")
-		}
-		root := filepath.Join(fixtureRoot, "temp", "wrong-owner-fixture")
-		proof := filepath.Join(fixtureRoot, "proof", "wrong-owner-attempt.json")
-		if _, err := os.Stat(proof); os.IsNotExist(err) {
+		t.Run("wrong_owner", func(t *testing.T) {
+			fixtureRoot := os.Getenv("MCPHUB_RECOVERY_NAMESPACE_ROOT")
+			if !filepath.IsAbs(fixtureRoot) {
+				t.Fatal("private namespace fixture binding missing")
+			}
+			root := filepath.Join(fixtureRoot, "temp", "wrong-owner-fixture")
+			proof := filepath.Join(fixtureRoot, "proof", "wrong-owner-attempt.json")
 			if err := os.Mkdir(root, 0700); err != nil {
 				t.Fatal(err)
 			}
 			recoveryNamespaceFixtureCommand(t, "WrongOwner", root)
-		}
-		raw, err := os.ReadFile(proof)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var attempt struct {
-			Assigned bool
-			Failure  string
-		}
-		if err := json.Unmarshal(raw, &attempt); err != nil {
-			t.Fatal(err)
-		}
-		if attempt.Assigned {
-			t.Run("wrong_owner", func(t *testing.T) {
-				daemonStateRootOverride = root
-				before := recoveryNamespaceFixtureCommand(t, "Snapshot", root)
-				if entries, err := (&API{}).ListSecretsInitRecovery(); err == nil {
-					t.Fatalf("wrong owner accepted: %+v", entries)
-				}
-				if !bytes.Equal(before, recoveryNamespaceFixtureCommand(t, "Snapshot", root)) {
-					t.Fatal("wrong-owner read changed descriptor/state")
-				}
-			})
-		} else {
-			t.Logf("UNVERIFIED actual wrong-owner receiving: single private assignment refused: %s", attempt.Failure)
-		}
+
+			raw, err := os.ReadFile(proof)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var attempt struct {
+				Assigned bool
+				Failure  string
+			}
+			if err := json.Unmarshal(raw, &attempt); err != nil {
+				t.Fatal(err)
+			}
+			if !attempt.Assigned {
+				t.Skipf("UNVERIFIED actual wrong-owner receiving: single private assignment refused: %s", attempt.Failure)
+			}
+			daemonStateRootOverride = root
+			before := recoveryNamespaceFixtureCommand(t, "Snapshot", root)
+			if entries, err := (&API{}).ListSecretsInitRecovery(); !errors.Is(err, ErrWrongOwner) {
+				t.Fatalf("wrong-owner read returned entries=%+v, err=%v, want ErrWrongOwner", entries, err)
+			}
+			if !bytes.Equal(before, recoveryNamespaceFixtureCommand(t, "Snapshot", root)) {
+				t.Fatal("wrong-owner read changed descriptor/state")
+			}
+		})
 	}
 }
 

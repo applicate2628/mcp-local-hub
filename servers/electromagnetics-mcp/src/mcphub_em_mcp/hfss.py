@@ -4,8 +4,12 @@ import json
 import re
 import shutil
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+from mcp.types import CallToolResult, TextContent
+from pydantic import StrictInt
 
 from .aedt_batch import (
     CONFIGURE_SCRIPT,
@@ -21,20 +25,25 @@ from .contracts import (
     LicensePollSeconds,
     LicenseWaitSeconds,
     PassCount,
-    PositiveTimeoutSeconds,
     SolveAction,
+    SolveTimeoutSeconds,
+    validate_solve_timeout,
 )
 from .hfss_mesh_vendor.extract_hfss_solver_mesh import extract_solver_mesh
-from .jobs import JobContext, JobManager, solve_action, utc_now
-from .provenance import artifact_record, sha256_file, write_json
+from .hfss_port_metadata import HFSS_SPARAMS_GENERATION_PREFIX, HFSS_SPARAMS_MANIFEST, read_hfss_port_metadata
+from .hfss_saved_field import register_hfss_saved_field
+from .hfss_saved_source_query import query_saved_source
+from .jobs import JobContext, JobManager, JobRecord, solve_action, utc_now
+from .provenance import artifact_record, export_generation, publish_latest_manifest, sha256_file, write_json
 from .safety import existing_output_root, existing_project_file, require_confirmation, require_windows
-from .strict_fastmcp import strict_fastmcp
+from .strict_fastmcp import fix_tool_validation_error, strict_fastmcp
 
 mcp = strict_fastmcp(
     "mcphub-hfss",
     instructions=(
-        "Noninteractive HFSS jobs. hfss_solve owns start/status/result/cancel/preflight; "
-        "exporters consume one successful job_id and never solve again."
+        "Noninteractive HFSS jobs and a source-only saved-project query. "
+        "hfss_solve owns start/status/result/cancel/preflight; exporters consume "
+        "one successful job_id and never solve again."
     ),
 )
 _jobs = JobManager("hfss")
@@ -176,7 +185,7 @@ def _runner(
         ctx.update("copying_project", 0.05)
         project_copy = ctx.output_dir / project.name
         shutil.copy2(project, project_copy)
-        input_sha = sha256_file(project)
+        input_sha = sha256_file(project_copy)
 
         _run_batch_save(ctx, executable, project_copy)
         configure = _run_script(
@@ -262,7 +271,7 @@ def hfss_solve(
     minimum_converged_passes: PassCount = 1,
     do_material_lambda: bool = True,
     adaptation_frequency: str = "5GHz",
-    timeout_s: PositiveTimeoutSeconds = 21600,
+    timeout_s: SolveTimeoutSeconds = 21600,
     license_wait_timeout_s: LicenseWaitSeconds = 0,
     license_poll_s: LicensePollSeconds = 30,
     confirm: bool = False,
@@ -273,6 +282,7 @@ def hfss_solve(
         routed = solve_action(_jobs, normalized_action, job_id=job_id)
         if routed is not None:
             return routed
+    validate_solve_timeout(timeout_s)
     if project_path is None or output_root is None:
         raise ValueError(f"project_path and output_root are required for action={normalized_action}")
     project = existing_project_file(project_path, (".aedt",))
@@ -344,9 +354,23 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
     record = _jobs.successful(job_id)
     if reference_ohm <= 0:
         raise ValueError("reference_ohm must be positive")
+    with record.hfss_sparams_lock:
+        # A failed attempt revokes port-info authorization. Issued artifacts stay readable.
+        record.hfss_sparams_manifest = None
+        with export_generation(record.output_dir, prefix=HFSS_SPARAMS_GENERATION_PREFIX) as generation_dir:
+            exported = _export_hfss_sparams(record, reference_ohm, generation_dir)
+        manifest = exported["manifest"]
+        record.hfss_sparams_manifest = (manifest["path"], manifest["sha256"])
+        return exported
+
+
+def _export_hfss_sparams(
+    record: JobRecord, reference_ohm: float, generation_dir: Path
+) -> dict[str, Any]:
+    job_id = record.job_id
     project = record.output_dir / record.project_path.name
-    raw = record.output_dir / "hfss_generalized.s2p"
-    renorm = record.output_dir / "hfss_renormalized.s2p"
+    raw = generation_dir / "hfss_generalized.s2p"
+    renorm = generation_dir / "hfss_renormalized.s2p"
     ctx = JobContext(record)
     executable = find_ansysedt()
     try:
@@ -368,6 +392,7 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
             },
             stage="exporting_sparameters",
         )
+        ctx.require_clean_cleanup()
     finally:
         with record.lock:
             record.stage = "completed"
@@ -377,7 +402,7 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
     base = json.loads((record.output_dir / "manifest.json").read_text(encoding="utf-8"))
     raw_record = artifact_record(raw, record.output_dir, media_type="application/touchstone")
     renorm_record = artifact_record(renorm, record.output_dir, media_type="application/touchstone")
-    export_manifest = record.output_dir / "hfss_sparams_manifest.json"
+    export_manifest = generation_dir / HFSS_SPARAMS_MANIFEST
     write_json(
         export_manifest,
         {
@@ -405,6 +430,25 @@ def hfss_export_sparams(job_id: str, reference_ohm: float = 50.0) -> dict[str, A
 
 
 @mcp.tool()
+def hfss_port_info(job_id: str, manifest_sha256: str) -> dict[str, Any]:
+    """Read native complex Gamma and selected port impedance from a saved HFSS S export.
+
+    Pass the job_id and manifest.sha256 from the job's current hfss_export_sparams publication.
+    """
+    record = _jobs.successful(job_id)
+    with record.hfss_sparams_lock:
+        if record.hfss_sparams_manifest is None:
+            raise RuntimeError("This successful job has not published an HFSS S export")
+        manifest_path, published = record.hfss_sparams_manifest
+        if not isinstance(manifest_sha256, str) or manifest_sha256.lower() != published:
+            raise ValueError("Manifest SHA-256 does not match the job's published HFSS S export")
+        try:
+            return read_hfss_port_metadata(job_id, record.output_dir, published, manifest_path=manifest_path)
+        except OSError as exc:
+            raise RuntimeError("HFSS saved S export is missing or unreadable") from exc
+
+
+@mcp.tool()
 def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: bool = True) -> dict[str, Any]:
     """Export the solved HFSS volume mesh for the requested adaptive pass."""
     record = _jobs.successful(job_id)
@@ -419,44 +463,100 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
     results_dir = project.with_name(project.name + "results")
     if not results_dir.is_dir():
         raise RuntimeError("hfss_results_missing: solved project has no .aedtresults directory")
-    extracted = extract_solver_mesh(
-        results_dir,
-        out_dir=record.output_dir,
-        prefix="hfss_latest",
-        no_sections=True,
-        allow_unvalidated=False,
-        exclude_background=exclude_background,
-    )
-    mesh_path = Path(extracted["mesh_path"])
-    validation_path = Path(extracted["validation_path"])
-    Path(extracted["summary_path"]).unlink(missing_ok=True)
-    mesh_record = artifact_record(mesh_path, record.output_dir, media_type="application/vnd.gmsh")
-    validation_record = artifact_record(validation_path, record.output_dir, media_type="text/csv")
-    manifest_path = record.output_dir / "hfss_mesh_manifest.json"
-    write_json(
-        manifest_path,
-        {
-            "schema": "mcphub.hfss.mesh.v1",
+    output_dir = record.output_dir
+    manifest_path = output_dir / "hfss_mesh_manifest.json"
+    with export_generation(output_dir, prefix="hfss_mesh_") as generation_dir:
+        extracted = extract_solver_mesh(
+            results_dir,
+            out_dir=generation_dir,
+            prefix="hfss_latest",
+            no_sections=True,
+            allow_unvalidated=False,
+            exclude_background=exclude_background,
+            require_validation_pass=True,
+        )
+        mesh_path = Path(extracted["mesh_path"])
+        validation_path = Path(extracted["validation_path"])
+        Path(extracted["summary_path"]).unlink(missing_ok=True)
+        mesh_record = artifact_record(mesh_path, output_dir, media_type="application/vnd.gmsh")
+        validation_record = artifact_record(validation_path, output_dir, media_type="text/csv")
+        generation_manifest = generation_dir / manifest_path.name
+        write_json(
+            generation_manifest,
+            {
+                "schema": "mcphub.hfss.mesh.v1",
+                "job_id": job_id,
+                "created_utc": utc_now(),
+                "adaptive_pass": "latest",
+                "exclude_background": exclude_background,
+                "source_format": extracted["source_format"],
+                "vertices": extracted["vertices"],
+                "tetrahedra": extracted["elements"],
+                "mesh_hash": extracted["mesh_hash"],
+                "mesh": mesh_record,
+                "validation": validation_record,
+            },
+        )
+        manifest_record = artifact_record(generation_manifest, output_dir, media_type="application/json")
+        response = {
             "job_id": job_id,
-            "created_utc": utc_now(),
             "adaptive_pass": "latest",
-            "exclude_background": exclude_background,
-            "source_format": extracted["source_format"],
-            "vertices": extracted["vertices"],
-            "tetrahedra": extracted["elements"],
             "mesh_hash": extracted["mesh_hash"],
             "mesh": mesh_record,
             "validation": validation_record,
-        },
+            "manifest": manifest_record,
+        }
+        publish_latest_manifest(generation_manifest, manifest_path)
+    return response
+
+
+@mcp.tool()
+def hfss_query_saved_source(
+    purpose: str,
+    project_path: str,
+    expected_project_sha256: str,
+    mesh_artifact_path: str,
+    expected_mesh_artifact_sha256: str,
+    design: str,
+    setup: str,
+    expected_nominal_variation: str,
+    expected_aedt_release: str,
+    timeout_s: StrictInt,
+) -> CallToolResult:
+    """Read only saved-source declarations from a disposable HFSS project copy."""
+    result = query_saved_source(
+        purpose=purpose,
+        project_path=project_path,
+        expected_project_sha256=expected_project_sha256,
+        mesh_artifact_path=mesh_artifact_path,
+        expected_mesh_artifact_sha256=expected_mesh_artifact_sha256,
+        design=design,
+        setup=setup,
+        expected_nominal_variation=expected_nominal_variation,
+        expected_aedt_release=expected_aedt_release,
+        timeout_s=timeout_s,
     )
-    return {
-        "job_id": job_id,
-        "adaptive_pass": "latest",
-        "mesh_hash": extracted["mesh_hash"],
-        "mesh": mesh_record,
-        "validation": validation_record,
-        "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
-    }
+    encoded = json.dumps(result, ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    if len(encoded.encode("utf-8")) > 1_048_576:
+        result = {
+            "schema": "mcphub.hfss.saved_source.v1",
+            "outcome": "rejected",
+            "failure": {"id": "hfss_query.response_limit", "stage": "getters"},
+        }
+        encoded = json.dumps(result, sort_keys=True, separators=(",", ":"))
+    return CallToolResult(
+        content=[TextContent(type="text", text=encoded)],
+        structuredContent=None,
+        isError=result["outcome"] == "rejected",
+    )
+
+
+fix_tool_validation_error(mcp, "hfss_query_saved_source", failure_id="hfss_query.invalid_request")
+
+
+def enable_saved_field_query(*, verified_ready: Callable[[], bool]) -> bool:
+    """Enable native saved-field access when an operator-qualified owner supplies readiness."""
+    return register_hfss_saved_field(mcp, verified_ready=verified_ready)
 
 
 def main() -> None:

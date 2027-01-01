@@ -264,7 +264,7 @@ func TestStdioHostSessionRegistryEvictsOldestAtBoundR1(t *testing.T) {
 	}
 	ids := make([]string, 0, maxStdioHTTPSessions+1)
 	for i := 0; i < maxStdioHTTPSessions+1; i++ {
-		sid, err := h.createSession("2025-11-25")
+		sid, err := h.createSession("2025-11-25", "")
 		if err != nil {
 			t.Fatalf("create session %d: %v", i, err)
 		}
@@ -281,5 +281,55 @@ func TestStdioHostSessionRegistryEvictsOldestAtBoundR1(t *testing.T) {
 	}
 	if _, ok := h.lookupSession(ids[len(ids)-1]); !ok {
 		t.Fatal("newest session was not retained")
+	}
+}
+
+func TestStdioHostGETValidatesVersionBefore405(t *testing.T) {
+	host, err := NewStdioHost(HostConfig{Command: "unused-get-fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sid := acquireSessionID(t, host)
+	server := httptest.NewServer(host.HTTPHandler())
+	t.Cleanup(server.Close)
+	client := server.Client()
+	client.Timeout = 2 * time.Second
+
+	for _, tc := range []struct {
+		name, id, version string
+		status            int
+		allow, body       string
+	}{
+		{name: "initialized", id: sid, version: "2025-11-25", status: http.StatusMethodNotAllowed, allow: "POST, DELETE", body: "method not allowed\n"},
+		{name: "without session or version", status: http.StatusMethodNotAllowed, allow: "POST, DELETE", body: "method not allowed\n"},
+		{name: "supported version without session", version: "2025-11-25", status: http.StatusMethodNotAllowed, allow: "POST, DELETE", body: "method not allowed\n"},
+		{name: "unsupported version without session", version: "qa-invalid-version", status: http.StatusBadRequest, body: "unsupported MCP-Protocol-Version\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/mcp", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Accept", "text/event-stream")
+			if tc.id != "" {
+				req.Header.Set("Mcp-Session-Id", tc.id)
+			}
+			if tc.version != "" {
+				req.Header.Set("MCP-Protocol-Version", tc.version)
+			}
+			resp, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != tc.status || resp.Header.Get("Allow") != tc.allow || string(body) != tc.body {
+				t.Fatalf("GET = %d, Allow = %q, body = %q; want %d, %q, %q",
+					resp.StatusCode, resp.Header.Get("Allow"), body, tc.status, tc.allow, tc.body)
+			}
+		})
 	}
 }

@@ -78,10 +78,13 @@ type windowsProductRecoveryRequest struct {
 	RecoverPriorSettlementOriginal func(context.Context, windowsProductRecoveryJournalV3, *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) error
 	PreparePendingRuntime          func(context.Context, windowsProductRecoveryJournalV3, *pendingRuntimeReceiving) (func(context.Context, windowsProductRecoveryJournalV3) error, error)
 	PendingRuntime                 *pendingRuntimeReceiving
+	RepairAdoptedSupervisor        func(context.Context, windowsProductRecoveryJournalV3, WindowsProductTaskTxn) error
 	ObserveSuccessorReady          func(context.Context, string, string) (bool, error)
 	StartSupervisor                func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady            func(context.Context, string, string) error
 	ReconcileCommitted             func(windowsProductRecoveryJournalV3) error
+	SettleCommittedAutorun         func(windowsProductRecoveryJournalV3) (bool, error)
+	RestoreSettledGUI              func(windowsProductRecoveryJournalV3) error
 	Deps                           windowsProductRecoveryDeps
 	// Optional command admission controls; legacy recovery retains its contract.
 	ExpectedJournalSHA256                   string
@@ -169,6 +172,9 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 	if !cleanAbsolutePath(req.StateDir) || !cleanAbsolutePath(req.ProductPath) || !cleanAbsolutePath(req.LegacyWindowlessPath) {
 		return nil, fmt.Errorf("%w: state and canonical product paths are required", ErrWindowsProductRecoveryIdentity)
 	}
+	if req.RepairAdoptedSupervisor != nil && (req.RequirePriorSettlementOnSettledRollback || !validLowerHexSHA256(req.ExpectedJournalSHA256)) {
+		return nil, fmt.Errorf("%w: adopted supervisor repair requires a committed journal digest", ErrWindowsProductRecoveryIdentity)
+	}
 	if req.RequirePriorSettlementOnSettledRollback && !validLowerHexSHA256(req.ExpectedJournalSHA256) {
 		return nil, fmt.Errorf("%w: pending command requires an admitted V3 journal digest", ErrWindowsProductRecoveryIdentity)
 	}
@@ -229,6 +235,9 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		!sameWindowsRecoveryPath(journal.Receipts.V2.Path, filepath.Join(req.StateDir, UpgradeReceiptSchemaV2+".json")) {
 		return nil, fmt.Errorf("%w: V3 journal schema or resolved target mismatch", ErrWindowsProductRecoveryIdentity)
 	}
+	if req.RepairAdoptedSupervisor != nil && (!recoveryCommandAdmitsJournal(windowsRecoveryCommandCommitted, journal) || journal.Phase != WindowsProductRecoveryCommitDecided) {
+		return nil, fmt.Errorf("%w: adopted supervisor repair requires a GUI-owned committed upgrade", ErrWindowsProductRecoveryIdentity)
+	}
 	if err := requireWindowsProductWithoutBackendHold(req.Context, req.StateDir); err != nil {
 		return nil, err
 	}
@@ -279,11 +288,28 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 			}
 		}
 		if journal.Phase == WindowsProductRecoverySettledCommit {
+			if journal.EntryBundle != nil && journal.EntryBundle.Bundle.Retained != nil {
+				if err := verifySettledCurrentRetention(req, d, v3Path, journal); err != nil {
+					return nil, err
+				}
+			}
 			if req.ReconcileCommitted == nil {
 				return nil, errors.New("committed product recovery reconciliation owner is unavailable")
 			}
 			if err := req.ReconcileCommitted(journal); err != nil {
 				return nil, err
+			}
+			var autorunOff bool
+			if req.SettleCommittedAutorun != nil {
+				autorunOff, err = req.SettleCommittedAutorun(journal)
+				if err != nil {
+					return nil, fmt.Errorf("%w: settle committed GUI autorun: %w", ErrWindowsProductCleanupPending, err)
+				}
+			}
+			if !autorunOff && req.RestoreSettledGUI != nil {
+				if err := req.RestoreSettledGUI(journal); err != nil {
+					return nil, err
+				}
 			}
 		}
 		if d.DiscardTaskStore == nil {
@@ -301,10 +327,23 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		}
 		return &WindowsProductPairRecoverySettled{TransactionID: journal.TransactionID, Outcome: outcome}, nil
 	}
-	if (!hasCanonicalEntryArm(journal) && d.ReopenTasks == nil) || d.DiscardTaskStore == nil {
+	if d.DiscardTaskStore == nil {
 		return nil, fmt.Errorf("%w: retained task recovery owner is unavailable", ErrWindowsProductRecoveryIdentity)
 	}
+	tasks, err := reopenWindowsProductRecoveryTasks(req, d, journal)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { retErr = errors.Join(retErr, tasks.Close()) }()
+	if journal.Phase == WindowsProductRecoveryCommitDecided {
+		return completeWindowsProductRecoveryForward(req, d, v3Path, journal, tasks)
+	}
+	return rollbackWindowsProductRecovery(req, d, v3Path, journal, tasks)
+}
+
+func reopenWindowsProductRecoveryTasks(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journal windowsProductRecoveryJournalV3) (WindowsProductTaskTxn, error) {
 	var tasks WindowsProductTaskTxn
+	var err error
 	if journal.EntryBundle != nil {
 		targets, targetErr := binaryadmission.CanonicalEntryTargetsV2(journal.EntryBundle.CanonicalEntry.Target)
 		if targetErr != nil {
@@ -324,16 +363,15 @@ func reconcileWindowsProductRecovery(req windowsProductRecoveryRequest) (result 
 		}
 		tasks, err = d.ReopenEntrySetTasks(req.Context, journal.Tasks, targets)
 	} else {
+		if d.ReopenTasks == nil {
+			return nil, fmt.Errorf("%w: retained task recovery owner is unavailable", ErrWindowsProductRecoveryIdentity)
+		}
 		tasks, err = d.ReopenTasks(req.Context, journal.Tasks)
 	}
-	if err != nil {
-		return nil, fmt.Errorf("%w: reopen retained task transaction: %w", ErrWindowsProductRecoveryIdentity, err)
+	if err != nil || tasks == nil {
+		return nil, errors.Join(fmt.Errorf("%w: reopen retained task transaction", ErrWindowsProductRecoveryIdentity), err)
 	}
-	defer func() { retErr = errors.Join(retErr, tasks.Close()) }()
-	if journal.Phase == WindowsProductRecoveryCommitDecided {
-		return completeWindowsProductRecoveryForward(req, d, v3Path, journal, tasks)
-	}
-	return rollbackWindowsProductRecovery(req, d, v3Path, journal, tasks)
+	return tasks, nil
 }
 
 func rollbackWindowsProductRecovery(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journalPath string, journal windowsProductRecoveryJournalV3, tasks WindowsProductTaskTxn) (*WindowsProductPairRecoverySettled, error) {
@@ -461,6 +499,18 @@ func validateWindowsProductPendingRecovery(req windowsProductRecoveryRequest, j 
 }
 
 func completeWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journalPath string, journal windowsProductRecoveryJournalV3, tasks WindowsProductTaskTxn) (*WindowsProductPairRecoverySettled, error) {
+	if journal.EntryBundle != nil && journal.EntryBundle.Bundle.Retained != nil {
+		var settled *WindowsProductPairRecoverySettled
+		err := cleanupColdCurrentCanonicalOriginals(req, d, journalPath, &journal, func(source *windowsCanonicalJournalRecoverySource) error {
+			received, err := source.clonePersistedCurrentJournal()
+			if err != nil {
+				return err
+			}
+			settled, err = finishWindowsProductRecoveryForward(req, d, received, tasks, source.persistCurrent)
+			return err
+		})
+		return settled, err
+	}
 	if hasCanonicalEntryArm(journal) {
 		if err := cleanupColdCanonicalOriginals(req, d, journalPath, &journal); err != nil {
 			return nil, err
@@ -469,15 +519,22 @@ func completeWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d 
 			return nil, err
 		}
 	}
+	return finishWindowsProductRecoveryForward(req, d, journal, tasks, nil)
+}
+
+func finishWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d windowsProductRecoveryDeps, journal windowsProductRecoveryJournalV3, tasks WindowsProductTaskTxn, persistSettled func(windowsProductRecoveryJournalV3) error) (*WindowsProductPairRecoverySettled, error) {
 	product, err := d.AdmitProduct(binaryadmission.WindowsArtifact{
 		Path: journal.Product.Target, Role: binaryadmission.WindowsArtifactRoleProduct, SHA256: journal.Product.NewSHA256,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: canonical product identity: %v", ErrWindowsProductCleanupPending, err)
 	}
-	digest, err := tasks.VerifyRuntimeSHA256()
-	if err != nil || digest != journal.TaskSetSHA256 {
-		return nil, fmt.Errorf("%w: task-set readback differs: %v", ErrWindowsProductCleanupPending, err)
+	digest, err := verifyWindowsProductTaskSet(tasks, journal.Mode, journal.TaskSetSHA256, true)
+	if err != nil {
+		return nil, fmt.Errorf("%w: verify committed task set: %w", ErrWindowsProductCleanupPending, err)
+	}
+	if digest != journal.TaskSetSHA256 {
+		return nil, fmt.Errorf("%w: task-set readback differs from committed digest", ErrWindowsProductCleanupPending)
 	}
 	if _, err := os.Stat(journal.LegacyWindowless.Target); !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("%w: legacy windowless target is not absent: %v", ErrWindowsProductCleanupPending, err)
@@ -485,18 +542,31 @@ func completeWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d 
 	if req.ObserveSuccessorReady == nil || req.StartSupervisor == nil || req.WaitSupervisorReady == nil {
 		return nil, fmt.Errorf("%w: successor readiness owner is unavailable", ErrWindowsProductCleanupPending)
 	}
+	if req.RepairAdoptedSupervisor != nil {
+		if err := req.RepairAdoptedSupervisor(req.Context, journal, tasks); err != nil {
+			return nil, fmt.Errorf("%w: repair adopted supervisor: %w", ErrWindowsProductCleanupPending, err)
+		}
+	}
 	ready, err := req.ObserveSuccessorReady(req.Context, journal.Product.Target, journal.Product.NewSHA256)
 	if err != nil {
 		return nil, fmt.Errorf("%w: observe successor readiness: %v", ErrWindowsProductCleanupPending, err)
 	}
 	if !ready {
+		if req.RepairAdoptedSupervisor != nil {
+			return nil, fmt.Errorf("%w: repaired successor is not ready", ErrWindowsProductCleanupPending)
+		}
 		launch, err := req.StartSupervisor(journal.Product.Target)
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("%w: restart committed successor: %v", ErrWindowsProductCleanupPending, err), abortStartedSupervisor(launch))
 		}
-		if err := receiveStartedSupervisor(req.Context, launch, supervisorExpectation(req.StateDir, journal.Product.Target, journal.Product.NewSHA256), func() error {
+		var admit supervisorLaunchAdmission
+		if journal.Mode == WindowsProductPairModeUpgrade {
+			admit = SupervisorControlBinding.verifyIndependentSuccessor
+		}
+		expected := supervisorExpectation(req.StateDir, journal.Product.Target, journal.Product.NewSHA256)
+		if err := receiveStartedSupervisorWithAdmission(req.Context, launch, expected, func() error {
 			return req.WaitSupervisorReady(req.Context, journal.Product.Target, journal.Product.NewSHA256)
-		}); err != nil {
+		}, admit); err != nil {
 			return nil, fmt.Errorf("%w: committed successor readiness/control: %w", ErrWindowsProductCleanupPending, err)
 		}
 	}
@@ -535,7 +605,7 @@ func completeWindowsProductRecoveryForward(req windowsProductRecoveryRequest, d 
 		},
 		legacyRetained: legacyPriorAside,
 	}
-	committed, err := productTxn.finishProductCommit(req.Context, product, true)
+	committed, err := productTxn.finishProductCommit(req.Context, product, true, persistSettled)
 	if err != nil {
 		return nil, err
 	}

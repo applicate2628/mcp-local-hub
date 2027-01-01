@@ -5,12 +5,12 @@ Two operator-owned Model Context Protocol (MCP) servers for noninteractive local
 - `mcphub-hfss-mcp` uses the installed Ansys Electronics Desktop batch/script interface with a private, non-graphical process.
 - `mcphub-cst-mcp` uses the installed CST Studio Suite external-Python API with a private hidden Design Environment.
 
-The default catalogue contains six MVP tools. An owner-provisioned, restart-loaded
+The table lists the default tools. An owner-provisioned, restart-loaded
 policy can add one restricted CST saved-field sampler:
 
 | Server | Tools |
 |---|---|
-| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams` |
+| HFSS | `hfss_solve`, `hfss_export_mesh`, `hfss_export_sparams`, `hfss_port_info`, `hfss_query_saved_source` |
 | CST, policy absent/invalid/disabled | `cst_solve`, `cst_export_mesh`, `cst_export_results` |
 | CST, valid enabled policy after restart | The three tools above plus `cst_sample_saved_field` |
 
@@ -40,6 +40,57 @@ revalidation. The helper and descendants run without a visible console. Response
 contain one redacted text item capped at 1,048,576 UTF-8 bytes; protocol bytes,
 stderr, paths, command lines, and proprietary values are never returned.
 
+## HFSS saved-source query
+
+Set `MCPHUB_ANSYSEDT_EXE` to an absolute local path to `ansysedt.exe` to select
+one installation. An invalid override stops selection. Otherwise the server
+combines numbered `ANSYSEM_ROOT` environment entries, machine-wide AEDT
+registrations and standard Program Files layouts. Batch jobs prefer the highest
+numeric product version and use an unversioned executable only if no version
+can be read. Saved-source queries require exactly one matching 2021 R2
+installation (product version `2021.2.0`). Use the override to disambiguate
+multiple copies of that release.
+
+`hfss_query_saved_source` is a synchronous, source-declaration-only query. It
+requires an exact SHA-256 for an existing `.aedt` project and a separate named
+`.ngmesh` artifact, plus design, setup, nominal variation, release `2021 R2`,
+and a finite timeout. The mesh is a byte witness only: the tool does not prove
+which saved run produced it, never solves or saves, and always returns
+`physical_complete=false`. It opens only a disposable copy of the project and
+returns no declarations unless its contained AEDT children have settled.
+If a saved declaration contains an embedded file reference or an unsupported
+vendor record, the query returns a typed refusal without partial declarations.
+The Windows provider checks the copy again after the sentinel exits and prevents
+write or replacement access while AEDT opens it. The result is read through one
+bounded file handle in the same owned workspace.
+
+## Opt-in HFSS saved field query
+
+hfss_sample_saved_field uses the owned AEDT script runner and native Fields
+Calculator point export. The ordinary Hub façade does not register the tool.
+A qualified server composition may call hfss.enable_saved_field_query with
+its verified readiness callback. If that readiness is withdrawn, the tool
+fails closed before reading source data.
+
+The request specifies an exact project hash, the full companion result file
+inventory with SHA-256 digests, a retained mesh member, and an explicit
+Setup : LastAdaptive selection. This route supports the empty nominal
+variation, exactly one saved frequency, global Cartesian coordinates and an
+explicit no-solve flag. The required source-context list can be empty when
+AEDT reports no contexts. It is checked independently of declared excitations.
+Both geometry lookup and the point file use the verified model unit. Each
+point must resolve to its specified body, and the native SI echo must equal
+its requested position as binary64. Unsupported or unqualified inputs
+produce a typed refusal.
+
+Results contain the six complex-vector components in real-then-imaginary
+Cartesian order, coordinates in metres, and E in V/m or H in A/m. The tool
+uses AEDT's peak phasor and records native point evaluation. AEDT can
+interpolate during native off-node field evaluation. The tool applies no
+fitting, external interpolation, normalization, or phase conversion.
+The time sign, port/mode normalization, and same-mesh association are
+unqualified. A retained mesh member proves its bytes only.
+
 ## Job model
 
 `hfss_solve` and `cst_solve` take an `action`:
@@ -61,6 +112,12 @@ Each solver has one worker. Concurrent starts queue instead of racing for the sa
   it, and Windows network/UNC destinations are rejected.
 - Manifests contain the solver version, input and artifact SHA-256 hashes, complete settings, UTC timestamps, and a determinism declaration.
 - Manifest artifact paths are relative to the job directory. Absolute workstation paths are excluded from generated exports.
+- Open `manifest.path` and payload paths relative to the job directory. Each successful CST or HFSS
+  export retains the files and manifest identified by its receipt, including after later exports.
+  The root `hfss_mesh_manifest.json` and `cst_results_manifest.json` point to the latest publications.
+- For `hfss_port_info`, pass the same successful `job_id` and the `manifest.sha256` from the current
+  `hfss_export_sparams` publication. A failure after re-export begins revokes port-info access until another export
+  succeeds. The response reports native generalized Gamma and selected Port Impedance per frequency and port.
 - JSON, CSV, Gmsh, and HFSS network export requests use `%.17g` numeric precision.
 - Mesh artifacts include a SHA-256 `mesh_hash` over canonical ordered coordinates and material-tagged tetrahedra.
 - CST results include raw generalized S data, a 50-ohm renormalized two-port projection, port data, and convergence series from the result tree.
@@ -91,7 +148,9 @@ uv run mcphub-hfss-mcp
 uv run mcphub-cst-mcp
 ```
 
-The package contains no vendor binaries, proprietary Python modules, projects, credentials, or license material. It embeds only the independently maintained mesh-decoding source needed by the server. Set `CST_INSTALL_ROOT` or `MCPHUB_ANSYSEDT_EXE` only when normal installation discovery is insufficient.
+The package contains no vendor binaries, proprietary Python modules, projects, credentials, or license material. It embeds only the independently maintained mesh-decoding source needed by the server. Set `MCPHUB_ANSYSEDT_EXE` only when normal AEDT discovery is insufficient.
+
+CST uses the newest complete installation from the 64-bit Windows machine uninstall records for Dassault Systemes and the standard Program Files directories. A complete installation includes CST Design Environment and the external Python modules for both interface and results. To select a specific installation, set `CST_INSTALL_ROOT` to its absolute installation directory. An invalid override stops discovery.
 
 ## Determinism
 

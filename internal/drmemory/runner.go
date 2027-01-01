@@ -9,19 +9,16 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"mcp-local-hub/internal/hubtemp"
 	"mcp-local-hub/internal/oneapi"
 	"mcp-local-hub/internal/process"
+	"mcp-local-hub/internal/reportfile"
 )
 
-// waitDelayAfterKill bounds how long cmd.Wait blocks AFTER the context deadline
-// kills the direct child, waiting for the target's stdout/stderr pipes to close.
-// Without it a killed target whose GRANDCHILD still holds the pipe hangs Wait
-// until the grandchild exits on its own, defeating timeout_sec (mirrors
-// oneapirun.waitDelayAfterKill). Paired with process.RunUnderKillJob, which then
-// reaps that grandchild via KILL_ON_JOB_CLOSE.
+// waitDelayAfterKill is the cleanup budget for Dr. Memory and its streams.
 const waitDelayAfterKill = 2 * time.Second
 
 // staleRunDirTTL bounds how long an abandoned per-run logdir may linger before a
@@ -57,7 +54,7 @@ type runOutput struct {
 //   - checkUninit: when false pass -no_check_uninitialized
 type runFunc func(ctx context.Context, exePath, target string, args []string, cwd string, light, checkUninit bool) (*runOutput, error)
 
-// drMemoryOutputCap bounds the bytes read from results.txt / stderr so a
+// drMemoryOutputCap bounds the bytes retained from results.txt / stderr so a
 // pathological report can't blow up memory or overrun the daemon stdio
 // scanner. Matches the perftools "tool body cap < scanner cap" convention.
 const drMemoryOutputCap = 512 * 1024
@@ -91,7 +88,7 @@ func defaultRun(ctx context.Context, exePath, target string, args []string, cwd 
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
-	var stderr bytes.Buffer
+	var stderr runStderr
 	cmd.Stderr = &stderr
 	// Dr. Memory's own progress chatter and the target's stdout go to
 	// stdout; we don't capture stdout here because the authoritative
@@ -99,17 +96,12 @@ func defaultRun(ctx context.Context, exePath, target string, args []string, cwd 
 	cmd.Stdout = nil
 
 	exitCode := 0
-	// RunUnderKillJob binds the whole target subtree to a KILL_ON_JOB_CLOSE job
-	// so a grandchild that outlives the timeout-killed direct child is reaped
-	// instead of orphaning + holding its pipe/port. WaitDelay above bounds the
-	// Wait; the job reaps the orphan.
-	runErr := process.RunUnderKillJob(cmd)
+	runErr := process.RunUnderKillJob(ctx, cmd)
 	if runErr != nil {
-		var ee *exec.ExitError
-		if errors.As(runErr, &ee) {
+		if code, exited := process.CommandExitCode(runErr); exited {
 			// Non-zero target / Dr. Memory exit is expected when errors
 			// are found; it is NOT a runner failure. Capture the code.
-			exitCode = ee.ExitCode()
+			exitCode = code
 		} else {
 			// Genuine spawn failure (binary not executable, DynamoRIO
 			// first-run setup failing, ctx cancelled). Return a POPULATED
@@ -125,7 +117,7 @@ func defaultRun(ctx context.Context, exePath, target string, args []string, cwd 
 		}
 	}
 
-	resultsPath, body := readResultsTxt(logdir)
+	resultsPath, body, reportErr := readResultsTxt(logdir)
 
 	return &runOutput{
 		ExitCode:    exitCode,
@@ -133,36 +125,34 @@ func defaultRun(ctx context.Context, exePath, target string, args []string, cwd 
 		Stderr:      truncate(stderr.String(), drMemoryOutputCap),
 		ResultsPath: resultsPath,
 		CommandLine: commandLine,
-	}, nil
+	}, reportErr
 }
 
-// oneAPIRuntimeEnv returns the environment the instrumented target (and
-// Dr. Memory itself) runs under, so an icx-built target loads the oneAPI
-// runtime DLLs it links instead of dying with 0xC0000135 (DLL not found)
-// before instrumentation.
-//
-// It prefers the COMPLETE setvars.bat environment — the SAME env the oneapi-run
-// command runner uses — so the target's PATH covers EVERY oneAPI component dir
-// setvars adds (compiler redist, clang runtime, mpi, …), not just the
-// "<component>\latest\bin" dirs the fast DLLDirs enumeration covers. That
-// matters for a heavier target whose linked DLLs live outside those bin dirs.
-// When setvars can't be captured (no oneAPI install, or a non-Windows host) it
-// falls back to os.Environ() + the hand-enumerated DLLDirs on PATH (runtime
-// PATH only — drmemory instruments a PREBUILT exe, so it never needs LIB or
-// INCLUDE), and to a plain os.Environ() when there is no oneAPI at all.
+// runStderr provides a safe snapshot even if the output worker is winding
+// down after a reported cleanup failure. Its retained prefix matches truncate.
+type runStderr struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (s *runStderr) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Retain one extra byte so truncate can distinguish exact fit from truncation.
+	if remaining := drMemoryOutputCap + 1 - s.buf.Len(); remaining > 0 {
+		s.buf.Write(p[:min(remaining, len(p))])
+	}
+	return len(p), nil
+}
+
+func (s *runStderr) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
+
 func oneAPIRuntimeEnv() []string {
-	// RuntimeEnv is the full setvars PATH MINUS the build-only keys (INCLUDE /
-	// LIB / …): drmemory instruments a PREBUILT exe, so the target needs the
-	// runtime DLLs on PATH but never the build toolchain's search paths
-	// (least-privilege for the arbitrary instrumented target).
-	if env := oneapi.RuntimeEnv(); env != nil {
-		return env
-	}
-	root, ok := oneapi.DetectRoot()
-	if !ok {
-		return os.Environ()
-	}
-	return oneapi.PrependEnvList(os.Environ(), oneapi.PathKey, oneapi.DLLDirs(root))
+	return oneapi.RuntimeEnvOrFallback()
 }
 
 // makeLogdir creates a fresh per-run logdir for Dr. Memory under the hub-owned
@@ -281,49 +271,46 @@ func symcacheDir() string {
 	return dir
 }
 
-// readResultsTxt finds the results.txt Dr. Memory wrote under logdir.
-// Dr. Memory creates a per-run subdir DrMemory-<exe>.<pid>.NNN/ holding
-// results.txt. When several runs share a logdir the newest subdir wins.
-// Returns ("", "") when no results.txt is present (e.g. Dr. Memory failed
-// before writing one). The body is capped at drMemoryOutputCap.
-func readResultsTxt(logdir string) (path string, body string) {
+// readResultsTxt selects the newest nested results.txt, with a direct report
+// as the fallback. An absent report is distinct from a failed observation.
+func readResultsTxt(logdir string) (string, string, error) {
 	entries, err := os.ReadDir(logdir)
 	if err != nil {
-		return "", ""
+		return "", "", fmt.Errorf("list Dr. Memory report directory: %w", err)
 	}
 
 	var candidate string
-	var candidateMod int64 = -1
-	for _, e := range entries {
-		if !e.IsDir() {
+	var latest time.Time
+	for _, entry := range entries {
+		if !entry.IsDir() {
 			continue
 		}
-		p := filepath.Join(logdir, e.Name(), "results.txt")
-		info, err := os.Stat(p)
+		path := filepath.Join(logdir, entry.Name(), "results.txt")
+		info, err := os.Stat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
 		if err != nil {
-			continue
+			return path, "", fmt.Errorf("inspect Dr. Memory report: %w", err)
 		}
-		if mod := info.ModTime().UnixNano(); mod > candidateMod {
-			candidateMod = mod
-			candidate = p
+		if candidate == "" || info.ModTime().After(latest) {
+			candidate, latest = path, info.ModTime()
 		}
 	}
 	if candidate == "" {
-		// Some Dr. Memory configurations write results.txt directly under
-		// logdir; check that as a fallback.
-		direct := filepath.Join(logdir, "results.txt")
-		if isExecutableFile(direct) {
-			candidate = direct
-		} else {
-			return "", ""
+		candidate = filepath.Join(logdir, "results.txt")
+		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
+			return "", "", nil
+		} else if err != nil {
+			return candidate, "", fmt.Errorf("inspect Dr. Memory report: %w", err)
 		}
 	}
 
-	raw, err := os.ReadFile(candidate)
+	raw, err := reportfile.ReadPrefix(candidate, drMemoryOutputCap)
 	if err != nil {
-		return candidate, ""
+		return candidate, "", fmt.Errorf("read Dr. Memory report: %w", err)
 	}
-	return candidate, truncate(string(raw), drMemoryOutputCap)
+	return candidate, truncate(string(raw), drMemoryOutputCap), nil
 }
 
 // truncate caps s at n bytes, appending an ellipsis marker so callers and

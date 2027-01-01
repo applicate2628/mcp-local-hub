@@ -1,19 +1,23 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/preact";
+import { fireEvent, render, screen, cleanup, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
+import { ToastContainer } from "../components/Toast";
+import { clearAllToasts } from "../lib/toast-store";
 import { AddServerScreen, parseAddServerQuery } from "./AddServer";
+import { CREATE_HASH, EDIT_HASH, withInstallAttempts } from "../../testdata/install-attempts";
 
 const mockFetch = vi.fn();
 beforeEach(() => {
   cleanup();
+  clearAllToasts();
   mockFetch.mockReset();
-  globalThis.fetch = mockFetch as unknown as typeof fetch;
+  globalThis.fetch = withInstallAttempts(mockFetch as unknown as typeof fetch);
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
   }
 });
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); clearAllToasts(); });
 
 function mockSecretsResponse(envelope: { vault_state: string; secrets: any[]; manifest_errors: any[] }) {
   mockFetch.mockImplementation((url: string) => {
@@ -205,16 +209,16 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
@@ -257,22 +261,41 @@ describe("AddServerScreen — readiness inline secrets", () => {
     expect(requests.filter((r) => r.url === "/api/secrets" && r.method === "POST")).toHaveLength(0);
   });
 
-  it("writes an inline secret when live readiness says missing even if the local snapshot is stale-present", async () => {
+  it.each([
+    { name: "an initialized vault", initializeWithWarning: false, refreshFails: false },
+    { name: "an init warning and a successful refresh", initializeWithWarning: true, refreshFails: false },
+    { name: "an init warning and a failed refresh", initializeWithWarning: true, refreshFails: true },
+  ])("writes the live-missing inline secret once despite a stale-present snapshot with $name", async ({ initializeWithWarning, refreshFails }) => {
     const requests: Array<{ url: string; method: string; body?: string }> = [];
     let servedStalePresentSnapshot = false;
+    let vaultInitialized = !initializeWithWarning;
     let stored = false;
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       const method = init?.method ?? "GET";
       requests.push({ url, method, body: init?.body as string | undefined });
       if (url === "/api/secrets" && method === "GET") {
-        const present = !servedStalePresentSnapshot || stored;
+        if (stored && refreshFails) {
+          return Promise.resolve(jsonResponse({ error: "Fixture refresh failed" }, 500));
+        }
+        const stalePresent = !servedStalePresentSnapshot;
         servedStalePresentSnapshot = true;
         return Promise.resolve(jsonResponse({
-          vault_state: "ok",
-          secrets: present ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
+          vault_state: stalePresent || vaultInitialized ? "ok" : "missing",
+          secrets: stalePresent || stored ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
           manifest_errors: [],
         }));
+      }
+      if (url === "/api/secrets/init-capabilities" && method === "GET") {
+        return Promise.resolve(jsonResponse({
+          schema_version: 1,
+          workflow: "cli_support_readonly",
+          path_free_errors: true,
+        }));
+      }
+      if (url === "/api/secrets/init" && method === "POST") {
+        vaultInitialized = true;
+        return Promise.resolve(jsonResponse({ vault_state: "ok", warning: "lock_release_unconfirmed" }));
       }
       if (url === "/api/secrets" && method === "POST") {
         stored = true;
@@ -294,22 +317,22 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
 
     const user = userEvent.setup();
-    render(<AddServerScreen />);
+    render(<><AddServerScreen /><ToastContainer /></>);
 
     const nameInput = document.querySelector<HTMLInputElement>("#field-name");
     expect(nameInput).toBeTruthy();
@@ -331,14 +354,209 @@ describe("AddServerScreen — readiness inline secrets", () => {
     await user.click(document.querySelector<HTMLButtonElement>('[data-action="save-and-install"]')!);
     await waitFor(() => {
       expect(requests.filter((r) => r.url.startsWith("/api/install"))).toHaveLength(1);
+      expect(screen.getByTestId("banner").textContent).toBe("Installed demo.");
     });
 
+    const initPosts = requests.filter((r) => r.url === "/api/secrets/init" && r.method === "POST");
+    expect(initPosts).toHaveLength(initializeWithWarning ? 1 : 0);
     const secretPosts = requests.filter((r) => r.url === "/api/secrets" && r.method === "POST");
     expect(secretPosts).toHaveLength(1);
+    const secretWriteIndex = requests.indexOf(secretPosts[0]);
+    if (initializeWithWarning) {
+      expect(requests.indexOf(initPosts[0])).toBeLessThan(secretWriteIndex);
+    }
+    const refreshIndex = requests.findIndex((r, i) => i > secretWriteIndex && r.url === "/api/secrets" && r.method === "GET");
+    expect(refreshIndex).toBeGreaterThan(secretWriteIndex);
+    expect(refreshIndex).toBeLessThan(requests.findIndex((r) => r.url.startsWith("/api/install")));
     expect(JSON.parse(secretPosts[0].body ?? "{}")).toEqual({
       name: "API_KEY",
       value: "fresh-secret-value",
     });
+
+    const alerts = screen.getAllByRole("alert");
+    const notices = alerts.filter((alert) => alert.getAttribute("data-toast-variant") === "warning");
+    expect(notices).toHaveLength(initializeWithWarning ? 1 : 0);
+    expect(alerts.some((alert) => alert.getAttribute("data-toast-variant") === "danger")).toBe(false);
+    const warning = "Secrets vault initialized, but recovery lock release could not be confirmed.";
+    if (initializeWithWarning) {
+      expect(within(notices[0]).getByText(warning)).toBeTruthy();
+      const dismiss = within(notices[0]).getByRole("button", { name: "Close" });
+      dismiss.focus();
+      await user.keyboard("{Enter}");
+    }
+    expect(screen.queryByText(warning)).toBeNull();
+  });
+});
+
+describe("AddServerScreen — committed create recovery", () => {
+  function mockCreateFlow(
+    create: (name: string) => Response | Promise<Response>,
+    lookupDemo = () => jsonResponse({ yaml: "name: demo", hash: "disk-hash" }),
+  ) {
+    const writes: string[] = [];
+    mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+      if (url === "/api/manifest/validate") {
+        return Promise.resolve(jsonResponse({ warnings: [] }));
+      }
+      if (url === "/api/server/readiness") {
+        return Promise.resolve(jsonResponse({ server: "demo", ready: true, requirements: [] }));
+      }
+      if (url === "/api/manifest/create") {
+        const { name } = JSON.parse(String(init?.body)) as { name: string };
+        writes.push(`create:${name}`);
+        return Promise.resolve(create(name));
+      }
+      if (init?.method && init.method !== "GET") writes.push(url);
+      if (url === "/api/secrets") {
+        return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+      }
+      if (url === "/api/manifest/get?name=demo") {
+        return Promise.resolve(lookupDemo());
+      }
+      if (url === "/api/manifest/get?name=other") {
+        return Promise.resolve(jsonResponse({ yaml: "name: other", hash: "other-hash" }));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    return writes;
+  }
+
+  async function renderDemoDraft() {
+    const user = userEvent.setup();
+    render(<AddServerScreen />);
+    await user.type(screen.getByLabelText("Name", { selector: "#field-name" }), "demo");
+    await user.click(screen.getByRole("button", { name: /Command/i }));
+    await user.type(screen.getByLabelText("Command"), "node");
+    return user;
+  }
+
+  it.each([
+    "pending cleanup", "lost response", "lost 500 response body", "unrecognized 500 response",
+  ])("holds Save by name after %s", async (outcome) => {
+    const writes = mockCreateFlow((name) => {
+      if (name !== "demo") return jsonResponse({ hash: "other-hash" });
+      if (outcome === "lost response") return Promise.reject(new TypeError("connection reset"));
+      if (outcome === "lost 500 response body") return new Response(null, { status: 500 });
+      if (outcome === "unrecognized 500 response") {
+        return jsonResponse({ code: "OTHER_ERROR", error: "Unknown result." }, 500);
+      }
+      return jsonResponse({
+        code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
+        error: 'manifest "demo" was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again',
+        retryable: false,
+        hash: CREATE_HASH,
+      }, 500);
+    });
+    const user = await renderDemoDraft();
+    const install = screen.getByRole("button", { name: "Save & Install" }) as HTMLButtonElement;
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    const validate = screen.getByRole("button", { name: "Validate" }) as HTMLButtonElement;
+    await user.click(install);
+    await screen.findByText(outcome === "pending cleanup" ? /manifest "demo" was created/ : /Creation could not be confirmed/);
+    await waitFor(() => expect(validate.disabled).toBe(false));
+    expect(save.disabled).toBe(true);
+    expect(install.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
+
+    await user.click(validate);
+    await screen.findByText(/Validation passed/);
+    expect(screen.queryByRole("link", { name: "Open existing manifest" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Check manifest" }));
+    const open = await screen.findByRole("link", { name: "Open existing manifest" });
+    expect(open.getAttribute("href")).toBe("#/edit-server?name=demo");
+    await user.click(save);
+    await user.click(install);
+    expect(writes).toEqual(["create:demo"]);
+
+    const name = screen.getByLabelText("Name", { selector: "#field-name" });
+    await user.clear(name);
+    await user.type(name, "other");
+    expect(save.disabled).toBe(false);
+    expect(install.disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Open existing manifest" })).toBeNull();
+    await user.click(save);
+    await screen.findByText(/Saved servers\/other\/manifest\.yaml/);
+    await user.clear(name);
+    await user.type(name, "demo");
+    expect(save.disabled).toBe(true);
+    expect(install.disabled).toBe(true);
+    expect(writes).toEqual(["create:demo", "create:other"]);
+  });
+
+  it("recovers a lost Create after reload and only clears after a confirmed absence", async () => {
+    let lookupStatus = 503;
+    const writes = mockCreateFlow(
+      () => Promise.reject(new TypeError("connection reset")),
+      () => jsonResponse({ code: "MANIFEST_NOT_FOUND" }, lookupStatus),
+    );
+    const user = await renderDemoDraft();
+    await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+    await screen.findByText(/Creation could not be confirmed/);
+    const pendingKey = Array.from({ length: localStorage.length }, (_, n) => localStorage.key(n))
+      .find((key) => key?.startsWith("mcphub.pending-manifest-create.v1."));
+    expect(JSON.parse(localStorage.getItem(pendingKey!)!)).toEqual({ scope: "form:demo", name: "demo" });
+
+    cleanup();
+    const resumedUser = await renderDemoDraft();
+    const save = screen.getByRole("button", { name: "Save", exact: true }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await resumedUser.click(screen.getByRole("button", { name: "Check manifest" }));
+    await screen.findByText(/Could not confirm the saved manifest/);
+    expect(screen.queryByRole("button", { name: "Clear pending check" })).toBeNull();
+
+    lookupStatus = 404;
+    await resumedUser.click(screen.getByRole("button", { name: "Check manifest" }));
+    await screen.findByText(/No saved manifest was found for demo.*The earlier request may still finish/);
+    expect(save.disabled).toBe(true);
+    await resumedUser.click(screen.getByRole("button", { name: "Clear pending check" }));
+    await waitFor(() => expect(save.disabled).toBe(false));
+    expect(writes).toEqual(["create:demo"]);
+  });
+
+  it("does not send Create if browser storage rejects the recovery record", async () => {
+    const writes = mockCreateFlow(() => jsonResponse({ hash: "hash-created" }));
+    const user = await renderDemoDraft();
+    const storage = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new Error("storage disabled");
+    });
+    try {
+      await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+      await screen.findByText(/Browser storage cannot record this creation/);
+      expect(writes).toEqual([]);
+      expect(screen.queryByRole("button", { name: "Check manifest" })).toBeNull();
+    } finally {
+      storage.mockRestore();
+    }
+  });
+
+  it("requires explicit reload after Create succeeds without a revision", async () => {
+    const writes = mockCreateFlow(() => jsonResponse({}));
+    const user = await renderDemoDraft();
+    const install = screen.getByRole("button", { name: "Save & Install" });
+    await user.click(install);
+    await screen.findByText(/The saved manifest revision is unavailable/);
+    await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+    await screen.findByRole("button", { name: "Reload" });
+    expect(screen.queryByRole("button", { name: "Force Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
+    expect(mockFetch.mock.calls.some(([url]) => String(url).startsWith("/api/manifest/get"))).toBe(false);
+    expect(writes).toEqual(["create:demo"]);
+  });
+
+  it("leaves both Save actions available for a confirmed Create failure", async () => {
+    const writes = mockCreateFlow(() => jsonResponse({
+      code: "MANIFEST_CREATE_FAILED",
+      error: "Could not complete.",
+    }, 500));
+    const user = await renderDemoDraft();
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    await user.click(save);
+    await screen.findByText("/api/manifest/create: Could not complete.");
+    await waitFor(() => expect(save.disabled).toBe(false));
+    expect((screen.getByRole("button", { name: "Save & Install" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Open existing manifest" })).toBeNull();
+    expect(writes).toEqual(["create:demo"]);
   });
 });
 
@@ -356,12 +574,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
       if (url.startsWith("/api/install")) {
@@ -389,6 +607,118 @@ describe("AddServerScreen — create save follow-up edits", () => {
     expect(successText).not.toMatch(/restart/i);
   });
 
+  it.each(["Save & Install", "Reinstall"])("keeps the saved revision through %s and a retry", async (action) => {
+    const installs: unknown[] = [];
+    mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+      if (url === "/api/secrets") {
+        return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+      }
+      if (url === "/api/server/readiness") {
+        return Promise.resolve(jsonResponse({ server: "demo", ready: true, requirements: [] }));
+      }
+      if (url === "/api/manifest/validate") {
+        return Promise.resolve(jsonResponse({ warnings: [] }));
+      }
+      if (url === "/api/manifest/create") {
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
+      }
+      if (url === "/api/install") {
+        installs.push(JSON.parse(String(init?.body)));
+        if (installs.length === 1) {
+          return Promise.resolve(jsonResponse({ code: "INSTALL_FAILED", error: "temporary failure" }, 503));
+        }
+        return Promise.resolve(jsonResponse({ code: "MANIFEST_HASH_MISMATCH" }, 409));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+
+    const user = userEvent.setup();
+    render(<AddServerScreen />);
+    await user.type(screen.getByLabelText("Name", { selector: "#field-name" }), "demo");
+    await user.click(screen.getByRole("button", { name: /Command/i }));
+    await user.type(screen.getByLabelText("Command"), "node");
+    if (action === "Reinstall") {
+      await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+    }
+    await user.click(await screen.findByRole("button", { name: action }));
+    await user.click(await screen.findByRole("button", { name: "Retry Install" }));
+    await screen.findByText(/Manifest changed on disk before install/);
+    await screen.findByRole("button", { name: "Reload" });
+    expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
+    expect(installs).toEqual([
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+    ]);
+    const keys = installs.map((install) => (install as { attempt: { key: string } }).attempt.key);
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it("holds a committed-unverified install until the operator acknowledges the result", async () => {
+    const installs: Array<{ name: string; expected_hash: string }> = [];
+    mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      switch (input.toString()) {
+        case "/api/secrets":
+          return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+        case "/api/server/readiness":
+          return Promise.resolve(jsonResponse({ server: "demo", ready: true, requirements: [] }));
+        case "/api/manifest/validate":
+          return Promise.resolve(jsonResponse({ warnings: [] }));
+        case "/api/manifest/create":
+          return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
+        case "/api/manifest/edit": {
+          const { yaml } = JSON.parse(String(init?.body));
+          return Promise.resolve(jsonResponse({ hash: yaml.includes("node-new") ? EDIT_HASH : CREATE_HASH }));
+        }
+        case "/api/install":
+          installs.push(JSON.parse(String(init?.body)));
+          return Promise.resolve(installs.length === 1 ? jsonResponse({
+            code: "INSTALL_FAILED",
+            commit_state: "committed_unverified",
+            retryable: false,
+            error: "Configuration was applied. Review its current status on the Servers screen.",
+          }, 500) : new Response(null, { status: 204 }));
+        default:
+          return Promise.reject(new Error("unexpected fetch: " + input));
+      }
+    });
+
+    const user = userEvent.setup();
+    render(<AddServerScreen />);
+    await user.type(screen.getByLabelText("Name", { selector: "#field-name" }), "demo");
+    await user.click(screen.getByRole("button", { name: /Command/i }));
+    await user.type(screen.getByLabelText("Command"), "node");
+    const saveAndInstall = screen.getByRole("button", { name: "Save & Install", exact: true }) as HTMLButtonElement;
+    await user.click(saveAndInstall);
+    await screen.findByText(/configuration was applied/i);
+    expect(screen.queryByRole("link", { name: "Review server status" })?.getAttribute("href")).toBe("#/servers");
+    expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
+    expect(saveAndInstall.disabled).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Validate", exact: true }));
+    await screen.findByText(/Validation passed/);
+    expect(saveAndInstall.disabled).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+    await screen.findByText(/Saved servers\/demo\/manifest.yaml/);
+    expect(screen.queryByRole("button", { name: "Reinstall" })).toBeNull();
+    expect(saveAndInstall.disabled).toBe(true);
+    expect(installs).toHaveLength(1);
+
+    await user.clear(screen.getByLabelText("Command"));
+    await user.type(screen.getByLabelText("Command"), "node-new");
+    expect(saveAndInstall.disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Acknowledge reviewed result" }));
+    await screen.findByText("Installation result acknowledged.");
+    expect(installs).toHaveLength(1);
+    await user.click(saveAndInstall);
+    await screen.findByText("Installed demo.");
+    expect(installs).toEqual([
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: EDIT_HASH, attempt: { generation: "1".padStart(32, "0"), key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+    ]);
+  });
+
   it("uses manifest edit after a create-mode save has committed", async () => {
     const requests: Array<{ url: string; body?: string }> = [];
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -404,7 +734,7 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
@@ -450,9 +780,10 @@ describe("AddServerScreen — create save follow-up edits", () => {
     expect(editBody.yaml).toContain("command: 'node2'");
   });
 
-  it("uses manifest edit after create commits even when hash refresh fails once", async () => {
+  it.each([false, true])("keeps the created revision after an external write (first read fails: %s)", async (firstReadFails) => {
     const requests: Array<{ url: string; body?: string }> = [];
     let getCalls = 0;
+    let diskHash = "hash-after-create";
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       requests.push({ url, body: init?.body as string | undefined });
@@ -466,20 +797,30 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        const createdHash = diskHash;
+        diskHash = "hash-after-retry";
+        return Promise.resolve(jsonResponse({ hash: createdHash }));
       }
       if (url.startsWith("/api/manifest/get")) {
         getCalls++;
-        if (getCalls === 1) {
+        if (firstReadFails && getCalls === 1) {
           return Promise.resolve(jsonResponse({ error: "transient read failed" }, 503));
         }
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'disk-node'\n",
-          hash: "hash-after-retry",
+          hash: diskHash,
         }));
       }
       if (url === "/api/manifest/edit") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-edit", restart_required: false, hub_live: false }));
+        const { expected_hash } = JSON.parse(init?.body as string) as { expected_hash: string };
+        if (expected_hash !== diskHash) {
+          return Promise.resolve(jsonResponse({
+            code: "MANIFEST_HASH_MISMATCH",
+            error: "manifest hash mismatch",
+          }, 409));
+        }
+        diskHash = "hash-overwritten";
+        return Promise.resolve(jsonResponse({ hash: diskHash }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
@@ -495,36 +836,30 @@ describe("AddServerScreen — create save follow-up edits", () => {
     const saveButton = document.querySelector<HTMLButtonElement>('[data-action="save"]')!;
     await user.click(saveButton);
 
-    await waitFor(() => {
-      expect(requests.filter((r) => r.url === "/api/manifest/create")).toHaveLength(1);
-      expect(requests.filter((r) => r.url.startsWith("/api/manifest/get"))).toHaveLength(1);
-    });
-    await waitFor(() => {
-      expect(saveButton.disabled).toBe(false);
-    });
+    await screen.findByText(/Saved servers\/demo\/manifest.yaml/);
 
     await user.clear(screen.getByLabelText("Command"));
     await user.type(screen.getByLabelText("Command"), "node2");
     await user.click(saveButton);
 
-    await waitFor(() => {
-      expect(requests.filter((r) => r.url === "/api/manifest/edit")).toHaveLength(1);
-    });
+    await waitFor(() => expect(requests.filter((r) => r.url === "/api/manifest/edit")).toHaveLength(1));
     expect(requests.filter((r) => r.url === "/api/manifest/create")).toHaveLength(1);
-    expect(requests.filter((r) => r.url.startsWith("/api/manifest/get"))).toHaveLength(2);
+
     const editBody = JSON.parse(requests.find((r) => r.url === "/api/manifest/edit")?.body ?? "{}") as {
       expected_hash?: string;
       name?: string;
       yaml?: string;
     };
     expect(editBody.name).toBe("demo");
-    expect(editBody.expected_hash).toBe("hash-after-retry");
+    expect(editBody.expected_hash).toBe("hash-after-create");
     expect(editBody.yaml).toContain("command: 'node2'");
+    expect(diskHash).toBe("hash-after-retry");
+    expect(getCalls).toBe(0);
+    await screen.findByRole("button", { name: "Reload" });
   });
 
   it("offers Force Save after a create-mode follow-up edit hits a stale hash", async () => {
     const requests: Array<{ url: string; body?: string }> = [];
-    let getCalls = 0;
     let editCalls = 0;
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -539,13 +874,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
-        getCalls++;
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'disk-node'\n",
-          hash: getCalls === 1 ? "hash-after-create" : "hash-external",
+          hash: "hash-external",
         }));
       }
       if (url === "/api/manifest/edit") {
@@ -618,17 +952,10 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
-        getCalls++;
-        if (getCalls === 1) {
-          return Promise.resolve(jsonResponse({
-            yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\n",
-            hash: "hash-after-create",
-          }));
-        }
-        if (getCalls === 2) {
+        if (++getCalls === 1) {
           forceGetStarted();
           return new Promise<Response>((resolve) => { resolveForceGet = resolve; });
         }
@@ -708,13 +1035,8 @@ describe("AddServerScreen — create save follow-up edits", () => {
       }
       if (url === "/api/manifest/create") {
         createCalls++;
-        return Promise.resolve(jsonResponse({ restart_required: false, hub_live: false }));
-      }
-      if (url.startsWith("/api/manifest/get")) {
-        return Promise.resolve(jsonResponse({
-          yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\n",
-          hash: createCalls <= 1 ? "hash-after-create" : "hash-after-recreate",
-        }));
+        const hash = createCalls === 1 ? "hash-after-create" : "hash-after-recreate";
+        return Promise.resolve(jsonResponse({ hash }));
       }
       if (url === "/api/manifest/edit") {
         editCalls++;
@@ -843,6 +1165,9 @@ describe("AddServerScreen — D2 cold re-enable Re-add seed effect", () => {
       urls.push(url);
       if (url.includes("/api/secrets")) {
         return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+      }
+      if (url === "/api/server/readiness") {
+        return Promise.resolve(jsonResponse({ server: "wolfram", ready: true, requirements: [] }));
       }
       if (url.startsWith("/api/catalog/manifest")) {
         // The EMBED manifest carries a `secret:` ref, NOT a literal value —
@@ -1029,6 +1354,9 @@ describe("AddServerScreen — D2 r3 shipped-server edit-shadow notice", () => {
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/secrets")) {
       return Promise.resolve(jsonResponse({ vault_state: "ok", secrets: [], manifest_errors: [] }));
+    }
+    if (url === "/api/server/readiness") {
+      return Promise.resolve(jsonResponse({ server: "wolfram", ready: true, requirements: [] }));
     }
     if (url.startsWith("/api/catalog/manifest")) {
       return Promise.resolve(jsonResponse({

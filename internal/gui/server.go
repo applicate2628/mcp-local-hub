@@ -285,13 +285,11 @@ func (realDismisser) ListDismissedUnknown() (map[string]struct{}, error) {
 }
 
 // realManifestCreator is the production adapter for /api/manifest/create.
-// Matches the realDemigrater / realDismisser idiom: empty value receiver,
-// lazy api.NewAPI() per call so tests can swap the interface without
-// needing to stub a constructor.
-type realManifestCreator struct{}
+// Uses the same Server-owned API as the install continuation.
+type realManifestCreator struct{ api *api.API }
 
-func (realManifestCreator) ManifestCreate(name, yaml string) error {
-	return api.NewAPI().ManifestCreate(name, yaml)
+func (r realManifestCreator) ManifestCreateWithHash(name, yaml string) (string, error) {
+	return r.api.ManifestCreateWithHash(name, yaml)
 }
 
 // realManifestValidator is the production adapter for /api/manifest/validate.
@@ -461,13 +459,13 @@ type secretsAPI interface {
 // inject a fake without spinning up real Win32_Process scans.
 type cleanupAPI interface {
 	// CleanupOrphansSupported reports whether the underlying backend
-	// can run the orphan-MCP scan on this OS. Production checks
-	// runtime.GOOS; tests can return true unconditionally so the
-	// handler's JSON/auth/seam paths are exercised cross-platform.
+	// can run the orphan-MCP scan on this OS. Production delegates to
+	// api.CleanupOrphansSupported; tests can return true so the handler's
+	// contract is exercised cross-platform.
 	// Codex Cloud bot P1 on PR #131 (commit 460e7ff) — moved here from
 	// a hard-coded handler check that short-circuited the test seam.
 	CleanupOrphansSupported() bool
-	CleanupOrphans(opts api.CleanupOpts) ([]api.OrphanProcess, error)
+	CleanupOrphans(ctx context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error)
 	CleanupLogWatchers(opts api.LogWatcherCleanupOpts) ([]api.LogWatcher, error)
 
 	// CleanupAggressiveSupported / AggressiveCleanup back the
@@ -483,11 +481,11 @@ type cleanupAPI interface {
 type realCleanupAPI struct{}
 
 func (realCleanupAPI) CleanupOrphansSupported() bool {
-	return runtime.GOOS == "windows"
+	return api.CleanupOrphansSupported()
 }
 
-func (realCleanupAPI) CleanupOrphans(opts api.CleanupOpts) ([]api.OrphanProcess, error) {
-	return api.NewAPI().CleanupOrphans(opts)
+func (realCleanupAPI) CleanupOrphans(ctx context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error) {
+	return api.NewAPI().CleanupOrphansContext(ctx, opts)
 }
 
 func (realCleanupAPI) CleanupLogWatchers(opts api.LogWatcherCleanupOpts) ([]api.LogWatcher, error) {
@@ -667,6 +665,7 @@ type Server struct {
 	// api.NewAPI() pattern (out of scope for this task; can adopt later
 	// if their workloads benefit).
 	api                    *api.API
+	lspRouterControl       lspRouterControlAPI
 	adoptLeaseOwner        api.AdoptLeaseOwner
 	adoptReceivingVerifier api.AdoptReceivingVerifier
 	onActivateWindow       func() error
@@ -843,11 +842,12 @@ func NewServer(cfg Config) *Server {
 	s.scanner = realScanner{guiPort: s.Port, shadowWarnings: api.NewDiskShadowWarningTracker()}
 	s.status = realStatusProvider{}
 	s.health = realHealthBackend{api: s.api}
+	s.lspRouterControl = s.api
 	s.migrator = realMigrator{guiPort: s.Port}
 	s.demigrater = realDemigrater{}
 	s.clientEntryRemover = s.api
 	s.dismisser = realDismisser{}
-	s.manifestCreator = realManifestCreator{}
+	s.manifestCreator = realManifestCreator{api: s.api}
 	s.manifestValidator = realManifestValidator{}
 	s.manifestGetter = realManifestGetter{}
 	s.manifestViewer = realManifestViewer{}
@@ -859,10 +859,6 @@ func NewServer(cfg Config) *Server {
 	s.catalogManifestGetter = realCatalogManifestGetter{}
 	s.marketplaceLister = realMarketplaceLister{}
 	s.marketplaceRefresher = realMarketplaceLister{}
-	s.marketplaceInstallLoader = realMarketplaceEntryLoader{}
-	s.marketplacePortPicker = realGlobalPortPicker{}
-	s.marketplaceNamePresence = realServerNamePresence{}
-	s.marketplaceDirectWriter = realDirectClientWriter{}
 	s.installer = realInstaller{api: s.api}
 	s.uninstaller = realUninstaller{}
 	s.installBulk = realInstallBulkAPI{api: s.api}
@@ -872,6 +868,7 @@ func NewServer(cfg Config) *Server {
 	s.logs = realLogs{}
 	s.extractor = realExtractor{}
 	s.events = NewBroadcaster()
+	s.events.SetAPI(s.api)
 	shutdownDrainTimeout := cfg.GUIShutdownDrainTimeout
 	if shutdownDrainTimeout <= 0 {
 		shutdownDrainTimeout = defaultGUIShutdownDrainTimeout
@@ -1161,10 +1158,11 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
 	// taking the current component. startHubMcpListener honors that context through
 	// acquireHubMcpLockContext, so a blocked hub-mcp.lock acquisition unwinds
 	// promptly rather than publishing after parent shutdown.
-	hubEnabled := readHubEndpointGateFromSettings(s.api)
-	if s.hubEndpointGateFn != nil {
-		hubEnabled = s.hubEndpointGateFn(s.api)
+	readHubEndpointGate := s.hubEndpointGateFn
+	if readHubEndpointGate == nil {
+		readHubEndpointGate = readHubEndpointGateFromSettings
 	}
+	hubEnabled := readHubEndpointGate(s.api)
 	if hubEnabled {
 		s.hubHealth.set(HubHealthRecovering, "")
 	}

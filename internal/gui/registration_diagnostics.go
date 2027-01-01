@@ -64,6 +64,8 @@ func registrationDiagnosticPublicText(d api.RegistrationDiagnostic) string {
 		return "A client entry was preserved because its ownership could not be proven."
 	case api.RegistrationCodeUnregisterClientReadFailed:
 		return "A client entry was preserved because its current configuration could not be read."
+	case api.RegistrationCodeLSPProjectRegistrationUnverified:
+		return "The existing LSP project registration could not be verified. Unregister the language or clear the leftover managed proxy, then register again."
 	case api.RegistrationCodeLSPEnsureFailed:
 		return "unknown LSP language or LSP registration failed for the requested language."
 	case api.RegistrationCodeUnknown:

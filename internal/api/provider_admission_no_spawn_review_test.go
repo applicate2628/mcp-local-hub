@@ -73,7 +73,7 @@ func TestProviderAdmissionNoSpawnReviewRecovery(t *testing.T) {
 				return nil, err
 			}
 			frozenStdioBridgeAdmissionFn = func(ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) error {
-				err := admitFrozenStdioBridgeRequests(ctx, requests)
+				err := admitFrozenStdioBridgeRequests(t, ctx, requests)
 				_, proof := err.(*stdioBridgeAdmissionReapedError)
 				if proof != tc.wantProof {
 					t.Errorf("admission cleanup proof=%v want=%v: %v", proof, tc.wantProof, err)
@@ -119,7 +119,7 @@ func TestProviderAdmissionNoSpawnReviewInvalidDescriptor(t *testing.T) {
 		t.Fatal("invalid descriptor reached process owner")
 		return nil, nil
 	}
-	err := admitFrozenStdioBridgeRequest(context.Background(), FrozenStdioBridgeAdmissionRequest{})
+	err := admitFrozenStdioBridgeRequest(t, context.Background(), FrozenStdioBridgeAdmissionRequest{})
 	if err == nil {
 		t.Fatal("empty descriptor was accepted")
 	}

@@ -754,6 +754,32 @@ func netstatLinePIDForLoopbackPort(line string, port int) (int, bool) {
 	return pid, true
 }
 
+// stopPortPIDProbe reports a confirmed listener, a vacant port, or an
+// observation failure. Best-effort process metrics cannot supply this proof.
+var stopPortPIDProbe = queryPortPID
+
+func queryPortPID(port int) (int, bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), probeCommandTimeout)
+	defer cancel()
+	return LoopbackPortOwnerPIDContext(ctx, port)
+}
+
+// requireVacantStopPort treats observation failure and a different listener as
+// unresolved. A port does not identify a stoppable process.
+func requireVacantStopPort(port int) error {
+	if port == 0 {
+		return nil
+	}
+	pid, found, err := stopPortPIDProbe(port)
+	if err != nil {
+		return fmt.Errorf("observe port %d: %w", port, err)
+	}
+	if found {
+		return fmt.Errorf("port %d has listener PID %d; stop its owner and retry", port, pid)
+	}
+	return nil
+}
+
 // init populates status_enrich.go's lookupProcess function pointer with a
 // real Windows implementation that combines netstat (to find the PID owning
 // the port) and wmic (to fetch RAM + start time for that PID).

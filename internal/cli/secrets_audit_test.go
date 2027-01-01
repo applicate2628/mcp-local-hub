@@ -340,9 +340,8 @@ func TestSecretsConcurrentSetHelperProcess(t *testing.T) {
 	})
 	if err != nil {
 		os.Stderr.WriteString(err.Error())
-		os.Exit(3)
+		t.Fatal(err)
 	}
-	os.Exit(0)
 }
 
 // writeConcurrentEditorScript writes a fake $EDITOR that FIRST performs a

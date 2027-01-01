@@ -203,6 +203,8 @@ func TestSerenaRouter_NotificationCancelled_202ImmediateForwardAsync(t *testing.
 		t.Fatalf("precondition: no daemon binding after the tool call")
 	}
 
+	recordSerenaCancellationTarget(t, s, sid, ws, ts.URL)
+
 	cancelBody, _ := json.Marshal(map[string]any{
 		"jsonrpc": "2.0",
 		"method":  "notifications/cancelled",

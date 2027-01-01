@@ -2,6 +2,7 @@ package gui
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,25 +10,30 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/clients"
+
+	"github.com/gofrs/flock"
 )
 
 // fakeBackupActions records the args it was called with and returns
 // canned results, so the handler tests never touch a real client config
 // or the filesystem beyond the validation gate's own Lstat.
 type fakeBackupActions struct {
-	restoreClient string
-	restorePath   string
-	restoreSnap   string
-	restoreErr    error
+	restoreClient  string
+	restorePath    string
+	restoreSnap    string
+	restoreApplied bool
+	restoreErr     error
 
 	deletePath string
 	deleteErr  error
 }
 
-func (f *fakeBackupActions) Restore(client, backupPath string) (string, error) {
+func (f *fakeBackupActions) Restore(client, backupPath string) (clients.BackupRestoreResult, error) {
 	f.restoreClient = client
 	f.restorePath = backupPath
-	return f.restoreSnap, f.restoreErr
+	return clients.BackupRestoreResult{SnapshotPath: f.restoreSnap, Applied: f.restoreApplied}, f.restoreErr
 }
 
 func (f *fakeBackupActions) Delete(backupPath string) error {
@@ -85,6 +91,83 @@ func TestBackupsRestore_HappyPath(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &got)
 	if got["snapshot"] != fa.restoreSnap {
 		t.Errorf("snapshot in response = %v, want %q", got["snapshot"], fa.restoreSnap)
+	}
+}
+
+// The two advisory handles model ordinary Hub writers in independent
+// processes, on one temporary config. The existing parent preparation hook
+// lets a peer write at the former second acquisition without sleeps.
+func TestRealBackupsRestore_SnapshotMatchesDisplacedConfig(t *testing.T) {
+	home, backupPath := seedHomeWithClaudeBackup(t)
+	livePath := filepath.Join(home, ".claude.json")
+	const revisionA = "{\"mcpServers\":{},\"revision\":\"A\"}\n"
+	const revisionB = "{\"mcpServers\":{},\"revision\":\"B\"}\r\n"
+	if err := os.WriteFile(livePath, []byte(revisionA), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	displaced := revisionA
+	prev := clients.SecureCreateParentDir
+	t.Cleanup(func() { clients.SecureCreateParentDir = prev })
+	acquisitions := 0
+	clients.SecureCreateParentDir = func(dir string) error {
+		if err := prev(dir); err != nil {
+			return err
+		}
+		if !pathsEqual(dir, home) {
+			return nil
+		}
+		acquisitions++
+		if acquisitions != 2 {
+			return nil
+		}
+		peer := flock.New(livePath + ".lock")
+		acquired, err := peer.TryLock()
+		if err != nil {
+			return err
+		}
+		if !acquired {
+			return errors.New("competing writer could not acquire the config lock")
+		}
+		writeErr := clients.WriteConfigFile(livePath, []byte(revisionB))
+		if writeErr == nil {
+			displaced = revisionB
+		}
+		return errors.Join(writeErr, peer.Unlock())
+	}
+
+	result, err := (realBackupActionsAPI{}).Restore("claude-code", backupPath)
+	if err != nil || !result.Applied || acquisitions != 1 {
+		t.Fatalf("restore=%+v error=%v config lock acquisitions=%d", result, err, acquisitions)
+	}
+	got, err := os.ReadFile(result.SnapshotPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != displaced {
+		t.Errorf("snapshot = %q; it must preserve the exact displaced config %q", got, displaced)
+	}
+	restored, err := os.ReadFile(livePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != "{\"mcpServers\":{}}" {
+		t.Fatalf("live config = %q, want the selected backup", restored)
+	}
+}
+
+func TestRealBackupsRestore_AbsentLiveConfigNeedsNoSnapshot(t *testing.T) {
+	home, backupPath := seedHomeWithClaudeBackup(t)
+	result, err := (realBackupActionsAPI{}).Restore("claude-code", backupPath)
+	if err != nil || !result.Applied || result.SnapshotPath != "" {
+		t.Fatalf("restore with no live config: snapshot=%q, err=%v", result.SnapshotPath, err)
+	}
+	restored, err := os.ReadFile(filepath.Join(home, ".claude.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != "{\"mcpServers\":{}}" {
+		t.Fatalf("live config = %q, want the selected backup", restored)
 	}
 }
 
@@ -232,5 +315,78 @@ func TestBackupsActions_RejectGET(t *testing.T) {
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Fatalf("%s GET status = %d, want 405", route, rec.Code)
 		}
+	}
+}
+
+func TestBackupsRestoreFailureDoesNotInitializeMissingLiveConfig(t *testing.T) {
+	home := t.TempDir()
+	restore, err := clients.ApplyClientConfigSandboxEnvironment(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(restore)
+	live, err := clients.ConfigPathForName("mimocode")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(live), 0700); err != nil {
+		t.Fatal(err)
+	}
+	backup := live + ".bak-mcp-local-hub-20260101-000000"
+	source := []byte("{\r\n  \"mcp\": {}\r\n}\r\n")
+	if err := os.WriteFile(backup, source, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	writer := clients.WriteConfigFile
+	t.Cleanup(func() { clients.WriteConfigFile = writer })
+	injected := errors.New("injected restore failure before replacement")
+	clients.WriteConfigFile = func(path string, data []byte) error {
+		if path != live || string(data) != string(source) {
+			t.Errorf("unexpected write: path=%q data=%q", path, data)
+		}
+		return injected
+	}
+
+	result, err := (realBackupActionsAPI{}).Restore("mimocode", backup)
+	_, statErr := os.Lstat(live)
+	if !errors.Is(err, injected) || result.Applied || result.SnapshotPath != "" || !os.IsNotExist(statErr) {
+		t.Fatalf("restore=%+v error=%v live stat=%v", result, err, statErr)
+	}
+}
+
+func TestBackupsRestoreErrorReportsRecovery(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		applied bool
+	}{
+		{"replacement failure", false},
+		{"lock release failure", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, backupPath := seedHomeWithClaudeBackup(t)
+			s, adapter := newBackupActionsTestServer(t)
+			adapter.restoreSnap = filepath.Join(filepath.Dir(backupPath), ".claude.json.bak-mcp-local-hub-20260102-000000")
+			adapter.restoreApplied = tc.applied
+			adapter.restoreErr = errors.New("injected " + tc.name)
+			body, err := json.Marshal(map[string]string{"client": "claude-code", "path": backupPath})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec := postBackupAction(t, s, "/api/backups/restore", string(body))
+			var got struct {
+				Code     string
+				Error    string
+				Applied  *bool
+				Snapshot string
+			}
+			err = json.Unmarshal(rec.Body.Bytes(), &got)
+			if err != nil || rec.Code != http.StatusInternalServerError || got.Code != "BACKUPS_RESTORE_FAILED" ||
+				got.Applied == nil || *got.Applied != tc.applied || got.Snapshot != adapter.restoreSnap ||
+				!strings.Contains(got.Error, adapter.restoreSnap) || !strings.Contains(got.Error, adapter.restoreErr.Error()) ||
+				strings.Contains(got.Error, "Config restored") != tc.applied {
+				t.Fatalf("status=%d body=%s decode=%v", rec.Code, rec.Body, err)
+			}
+		})
 	}
 }

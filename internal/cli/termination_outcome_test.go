@@ -70,6 +70,67 @@ func TestLegacyTerminationNilIsUncertainAndCannotSynthesize(t *testing.T) {
 	}
 }
 
+func TestProductionTerminationUnavailableBeforeSignal(t *testing.T) {
+	const taskName = "\\mcp-local-hub-time-default"
+	tracker := NewDaemonRuntimeTracker()
+	tracker.MarkSpawned(taskName, 4812, time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC))
+	expected := terminationExpectedTupleForTask(tracker, taskName)
+	events, err := api.OpenSupervisorEventLog(filepath.Join(t.TempDir(), "supervisor-events.log"))
+	if err != nil {
+		t.Fatalf("open events: %v", err)
+	}
+	defer events.Close()
+
+	previousQuery := productionQueryPIDStateFn
+	previousHold := productionHoldPIDForTerminationFn
+	previousVerify := productionVerifyPIDIdentityFn
+	t.Cleanup(func() {
+		productionQueryPIDStateFn = previousQuery
+		productionHoldPIDForTerminationFn = previousHold
+		productionVerifyPIDIdentityFn = previousVerify
+	})
+
+	terminate := makeProductionTerminationOutcomeFn(events, nil, tracker, "")
+	queryError := errors.New("PID state temporarily unavailable")
+	for _, tc := range []struct {
+		name  string
+		state process.PIDState
+		err   error
+	}{
+		{name: "unknown state", state: process.PIDStateUnknown},
+		{name: "probe error", state: process.PIDStateAlive, err: queryError},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			productionHoldPIDForTerminationFn = func(int) (process.HeldPIDGeneration, error) {
+				t.Fatal("queried an unavailable PID then tried to acquire a termination handle")
+				return nil, nil
+			}
+			productionVerifyPIDIdentityFn = func(process.PIDIdentityProof) error {
+				t.Fatal("queried an unavailable PID then tried to verify it for termination")
+				return nil
+			}
+			productionQueryPIDStateFn = func(int) (process.PIDState, error) { return tc.state, tc.err }
+			outcome := terminate(api.SupervisorDaemon{TaskName: taskName}, expected)
+			if outcome.Kind != terminationOutcomeFailed || outcome.Expected != expected || outcome.AllowsSynthetic() {
+				t.Fatalf("outcome = %+v, want uncommitted failure for the original child", outcome)
+			}
+			cause := outcome.legacyError()
+			if cause == nil || (tc.err != nil && !errors.Is(cause, tc.err)) {
+				t.Fatalf("error = %v, want causal probe error %v", cause, tc.err)
+			}
+		})
+	}
+}
+
+func TestLegacyTerminationErrorDoesNotProveUncommitted(t *testing.T) {
+	expected := TerminationExpectedTuple{CanonicalTaskName: "\\mcp-local-hub-time-default", PID: 4812, StartedAt: "2026-08-31T12:00:00Z", PIDGeneration: 1, Valid: true}
+	waitErr := errors.New("could not observe exit")
+	outcome := terminationOutcomeFromLegacy(expected, waitErr)
+	if outcome.Kind != terminationOutcomeUncertain || outcome.AllowsSynthetic() || !errors.Is(outcome.legacyError(), waitErr) {
+		t.Fatalf("legacy outcome = %+v, want uncertain commitment with original error", outcome)
+	}
+}
+
 func TestControllerSynthesizesExactForeignExitOnlyAfterReceiptExitObserved(t *testing.T) {
 	const taskName = `\mcp-local-hub-time-default`
 	startedAt := time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC)

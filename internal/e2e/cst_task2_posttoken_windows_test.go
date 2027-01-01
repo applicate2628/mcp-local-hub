@@ -16,6 +16,7 @@ import (
 )
 
 const cstObserverCauseContinueFailed uint32 = 1
+const cstObserverCauseDetachFailed uint32 = 2
 
 func TestCSTPostTokenPhaseTwoRequiresMatchedSlotSequence(t *testing.T) {
 	cellMap, err := windows.CreateFileMapping(windows.InvalidHandle, nil, windows.PAGE_READWRITE, 0, 64, nil)
@@ -80,6 +81,21 @@ func TestCSTPostTokenPhaseTwoRequiresMatchedSlotSequence(t *testing.T) {
 	if err != nil || firstFault != secondFault || failed.Debugger == nil || failed.Debugger.Continued != "fail" ||
 		*failed.Debugger.HeldEvents != 1 || binary.LittleEndian.Uint32(firstFault[36:40]) != cstObserverCauseContinueFailed {
 		t.Fatalf("matched phase-four Continue failure lost typed held state: value=%+v err=%v", failed, err)
+	}
+	zero := 0
+	observation.Debugger.HeldEvents = &zero
+	observation.Debugger.Continued = "pass"
+	observation.Debugger.Detached = "fail"
+	observation.Debugger.StopAck = "fail"
+	writeSlot(3)
+	if err := cstWriteMappedCell(cellView, cstEncodeObserverCell(nonce, 3, 4, cstObserverCauseDetachFailed)); err != nil {
+		t.Fatal(err)
+	}
+	detached, firstDetach, secondDetach, err := cstFakeReadTask2Observation(cellView, slotView, nonce, 3, 4)
+	if err != nil || firstDetach != secondDetach || detached.Debugger == nil || detached.Debugger.Continued != "pass" ||
+		*detached.Debugger.HeldEvents != 0 || detached.Debugger.Detached != "fail" || detached.Debugger.StopAck != "fail" ||
+		binary.LittleEndian.Uint32(firstDetach[36:40]) != cstObserverCauseDetachFailed {
+		t.Fatalf("matched phase-four detach failure lost continued/unheld state: value=%+v err=%v", detached, err)
 	}
 }
 

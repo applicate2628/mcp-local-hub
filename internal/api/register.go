@@ -35,6 +35,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"mcp-local-hub/internal/clients"
@@ -336,6 +337,8 @@ type RegisterOpts struct {
 	// between calls; tests may replace only their invocation's dependencies.
 	supervisorPostWriteDeps supervisorPostWriteDeps
 
+	projectSelector string // pinned by the explicit registration invocation
+
 	Writer io.Writer // progress output; nil = os.Stderr
 }
 
@@ -470,7 +473,7 @@ func (a *API) Register(workspacePath string, languages []string, opts RegisterOp
 // registerWithManifest is the test-seam variant: production callers pass
 // through Register (which loads the embedded manifest); tests inject a
 // synthetic manifest to exercise rollback and edge cases hermetically.
-func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath string, languages []string, opts RegisterOpts) (*RegisterReport, error) {
+func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath string, languages []string, opts RegisterOpts) (_ *RegisterReport, err error) {
 	if m.Kind != config.KindWorkspaceScoped {
 		return nil, fmt.Errorf("manifest %s: not workspace-scoped", m.Name)
 	}
@@ -516,6 +519,10 @@ func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath strin
 				lang, m.Name, sortedLanguageNames(m))
 		}
 	}
+	opts.projectSelector, err = explicitLSPProjectSelector(canonical)
+	if err != nil {
+		return nil, err
+	}
 	// 2.4 Preflight the canonical mcphub binary BEFORE any scheduler
 	// side effect. Register's per-language loop does the same check
 	// inside registerOneLanguage, but EnsureWeeklyRefreshTask (below)
@@ -546,6 +553,34 @@ func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath strin
 		return nil, err
 	}
 	reg := NewRegistry(regPath)
+	aliasPath, err := CanonicalWorkspacePathLegacyCompat(workspacePath)
+	if err != nil {
+		return nil, err
+	}
+	alias := WorkspaceKey(aliasPath)
+	lease, err := reg.claimLSPRegistration(context.Background(), wsKey, alias, languages)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		var forwardErr *RegisterForwardCommittedError
+		applied := err == nil || errors.As(err, &forwardErr)
+		releaseAndJoinApplied(&err, lease.Release, "release LSP registration lease", applied)
+	}()
+
+	// Check the known registry before touching the shared scheduler task.
+	// Each language repeats the check under its registry transaction lock.
+	if err := reg.Load(); err != nil {
+		return nil, fmt.Errorf("load registry: %w", err)
+	}
+	if err := reg.checkLSPRegistrationProject(wsKey, canonical, opts.projectSelector); err != nil {
+		return nil, err
+	}
+	for _, language := range languages {
+		if err := reg.checkLSPProjectEnrollment(wsKey, language, opts.projectSelector); err != nil {
+			return nil, err
+		}
+	}
 	sch, err := schedulerNewForRegister()
 	var schedulerUnavailableErr error
 	if err != nil {
@@ -560,6 +595,15 @@ func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath strin
 	if opts.SupervisedProxy {
 		opts.supervisorPostWriteDeps = normalizeSupervisorPostWriteDeps(a, opts.supervisorPostWriteDeps)
 	}
+	if opts.projectSelector != "" {
+		for _, language := range languages {
+			if _, exists := reg.Get(wsKey, language); !exists {
+				if err := checkNewLSPProjectRegistration(sch, wsKey, language); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
 	// 3.1 Ensure the shared weekly-refresh task exists only for the legacy
 	// scheduler-backed path. Supervised registration owns its lifecycle
 	// through the supervisor intent file; touching the shared scheduler task
@@ -567,6 +611,12 @@ func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath strin
 	// such as legacy-port kill/adoption have been proven.
 	allClients := clientsAllForRegister()
 	transaction := newRegistrationTransaction()
+	if opts.SupervisedProxy {
+		transaction.lspOwner, err = acquireLSPMutationOwner(context.Background())
+		if err != nil {
+			return nil, err
+		}
+	}
 	report := &RegisterReport{Workspace: canonical, WorkspaceKey: wsKey}
 	defer report.projectCompatibilityWarnings()
 	if !opts.SupervisedProxy {
@@ -698,7 +748,7 @@ var registerBlessTrustedRootFn = func(canonicalWorkspaceRoot string) error {
 func preflightSchedulerlessRegisterSupervisor() error {
 	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
 	defer cancel()
-	if _, err := registerSupervisorReconcileFn(ctx, false); err != nil {
+	if _, err := registrationReconcileFallback(false)(ctx, false); err != nil {
 		return fmt.Errorf("schedulerless LSP register requires a running supervisor before writing intent: %w; run `mcphub supervise` from another shell and retry", err)
 	}
 	return nil
@@ -2102,6 +2152,9 @@ func writeRegisteredClientEntries(
 		savedPrior := priorEntry
 		capturedName := entryName
 		capturedClientName := binding.Client
+		if err := transaction.checkLSPMutation(); err != nil {
+			return receipts, err
+		}
 		compensationToken := transaction.AddTrackedCompensation("restore client entry "+capturedClientName+"/"+capturedName, func() error {
 			if savedPrior != nil && !savedPrior.SourceBelowWriteTarget {
 				restoreErr := clientRef.AddEntry(*savedPrior)
@@ -2222,10 +2275,26 @@ func (a *API) registerOneLanguage(
 	if err := reg.Load(); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("load registry: %w", err)
 	}
+	if err := reg.checkLSPRegistrationProject(wsKey, canonical, opts.projectSelector); err != nil {
+		return registeredLanguageResult{}, err
+	}
+	if err := reg.checkLSPProjectEnrollment(wsKey, lang, opts.projectSelector); err != nil {
+		return registeredLanguageResult{}, err
+	}
 	// Reuse existing entry port (idempotent re-register) or allocate new.
+	var startedNewTask bool
+	var verifyRollbackStop func() error
 	prior, had := reg.Get(wsKey, lang)
+	selector := opts.projectSelector
 	var port int
 	if had {
+		if selector != "" {
+			if err := registrationStoredWorkspaceMatches(prior.TaskName, prior.WorkspacePath, canonical); err != nil {
+				return registeredLanguageResult{}, err
+			}
+		} else {
+			selector = prior.ProjectSelector
+		}
 		port = prior.Port
 	} else {
 		p, err := AllocatePort(reg, *m.PortPool)
@@ -2241,6 +2310,9 @@ func (a *API) registerOneLanguage(
 		capturedKey := wsKey
 		capturedLang := lang
 		transaction.AddCompensation("remove tentative registry row "+capturedKey+"/"+capturedLang, func() error {
+			if verifyRollbackStop != nil && verifyRollbackStop() != nil {
+				return nil
+			}
 			reg.Remove(capturedKey, capturedLang)
 			return nil
 		})
@@ -2272,7 +2344,11 @@ func (a *API) registerOneLanguage(
 		"--language", lang,
 	}
 	var priorXML []byte
-	if xml, err := sch.ExportXML(taskName); err == nil {
+	if !had && selector != "" {
+		if err := checkNewLSPProjectRegistration(sch, wsKey, lang); err != nil {
+			return registeredLanguageResult{}, err
+		}
+	} else if xml, err := sch.ExportXML(taskName); err == nil {
 		priorXML = xml
 	} else if !errors.Is(err, scheduler.ErrTaskNotFound) {
 		// Only "task not found" is safe to ignore — any other export error
@@ -2283,6 +2359,14 @@ func (a *API) registerOneLanguage(
 		// persistent outage.
 		return registeredLanguageResult{}, fmt.Errorf("export prior task %s: %w", taskName, err)
 	}
+	if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+		return registeredLanguageResult{}, err
+	}
+	if len(priorXML) > 0 {
+		if err := settleLegacyRegistrationProxy(sch, taskName, canonical, lang, port); err != nil {
+			return registeredLanguageResult{}, err
+		}
+	}
 	// Register the scheduler rollback BEFORE the destructive Delete+Create
 	// so a Create failure on a re-register path does not orphan the old
 	// task. Previously the rollback was appended after Create: a transient
@@ -2291,20 +2375,16 @@ func (a *API) registerOneLanguage(
 	capturedTaskName := taskName
 	capturedPriorXML := priorXML
 	capturedPort := port
-	startedNewTask := false
+	verifyRollbackStop = sync.OnceValue(func() error {
+		if !startedNewTask {
+			return nil
+		}
+		return settleLegacyRegistrationProxy(sch, capturedTaskName, canonical, lang, capturedPort)
+	})
 	transaction.AddCompensation("restore scheduler task "+capturedTaskName, func() error {
 		var joined error
-		// Kill the running proxy BEFORE deleting the task. On Windows,
-		// sch.Delete removes the task definition but does NOT terminate
-		// the already-started process. If sch.Run above succeeded and
-		// a later step (client-config write, registry save) failed, the
-		// rollback stack runs — without this kill, an orphan proxy would
-		// keep the allocated port bound and break immediate re-register
-		// attempts. killByPortFn is a no-op if nothing is listening.
-		if startedNewTask && capturedPort > 0 {
-			if killErr := killByPortFn(capturedPort, 5*time.Second); killErr != nil {
-				joined = errors.Join(joined, fmt.Errorf("kill replacement proxy on port %d: %w", capturedPort, killErr))
-			}
+		if err := verifyRollbackStop(); err != nil {
+			return err
 		}
 		if deleteErr := sch.Delete(capturedTaskName); deleteErr != nil && !errors.Is(deleteErr, scheduler.ErrTaskNotFound) {
 			joined = errors.Join(joined, fmt.Errorf("delete replacement task %s: %w", capturedTaskName, deleteErr))
@@ -2335,16 +2415,6 @@ func (a *API) registerOneLanguage(
 	// Created. A Create failure triggers runRollback which fires the
 	// closure above to restore priorXML (or no-op if there was no prior).
 	//
-	// Kill the currently-running proxy FIRST when replacing. Windows Task
-	// Scheduler's Delete does NOT terminate the running child — without
-	// this kill, the old proxy keeps `port` bound and sch.Run below fails
-	// to bind. Only meaningful when we're actually replacing (priorXML
-	// non-empty); on a first-time registration the port is unbound.
-	if len(priorXML) > 0 && port > 0 {
-		if err := killByPortFn(port, 5*time.Second); err != nil {
-			return registeredLanguageResult{}, fmt.Errorf("kill prior proxy on port %d before replacement: %w", port, err)
-		}
-	}
 	if err := sch.Delete(taskName); err != nil && !errors.Is(err, scheduler.ErrTaskNotFound) {
 		return registeredLanguageResult{}, fmt.Errorf("delete prior task %s before replacement: %w", taskName, err)
 	}
@@ -2413,30 +2483,34 @@ func (a *API) registerOneLanguage(
 	if had {
 		weeklyRefresh = prior.WeeklyRefresh
 	}
-	composedEntry := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      lang,
-		Backend:       spec.Backend,
-		Port:          port,
-		TaskName:      taskName,
-		ClientEntries: entryNameByClient,
-		WeeklyRefresh: weeklyRefresh,
-		Lifecycle:     LifecycleConfigured,
+	if err := reg.checkLSPRegistrationProject(wsKey, canonical, selector); err != nil {
+		return registeredLanguageResult{}, err
 	}
-	capturedRegKey := wsKey
-	capturedRegLang := lang
-	capturedHad := had
-	capturedPrior := prior
-	transaction.AddCompensation("restore registry row "+capturedRegKey+"/"+capturedRegLang, func() error {
-		return restoreRegistryRowForRollback(reg.path, capturedRegKey, capturedRegLang, capturedPrior, capturedHad)
+	composedEntry := WorkspaceEntry{
+		WorkspaceKey:    wsKey,
+		WorkspacePath:   canonical,
+		ProjectSelector: prior.ProjectSelector,
+		Language:        lang,
+		Backend:         spec.Backend,
+		Port:            port,
+		TaskName:        taskName,
+		ClientEntries:   entryNameByClient,
+		WeeklyRefresh:   weeklyRefresh,
+		Lifecycle:       LifecycleConfigured,
+	}
+	registryChange := beginRegistrationRegistryRowChange(&composedEntry, prior, had)
+	transaction.AddCompensation("restore registry row "+wsKey+"/"+lang, func() error {
+		if verifyRollbackStop() != nil {
+			return nil
+		}
+		return registryChange.rollback(NewRegistry(reg.path))
 	})
 	// B.1: composedEntry is an LSP-row write; PutLSP enforces the @-prefix
 	// gate (Language is the per-LSP language string, never the sentinel).
 	if err := reg.PutLSP(composedEntry); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("register: composed LSP-row write rejected: %w", err)
 	}
-	if err := reg.Save(); err != nil {
+	if err := registryChange.save(reg, composedEntry); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("persist registry: %w", err)
 	}
 
@@ -2462,6 +2536,9 @@ func (a *API) registerOneLanguage(
 	// Start the proxy. Registry is already persisted, so daemon startup
 	// finds the entry. Logon-triggered tasks only fire at the next logon,
 	// so this sch.Run prevents the port from advertising dead until reboot.
+	if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+		return registeredLanguageResult{}, err
+	}
 	if err := sch.Run(taskName); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("run task %s: %w", taskName, err)
 	}
@@ -2531,7 +2608,7 @@ func (a *API) registerOneLanguage(
 	}
 	settleLegacyPhase3ClientWriteFailure := func(receipts []clientWriteReceipt, writerErr error) (registeredLanguageResult, error) {
 		lastConfirmedEntry := composedEntry
-		committedEntry, persistErr := persistRegistrationForwardReceipts(reg, composedEntry, prior, had, receipts)
+		committedEntry, persistErr := persistRegistrationForwardReceipts(reg, composedEntry, &registryChange, receipts)
 		if persistErr == nil {
 			lastConfirmedEntry = committedEntry
 		}
@@ -2548,27 +2625,76 @@ func (a *API) registerOneLanguage(
 	if err := reg.Load(); err != nil {
 		return finishPhase3(fmt.Errorf("reload registry: %w", err))
 	}
-	if _, ok := reg.Get(wsKey, lang); !ok {
-		return finishPhase3(fmt.Errorf("registry entry disappeared before client updates for %s/%s", wsKey, lang))
+	if err := reg.checkRegistrationRegistryContinuation(composedEntry); err != nil {
+		return finishPhase3(err)
 	}
 	receipts, err := writeRegisteredClientEntries(bindings, allClients, entryNameByClient, port, lang, w, transaction)
 	if err != nil {
 		return settleLegacyPhase3ClientWriteFailure(receipts, err)
 	}
-	phase3Result = registeredLanguageResult{Entry: composedEntry, Receipts: receipts}
-	return finishPhase3(nil)
+	entry, bindErr := reg.publishLSPProjectBinding(composedEntry, selector, &registryChange)
+	phase3Result = registeredLanguageResult{Entry: entry, Receipts: receipts}
+	return finishPhase3(bindErr)
+}
+
+// publishLSPProjectBinding runs under the registry lock after readiness. The
+// current row may already contain lifecycle writes from the running proxy.
+func (r *Registry) publishLSPProjectBinding(entry WorkspaceEntry, selector string, change *registrationRegistryRowChange) (WorkspaceEntry, error) {
+	if selector == "" {
+		return entry, nil
+	}
+	current, err := r.registrationRegistryRow(entry)
+	if err != nil {
+		return entry, errors.Join(errRegisteredProjectChanged, err)
+	}
+	if err := r.checkLSPRegistrationProject(entry.WorkspaceKey, entry.WorkspacePath, selector); err != nil {
+		return entry, err
+	}
+	if current.ProjectSelector == selector {
+		return current, nil
+	}
+	current.ProjectSelector = selector
+	if err := r.PutLSP(current); err != nil {
+		return entry, err
+	}
+	if err := change.save(r, current); err != nil {
+		return entry, fmt.Errorf("persist project binding: %w", err)
+	}
+	return current, nil
+}
+
+func publishLSPProjectBindingAfterReadiness(path string, entry WorkspaceEntry, selector string, change *registrationRegistryRowChange) (result WorkspaceEntry, err error) {
+	if selector == "" {
+		return entry, nil
+	}
+	reg := NewRegistry(path)
+	unlock, err := reg.Lock()
+	if err != nil {
+		return entry, fmt.Errorf("acquire registry lock to publish project binding: %w", err)
+	}
+	defer func() {
+		applied := err == nil && result.ProjectSelector != entry.ProjectSelector
+		releaseAndJoinApplied(&err, unlock, "release registry lock after publishing project binding", applied)
+	}()
+	if err := reg.Load(); err != nil {
+		return entry, fmt.Errorf("reload registry to publish project binding: %w", err)
+	}
+	return reg.publishLSPProjectBinding(entry, selector, change)
 }
 
 func persistRegistrationForwardReceipts(
 	reg *Registry,
 	entry WorkspaceEntry,
-	prior WorkspaceEntry,
-	hadPrior bool,
+	change *registrationRegistryRowChange,
 	receipts []clientWriteReceipt,
 ) (WorkspaceEntry, error) {
+	current, err := reg.registrationRegistryRow(entry)
+	if err != nil {
+		return entry, err
+	}
 	actual := map[string]string{}
-	if hadPrior {
-		for clientName, entryName := range prior.ClientEntries {
+	if change.hadPrior {
+		for clientName, entryName := range change.prior.ClientEntries {
 			actual[clientName] = entryName
 		}
 	}
@@ -2577,14 +2703,14 @@ func persistRegistrationForwardReceipts(
 			actual[receipt.Key.Client] = receipt.EntryName
 		}
 	}
-	entry.ClientEntries = actual
-	if err := reg.PutLSP(entry); err != nil {
+	current.ClientEntries = actual
+	if err := reg.PutLSP(current); err != nil {
 		return entry, fmt.Errorf("registration: committed receipt row rejected: %w", err)
 	}
-	if err := reg.Save(); err != nil {
+	if err := change.save(reg, current); err != nil {
 		return entry, fmt.Errorf("registration: persist committed receipt row: %w", err)
 	}
-	return entry, nil
+	return current, nil
 }
 
 func labeledRegistrationForwardContinuationError(label string, err error) error {
@@ -2605,18 +2731,25 @@ func labeledRegistrationForwardContinuationError(label string, err error) error 
 // unknown individual languages inside an otherwise-known workspace surface
 // as warnings so the caller gets a best-effort teardown.
 func (a *API) Unregister(workspacePath string, languages []string) (*UnregisterReport, error) {
+	return a.unregisterSelected(workspacePath, languages, nil)
+}
+
+func (a *API) unregisterSelected(workspacePath string, languages []string, selection *WorkspacePruneCandidate) (*UnregisterReport, error) {
 	data, err := loadManifestYAMLEmbedFirst("mcp-language-server")
 	if err != nil {
 		return nil, fmt.Errorf("load manifest mcp-language-server: %w", err)
 	}
-	m, err := parseManifestForName("mcp-language-server", data)
-	if err != nil {
+	if _, err := parseManifestForName("mcp-language-server", data); err != nil {
 		return nil, err
 	}
-	return a.unregisterWithManifest(m, workspacePath, languages, os.Stderr)
+	return a.unregisterWorkspace(workspacePath, languages, os.Stderr, selection)
 }
 
-func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath string, languages []string, w io.Writer) (_ *UnregisterReport, err error) {
+func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath string, languages []string, w io.Writer) (*UnregisterReport, error) {
+	return a.unregisterWorkspace(workspacePath, languages, w, nil)
+}
+
+func (a *API) unregisterWorkspace(workspacePath string, languages []string, w io.Writer, selection *WorkspacePruneCandidate) (result *UnregisterReport, err error) {
 	// Use the existence-tolerant variant: the operator may be cleaning up
 	// a registration whose workspace directory has since been deleted,
 	// moved, or is on an unavailable drive. Without this weakening, an
@@ -2642,43 +2775,27 @@ func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath str
 		return nil, err
 	}
 	reg := NewRegistry(regPath)
-	unlock, err := reg.Lock()
+	// Authenticate outside the registry lock. Only a supervised descriptor
+	// requires this capability. Legacy-only cleanup remains available.
+	owner, probeErr := acquireLSPMutationOwner(context.Background())
+	if probeErr != nil {
+		owner = &lspMutationOwner{check: func() error { return probeErr }}
+	}
+	var activeOwner *lspMutationOwner
+	activeWSKey, targets, unlock, releaseTuple, err := reg.lockLSPUnregistration(wsKey, legacyWSKey, canonical, selection, languages)
 	if err != nil {
 		return nil, err
 	}
+	defer func() {
+		applied := result != nil && len(result.Removed) > 0
+		releaseAndJoinApplied(&err, releaseTuple, "release LSP registration lease", applied)
+	}()
 	defer ReleaseAndJoin(&err, unlock, "unregister "+canonical+": removals above stand, but could not release the registry lock")
-	if err := reg.Load(); err != nil {
-		return nil, err
-	}
-	// B.1: default unregister removes only LSP rows; serena rows live under
-	// SerenaLanguageSentinel and are removed via `--backend serena` /
-	// `--backend all` (mapped to RemoveByBackend in the CLI). Using
-	// ListByWorkspaceLSP centralises the sentinel filter at both the
-	// canonical-key lookup and the legacy-key fallback.
-	canonicalExisting := reg.ListByWorkspaceLSP(wsKey)
-	legacyExisting := []WorkspaceEntry{}
-	activeWSKey := wsKey
-	if legacyWSKey != wsKey {
-		legacyExisting = reg.ListByWorkspaceLSP(legacyWSKey)
-		if len(canonicalExisting) == 0 && len(legacyExisting) > 0 {
-			activeWSKey = legacyWSKey
-		}
-	}
-	if len(canonicalExisting) == 0 && len(legacyExisting) == 0 {
-		return nil, fmt.Errorf("workspace %s (key %s) is not registered", canonical, wsKey)
-	}
-	targets := languages
-	if len(targets) == 0 {
-		for _, e := range canonicalExisting {
-			targets = appendUniqueUnregisterLanguage(targets, e.Language)
-		}
-		for _, e := range legacyExisting {
-			targets = appendUniqueUnregisterLanguage(targets, e.Language)
-		}
-	}
+
 	allClients := clientsAllForRegister()
 	report := &UnregisterReport{Workspace: canonical, WorkspaceKey: activeWSKey}
 	defer report.projectCompatibilityWarnings()
+	var removed []string
 	sch, schErr := schedulerNewForRegister()
 	// Non-Windows backends return not-implemented; supervised LSP rows have no
 	// scheduled task to delete there, so tolerate absence and skip only the
@@ -2693,6 +2810,7 @@ func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath str
 			return nil, schErr
 		}
 	}
+	var stopErr error
 	for _, lang := range targets {
 		var entries []WorkspaceEntry
 		if entry, ok := reg.Get(wsKey, lang); ok {
@@ -2712,59 +2830,48 @@ func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath str
 		for _, entry := range entries {
 			targetWSKey := entry.WorkspaceKey
 			intentTaskName := LSPIntentTaskNameForWorkspaceLanguage(targetWSKey, lang)
-			if restoreSupervisorIntent, supervisorManaged, err := a.removeLSPSupervisorIntent(targetWSKey, lang); err != nil {
-				report.addDiagnostic(NewRegistrationDiagnostic(
-					RegistrationCodeUnregisterIntentRemoveFailed, intentTaskName, lang, err,
-				))
+			if err := registrationStoredWorkspaceMatches(intentTaskName, entry.WorkspacePath, canonical); err != nil {
+				stopErr = errors.Join(stopErr, err)
 				continue
-			} else if supervisorManaged {
-				ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
-				_, err := registerSupervisorReconcileFn(ctx, true)
-				cancel()
-				if err != nil {
-					if !errors.Is(err, ErrSupervisorIPCUnavailable) {
-						restoreErr := error(nil)
-						if restoreSupervisorIntent != nil {
-							restoreErr = restoreSupervisorIntent()
-						}
-						return report, errors.Join(
-							fmt.Errorf("supervisor reconcile after removing %s failed while supervisor is alive; retry unregister: %w", intentTaskName, err),
-							labeledTransactionError("compensation", "restore supervisor intent "+intentTaskName, restoreErr),
-						)
+			}
+			restoreSupervisorIntent, supervisorManaged, removeErr := a.removeRegistrationDescriptor(intentTaskName, canonical, lang, entry.Port, owner)
+			if removeErr != nil {
+				report.addDiagnostic(NewRegistrationDiagnostic(
+					RegistrationCodeUnregisterIntentRemoveFailed, intentTaskName, lang, removeErr,
+				))
+				if errors.Is(removeErr, errRegistrationProxyUnsettled) || errors.Is(removeErr, ErrSupervisorControlGenerationChanged) || (probeErr != nil && errors.Is(removeErr, probeErr)) {
+					stopErr = errors.Join(stopErr, removeErr)
+				}
+				continue
+			}
+			if supervisorManaged {
+				activeOwner = owner
+				if err := activeOwner.verify(); err != nil {
+					return report, errors.Join(stopErr, err)
+				}
+				if reconcileErr := reconcileRegistrationDescriptorRemoval(intentTaskName, func() error {
+					if err := activeOwner.verify(); err != nil {
+						return err
 					}
+					return restoreSupervisorIntent()
+				}, owner); reconcileErr != nil {
 					report.addDiagnostic(NewRegistrationDiagnostic(
-						RegistrationCodeUnregisterReconcileFailed, intentTaskName, lang, err,
+						RegistrationCodeUnregisterReconcileFailed, intentTaskName, lang, reconcileErr,
 					))
-				} else {
-					fmt.Fprintf(w, "✓ removed supervisor intent %s\n", intentTaskName)
+					return report, errors.Join(stopErr, reconcileErr)
 				}
+				fmt.Fprintf(w, "✓ removed supervisor intent %s\n", intentTaskName)
+			} else if portErr := settleLegacyRegistrationProxy(sch, entry.TaskName, entry.WorkspacePath, lang, entry.Port); portErr != nil {
+				report.addDiagnostic(NewRegistrationDiagnostic(
+					RegistrationCodeUnregisterProxyKillFailed, entry.TaskName, lang, portErr,
+				))
+				stopErr = errors.Join(stopErr, portErr)
+				continue
 			}
-			// 1. Kill any live proxy bound to this language's port BEFORE we
-			// Delete the scheduler task. sch.Delete removes the task record
-			// but does NOT terminate the running child — without this kill,
-			// the proxy keeps the port bound until the next reboot, which
-			// breaks immediate re-register and leaves the registry/scheduler
-			// disagreeing with what's actually on the network. The outcome
-			// path proves the listener is mcphub-owned before killing; stale
-			// registry rows must not terminate a foreign process that reused
-			// the old port. Kill-on-absent (nothing listening) remains a
-			// benign no-op for cold workspaces.
-			if forceKillByPortFn != nil && entry.Port != 0 {
-				outcome, err := forceKillByPortFn(entry.Port, 5*time.Second)
-				if outcome == portKillIdentityMismatch {
-					report.addDiagnostic(NewRegistrationDiagnostic(
-						RegistrationCodeUnregisterProxyForeignOwner, entry.TaskName, lang, err,
-					))
-				} else if err != nil {
-					report.addDiagnostic(NewRegistrationDiagnostic(
-						RegistrationCodeUnregisterProxyKillFailed, entry.TaskName, lang, err,
-					))
-				}
+			if err := activeOwner.verify(); err != nil {
+				return report, errors.Join(stopErr, err)
 			}
-			// 2. Remove scheduler task. Task Scheduler's Delete is the
-			// supported way to stop a logon-triggered task from respawning.
-			// The kill-by-port above already terminated any live proxy; this
-			// Delete prevents it from being re-launched at next logon.
+			// Remove the exact scheduler task definition after stop settlement.
 			if sch != nil {
 				if err := sch.Delete(entry.TaskName); err != nil {
 					report.addDiagnostic(NewRegistrationDiagnostic(
@@ -2808,13 +2915,31 @@ func (a *API) unregisterWithManifest(_ *config.ServerManifest, workspacePath str
 			}
 			// 3. Drop registry row.
 			reg.Remove(targetWSKey, lang)
-			report.Removed = append(report.Removed, lang)
+			removed = append(removed, lang)
 		}
 	}
-	if err := reg.Save(); err != nil {
-		return report, fmt.Errorf("persist registry: %w", err)
+	if len(removed) == 0 {
+		return report, stopErr
 	}
-	return report, nil
+	if err := activeOwner.verify(); err != nil {
+		return report, errors.Join(stopErr, err)
+	}
+	committed, persistenceErr := reg.saveUnregisterRows()
+	if committed {
+		report.Removed = removed
+		if selection != nil {
+			// Carry exactly this operation's committed row set to the Serena
+			// phase. Its next owner checks for subsequent changes under lock.
+			selection.rows = selection.currentRows(reg)
+		}
+	}
+	if persistenceErr != nil {
+		if !committed {
+			return report, errors.Join(stopErr, fmt.Errorf("registry removal batch unconfirmed after service teardown: %w", persistenceErr))
+		}
+		return report, errors.Join(stopErr, fmt.Errorf("registry removals confirmed after save error: %w", persistenceErr))
+	}
+	return report, stopErr
 }
 
 func appendUniqueUnregisterLanguage(values []string, value string) []string {
@@ -2918,48 +3043,76 @@ func verifySerenaProxyReady(port int, timeout time.Duration) error {
 const readinessResponseMaxBytes = 1 << 20
 
 func verifyProxyReadyForServerNames(port int, timeout time.Duration, allowedServerNames map[string]struct{}) error {
-	deadline := time.Now().Add(timeout)
+	return verifyProxyReadyForServerNamesContext(context.Background(), port, timeout, allowedServerNames)
+}
+
+func verifyProxyReadyForServerNamesContext(parent context.Context, port int, timeout time.Duration, allowedServerNames map[string]struct{}) error {
+	if timeout <= 0 {
+		return fmt.Errorf("timeout after %s", timeout)
+	}
+
+	ctx, cancel := context.WithTimeout(parent, timeout)
+	defer cancel()
+
 	url := clients.HubLoopbackURL(port, "/mcp")
 	body := []byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","clientInfo":{"name":"mcphub-register-readiness","version":"1.0.0"},"capabilities":{}}}`)
 	client := &http.Client{Timeout: 2 * time.Second}
+
 	var lastErr error
-	for time.Now().Before(deadline) {
-		req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	for ctx.Err() == nil {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 		if err != nil {
 			return fmt.Errorf("build readiness request: %w", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json, text/event-stream")
-		resp, err := client.Do(req)
-		if err != nil {
-			lastErr = err
-			time.Sleep(200 * time.Millisecond)
-			continue
-		}
-		if resp.StatusCode == http.StatusOK {
-			if len(allowedServerNames) == 0 {
+
+		resp, probeErr := client.Do(req)
+		if probeErr == nil {
+			switch {
+			case resp.StatusCode != http.StatusOK:
 				_ = resp.Body.Close()
-				return nil
+				probeErr = fmt.Errorf("readiness probe status %d", resp.StatusCode)
+			case len(allowedServerNames) == 0:
+				_ = resp.Body.Close()
+			default:
+				respBody, readErr := readReadinessResponse(resp)
+				_ = resp.Body.Close()
+				if readErr != nil {
+					probeErr = fmt.Errorf("read readiness response: %w", readErr)
+				} else {
+					probeErr = verifyReadinessServerInfo(respBody, allowedServerNames)
+				}
 			}
-			respBody, readErr := readReadinessResponse(resp)
-			_ = resp.Body.Close()
-			if readErr != nil {
-				lastErr = fmt.Errorf("read readiness response: %w", readErr)
-			} else if err := verifyReadinessServerInfo(respBody, allowedServerNames); err != nil {
-				lastErr = err
-			} else {
-				return nil
-			}
-		} else {
-			_ = resp.Body.Close()
-			lastErr = fmt.Errorf("readiness probe status %d", resp.StatusCode)
 		}
-		time.Sleep(200 * time.Millisecond)
+		if probeErr == nil {
+			if ctx.Err() == nil {
+				return nil
+			}
+			break
+		}
+		lastErr = probeErr
+
+		timer := time.NewTimer(200 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+		case <-timer.C:
+		}
+		timer.Stop()
 	}
-	if lastErr == nil {
-		lastErr = fmt.Errorf("timeout after %s", timeout)
+
+	if parentErr := parent.Err(); parentErr != nil {
+		if lastErr == nil {
+			return parentErr
+		}
+		if !errors.Is(lastErr, parentErr) {
+			return errors.Join(lastErr, parentErr)
+		}
 	}
-	return lastErr
+	if lastErr != nil {
+		return lastErr
+	}
+	return fmt.Errorf("timeout after %s", timeout)
 }
 
 func readReadinessResponse(resp *http.Response) ([]byte, error) {
@@ -3233,9 +3386,16 @@ func registryPathForRegister() (string, error) {
 
 type realSchedulerAdapter struct{ s scheduler.Scheduler }
 
-func (a realSchedulerAdapter) Create(spec scheduler.TaskSpec) error  { return a.s.Create(spec) }
-func (a realSchedulerAdapter) Delete(name string) error              { return a.s.Delete(name) }
-func (a realSchedulerAdapter) Run(name string) error                 { return a.s.Run(name) }
+func (a realSchedulerAdapter) Create(spec scheduler.TaskSpec) error { return a.s.Create(spec) }
+func (a realSchedulerAdapter) Delete(name string) error             { return a.s.Delete(name) }
+func (a realSchedulerAdapter) Run(name string) error                { return a.s.Run(name) }
+func (a realSchedulerAdapter) StopOwnedWorkspaceTask(ctx context.Context, expected scheduler.TaskSpec) error {
+	owner, ok := a.s.(scheduler.OwnedWorkspaceTaskStopper)
+	if !ok {
+		return scheduler.ErrNotImplemented
+	}
+	return owner.StopOwnedWorkspaceTask(ctx, expected)
+}
 func (a realSchedulerAdapter) ExportXML(name string) ([]byte, error) { return a.s.ExportXML(name) }
 func (a realSchedulerAdapter) ImportXML(name string, xml []byte) error {
 	return a.s.ImportXML(name, xml)

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -207,6 +208,33 @@ func TestRestartV3_ChildActivatesImmediatelyAndInitialHubBindRetriesFromNilThrou
 	s := NewServer(Config{Port: 0, PID: 4242, Version: "phase-f"})
 	s.events.DisableGUIEventLog = true
 	s.hubEndpointGateFn = func(*api.API) bool { return true }
+
+	// An injected gate must use its own decision even while real settings are
+	// busy. The holder uses an isolated file and the same process-wide mutex
+	// that SettingsGet would otherwise acquire before reaching the test gate.
+	settingsPath := filepath.Join(apitest.HardenedTempDir(t), "gui-preferences.yaml")
+	settingsHeld := make(chan struct{})
+	resumeSettings := make(chan struct{})
+	settingsDone := make(chan error, 1)
+	go func() {
+		settingsDone <- s.api.WithGUIOwnerControlIn(settingsPath, func(api.GUIOwnerControl) error {
+			close(settingsHeld)
+			<-resumeSettings
+			return nil
+		})
+	}()
+	releaseSettings := sync.OnceFunc(func() {
+		close(resumeSettings)
+		if err := <-settingsDone; err != nil {
+			t.Errorf("fixture settings holder: %v", err)
+		}
+	})
+	defer releaseSettings()
+	select {
+	case <-settingsHeld:
+	case <-time.After(time.Second):
+		t.Fatal("fixture settings holder did not enter its callback")
+	}
 	recoveredHub := liveRestartTestComp(3439)
 	driverAttempt := make(chan struct{})
 	releaseDriver := make(chan struct{})
@@ -237,9 +265,21 @@ func TestRestartV3_ChildActivatesImmediatelyAndInitialHubBindRetriesFromNilThrou
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	ready := make(chan struct{})
-	go func() { done <- s.ContinueWithGUIListener(ctx, ready, owner, bound) }()
+	done := make(chan struct{})
+	var runErr error
+	go func() {
+		runErr = s.ContinueWithGUIListener(ctx, make(chan struct{}), owner, bound)
+		close(done)
+	}()
+	defer func() {
+		cancel()
+		releaseSettings()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			t.Error("test server did not finish after releasing fixture gates")
+		}
+	}()
 	select {
 	case <-owner.Activated():
 	case <-time.After(time.Second):
@@ -250,6 +290,7 @@ func TestRestartV3_ChildActivatesImmediatelyAndInitialHubBindRetriesFromNilThrou
 	case <-time.After(2 * time.Second):
 		t.Fatal("initial child hub bind failure did not enter the existing retry-from-nil driver")
 	}
+	releaseSettings()
 
 	client := &http.Client{Timeout: time.Second}
 	response, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/ping", s.Port()))
@@ -272,9 +313,9 @@ func TestRestartV3_ChildActivatesImmediatelyAndInitialHubBindRetriesFromNilThrou
 
 	cancel()
 	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatalf("ContinueWithGUIListener shutdown: %v", err)
+	case <-done:
+		if runErr != nil {
+			t.Fatalf("ContinueWithGUIListener shutdown: %v", runErr)
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("ContinueWithGUIListener did not stop after cancellation")

@@ -3,9 +3,11 @@ package api
 import (
 	"bytes"
 	"errors"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRegistrationTransaction_RunsAllCompensationsLIFOAndJoinsErrors(t *testing.T) {
@@ -317,6 +319,7 @@ type fakeRegistryRollbackStore struct {
 	lockErr    error
 	locked     bool
 	loadErr    error
+	current    WorkspaceEntry
 	putErr     error
 	saveErr    error
 	releaseErr error
@@ -328,16 +331,21 @@ func (s *fakeRegistryRollbackStore) TryLock() (func() error, bool, error) {
 	}
 	return func() error { return s.releaseErr }, s.locked, nil
 }
-func (s *fakeRegistryRollbackStore) Load() error                 { return s.loadErr }
+func (s *fakeRegistryRollbackStore) Load() error { return s.loadErr }
+func (s *fakeRegistryRollbackStore) Get(_, _ string) (WorkspaceEntry, bool) {
+	return s.current, s.current.WorkspaceKey != ""
+}
 func (s *fakeRegistryRollbackStore) PutLSP(WorkspaceEntry) error { return s.putErr }
 func (s *fakeRegistryRollbackStore) Remove(string, string)       {}
 func (s *fakeRegistryRollbackStore) Save() error                 { return s.saveErr }
 
-func TestRemoveLSPRegistryRow_ReturnsLockLoadSaveReleaseErrors(t *testing.T) {
+func TestRegistrationRegistryRollbackReturnsLockLoadSaveReleaseErrors(t *testing.T) {
 	lockErr := errors.New("lock")
 	loadErr := errors.New("load")
 	saveErr := errors.New("save")
 	releaseErr := errors.New("release")
+	entry := WorkspaceEntry{WorkspaceKey: "workspace", Language: "go", LSPRegistrationID: "owned"}
+	change := registrationRegistryRowChange{confirmed: entry}
 	tests := []struct {
 		name  string
 		store *fakeRegistryRollbackStore
@@ -346,16 +354,20 @@ func TestRemoveLSPRegistryRow_ReturnsLockLoadSaveReleaseErrors(t *testing.T) {
 		{name: "lock", store: &fakeRegistryRollbackStore{lockErr: lockErr}, want: []error{lockErr}},
 		{name: "busy", store: &fakeRegistryRollbackStore{}, want: nil},
 		{name: "load and release", store: &fakeRegistryRollbackStore{locked: true, loadErr: loadErr, releaseErr: releaseErr}, want: []error{loadErr, releaseErr}},
-		{name: "save and release", store: &fakeRegistryRollbackStore{locked: true, saveErr: saveErr, releaseErr: releaseErr}, want: []error{saveErr, releaseErr}},
+		{name: "save and release", store: &fakeRegistryRollbackStore{locked: true, current: entry, saveErr: saveErr, releaseErr: releaseErr}, want: []error{saveErr, releaseErr}},
+		{name: "already absent skips save", store: &fakeRegistryRollbackStore{locked: true, saveErr: saveErr}, want: nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := restoreRegistryRowWithStore(tt.store, "workspace", "go", WorkspaceEntry{}, false)
+			err := change.rollback(tt.store)
 			if tt.name == "busy" {
 				if err == nil || err.Error() != "try-lock registry for rollback: lock is busy" {
 					t.Fatalf("busy error = %v", err)
 				}
 				return
+			}
+			if len(tt.want) == 0 && err != nil {
+				t.Fatalf("rollback error = %v, want nil", err)
 			}
 			for _, want := range tt.want {
 				if !errors.Is(err, want) {
@@ -363,5 +375,202 @@ func TestRemoveLSPRegistryRow_ReturnsLockLoadSaveReleaseErrors(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestRegistrationRollbackPreservesLaterRegistryWriter(t *testing.T) {
+	const key, lang = "workspace", "go"
+	for _, tc := range []struct {
+		name        string
+		hadPrior    bool
+		laterWriter bool
+		sameConfig  bool
+		deleteRow   bool
+	}{
+		{name: "later writer after create", laterWriter: true},
+		{name: "later writer after replace", hadPrior: true, laterWriter: true},
+		{name: "later identical registration", hadPrior: true, laterWriter: true, sameConfig: true},
+		{name: "later deletion", hadPrior: true, deleteRow: true},
+		{name: "remove own create after lifecycle advance"},
+		{name: "restore prior after lifecycle advance", hadPrior: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "workspaces.yaml")
+			prior := WorkspaceEntry{WorkspaceKey: key, Language: lang, Port: 9200, ClientEntries: map[string]string{"client": "prior"}}
+			published := prior
+			published.Port = 9201
+			change := beginRegistrationRegistryRowChange(&published, prior, tc.hadPrior)
+			if tc.hadPrior {
+				writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+					if err := reg.PutLSP(prior); err != nil {
+						return err
+					}
+					return reg.Save()
+				})
+			}
+			writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+				if err := reg.PutLSP(published); err != nil {
+					return err
+				}
+				return change.save(reg, published)
+			})
+
+			later := published
+			if tc.laterWriter {
+				if !tc.sameConfig {
+					later.Port = 9202
+				}
+				laterChange := beginRegistrationRegistryRowChange(&later, published, true)
+				writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+					if err := reg.PutLSP(later); err != nil {
+						return err
+					}
+					return laterChange.save(reg, later)
+				})
+			} else if tc.deleteRow {
+				writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+					reg.Remove(key, lang)
+					return reg.Save()
+				})
+			} else {
+				stamp := time.Date(2026, time.December, 29, 12, 0, 0, 0, time.UTC)
+				if err := NewRegistry(path).PutLifecycleWithTimestamps(key, lang, LifecycleActive, "diagnostic", stamp, stamp); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if tc.laterWriter {
+				writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+					if err := reg.checkRegistrationRegistryContinuation(published); !errors.Is(err, errRegistrationRegistryRowChanged) {
+						t.Fatalf("continuation error = %v, want ownership conflict", err)
+					}
+					if _, err := persistRegistrationForwardReceipts(reg, published, &change, nil); !errors.Is(err, errRegistrationRegistryRowChanged) {
+						t.Fatalf("receipt error = %v, want ownership conflict", err)
+					}
+					if _, err := reg.publishLSPProjectBinding(published, "another-selector", &change); !errors.Is(err, errRegistrationRegistryRowChanged) {
+						t.Fatalf("binding error = %v, want ownership conflict", err)
+					}
+					return nil
+				})
+			}
+			peer := WorkspaceEntry{WorkspaceKey: key, Language: "python", Port: 9300, ClientEntries: map[string]string{"peer-client": "peer"}}
+			writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+				if err := reg.PutLSP(peer); err != nil {
+					return err
+				}
+				return reg.Save()
+			})
+
+			rollbackErr := change.rollback(NewRegistry(path))
+			want := prior
+			wantPresent := tc.hadPrior
+			if tc.laterWriter || tc.deleteRow {
+				if !errors.Is(rollbackErr, errRegistrationRegistryRowChanged) {
+					t.Fatalf("rollback error = %v, want ownership conflict", rollbackErr)
+				}
+				want, wantPresent = later, tc.laterWriter
+			} else if rollbackErr != nil {
+				t.Fatal(rollbackErr)
+			}
+			live := NewRegistry(path)
+			if err := live.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := live.Get(peer.WorkspaceKey, peer.Language); !ok || !reflect.DeepEqual(got, peer) {
+				t.Fatalf("peer registry row changed: row=%+v, present=%v", got, ok)
+			}
+			if got, ok := live.Get(key, lang); ok != wantPresent || ok && !reflect.DeepEqual(got, want) {
+				t.Fatalf("registry row = %+v, present=%v, want %+v, present=%v", got, ok, want, wantPresent)
+			}
+		})
+	}
+}
+
+func TestRegistrationRollbackAfterUnconfirmedSave(t *testing.T) {
+	for _, savePublished := range []bool{false, true} {
+		name := "write did not publish"
+		if savePublished {
+			name = "write published before error"
+		}
+		t.Run(name, func(t *testing.T) {
+			const key, lang = "workspace", "go"
+			path := filepath.Join(t.TempDir(), "workspaces.yaml")
+			prior := WorkspaceEntry{WorkspaceKey: key, Language: lang, ClientEntries: map[string]string{"client": "prior"}}
+			first := prior
+			first.ClientEntries = map[string]string{"client": "candidate"}
+			change := beginRegistrationRegistryRowChange(&first, prior, true)
+			later := first
+			later.ClientEntries = map[string]string{"client": "receipt-confirmed"}
+			saveErr := errors.New("verify file after save")
+
+			writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+				if err := reg.PutLSP(prior); err != nil {
+					return err
+				}
+				return reg.Save()
+			})
+			writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+				if err := reg.PutLSP(first); err != nil {
+					return err
+				}
+				return change.save(reg, first)
+			})
+			writeRegistrationTestRegistry(t, path, func(reg *Registry) error {
+				if err := reg.PutLSP(later); err != nil {
+					return err
+				}
+				store := registrationRegistrySaveFault{registryRollbackStore: reg, published: savePublished, err: saveErr}
+				if err := change.save(store, later); !errors.Is(err, saveErr) {
+					t.Fatalf("save error = %v, want %v", err, saveErr)
+				}
+				return nil
+			})
+
+			if err := change.rollback(NewRegistry(path)); err != nil {
+				t.Fatal(err)
+			}
+			live := NewRegistry(path)
+			if err := live.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := live.Get(key, lang); !ok || !reflect.DeepEqual(got, prior) {
+				t.Fatalf("registry row after rollback = %+v, present=%v, want %+v", got, ok, prior)
+			}
+		})
+	}
+}
+
+type registrationRegistrySaveFault struct {
+	registryRollbackStore
+	published bool
+	err       error
+}
+
+func (s registrationRegistrySaveFault) Save() error {
+	if s.published {
+		if err := s.registryRollbackStore.Save(); err != nil {
+			return err
+		}
+	}
+	return s.err
+}
+
+func writeRegistrationTestRegistry(t *testing.T, path string, write func(*Registry) error) {
+	t.Helper()
+	reg := NewRegistry(path)
+	release, err := reg.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := release(); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := write(reg); err != nil {
+		t.Fatal(err)
 	}
 }

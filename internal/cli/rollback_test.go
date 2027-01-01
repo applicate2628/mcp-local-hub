@@ -1,152 +1,78 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/clients"
 )
 
-// TestFindLatestBackupSkipsSentinel locks in the fix for the lexicographic
-// sort pitfall: the pristine `-original` sentinel shares the
-// `.bak-mcp-local-hub-` prefix with timestamped backups but must never be
-// returned by findLatestBackup. "original" sorts AFTER any digit-prefixed
-// timestamp (letters > digits in ASCII), so without the explicit skip the
-// function would hand back the pristine copy and a `rollback` would
-// silently revert all the way to the first-ever install instead of the
-// most recent change.
-func TestFindLatestBackupSkipsSentinel(t *testing.T) {
-	dir := t.TempDir()
-	live := filepath.Join(dir, "config.json")
-
-	// The live file isn't read by findLatestBackup, but the test mirrors
-	// how the caller constructs the base prefix (filepath.Base of live).
-	if err := os.WriteFile(live, []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	write := func(suffix string) string {
-		p := live + ".bak-mcp-local-hub-" + suffix
-		if err := os.WriteFile(p, []byte("{}"), 0600); err != nil {
+func TestRollbackCommandSelectsLatestUnderClientLock(t *testing.T) {
+	home := t.TempDir()
+	neutralizeClientConfigPathEnv(t, home)
+	live := filepath.Join(home, ".claude.json")
+	prefix := live + ".bak-mcp-local-hub-"
+	for path, content := range map[string]string{
+		live: "live", prefix + "original": "original", prefix + "20260101-000000": "earlier",
+	} {
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
-		return p
 	}
-
-	_ = write("original")              // pristine sentinel
-	_ = write("20260101-000000")       // first timestamped
-	newest := write("20260418-030645") // most recent — expected result
-	_ = write("20260215-120000")       // middle
-
-	got, err := findLatestBackup(live)
-	if err != nil {
-		t.Fatalf("findLatestBackup: %v", err)
-	}
-	if got != newest {
-		t.Errorf("got %q, want %q (lexicographic sort picked %q instead — sentinel leaked?)",
-			filepath.Base(got), filepath.Base(newest), filepath.Base(got))
-	}
-}
-
-// TestFindLatestBackupAcceptsCollisionSuffixedBackups locks in the fable
-// acceptance MEDIUM-1 fix: nextBackupPath appends a "-%09d" collision counter
-// when two backups of the same file land within one second, and rollback's
-// latest-backup scan must SEE those names. Before the fix the counter form
-// failed the bare time.Parse gate and was skipped — `mcphub rollback` then
-// silently restored the second-newest snapshot (or found no backup at all if
-// pruning had kept only counter-suffixed names).
-func TestFindLatestBackupAcceptsCollisionSuffixedBackups(t *testing.T) {
-	dir := t.TempDir()
-	live := filepath.Join(dir, "config.json")
-	if err := os.WriteFile(live, []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	write := func(suffix string) string {
-		p := live + ".bak-mcp-local-hub-" + suffix
-		if err := os.WriteFile(p, []byte("{}"), 0600); err != nil {
-			t.Fatal(err)
+	// Publish another same-second backup immediately before acquisition of
+	// the client flock. A scan already done outside the lock misses it.
+	newest := prefix + "20260101-000000-000000002"
+	previous := clients.SecureCreateParentDir
+	t.Cleanup(func() { clients.SecureCreateParentDir = previous })
+	clients.SecureCreateParentDir = func(dir string) error {
+		if dir == home {
+			if err := os.WriteFile(newest, []byte("newest\r\n"), 0600); err != nil {
+				return err
+			}
 		}
-		return p
+		return previous(dir)
 	}
-
-	_ = write("original")
-	_ = write("20260708-153000")               // same-second bare form (older)
-	newest := write("20260708-153000-000000002") // same-second collision form (newer)
-	_ = write("20260708-152959")                 // earlier second
-	_ = write("20260708-153000-bogus")           // malformed counter — must be ignored
-	_ = write("20260708-1530")                   // malformed timestamp — must be ignored
-
-	got, err := findLatestBackup(live)
-	if err != nil {
-		t.Fatalf("findLatestBackup: %v", err)
+	var out bytes.Buffer
+	cmd := newRollbackCmdReal()
+	cmd.SetArgs([]string{})
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
 	}
-	if got != newest {
-		t.Errorf("got %q, want the collision-suffixed newest %q",
-			filepath.Base(got), filepath.Base(newest))
+	data, err := os.ReadFile(live)
+	if err != nil || string(data) != "newest\r\n" || !strings.Contains(out.String(), "claude-code restored from "+newest) {
+		t.Fatalf("live=%q read=%v output=%q", data, err, out.String())
 	}
 }
 
-// TestFindLatestBackupNoBackups exercises the empty-result path (no
-// sentinel, no timestamped backups) so the function returns "" not error.
-func TestFindLatestBackupNoBackups(t *testing.T) {
-	dir := t.TempDir()
-	live := filepath.Join(dir, "config.json")
-	if err := os.WriteFile(live, []byte("{}"), 0600); err != nil {
+func TestRollbackCommandOriginalRestoresMissingLiveConfig(t *testing.T) {
+	home := t.TempDir()
+	neutralizeClientConfigPathEnv(t, home)
+	live := filepath.Join(home, ".claude.json")
+	source := []byte("{\r\n  \"original\": true\r\n}\r\n")
+	if err := os.WriteFile(live+".bak-mcp-local-hub-original", source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := findLatestBackup(live)
-	if err != nil {
-		t.Fatalf("findLatestBackup: %v", err)
-	}
-	if got != "" {
-		t.Errorf("expected empty string (no backups), got %q", got)
-	}
-}
-
-// TestFindLatestBackupSentinelOnly covers the case where only the pristine
-// sentinel exists (user has installed but never changed anything). Since
-// we skip the sentinel, findLatestBackup must return "" — `rollback`
-// without --original then prints "no backup found, skipping" and leaves
-// the pristine copy untouched.
-func TestFindLatestBackupSentinelOnly(t *testing.T) {
-	dir := t.TempDir()
-	live := filepath.Join(dir, "config.json")
-	if err := os.WriteFile(live, []byte("{}"), 0600); err != nil {
+	if err := os.WriteFile(live+".bak-mcp-local-hub-20260101-000000", []byte("later"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(live+".bak-mcp-local-hub-original", []byte("{}"), 0600); err != nil {
+	// A factory refusal for another client must be visible while this
+	// client still completes under its own config lock.
+	t.Setenv("CODEX_HOME", filepath.Join(home, "missing-codex-home"))
+	var out bytes.Buffer
+	cmd := newRollbackCmdReal()
+	cmd.SetArgs([]string{"--original"})
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	got, err := findLatestBackup(live)
-	if err != nil {
-		t.Fatalf("findLatestBackup: %v", err)
-	}
-	if got != "" {
-		t.Errorf("expected empty (only sentinel present), got %q", got)
-	}
-}
-
-func TestFindLatestBackupSkipsInvalidAndNonRegularEntries(t *testing.T) {
-	dir := t.TempDir()
-	live := filepath.Join(dir, "config.json")
-	if err := os.WriteFile(live, []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	base := live + ".bak-mcp-local-hub-"
-	if err := os.Mkdir(base+"99999999-999999", 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(base+"not-a-timestamp", []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	want := base + "20260418-030645"
-	if err := os.WriteFile(want, []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := findLatestBackup(live)
-	if err != nil {
-		t.Fatalf("findLatestBackup: %v", err)
-	}
-	if got != want {
-		t.Errorf("got %q, want %q", got, want)
+	data, err := os.ReadFile(live)
+	if err != nil || !bytes.Equal(data, source) || !strings.Contains(out.String(), "Restored claude-code") || !strings.Contains(out.String(), "codex-cli: resolve client config") {
+		t.Fatalf("live=%q read=%v output=%q", data, err, out.String())
 	}
 }

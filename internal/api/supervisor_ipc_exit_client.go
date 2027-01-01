@@ -20,7 +20,7 @@ import (
 // fall through to force-kill.
 //
 // Caller MUST still wait for the supervisor process to exit after this
-// returns nil — the supervisor's main goroutine begins teardown after
+// returns nil вЂ” the supervisor's main goroutine begins teardown after
 // writing the response frame.
 func DialSupervisorIPCExit(ctx context.Context, timeoutMs int) error {
 	if ctx == nil {
@@ -57,16 +57,24 @@ func dialSupervisorIPCExitFromStateDir(ctx context.Context, stateDir string, tim
 // DialSupervisorIPCExitForOwner never resolves a replacement owner. The original
 // generation is authenticated on the same connection that carries its exit.
 func DialSupervisorIPCExitForOwner(ctx context.Context, stateDir string, expected SupervisorLockOwner, timeoutMs int) (retErr error) {
-	return dialSupervisorIPCExitForOwner(ctx, stateDir, expected, nil, timeoutMs)
+	return dialSupervisorIPCExitForOwner(ctx, stateDir, expected, nil, timeoutMs, nil)
 }
 
 // DialSupervisorIPCExitForPeer validates EACH fresh exit connection against the
 // independently captured original creator before sending any destructive frame.
 func DialSupervisorIPCExitForPeer(ctx context.Context, stateDir string, owner SupervisorLockOwner, expected SupervisorProcessIdentityV1, timeoutMs int) error {
-	return dialSupervisorIPCExitForOwner(ctx, stateDir, owner, &expected, timeoutMs)
+	return dialSupervisorIPCExitForOwner(ctx, stateDir, owner, &expected, timeoutMs, nil)
 }
 
-func dialSupervisorIPCExitForOwner(ctx context.Context, stateDir string, expected SupervisorLockOwner, peer *SupervisorProcessIdentityV1, timeoutMs int) (retErr error) {
+// DialSupervisorIPCExitForPeerFinal requires the original peer's exact final
+// acknowledgement. Once writing starts, even a lost reply leaves the caller
+// responsible for receiving that original process's exit.
+func DialSupervisorIPCExitForPeerFinal(ctx context.Context, stateDir string, owner SupervisorLockOwner, expected SupervisorProcessIdentityV1, timeoutMs int) (writeEntered bool, err error) {
+	err = dialSupervisorIPCExitForOwner(ctx, stateDir, owner, &expected, timeoutMs, &writeEntered)
+	return writeEntered, err
+}
+
+func dialSupervisorIPCExitForOwner(ctx context.Context, stateDir string, expected SupervisorLockOwner, peer *SupervisorProcessIdentityV1, timeoutMs int, strictWriteEntered *bool) (retErr error) {
 	if ctx == nil {
 		return fmt.Errorf("supervisor IPC exit: context required")
 	}
@@ -117,6 +125,12 @@ func dialSupervisorIPCExitForOwner(ctx context.Context, stateDir string, expecte
 			"timeout_ms": timeoutMs,
 		},
 	}
+	if strictWriteEntered != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		*strictWriteEntered = true
+	}
 	if err := writeSupervisorIPCRequest(conn, req); err != nil {
 		return fmt.Errorf("supervisor IPC exit: send exit: %w", err)
 	}
@@ -124,8 +138,15 @@ func dialSupervisorIPCExitForOwner(ctx context.Context, stateDir string, expecte
 	if err != nil {
 		return fmt.Errorf("supervisor IPC exit: read response: %w", err)
 	}
-	if resp.ID != req.ID {
-		return fmt.Errorf("supervisor IPC exit: response id mismatch: got %d want %d", resp.ID, req.ID)
+	return validateSupervisorExitResponse(resp, req.ID, strictWriteEntered != nil)
+}
+
+func validateSupervisorExitResponse(resp supervisorIPCRawResponse, requestID int64, requireFinal bool) error {
+	if requireFinal && !resp.Final {
+		return errors.New("supervisor IPC exit: missing final acknowledgement")
+	}
+	if resp.ID != requestID {
+		return fmt.Errorf("supervisor IPC exit: response id mismatch: got %d want %d", resp.ID, requestID)
 	}
 	if resp.Error != nil {
 		return fmt.Errorf("supervisor IPC exit: %s: %s", resp.Error.Code, resp.Error.Message)

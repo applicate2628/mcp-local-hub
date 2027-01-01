@@ -56,11 +56,11 @@ type ownedSupervisorLaunch struct {
 	waitErr                      error
 }
 
-func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner) error {
+func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner, lookup func(int) (process.ProcessIdentity, error)) error {
 	if owner.PID <= 0 {
 		return fmt.Errorf("successor supervisor lock owner has invalid PID %d", owner.PID)
 	}
-	identity, err := processLookupIdentityFn(owner.PID)
+	identity, err := lookup(owner.PID)
 	if err != nil {
 		return fmt.Errorf("probe successor process identity: %w", err)
 	}
@@ -130,7 +130,7 @@ func (l *ownedSupervisorLaunch) observeControl(ctx context.Context, expected Sup
 			_, err := observeOriginalSupervisorRuntime(ctx, expected.ProductPath, expected.ProductSHA256, owner, l.deps.originalRuntime)
 			return err
 		}
-		return validateCreatedSupervisorNativeControl(expected, owner)
+		return validateCreatedSupervisorNativeControl(ctx, expected, owner)
 	}, l.deps.readOwner)
 }
 
@@ -158,6 +158,12 @@ func (l *ownedSupervisorLaunch) BindControl(ctx context.Context, expected Superv
 				l.proof = &supervisorControlProof{issuer: l, expected: expected, owner: owner, peer: l.peer, creator: l.cmd.Process}
 				proof := l.proof
 				proof.originalOutcome = l.originalChildOutcome
+				proof.verifyIndependent = func(ctx context.Context) error {
+					if err := proof.validateCreator(); err != nil {
+						return err
+					}
+					return observeCreatedSupervisorOutsideJob(ctx, proof, process.HoldPIDForJobObservation)
+				}
 				proof.validateCreator = func() error {
 					l.mu.Lock()
 					defer l.mu.Unlock()
@@ -175,6 +181,34 @@ func (l *ownedSupervisorLaunch) BindControl(ctx context.Context, expected Superv
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
+}
+
+func observeCreatedSupervisorOutsideJob(ctx context.Context, proof *supervisorControlProof, hold func(int) (process.HeldPIDJobObservation, error)) (retErr error) {
+	held, err := hold(proof.owner.PID)
+	if err != nil {
+		return err
+	}
+	if held == nil {
+		return errors.New("original supervisor Job observation handle unavailable")
+	}
+	defer api.ReleaseAndJoin(&retErr, held.Close, "close supervisor Job observation")
+	if err := held.VerifyIdentity(process.PIDIdentityProof{
+		PID: proof.owner.PID, ExecutablePath: proof.expected.ProductPath,
+		StartedAt: proof.owner.StartedAt, StartTolerance: time.Nanosecond,
+	}); err != nil {
+		return err
+	}
+	member, err := held.InAnyJob()
+	if err != nil {
+		return err
+	}
+	if member {
+		return errors.New("original supervisor belongs to a Windows Job")
+	}
+	if exited, err := proof.originalOutcome(); exited {
+		return errors.Join(errors.New("original supervisor exited during Job observation"), err)
+	}
+	return ctx.Err()
 }
 
 func (l *ownedSupervisorLaunch) Handoff(ctx context.Context, binding SupervisorControlBinding) error {
@@ -278,13 +312,17 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 		if !graceful && l.proof != nil && l.deps.sendIPCPeer == nil {
 			errs = append(errs, errSupervisorPeerIPCSenderRequired)
 		} else if !graceful && l.proof != nil {
-			limit, cancel := context.WithTimeout(ctx, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
-			owner, err := l.observeControl(limit, l.proof.expected)
+			// Check the original before starting its graceful-exit timeout.
+			// Both deadlines stay within the existing caller cleanup context.
+			check, stopCheck := context.WithTimeout(ctx, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
+			owner, err := l.observeControl(check, l.proof.expected)
+			stopCheck()
 			if err == nil && owner == l.proof.owner {
 				select {
 				case <-l.waitDone:
 					graceful = true // Retained original outcome: do not contact a replacement.
 				default:
+					limit, cancel := context.WithTimeout(ctx, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
 					resp, exitErr := l.deps.sendIPCPeer(limit, l.deps.pipePath, owner, l.proof.peer, "exit", map[string]any{"graceful": true, "timeout_ms": defaultExitTimeoutMs}, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
 					if exitErr == nil && resp.OK && resp.Final && resp.Error == nil {
 						select {
@@ -294,6 +332,7 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 							exitErr = limit.Err()
 						}
 					}
+					cancel()
 					if exitErr != nil {
 						errs = append(errs, fmt.Errorf("created supervisor graceful exit: %w", exitErr))
 					}
@@ -301,7 +340,6 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 			} else if err != nil {
 				errs = append(errs, err)
 			}
-			cancel()
 		}
 		if !graceful {
 			if err := l.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
@@ -344,8 +382,14 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 	return l.settleErr
 }
 
-func validateCreatedSupervisorNativeControl(expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
-	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner); err != nil {
+func validateCreatedSupervisorNativeControl(ctx context.Context, expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
+	lookup := func(pid int) (process.ProcessIdentity, error) {
+		return process.LookupProcessIdentityContext(ctx, pid)
+	}
+	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner, lookup); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(owner.PID)
@@ -375,9 +419,6 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 	artifact := original.Artifact()
 	if !cleanAbsolutePath(binaryPath) || !validLowerHexSHA256(expectedSHA256) || !samePath(binaryPath, artifact.Path) || expectedSHA256 != artifact.SHA256 {
 		return peer, errors.New("original supervisor runtime path/SHA-256 mismatch")
-	}
-	if err := original.ValidateOriginal(ctx); err != nil {
-		return peer, fmt.Errorf("validate original supervisor runtime: %w", err)
 	}
 	held, err := process.HoldPIDForObservation(owner.PID)
 	if err != nil {
@@ -421,4 +462,21 @@ func observeOriginalSupervisorRuntime(ctx context.Context, binaryPath, expectedS
 		return peer, err
 	}
 	return peer, ctx.Err()
+}
+
+func verifyUpgradePriorRuntimeTopology(ctx context.Context, prior *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, held *upgradeGUIHeldTopology) error {
+	if held == nil {
+		return errors.New("original prior runtime topology unavailable")
+	}
+	gui, guiOK := held.GUI.(process.HeldOriginalProcessHandleBorrower)
+	tray, trayOK := held.Tray.(process.HeldOriginalProcessHandleBorrower)
+	supervisor, supervisorOK := held.Supervisor.(process.HeldOriginalProcessHandleBorrower)
+	if !guiOK || !trayOK || !supervisorOK {
+		return errors.New("original held process does not support an identity-bound handle borrow")
+	}
+	guiPID, trayPID, supervisorPID := held.GUI.PID(), held.Tray.PID(), held.Identity.Supervisor.PID
+	if guiPID <= 0 || trayPID <= 0 || supervisorPID <= 0 || guiPID == trayPID || guiPID == supervisorPID || trayPID == supervisorPID {
+		return errors.New("original prior runtime topology requires three distinct process generations")
+	}
+	return prior.VerifyOriginalProductProcesses(ctx, []process.HeldOriginalProcessHandleBorrower{gui, tray, supervisor})
 }

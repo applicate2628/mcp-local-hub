@@ -93,16 +93,18 @@ func TestOneAPIInjectPrependsDLLDirsOntoPATH(t *testing.T) {
 // overlay-supplied PATH that already carries the oneAPI dirs).
 func TestOneAPIInjectIdempotentOnRespawn(t *testing.T) {
 	sep := string(os.PathListSeparator)
-	mkl := `C:\oneapi\mkl\bin`
-	tbb := `C:\oneapi\tbb\bin`
+	root := t.TempDir()
+	mkl := filepath.Join(root, "mkl", "bin")
+	tbb := filepath.Join(root, "tbb", "bin")
+	base := filepath.Join(root, "base")
 	// Current PATH already has mkl at the head (e.g. a respawn after a
 	// prior inject) but NOT tbb.
-	cmdEnv := []string{"PATH=" + mkl + sep + "C:" + sep + "base"}
+	cmdEnv := []string{"PATH=" + mkl + sep + base}
 
 	got, applied := injectOneAPIEnv(cmdEnv, []string{mkl, tbb})
 
 	// Only tbb should be prepended; mkl must not be duplicated.
-	wantPATH := tbb + sep + mkl + sep + "C:" + sep + "base"
+	wantPATH := tbb + sep + mkl + sep + base
 	if v := pathFamilyValue(t, got); v != wantPATH {
 		t.Fatalf("PATH = %q, want %q (only missing dir prepended, no dup)", v, wantPATH)
 	}

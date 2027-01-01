@@ -218,13 +218,25 @@ func (o *vtuneRunOwnerV1) Start(req vtuneRunRequest) (vtuneRunRecord, string, er
 	if len(o.collectCancels) >= maxDurableVTuneRuns {
 		return vtuneRunRecord{}, "", fmt.Errorf("%w: at most %d durable VTune runs may be active", errVTuneAdmissionLimited, maxDurableVTuneRuns)
 	}
+	now := time.Now().UTC()
 	if req.RunID == "" {
-		req.RunID = newVTuneRunID()
+		id, err := o.allocateRunIDLocked(now)
+		if err != nil {
+			return vtuneRunRecord{}, "", err
+		}
+		req.RunID = id
+	} else {
+		available, err := o.runIDAvailableLocked(req.RunID)
+		if err != nil {
+			return vtuneRunRecord{}, "", err
+		}
+		if !available {
+			return vtuneRunRecord{}, "", fmt.Errorf("VTune run ID %q is already in use", req.RunID)
+		}
 	}
 	if req.ResultDir == "" {
 		req.ResultDir = filepath.Join(o.root, "runs", req.RunID, "result")
 	}
-	now := time.Now().UTC()
 	record := &vtuneRunRecord{SchemaVersion: vtuneRunSchemaV1, Generation: 1, RunID: req.RunID, State: vtuneRunPrepared, Phase: vtuneRunPrepared, RequestDisposition: "started", CreatedAt: now, UpdatedAt: now, PhaseExitCodes: map[string]int{}, Request: req, StopOperations: map[string]vtuneStopOperation{}}
 	if err := o.persistLocked(record); err != nil {
 		return vtuneRunRecord{}, "", err
@@ -1130,7 +1142,38 @@ func requestFingerprint(req vtuneRunRequest) string {
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }
-func newVTuneRunID() string { return fmt.Sprintf("vtune-%d", time.Now().UTC().UnixNano()) }
+
+// The owner lock and store lease cover ID selection through the first
+// durable write. The time is a starting point; concurrent starts in one
+// tick and existing entries after restart must never reuse a run path.
+func (o *vtuneRunOwnerV1) allocateRunIDLocked(now time.Time) (string, error) {
+	for timestamp := now.UnixNano(); ; timestamp++ {
+		id := fmt.Sprintf("vtune-%d", timestamp)
+		available, err := o.runIDAvailableLocked(id)
+		if err != nil {
+			return "", err
+		}
+		if available {
+			return id, nil
+		}
+	}
+}
+
+func (o *vtuneRunOwnerV1) runIDAvailableLocked(id string) (bool, error) {
+	if _, exists := o.runs[id]; exists {
+		return false, nil
+	}
+	// A prior crash may leave a directory that load did not reconstruct.
+	// Treat a directory, regular file or link at either owner path as used.
+	for _, base := range []string{"durable-runs", "runs"} {
+		if _, err := os.Lstat(filepath.Join(o.root, base, id)); err == nil {
+			return false, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return false, fmt.Errorf("inspect VTune run ID %q: %w", id, err)
+		}
+	}
+	return true, nil
+}
 
 // defaultVTunePhaseDriver deliberately uses the existing Job-contained phase
 // runner. A native stop is attempted first; only its failure causes the owner

@@ -126,8 +126,8 @@ type WorkspaceRoutes struct {
 	// has not reached the upstream POST yet.
 	serenaStopGate serenaWorkspaceStopGate
 
-	// LSP router dependencies for /lsp/<language>/mcp. This route is
-	// intentionally separate from the Serena router because LSP workspace
+	// LSP router dependencies for /lsp/<language>/mcp and its project scope.
+	// The LSP router is separate from the Serena router because LSP workspace
 	// proxies are sessionless upstreams and need no daemon-session handshake.
 	lspRouterDeps atomic.Pointer[lspRouterDeps]
 }

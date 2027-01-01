@@ -1,9 +1,14 @@
 package vtune
 
 import (
+	"context"
+	"errors"
+	"io"
 	"os/exec"
 	"strings"
+	"time"
 
+	"mcp-local-hub/internal/oneapi"
 	"mcp-local-hub/internal/process"
 )
 
@@ -22,7 +27,7 @@ import (
 // driver (VTune prints a "Sampling Driver" / "amplxe-driver" status line in
 // some builds) and otherwise records the well-known fact that user-mode
 // "hotspots"/"threading" need NO driver while the hardware-event analyses do.
-type versionProbeFunc func() (path, version, sepNote string, available bool)
+type versionProbeFunc func(context.Context) (path, version, sepNote string, available bool)
 
 // listAnalysesFunc resolves vtune.exe and asks it for the host's ACTUAL
 // supported collect (analysis) types via `vtune -collect-list`, returning the
@@ -30,23 +35,20 @@ type versionProbeFunc func() (path, version, sepNote string, available bool)
 // raw `-collect-list` output (for diagnosis when parsing finds nothing), and
 // whether the probe succeeded. The production implementation is
 // defaultListAnalyses; tests inject a fake so they never run the real vtune.exe.
-type listAnalysesFunc func() (path string, analyses []string, raw string, available bool)
+type listAnalysesFunc func(context.Context) (path string, analyses []string, raw string, available bool)
 
 // defaultVersionProbe resolves vtune.exe (via the findVTune discovery seam) and
 // runs `<vtune> --version` through Go exec, returning the path, the first line
 // of the version banner, a best-effort SEP-driver note, and whether the probe
 // succeeded. The Go exec works in the console-less mcphub daemon.
-func defaultVersionProbe() (string, string, string, bool) {
+func defaultVersionProbe(ctx context.Context) (string, string, string, bool) {
 	path, err := findVTune()
 	if err != nil {
 		// Not installed: surface the install-guidance error text as the
 		// "version" so the caller sees WHY it is unavailable, with available=false.
 		return "", err.Error(), sepDriverNote(""), false
 	}
-	cmd := exec.Command(path, "--version")
-	process.NoConsole(cmd)
-	cmd.Env = vtuneEnv()
-	out, err := cmd.Output()
+	out, err := runCapabilityProbe(ctx, path, "--version")
 	if err != nil {
 		return path, "", sepDriverNote(""), false
 	}
@@ -58,20 +60,65 @@ func defaultVersionProbe() (string, string, string, bool) {
 // parsing the host's advertised collect (analysis) type ids out of the output.
 // Returns the resolved path, the parsed list, the raw output, and whether the
 // probe succeeded.
-func defaultListAnalyses() (string, []string, string, bool) {
+func defaultListAnalyses(ctx context.Context) (string, []string, string, bool) {
 	path, err := findVTune()
 	if err != nil {
 		return "", nil, err.Error(), false
 	}
-	cmd := exec.Command(path, "-collect-list")
-	process.NoConsole(cmd)
-	cmd.Env = vtuneEnv()
-	out, err := cmd.Output()
+	out, err := runCapabilityProbe(ctx, path, "-collect-list")
 	if err != nil {
 		return path, nil, string(out), false
 	}
 	raw := string(out)
 	return path, parseCollectList(raw), raw, true
+}
+
+// VTune capability probes are short local commands, in contrast to profile
+// and report runs. Keep the existing report display budget as the probe cap.
+func runCapabilityProbe(ctx context.Context, path, flag string) ([]byte, error) {
+	return runCapabilityProbeWithEnv(ctx, path, flag, oneapi.RuntimeEnvOrFallbackContext)
+}
+
+func runCapabilityProbeWithEnv(ctx context.Context, path, flag string, prepareEnv func(context.Context) []string) ([]byte, error) {
+	// Shared setvars owns its preparation timeout. The short VTune command
+	// gets its own budget after preparation, under the same caller deadline.
+	env := prepareEnv(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	const cleanupTimeout = time.Second
+	cmd := exec.Command(path, flag)
+	cmd.Env = env
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	output := make(chan []byte, 1)
+	err := process.RunContainedStream(probeCtx, cmd, process.ContainedStreamOptions{
+		CleanupTimeout: cleanupTimeout,
+		Stderr:         io.Discard,
+	}, func(reader io.Reader) error {
+		out, err := io.ReadAll(io.LimitReader(reader, vtuneOutputCap+1))
+		if len(out) > vtuneOutputCap {
+			return process.ErrContainedOutputLimit
+		}
+		if err == nil {
+			output <- out
+		}
+		return err
+	})
+	if err != nil {
+		var runErr *process.ContainedRunError
+		if errors.As(err, &runErr) && runErr.Stage == process.ContainedStageExit && runErr.CleanupCause == nil {
+			// As with Cmd.Output, a failed command may have useful stdout.
+			// Retain it only when capture completed within the budget.
+			select {
+			case out := <-output:
+				return out, err
+			default:
+			}
+		}
+		return nil, err
+	}
+	return <-output, nil
 }
 
 // parseCollectList extracts the analysis-type ids from `vtune -collect-list`

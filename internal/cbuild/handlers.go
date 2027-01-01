@@ -109,7 +109,7 @@ type buildResult struct {
 // testCase is one ctest test outcome.
 type testCase struct {
 	Name       string `json:"name"`
-	Status     string `json:"status"` // passed | failed | not_run | timeout | skipped | exception | ...
+	Status     string `json:"status"` // passed | failed | not_run | timeout | skipped | disabled | exception | ...
 	WallMs     int64  `json:"wall_ms"`
 	OutputTail string `json:"output_tail,omitempty"`
 }
@@ -125,6 +125,7 @@ type testResult struct {
 	Failed          int        `json:"failed"`
 	Tests           []testCase `json:"tests"`
 	JUnitPath       string     `json:"junit_path,omitempty"`
+	JUnitError      string     `json:"junit_error,omitempty"`
 	WallMs          int64      `json:"wall_ms"`
 	TimedOut        bool       `json:"timed_out,omitempty"`
 	RawTail         string     `json:"raw_tail"`
@@ -198,14 +199,12 @@ func execOK(r execResult) bool {
 }
 
 // runTool runs bin+args in dir with the given timeout. It returns a Go error
-// ONLY when the process could not be launched at all (a genuine environment
-// failure surfaced to the client as an isError result); a clean non-zero exit,
-// a timeout, or a cancellation is returned as a normal execResult so the caller
-// can build a structured success:false payload with diagnostics and raw output.
+// for an unexpected launch, execution, or cleanup failure. A normal nonzero
+// exit or a settled cancellation returns the structured result with its output.
 func (b *builder) runTool(ctx context.Context, timeout time.Duration, dir, bin string, args []string) (execResult, error) {
 	res := runCommand(ctx, timeout, dir, bin, args)
-	if res.startErr != nil && !res.TimedOut && !res.Canceled {
-		return res, fmt.Errorf("could not launch %s: %w", filepath.Base(bin), res.startErr)
+	if res.startErr != nil {
+		return res, fmt.Errorf("could not run %s: %w", filepath.Base(bin), res.startErr)
 	}
 	return res, nil
 }
@@ -347,9 +346,6 @@ func (b *builder) cmakeConfigure() mcp.Tool {
 				argv = append(argv, "-D", k+"="+a.Defines[k])
 			}
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultConfigureTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			deadline, _ := waitCtx.Deadline()
 			unlock, err := b.lockProjectOperation(waitCtx, dir)
@@ -444,9 +440,6 @@ func (b *builder) cmakeBuild() mcp.Tool {
 				argv = append(argv, "--verbose")
 			}
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultBuildTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			deadline, _ := waitCtx.Deadline()
 			unlock, err := b.lockProjectOperation(waitCtx, dir)
@@ -492,7 +485,7 @@ func (b *builder) cmakeTest() mcp.Tool {
 	return &funcTool{
 		name:        "cmake_test",
 		title:       "CMake test (ctest)",
-		description: "Run `ctest --preset <preset>` (optionally filtered by regex, parallelized, JUnit-exported). Returns per-test outcomes with pass/fail counts and a bounded raw_tail. results_partial marks incomplete observations (including capture truncation); counts then describe only retained tests. success reports the command exit status.",
+		description: "Run `ctest --preset <preset>` (optionally filtered by regex, parallelized, JUnit-exported). Returns per-test outcomes with pass/fail counts and a bounded raw_tail. Skipped and disabled tests count toward total only. results_partial marks incomplete observations (including capture truncation); counts then describe only retained tests. success reports the command exit status.",
 		schema:      schema,
 		handler: func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var a testArgs
@@ -521,13 +514,7 @@ func (b *builder) cmakeTest() mcp.Tool {
 			if a.Jobs > 0 {
 				argv = append(argv, "-j", strconv.Itoa(a.Jobs))
 			}
-			if junitPath != "" {
-				argv = append(argv, "--output-junit", junitPath)
-			}
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultTestTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			deadline, _ := waitCtx.Deadline()
 			unlock, err := b.lockProjectOperation(waitCtx, dir)
@@ -540,37 +527,27 @@ func (b *builder) cmakeTest() mcp.Tool {
 			if timeout <= 0 {
 				return nil, context.DeadlineExceeded
 			}
-			res, err := b.runTool(ctx, timeout, dir, ctestBin, argv)
+			res, currentReport, reportErr, err := b.runCTest(ctx, timeout, dir, ctestBin, argv, junitPath)
 			if err != nil {
 				return nil, err
 			}
-			tests := parseCTest(res.Combined)
-			passed, failed := 0, 0
-			for _, tc := range tests {
-				switch tc.Status {
-				case "passed":
-					passed++
-				case "skipped":
-					// counted in total only, neither pass nor fail
-				default:
-					failed++
-				}
-			}
+			observed := parseCTest(res.Combined)
 			result := testResult{
-				ResultsPartial:  res.OutputTruncated || res.TimedOut || res.Canceled || res.startErr != nil,
+				ResultsPartial:  !observed.complete || res.OutputTruncated || res.TimedOut || res.Canceled || res.startErr != nil,
 				OutputTruncated: res.OutputTruncated,
 				Success:         execOK(res),
 				ExitCode:        res.ExitCode,
-				Total:           len(tests),
-				Passed:          passed,
-				Failed:          failed,
-				Tests:           tests,
+				Total:           len(observed.tests),
+				Passed:          observed.passed,
+				Failed:          observed.failed,
+				Tests:           observed.tests,
 				WallMs:          res.WallMs,
 				TimedOut:        res.TimedOut,
 				RawTail:         rawTail(res.Combined),
 			}
-			if a.OutputJUnit != "" {
-				result.JUnitPath = junitPath
+			result.JUnitPath = currentReport
+			if reportErr != nil {
+				result.JUnitError = reportErr.Error()
 			}
 			return result, nil
 		},
@@ -607,9 +584,6 @@ func (b *builder) cmakeWorkflow() mcp.Tool {
 			}
 			argv := []string{"--workflow", presetFlag(a.Preset)}
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultWorkflowTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			deadline, _ := waitCtx.Deadline()
 			unlock, err := b.lockProjectOperation(waitCtx, dir)
@@ -668,9 +642,6 @@ func (b *builder) cmakeClean() mcp.Tool {
 			}
 
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultCleanTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			defer cancelWait()
 			deadline, _ := waitCtx.Deadline()
@@ -777,9 +748,6 @@ func (b *builder) vcpkgInstall() mcp.Tool {
 				argv = append(argv, "--clean-after-build")
 			}
 			timeout := timeoutOrDefault(a.TimeoutSec, defaultVcpkgTimeout)
-			if timeout <= 0 || timeout > hardCapTimeout {
-				timeout = hardCapTimeout
-			}
 			waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
 			deadline, _ := waitCtx.Deadline()
 			unlock, err := b.lockProjectOperation(waitCtx, dir)

@@ -9,6 +9,7 @@ import (
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/secrets"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -54,17 +55,15 @@ func preparedFlagContext(parent context.Context, task *preparedTaskFlag, deadlin
 	return api.PreparedSerenaStartContext(parent, time.Duration(deadline.value)*time.Second)
 }
 
-func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string) (err error) {
-	if err = launch.Validate(start, descriptor); err != nil {
-		return err
-	}
-	owner, err := a.PreparedSerenaConsumerOwnerObserved(start, launch)
-	if err != nil {
-		return err
+// preparedSerenaHTTPHostConfig validates the launch before resolving its
+// environment and arguments. Consumer admission and lifetime stay with the caller.
+func preparedSerenaHTTPHostConfig(start context.Context, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string) (daemon.HTTPHostConfig, error) {
+	if err := launch.Validate(start, descriptor); err != nil {
+		return daemon.HTTPHostConfig{}, err
 	}
 	manifest, err := launch.Manifest(start)
 	if err != nil {
-		return err
+		return daemon.HTTPHostConfig{}, err
 	}
 	refs := descriptor.Env
 	if descriptor.RuntimeSpec != nil {
@@ -84,11 +83,11 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		return raw, reader.Validate(start, path, 64<<20, raw, apiConsumerSHA(raw))
 	})
 	if verr != nil && secrets.HasSecretRef(refs) {
-		return daemonSecretVaultFatalError(descriptor.Server, descriptor.Daemon, defaultKeyPath(), defaultVaultPath(), verr)
+		return daemon.HTTPHostConfig{}, daemonSecretVaultFatalError(descriptor.Server, descriptor.Daemon, defaultKeyPath(), defaultVaultPath(), verr)
 	}
 	resolved, omitted, err := secrets.NewResolver(vault, nil).ResolveMapBestEffort(refs)
 	if err != nil {
-		return err
+		return daemon.HTTPHostConfig{}, err
 	}
 	env, unset, err := mergeResolvedDaemonEnvWithOverlayReader(descriptor.TaskName, resolved, omitted, func(task string) (map[string]string, error) {
 		root, resolution, e := api.ResolveDaemonStateDirObserved(start)
@@ -126,7 +125,7 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		return daemon_env_overlay.ExpandParentPath(values, os.Environ())
 	}, manifest.EnvForwardLocal)
 	if err != nil {
-		return err
+		return daemon.HTTPHostConfig{}, err
 	}
 	cfg := daemon.HTTPHostConfig{Env: env, UnsetEnv: unset, LogPath: logPath, WorkingDir: descriptor.WorkingDir, OuterBindDeadline: time.Duration(api.EffectiveStartupBindDeadlineSeconds(descriptor)) * time.Second}
 	if descriptor.RuntimeSpec != nil {
@@ -135,7 +134,7 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		cfg.UpstreamPort = descriptor.RuntimeSpec.UpstreamPort
 	} else {
 		if filepath.Base(manifest.Command) != "uvx" && filepath.Base(manifest.Command) != "uvx.exe" || len(manifest.BaseArgs) < 4 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" || manifest.BaseArgs[3] != "start-mcp-server" {
-			return errors.New("prepared global package prefix mismatch")
+			return daemon.HTTPHostConfig{}, errors.New("prepared global package prefix mismatch")
 		}
 		cfg.Args = append([]string(nil), manifest.BaseArgs[3:]...)
 		matches := 0
@@ -146,15 +145,45 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 			}
 		}
 		if matches != 1 {
-			return errors.New("prepared global daemon source ambiguous")
+			return daemon.HTTPHostConfig{}, errors.New("prepared global daemon source ambiguous")
 		}
 		for _, arg := range cfg.Args {
 			if arg == "--port" || strings.HasPrefix(arg, "--port=") {
-				return errors.New("prepared global upstream port duplicated")
+				return daemon.HTTPHostConfig{}, errors.New("prepared global upstream port duplicated")
 			}
 		}
 		cfg.UpstreamPort = descriptor.Port + config.NativeHTTPInternalPortOffset
 		cfg.Args = append(cfg.Args, "--port", strconv.Itoa(cfg.UpstreamPort))
+	}
+	return cfg, nil
+}
+
+func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string) error {
+	return runPreparedSerenaWrapperObserved(service, start, a, launch, descriptor, logPath, nil)
+}
+
+// Sample the cleanup deadline once before stopping. Native host and HTTP
+// closure still have their own shorter bound. Recording the already captured
+// receipt revalidates the selected package and must not renew either window.
+func preparedSerenaSettlementContext(service context.Context) (context.Context, context.CancelFunc) {
+	deadline := time.Now().Add(api.DefaultSerenaPreparationPolicy().CleanupLimit)
+	if bound, ok := service.Deadline(); ok && bound.Before(deadline) {
+		deadline = bound
+	}
+	return context.WithDeadline(context.WithoutCancel(service), deadline)
+}
+
+func runPreparedSerenaWrapperObserved(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string, onListen func(net.Addr)) (err error) {
+	if err = launch.Validate(start, descriptor); err != nil {
+		return err
+	}
+	owner, err := a.PreparedSerenaConsumerOwnerObserved(start, launch)
+	if err != nil {
+		return err
+	}
+	cfg, err := preparedSerenaHTTPHostConfig(start, launch, descriptor, logPath)
+	if err != nil {
+		return err
 	}
 	h, adapter, err := newPreparedConsumerHTTPHost(start, owner, descriptor, cfg, launch)
 	if err != nil {
@@ -170,11 +199,15 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 				err = errors.Join(err, boundErr)
 				return
 			}
+			settlement, finish := preparedSerenaSettlementContext(service)
+			defer finish()
 			cleanup, cancel := context.WithDeadline(context.WithoutCancel(start), cleanupEnd)
+			publication, cancelPublication := context.WithDeadline(settlement, cleanupEnd)
+			defer cancelPublication()
 			defer cancel()
-			scope.deadline = cleanupEnd
+			scope.deadline, _ = cleanup.Deadline()
 			_, stopErr := h.StopObserved(cleanup)
-			err = errors.Join(err, stopErr, adapter.ReceiveWrapperServerClose(cleanup, scope.receive(cleanup)))
+			err = errors.Join(err, stopErr, scope.commitTerminal(cleanup, publication))
 		}
 	}()
 	if _, err = h.StartObserved(start); err != nil {
@@ -182,6 +215,13 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 	}
 	started = true
 	server := &http.Server{Addr: fmt.Sprintf("127.0.0.1:%d", descriptor.Port), Handler: h.HTTPHandler(), ReadHeaderTimeout: 10 * time.Second}
+	if onListen != nil {
+		// net/http calls BaseContext with the very listener it will Serve.
+		server.BaseContext = func(l net.Listener) context.Context {
+			onListen(l.Addr())
+			return context.Background()
+		}
+	}
 	done := make(chan error, 1)
 	scope.server, scope.serveDone, scope.serveEntered = server, done, true
 	go func() { defer close(done); done <- server.ListenAndServe() }()
@@ -197,6 +237,8 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 	case <-h.ChildExited():
 		cause = fmt.Errorf("native-http upstream exited unexpectedly%s", formatChildExit(h.ExitState()))
 	}
+	settlement, finish := preparedSerenaSettlementContext(service)
+	defer finish()
 	shutdown, cancel, shutdownErr := h.PreparedStopContext(context.WithoutCancel(service))
 	if shutdownErr != nil {
 		return errors.Join(cause, shutdownErr)
@@ -210,6 +252,18 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		_, e := h.StopObserved(ctx)
 		return e
 	}, scope.shutdownDone, done, serverExited, cause)
-	receiveErr := adapter.ReceiveWrapperServerClose(shutdown, scope.receive(shutdown))
-	return scope.result(cause, stopErr, receiveErr)
+	receiveErr := scope.commitTerminal(shutdown, settlement)
+	if serverExited {
+		cause = nil // The already received Serve result now belongs to scope.
+	}
+	return reportPreparedSerenaWrapperResult(scope.result(cause, stopErr, receiveErr), descriptor, logPath)
+}
+
+func reportPreparedSerenaWrapperResult(result error, descriptor api.SupervisorDaemon, logPath string) error {
+	var refused *daemonBindRefusedExitError
+	if errors.As(result, &refused) {
+		// The reserved exit bypasses main's ordinary stderr diagnostic.
+		writeLaunchFailure(logPath, descriptor.Server, descriptor.Daemon, result)
+	}
+	return result
 }

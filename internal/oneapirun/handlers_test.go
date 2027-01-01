@@ -1,8 +1,11 @@
 package oneapirun
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -31,12 +34,25 @@ func (m *mockCallToolRequest) toReal() *mcp.CallToolRequest {
 	return r
 }
 
+// isolateOneAPIRunTemp puts the production scratch resolver under this test's
+// owned root on Windows and Unix, even when the runner sets its own cache.
+func isolateOneAPIRunTemp(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	t.Setenv("XDG_CACHE_HOME", root)
+	t.Setenv("HOME", root)
+	return root
+}
+
 // newTestServer builds an OneAPIRunServer with the env-computation seams
 // stubbed to fixed values, so tests never invoke the real ~1-3s setvars.
 func newTestServer(vsEnv []string, vsOK bool, dllDirs []string) *OneAPIRunServer {
+	const root = "fixture-oneapi-root"
 	return &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { return vsEnv, vsOK },
-		oneAPIDLLDirs: func() []string { return dllDirs },
+		captureVSEnv:    func(context.Context) (string, []string, bool) { return root, vsEnv, vsOK },
+		dllDirsFromRoot: func(string) []string { return dllDirs },
+		runtimeDLLs:     func() (string, []string) { return root, dllDirs },
 	}
 }
 
@@ -72,6 +88,7 @@ func decodeRunResult(t *testing.T, result *mcp.CallToolResult) runResult {
 // ---------------------------------------------------------------------------
 
 func TestComputeRunEnv_VcvarsPlusOneAPIPrependsPath(t *testing.T) {
+	isolateOneAPIRunTemp(t)
 	vsEnv := []string{
 		"INCLUDE=C:\\VS\\include",
 		"LIB=C:\\VS\\lib",
@@ -80,10 +97,7 @@ func TestComputeRunEnv_VcvarsPlusOneAPIPrependsPath(t *testing.T) {
 	}
 	dllDirs := []string{"C:\\oneAPI\\mkl\\latest\\bin", "C:\\oneAPI\\tbb\\latest\\bin"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return vsEnv, true },
-		func() []string { return dllDirs },
-	)
+	env, source := newTestServer(vsEnv, true, dllDirs).computeRunEnv(t.Context())
 
 	if source != envSourceSetvars {
 		t.Errorf("source = %q, want %q", source, envSourceSetvars)
@@ -117,15 +131,13 @@ func TestComputeRunEnv_VcvarsPlusOneAPIPrependsPath(t *testing.T) {
 }
 
 func TestComputeRunEnv_VcvarsOnlyNoOneAPIDirsStillVcvarsSource(t *testing.T) {
+	isolateOneAPIRunTemp(t)
 	// When vcvars is captured but no oneAPI dir exists, the source stays
 	// "setvars" (the VS toolchain — the load-bearing half — WAS
 	// captured) and PATH is unchanged.
 	vsEnv := []string{"PATH=C:\\VS\\bin", "INCLUDE=C:\\VS\\include"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return vsEnv, true },
-		func() []string { return nil },
-	)
+	env, source := newTestServer(vsEnv, true, nil).computeRunEnv(t.Context())
 	if source != envSourceSetvars {
 		t.Errorf("source = %q, want %q", source, envSourceSetvars)
 	}
@@ -138,14 +150,12 @@ func TestComputeRunEnv_VcvarsOnlyNoOneAPIDirsStillVcvarsSource(t *testing.T) {
 }
 
 func TestComputeRunEnv_OneAPIOnlyFallbackWhenVcvarsNotFound(t *testing.T) {
+	isolateOneAPIRunTemp(t)
 	// vcvars not found but oneAPI dirs present → env_source "oneapi-only",
 	// dirs prepended onto the inherited os.Environ().
 	dllDirs := []string{"C:\\oneAPI\\mkl\\latest\\bin"}
 
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return nil, false },
-		func() []string { return dllDirs },
-	)
+	env, source := newTestServer(nil, false, dllDirs).computeRunEnv(t.Context())
 	if source != envSourceOneAPIOnly {
 		t.Errorf("source = %q, want %q", source, envSourceOneAPIOnly)
 	}
@@ -156,10 +166,8 @@ func TestComputeRunEnv_OneAPIOnlyFallbackWhenVcvarsNotFound(t *testing.T) {
 }
 
 func TestComputeRunEnv_PlainWhenNeitherAvailable(t *testing.T) {
-	env, source := computeRunEnv(
-		func() ([]string, bool) { return nil, false },
-		func() []string { return nil },
-	)
+	isolateOneAPIRunTemp(t)
+	env, source := newTestServer(nil, false, nil).computeRunEnv(t.Context())
 	if source != envSourcePlain {
 		t.Errorf("source = %q, want %q", source, envSourcePlain)
 	}
@@ -270,6 +278,7 @@ func trivialEcho() (string, []string, string) {
 
 func TestRunInOneAPIEnvTool_TrivialCommandExitZero(t *testing.T) {
 	cmd, args, wantOut := trivialEcho()
+	isolateOneAPIRunTemp(t)
 	rs := newTestServer(nil, false, nil) // plain env path
 
 	rawArgs, _ := json.Marshal(map[string]any{
@@ -304,6 +313,7 @@ func TestRunInOneAPIEnvTool_ReportsEnvSourceFromSeams(t *testing.T) {
 	// runCommand inherits nothing — but echo via cmd/sh needs no PATH for
 	// a builtin). To keep the run robust across hosts, give the stub the
 	// real environment plus a marker.
+	isolateOneAPIRunTemp(t)
 	rs := newTestServer([]string{"ONEAPI_RUN_TEST_MARKER=1"}, true, []string{"Z:\\fake\\bin"})
 
 	rawArgs, _ := json.Marshal(map[string]any{
@@ -332,6 +342,7 @@ func TestRunInOneAPIEnvTool_Timeout(t *testing.T) {
 	} else {
 		cmd, args = "sh", []string{"-c", "sleep 5"}
 	}
+	isolateOneAPIRunTemp(t)
 	rs := newTestServer(nil, false, nil)
 
 	rawArgs, _ := json.Marshal(map[string]any{
@@ -371,6 +382,7 @@ func TestRunInOneAPIEnvTool_SpawnFailureReportedNotErrored(t *testing.T) {
 	// A non-existent binary must NOT surface as an MCP error; it is a
 	// structured result with exit_code -1 and the failure on stderr, so
 	// the agent can read the cause.
+	isolateOneAPIRunTemp(t)
 	rs := newTestServer(nil, false, nil)
 	rawArgs, _ := json.Marshal(map[string]any{
 		"command":     "this-binary-does-not-exist-oneapirun-test",
@@ -393,6 +405,7 @@ func TestRunInOneAPIEnvTool_DefaultTimeoutWhenOmitted(t *testing.T) {
 	// timeout_sec omitted → defaultTimeoutSec applies; a fast command
 	// still completes immediately (we only assert it didn't error/timeout).
 	cmd, args, _ := trivialEcho()
+	isolateOneAPIRunTemp(t)
 	rs := newTestServer(nil, false, nil)
 	rawArgs, _ := json.Marshal(map[string]any{
 		"command": cmd,
@@ -511,22 +524,43 @@ func TestResolveCommandPath_SeparatorBearingReturnedUnchanged(t *testing.T) {
 	}
 }
 
-func TestResolveCommandPath_UnresolvedReturnedUnchanged(t *testing.T) {
-	// A bare name absent from every PATH dir is returned unchanged so exec
-	// surfaces a clear "not found" error instead of this helper swallowing it.
+func TestResolveCommandPath_UnresolvedReturnsNoPath(t *testing.T) {
+	// A bare name absent from every PATH dir cannot reach exec.
+	// It must not be looked up in the server process environment.
 	childEnv := []string{"PATH=" + t.TempDir()}
-	if got := resolveCommandPath("definitely-not-a-real-binary", childEnv); got != "definitely-not-a-real-binary" {
-		t.Errorf("unresolved command = %q, want unchanged", got)
+	if got := resolveCommandPath("definitely-not-a-real-binary", childEnv); got != "" {
+		t.Errorf("unresolved command = %q, want no path", got)
 	}
 }
 
-func TestResolveCommandPath_NoPathEntryReturnsUnchanged(t *testing.T) {
-	if got := resolveCommandPath("icx-cl", []string{"OTHER=x"}); got != "icx-cl" {
-		t.Errorf("no-PATH env: resolveCommandPath = %q, want unchanged", got)
+func TestResolveCommandPath_NoPathEntryReturnsNoPath(t *testing.T) {
+	if got := resolveCommandPath("icx-cl", []string{"OTHER=x"}); got != "" {
+		t.Errorf("no-PATH env: resolveCommandPath = %q, want no path", got)
 	}
 }
 
 // ---------------------------------------------------------------------------
+func TestRunCommandsRefuseParentOnlyExecutable(t *testing.T) {
+	parentDir := t.TempDir()
+	file, bare := fakeExeName()
+	if err := os.WriteFile(filepath.Join(parentDir, file), []byte("synthetic executable marker"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", parentDir)
+	if _, err := exec.LookPath(bare); err != nil {
+		t.Fatalf("parent fixture must be visible to os/exec: %v", err)
+	}
+	child := []string{"PATH=" + t.TempDir()}
+	syncResult := runCommand(t.Context(), bare, nil, "", child, "fixture", time.Second)
+	if syncResult.ExitCode != -1 || !strings.Contains(syncResult.Stderr, "selected oneAPI PATH") {
+		t.Fatalf("sync result = %+v", syncResult)
+	}
+	asyncResult := runAsyncCommand(t.Context(), bare, nil, "", child, "fixture")
+	if asyncResult.Result.ExitCode != -1 || asyncResult.FailureID != "oneapi_run_spawn_failed" || !errors.Is(asyncResult.Err, exec.ErrNotFound) {
+		t.Fatalf("async result = %+v", asyncResult)
+	}
+}
+
 // withWritableTemp / setEnvOverride — BUG 2: writable TEMP/TMP.
 // ---------------------------------------------------------------------------
 
@@ -573,11 +607,7 @@ func TestSetEnvOverride_AppendsWhenAbsent(t *testing.T) {
 }
 
 func TestWithWritableTemp_CreatesDirAndOverridesTempTmp(t *testing.T) {
-	// Point LOCALAPPDATA (and HOME for the non-Windows path) at a temp root so
-	// the hub temp dir is created under the test sandbox, never the real
-	// %LOCALAPPDATA%.
-	root := t.TempDir()
-	t.Setenv("LOCALAPPDATA", root)
+	root := isolateOneAPIRunTemp(t)
 
 	env := []string{"TEMP=r:\\Temp", "TMP=r:\\Temp"}
 	out := withWritableTemp(env)
@@ -586,8 +616,8 @@ func TestWithWritableTemp_CreatesDirAndOverridesTempTmp(t *testing.T) {
 	if !ok {
 		t.Fatalf("TEMP missing from env: %v", out)
 	}
-	if tempVal == "r:\\Temp" {
-		t.Errorf("TEMP not overridden (still the inherited RAM-disk value): %q", tempVal)
+	if rel, err := filepath.Rel(root, tempVal); err != nil || rel == "." || !filepath.IsLocal(rel) {
+		t.Fatalf("TEMP = %q, want a directory within fixture root %q: %v", tempVal, root, err)
 	}
 	// The override dir must actually EXIST (MkdirAll ran).
 	info, err := os.Stat(tempVal)
@@ -609,8 +639,8 @@ func TestRunInOneAPIEnvTool_PanicRecoveredToStructuredJSON(t *testing.T) {
 	// assert the deferred recover produced a structured runResult JSON (never
 	// empty, never a crash) with exit_code -1 and the panic on stderr.
 	rs := &OneAPIRunServer{
-		captureVSEnv:  func() ([]string, bool) { panic("simulated env-merge fault") },
-		oneAPIDLLDirs: func() []string { return nil },
+		captureVSEnv: func(context.Context) (string, []string, bool) { panic("simulated env-merge fault") },
+		runtimeDLLs:  func() (string, []string) { return "", nil },
 	}
 	rawArgs, _ := json.Marshal(map[string]any{"command": "anything", "timeout_sec": 5})
 	result, err := rs.runInOneAPIEnvTool(t.Context(), (&mockCallToolRequest{Arguments: rawArgs}).toReal())

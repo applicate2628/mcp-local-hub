@@ -544,7 +544,9 @@ func classifyEvent(eventType string) (source string, severity string) {
 		return "gui", api.GUIEventSeverityWarn
 	case "gui-restart-pre-release-rollback-failed",
 		"gui-restart-interrupted-marker-write-failed",
-		"gui-restart-commit-write-failed":
+		"gui-restart-commit-write-failed",
+		"gui-restart-commit-settlement-failed",
+		"gui-restart-marker-settlement-failed":
 		return "gui", api.GUIEventSeverityError
 	case "operator-action":
 		// Operator-initiated, security-relevant GUI mutations (supervisor

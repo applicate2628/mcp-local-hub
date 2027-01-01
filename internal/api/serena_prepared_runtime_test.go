@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -108,7 +109,7 @@ func (f *fakePreparedSerena) RetireGeneration(context.Context, PreparedSerenaRun
 	return nil
 }
 func preparedRequest() PreparedSerenaRequest {
-	return PreparedSerenaRequest{OperationID: "operation", GenerationID: "new", Namespace: `C:\state\runtime`, OwnedTreeLimits: DefaultSerenaTreeLimits(), ManifestSHA256: strings.Repeat("a", 64), PackageManifestProjectionSHA256: strings.Repeat("a", 64), BuildEnvironmentSHA256: strings.Repeat("b", 64), SourceRequirement: "git+https://example.invalid/serena@" + strings.Repeat("a", 40), SourceCommit: strings.Repeat("a", 40), Package: "serena-agent", UV: PreparedSerenaFile{`C:\uv.exe`, strings.Repeat("b", 64), "d", "u"}, Interpreter: PreparedSerenaFile{`C:\python.exe`, strings.Repeat("c", 64), "d", "p"}, Launcher: PreparedSerenaFile{`C:\stdlib\venvlauncher.exe`, strings.Repeat("d", 64), "d", "l"}, PlatformABISHA256: strings.Repeat("d", 64), PolicySHA256: strings.Repeat("e", 64), BuildSettingsSHA256: strings.Repeat("f", 64), WorkLimit: time.Second, CleanupLimit: time.Second, WorkDeadline: time.Now().Add(time.Second), AbsoluteCleanupDeadline: time.Now().Add(2*time.Second - time.Millisecond)}
+	return PreparedSerenaRequest{OperationID: "operation", GenerationID: "new", Namespace: preparedSerenaTestPath("/state/runtime"), OwnedTreeLimits: DefaultSerenaTreeLimits(), ManifestSHA256: strings.Repeat("a", 64), PackageManifestProjectionSHA256: strings.Repeat("a", 64), BuildEnvironmentSHA256: strings.Repeat("b", 64), SourceRequirement: "git+https://example.invalid/serena@" + strings.Repeat("a", 40), SourceCommit: strings.Repeat("a", 40), Package: "serena-agent", UV: PreparedSerenaFile{preparedSerenaTestPath("/uv.exe"), strings.Repeat("b", 64), "d", "u"}, Interpreter: PreparedSerenaFile{preparedSerenaTestPath("/python.exe"), strings.Repeat("c", 64), "d", "p"}, Launcher: PreparedSerenaFile{preparedSerenaTestPath("/stdlib/venvlauncher.exe"), strings.Repeat("d", 64), "d", "l"}, PlatformABISHA256: strings.Repeat("d", 64), PolicySHA256: strings.Repeat("e", 64), BuildSettingsSHA256: strings.Repeat("f", 64), WorkLimit: time.Second, CleanupLimit: time.Second, WorkDeadline: time.Now().Add(time.Second), AbsoluteCleanupDeadline: time.Now().Add(2*time.Second - time.Millisecond)}
 }
 func TestPreparedIdentityUsesPackageProjectionNotRawRuntimeManifest(t *testing.T) {
 	r := preparedRequest()
@@ -153,11 +154,110 @@ func TestPreparedOwnerRequiresIssuedOperationBeforeAcquisition(t *testing.T) {
 		t.Fatal("unissued publisher operation reached acquisition")
 	}
 }
+
+// Observe the original work context received by a synchronous finalizer.
+// This fixture never issues a close observation or starts preparation I/O.
+type preparedSerenaFinalizationContextEffects struct {
+	fakePreparedSerena
+	stopBeforeAcquisition func(context.Context) error
+	observeFinalization   func(context.Context)
+}
+
+func (f *preparedSerenaFinalizationContextEffects) LockPackage(ctx context.Context, _ string) (func() error, error) {
+	return nil, f.stopBeforeAcquisition(ctx)
+}
+
+func (f *preparedSerenaFinalizationContextEffects) FinishPreparation(ctx context.Context, r PreparedSerenaRequest, outcome *StateFilePublicationObservation) (*PreparedSerenaPreparationCloseObservation, error) {
+	f.observeFinalization(ctx)
+	return f.fakePreparedSerena.FinishPreparation(ctx, r, outcome)
+}
+
+func TestPreparedOwnerFinalizesBeforeCancellingWork(t *testing.T) {
+	stop := errors.New("controlled stop before preparation I/O")
+	for _, tc := range []struct {
+		name          string
+		earlierParent bool
+		cancelParent  bool
+		expireWork    bool
+		wantAtClose   error
+	}{
+		{name: "work-active"},
+		{name: "earlier-parent-deadline", earlierParent: true},
+		{name: "parent-canceled", cancelParent: true, wantAtClose: context.Canceled},
+		{name: "work-expired", expireWork: true, wantAtClose: context.DeadlineExceeded},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				r := preparedRequest()
+				parentEnd := r.WorkDeadline.Add(time.Second)
+				workEnd := r.WorkDeadline
+				if tc.earlierParent {
+					parentEnd = r.WorkDeadline.Add(-time.Millisecond)
+					workEnd = parentEnd
+				}
+				parent, cancelParent := context.WithDeadline(context.Background(), parentEnd)
+				defer cancelParent()
+
+				var work context.Context
+				var closes int
+				var gotAtClose error
+				f := &preparedSerenaFinalizationContextEffects{
+					stopBeforeAcquisition: func(ctx context.Context) error {
+						work = ctx
+						if tc.cancelParent {
+							cancelParent()
+						}
+						if tc.expireWork {
+							<-work.Done()
+						}
+						return stop
+					},
+					observeFinalization: func(cleanup context.Context) {
+						closes++
+						if work == nil {
+							t.Error("finalization did not receive admitted work")
+							return
+						}
+						gotAtClose = work.Err()
+						if d, ok := work.Deadline(); !ok || !d.Equal(workEnd) {
+							t.Errorf("work deadline = %v (present %t), want %v", d, ok, workEnd)
+						}
+						if d, ok := cleanup.Deadline(); !ok || !d.Equal(r.AbsoluteCleanupDeadline) || cleanup.Err() != nil {
+							t.Errorf("cleanup = (%v, %t, %v), want live through %v", d, ok, cleanup.Err(), r.AbsoluteCleanupDeadline)
+						}
+					},
+				}
+				o, err := NewPreparedSerenaRuntimeOwner(f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				binding, err := o.Prepare(parent, r)
+				if !errors.Is(err, stop) || binding.Schema != "" || o.completedBinding != nil {
+					t.Fatalf("controlled refusal produced success: binding=%+v err=%v", binding, err)
+				}
+				if closes != 1 || work == nil || !errors.Is(gotAtClose, tc.wantAtClose) {
+					t.Fatalf("finalizations=%d, work error at close=%v, want once with error %v", closes, gotAtClose, tc.wantAtClose)
+				}
+				wantAfterReturn := context.Canceled
+				if tc.expireWork {
+					wantAfterReturn = context.DeadlineExceeded
+				}
+				if !errors.Is(work.Err(), wantAfterReturn) {
+					t.Fatalf("work error after Prepare = %v, want %v", work.Err(), wantAfterReturn)
+				}
+				if !tc.cancelParent && parent.Err() != nil {
+					t.Fatalf("Prepare canceled its caller: %v", parent.Err())
+				}
+			})
+		})
+	}
+}
+
 func syntheticPreparedRecord(r PreparedSerenaRequest) PreparedSerenaRuntimeRecord {
 	key, _ := r.Identity()
 	ready := true
 	digest := strings.Repeat("a", 64)
-	return PreparedSerenaRuntimeRecord{Schema: PreparedSerenaRecordSchema, OperationID: r.OperationID, GenerationID: r.GenerationID, RequestIdentitySHA256: key, NamespaceSHA256: digest, NamespaceSchema: SerenaPackageNamespaceSchema, LeafParentSHA256: digest, SourceSHA256: digest, UVSHA256: r.UV.SHA256, InterpreterSHA256: r.Interpreter.SHA256, PlatformABISHA256: r.PlatformABISHA256, PolicySHA256: r.PolicySHA256, ResolutionSHA256: digest, EnvironmentInventorySHA256: digest, EntrypointIdentity: PreparedSerenaFile{Path: `C:\runtime\serena.exe`, SHA256: digest, Device: "synthetic", FileID: "synthetic"}, QualificationReceiptSHA256: digest, CleanupReceiptSHA256: digest, Ready: &ready, PublishedAtUTC: time.Now().UTC().Format(time.RFC3339Nano)}
+	return PreparedSerenaRuntimeRecord{Schema: PreparedSerenaRecordSchema, OperationID: r.OperationID, GenerationID: r.GenerationID, RequestIdentitySHA256: key, NamespaceSHA256: digest, NamespaceSchema: SerenaPackageNamespaceSchema, LeafParentSHA256: digest, SourceSHA256: digest, UVSHA256: r.UV.SHA256, InterpreterSHA256: r.Interpreter.SHA256, PlatformABISHA256: r.PlatformABISHA256, PolicySHA256: r.PolicySHA256, ResolutionSHA256: digest, EnvironmentInventorySHA256: digest, EntrypointIdentity: PreparedSerenaFile{Path: preparedSerenaTestPath("/runtime/serena.exe"), SHA256: digest, Device: "synthetic", FileID: "synthetic"}, QualificationReceiptSHA256: digest, CleanupReceiptSHA256: digest, Ready: &ready, PublishedAtUTC: time.Now().UTC().Format(time.RFC3339Nano)}
 }
 func TestPreparedOwnerWireAndIdentity(t *testing.T) {
 	r := preparedRequest()
@@ -178,6 +278,9 @@ func TestPreparedOwnerWireAndIdentity(t *testing.T) {
 	encoded, e := json.Marshal(syntheticPreparedRecord(preparedRequest()))
 	if e != nil {
 		t.Fatal(e)
+	}
+	if _, e := decodePreparedSerenaRecord(encoded); e != nil {
+		t.Fatalf("valid wire refused: %v", e)
 	}
 	f := &fakePreparedSerena{raw: encoded}
 	for _, raw := range [][]byte{[]byte(strings.Replace(string(f.raw), `"ready":true`, `"READY":true`, 1)), []byte(strings.Replace(string(f.raw), `"ready":true`, `"ready":null`, 1)), []byte(strings.Replace(string(f.raw), `"ready":true`, `"ready":true,"ready":true`, 1)), []byte(strings.Replace(string(f.raw), `"operation_id":"operation"`, `"operation_id":""`, 1)), []byte(strings.Replace(string(f.raw), `"operation_id":"operation",`, "", 1))} {

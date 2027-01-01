@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
@@ -168,7 +171,8 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
 		t.Fatalf("create sandboxed Codex config parent: %v", err)
 	}
-	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n"), 0o600); err != nil {
+	globalFixture := []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n")
+	if err := os.WriteFile(globalPath, globalFixture, 0o600); err != nil {
 		t.Fatalf("write global HTTP fixture: %v", err)
 	}
 
@@ -203,6 +207,13 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if got := plan.ClientUpdates[0].EntryName; got != "serena-latest-mcphub" {
 		t.Fatalf("Codex target entry = %q, want frozen alias %q", got, "serena-latest-mcphub")
 	}
+	globalAfterPlan, err := os.ReadFile(globalPath)
+	if err != nil {
+		t.Fatalf("read global config after plan: %v", err)
+	}
+	if !bytes.Equal(globalAfterPlan, globalFixture) {
+		t.Fatal("global config changed during planning")
+	}
 	projectAfter, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatalf("read project config after plan: %v", err)
@@ -225,6 +236,17 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if !bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest-mcphub]")) || bytes.Contains(globalAfter, []byte("command")) {
 		t.Fatalf("global alias is not a standalone HTTP table:\n%s", globalAfter)
 	}
+	var settled struct {
+		Servers map[string]struct {
+			Enabled *bool `toml:"enabled"`
+		} `toml:"mcp_servers"`
+	}
+	if err := toml.Unmarshal(globalAfter, &settled); err != nil {
+		t.Fatalf("decode global Codex config after apply: %v", err)
+	}
+	if enabled := settled.Servers[plan.ClientUpdates[0].EntryName].Enabled; enabled == nil || *enabled {
+		t.Fatal("alias relocation did not preserve explicit disabled activation")
+	}
 	projectAfterApply, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatalf("read project config after apply: %v", err)
@@ -233,30 +255,29 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 		t.Fatalf("project config changed during apply:\nwant %q\n got %q", projectBytes, projectAfterApply)
 	}
 
+	// The direct client writer above does not issue managed-registration
+	// origin. A fresh planner must not reuse a policy-bearing alias without it.
 	repeatPlan, err := BuildPlanWithOpts(m, BuildPlanOpts{
 		IncludeAllClients: true,
 		CodexProjectRoot:  projectRoot,
 		CodexWorkingDir:   workingDir,
 	})
-	if err != nil {
-		t.Fatalf("repeat BuildPlanWithOpts: %v", err)
-	}
-	if len(repeatPlan.ClientUpdates) != 1 || repeatPlan.ClientUpdates[0].EntryName != "serena-latest-mcphub" {
-		t.Fatalf("repeat plan did not retain frozen target: %+v", repeatPlan.ClientUpdates)
-	}
-	var repeatOutput bytes.Buffer
-	if err := executeInstallToWithSymlinkConsents(&repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
-		t.Fatalf("repeat execute frozen Codex plan: %v", err)
+	if !errors.Is(err, clients.ErrCodexTargetNameConflict) || repeatPlan != nil {
+		t.Errorf("cold plan without managed origin: plan returned=%t, err=%v; want no plan and target conflict", repeatPlan != nil, err)
 	}
 	globalAfterRepeat, err := os.ReadFile(globalPath)
 	if err != nil {
 		t.Fatalf("read global config after repeat: %v", err)
 	}
 	if !bytes.Equal(globalAfterRepeat, globalAfter) {
-		t.Fatalf("repeat changed settled global config:\nwant %q\n got %q", globalAfter, globalAfterRepeat)
+		t.Error("cold plan changed the settled global config")
 	}
-	if !strings.Contains(repeatOutput.String(), "already configured") {
-		t.Fatalf("repeat result is not explicit: %q", repeatOutput.String())
+	projectAfterRepeat, err := os.ReadFile(projectPath)
+	if err != nil {
+		t.Fatalf("read project config after repeat: %v", err)
+	}
+	if !bytes.Equal(projectAfterRepeat, projectBytes) {
+		t.Error("cold plan changed the project config")
 	}
 }
 
@@ -320,6 +341,43 @@ args = ["orig"]
 	}
 }
 
+func TestExecuteInstallToPreservesAdvertisedBackupsAfterCommit(t *testing.T) {
+	const entry = "retained-backup"
+	const initial = "[mcp_servers.retained-backup]\ncommand = \"go\"\nargs = [\"orig\"]\n"
+	codexPath, _, _ := setupAdoptTestEnv(t, entry, initial)
+	m := &config.ServerManifest{Name: entry}
+	plan := &Plan{ClientUpdates: []ClientUpdatePlan{
+		{Client: "codex-cli", URL: "http://127.0.0.1:9310/mcp"},
+		{Client: "codex-cli", URL: "http://127.0.0.1:9311/mcp"},
+	}}
+
+	var out bytes.Buffer
+	if err := executeInstallTo(&out, m, plan, 1, false, nil, true, true); err != nil {
+		t.Fatal(err)
+	}
+	var advertised []string
+	for line := range strings.SplitSeq(out.String(), "\n") {
+		if path, ok := strings.CutPrefix(line, "  backup: "); ok {
+			advertised = append(advertised, path)
+		}
+	}
+	if len(advertised) != 2 || advertised[0] == advertised[1] {
+		t.Fatalf("expected two distinct advertised backup paths: %v", advertised)
+	}
+	first, err := os.ReadFile(advertised[0])
+	if err != nil || string(first) != initial {
+		t.Fatalf("first advertised preimage lost: %v", err)
+	}
+	second, err := os.ReadFile(advertised[1])
+	if err != nil || !bytes.Contains(second, []byte("9310/mcp")) {
+		t.Fatalf("second advertised preimage lost: %v", err)
+	}
+	committed, err := os.ReadFile(codexPath)
+	if err != nil || !bytes.Contains(committed, []byte("9311/mcp")) {
+		t.Fatalf("install did not retain the final update: %v", err)
+	}
+}
+
 func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	entry := "prune-warning"
 	codexPath, _, _ := setupAdoptTestEnv(t, entry, "[mcp_servers.prune-warning]\ncommand = \"go\"\nargs = [\"orig\"]\n")
@@ -329,7 +387,7 @@ func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	fake.runHook = func(name string) { events = append(events, "run:"+name) }
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		if len(fake.createdSpecs) != 1 {
 			t.Fatalf("prune warning observed before exactly one planned task was created: %+v", fake.createdSpecs)
 		}
@@ -391,7 +449,7 @@ func TestInstallAppliedReleaseUnconfirmedForwardCommitsIntent(t *testing.T) {
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
 	pruneCalls := 0
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		pruneCalls++
 		return nil
 	}
@@ -558,6 +616,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
 }
 
 func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	m := serenaManifest()
 	wantURL := SerenaRouterClientURL(9125)
 
@@ -655,6 +714,33 @@ func TestSchedulerUnavailableErrorRequiresTypedSentinel(t *testing.T) {
 	}
 	if sameText := errors.New(wrappedUnavailable.Error()); ReconcileSchedulerUnavailableError(sameText) {
 		t.Fatalf("string-only scheduler error with unavailable text was tolerated for reconciliation: %v", sameText)
+	}
+}
+
+// lookupOnlyLaunchers supplies discoverable tools without depending on an installed
+// runtime. Running one is a fixture failure, even if its caller ignores the exit.
+func lookupOnlyLaunchers(t *testing.T, names ...string) {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		body := "#!/bin/sh\n: > \"$0.ran\"\nexit 97\n"
+		if runtime.GOOS == "windows" {
+			path += ".cmd"
+			body = "@echo off\r\necho invoked>\"%~f0.ran\"\r\nexit /b 97\r\n"
+		}
+		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := exec.LookPath(name); err != nil || got != path {
+			t.Fatalf("lookup-only launcher %s: got %q, err=%v, want %q", name, got, err, path)
+		}
+		t.Cleanup(func() {
+			if _, err := os.Lstat(path + ".ran"); !os.IsNotExist(err) {
+				t.Errorf("lookup-only launcher %s: unexpected invocation or unreadable marker: %v", name, err)
+			}
+		})
 	}
 }
 

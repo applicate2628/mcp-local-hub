@@ -7,12 +7,100 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api"
+
 	"golang.org/x/sys/windows"
 )
+
+type preparedWrapperBindErrnoAlias struct{}
+
+func (preparedWrapperBindErrnoAlias) Error() string { return "synthetic bind errno alias" }
+func (preparedWrapperBindErrnoAlias) Is(target error) bool {
+	return target == windows.WSAEADDRINUSE
+}
+
+func TestPreparedWrapperExitRequiresDirectBindAndQualifiedClose(t *testing.T) {
+	operation := func(op, call string, err error) error {
+		return &net.OpError{Op: op, Net: "tcp", Err: &os.SyscallError{Syscall: call, Err: err}}
+	}
+	bindBusy := operation("listen", "bind", windows.WSAEADDRINUSE)
+	closedErr := errors.New("synthetic cleanup failure")
+	childErr := errors.New("child exited before Serve was received")
+	descriptor := api.SupervisorDaemon{Server: "serena", Daemon: "prepared-test"}
+	for _, tc := range []struct {
+		name       string
+		serveErr   error
+		cause      error
+		shutErr    error
+		stopErr    error
+		receiveErr error
+		incomplete bool
+		wantExit   bool
+	}{
+		{name: "clean_shutdown"},
+		{name: "direct_bind_refused", serveErr: bindBusy, wantExit: true},
+		{name: "late_direct_listen_refused", serveErr: operation("listen", "listen", windows.WSAEACCES), cause: childErr, wantExit: true},
+		{name: "accept_same_busy_error", serveErr: operation("accept", "accept", windows.WSAEADDRINUSE)},
+		{name: "accept_same_access_error", serveErr: operation("accept", "accept", windows.WSAEACCES)},
+		{name: "socket_setup_same_error", serveErr: operation("listen", "socket", windows.WSAEACCES)},
+		{name: "unattributed_errno", serveErr: windows.WSAEADDRINUSE},
+		{name: "ambiguous_join", serveErr: errors.Join(bindBusy, childErr)},
+		{name: "joined_errno_under_bind", serveErr: operation("listen", "bind", errors.Join(windows.WSAEADDRINUSE, closedErr))},
+		{name: "custom_is_under_bind", serveErr: operation("listen", "bind", preparedWrapperBindErrnoAlias{})},
+		{name: "different_bind_errno", serveErr: operation("listen", "bind", windows.WSAEINVAL)},
+		{name: "shutdown_failed", serveErr: bindBusy, shutErr: closedErr},
+		{name: "stop_failed", serveErr: bindBusy, stopErr: closedErr},
+		{name: "consumer_refused", serveErr: bindBusy, receiveErr: closedErr},
+		{name: "original_serve_worker_unsettled", serveErr: bindBusy, incomplete: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scope, ctx := completedPreparedWrapperCloseTestScope(t)
+			scope.serveError = tc.serveErr
+			scope.shutdownError = tc.shutErr
+			scope.serveReceived = !tc.incomplete
+			receiveErr := scope.receive(ctx).validate(ctx, scope.adapter)
+			logPath := filepath.Join(t.TempDir(), "logs", "serena-prepared-test.log")
+			result := reportPreparedSerenaWrapperResult(scope.result(tc.cause, tc.stopErr, errors.Join(receiveErr, tc.receiveErr)), descriptor, logPath)
+			var exit *daemonBindRefusedExitError
+			if got := errors.As(result, &exit); got != tc.wantExit {
+				t.Fatalf("bind-refused exit=%t, want %t: %v", got, tc.wantExit, result)
+			}
+			if exit != nil && (exit.ExitCode() != exitBindRefused || !exit.IsMcphubForceExit()) {
+				t.Fatalf("wrong existing bind-refused exit contract: %v", exit)
+			}
+			for _, err := range []error{tc.serveErr, tc.cause, tc.shutErr, tc.stopErr, tc.receiveErr, receiveErr} {
+				if err != nil && !errors.Is(result, err) {
+					t.Fatalf("lost original cause %v in %v", err, result)
+				}
+			}
+			data, logErr := os.ReadFile(logPath)
+			if !tc.wantExit {
+				if !errors.Is(logErr, os.ErrNotExist) {
+					t.Fatalf("unexpected prepared bind-refusal diagnostic: %q (%v)", data, logErr)
+				}
+				return
+			}
+			if logErr != nil {
+				t.Fatalf("missing prepared bind-refusal diagnostic: %v", logErr)
+			}
+			log := string(data)
+			if strings.Count(log, "[mcphub-launch-failure ") != 1 ||
+				!strings.Contains(log, "server=serena daemon=prepared-test]") ||
+				!strings.Contains(log, tc.serveErr.Error()) {
+				t.Fatalf("expected one diagnostic with the original bind cause %v: %q", tc.serveErr, log)
+			}
+			if tc.cause != nil && !strings.Contains(log, tc.cause.Error()) {
+				t.Fatalf("diagnostic lost the independent earlier cause %v: %q", tc.cause, log)
+			}
+		})
+	}
+}
 
 // This fixture owns only the wrapper receipt. It supplies no native child,
 // prepared package, Ready publication, or consumer-intent acceptance evidence.
@@ -114,48 +202,23 @@ func TestPreparedSerenaWrapperServeFailureReceipt(t *testing.T) {
 	}
 }
 
-func TestPreparedSerenaWrapperResultPolicy(t *testing.T) {
-	serveFailure := errors.New("controlled Serve failure")
-	shutdownFailure := errors.New("controlled Shutdown failure")
-	stopFailure := errors.New("controlled native stop failure")
-	receiveFailure := errors.New("controlled consumer close failure")
-	childExit := errors.New("controlled child exit")
-	for _, tc := range []struct {
-		name                                  string
-		serve, shutdown, stop, receive, cause error
-		wantBind                              bool
-	}{
-		{name: "clean", serve: nil},
-		{name: "ordinary-serve-failure", serve: serveFailure},
-		{name: "child-exit", cause: childExit},
-		{name: "address-in-use", serve: windows.WSAEADDRINUSE, wantBind: true},
-		{name: "access-denied", serve: windows.WSAEACCES, wantBind: true},
-		{name: "shutdown-failure", serve: windows.WSAEADDRINUSE, shutdown: shutdownFailure},
-		{name: "stop-failure", serve: windows.WSAEADDRINUSE, stop: stopFailure},
-		{name: "receive-failure", serve: windows.WSAEADDRINUSE, receive: receiveFailure},
-		{name: "all-causes", serve: windows.WSAEACCES, shutdown: shutdownFailure, stop: stopFailure, receive: receiveFailure, cause: childExit},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			scope := &preparedWrapperServerScope{serveError: tc.serve, shutdownError: tc.shutdown}
-			result := scope.result(tc.cause, tc.stop, tc.receive)
-			var exit forceExitFace
-			gotBind := errors.As(result, &exit)
-			if gotBind != tc.wantBind || gotBind && (exit.ExitCode() != exitBindRefused || !exit.IsMcphubForceExit()) {
-				t.Errorf("bind exit=%v, want %v: %v", gotBind, tc.wantBind, result)
-			}
-			wantError := false
-			for _, cause := range []error{tc.cause, tc.serve, tc.shutdown, tc.stop, tc.receive} {
-				if cause != nil {
-					wantError = true
-					if !errors.Is(result, cause) {
-						t.Errorf("lost original cause %v in %v", cause, result)
-					}
-				}
-			}
-			if !wantError && result != nil {
-				t.Errorf("clean shutdown failed: %v", result)
-			}
-		})
+func TestPreparedSerenaWrapperCombinedCauses(t *testing.T) {
+	scope := &preparedWrapperServerScope{}
+	if err := scope.result(nil, nil, nil); err != nil {
+		t.Fatalf("clean result: %v", err)
+	}
+	serve := &net.OpError{Op: "listen", Net: "tcp", Err: &os.SyscallError{Syscall: "bind", Err: windows.WSAEADDRINUSE}}
+	shutdown, stop, receive, child := errors.New("shutdown"), errors.New("stop"), errors.New("receive"), errors.New("child exit")
+	scope.serveError, scope.shutdownError = serve, shutdown
+	result := scope.result(child, stop, receive)
+	for _, cause := range []error{child, serve, shutdown, stop, receive} {
+		if !errors.Is(result, cause) {
+			t.Fatalf("missing %v in %v", cause, result)
+		}
+	}
+	var exit forceExitFace
+	if errors.As(result, &exit) {
+		t.Fatal("incomplete cleanup authorized reallocation")
 	}
 }
 
@@ -168,7 +231,7 @@ func TestPreparedSerenaWrapperCloseRequiresCompleteReceipt(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			scope, adapter := preparedWrapperReceiptScope(ctx)
-			scope.serveError = windows.WSAEADDRINUSE
+			scope.serveError = &net.OpError{Op: "listen", Net: "tcp", Err: &os.SyscallError{Syscall: "bind", Err: windows.WSAEADDRINUSE}}
 			switch name {
 			case "serve-not-received":
 				scope.serveReceived = false

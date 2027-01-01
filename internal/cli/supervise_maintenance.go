@@ -66,30 +66,13 @@ type StateStore interface {
 	// re-warms from disk.
 	SetMaintenanceFiredAt(kind, rfc3339nanoUTC string) error
 
-	// AddTransientPID appends a TransientPID entry. The "claim slot"
-	// pattern: a `PID=0` entry is written BEFORE the spawn syscall,
-	// then this same method is called again with the real PID after
-	// spawn succeeds. The store must accept both calls without
-	// deduplication; the second call's caller will have already
-	// removed the claim slot via RemoveTransientClaim and is now
-	// installing the post-spawn entry.
-	//
-	// Returns non-nil error when the underlying disk write fails. The
-	// scheduler uses the error on the PRE-spawn claim write to ABORT
-	// the fire before launching a child: a claim that did not persist
-	// would leave the spawned child invisible to quiesce, shutdown
-	// cleanup, and the cold-start reaper (PR #243 bot P2#3).
+	// AddTransientPID appends either the pre-launch claim or the original
+	// child row. Both coexist until the scheduler settles the claim.
 	AddTransientPID(p api.TransientPID) error
 
-	// RemoveTransientPID removes ALL entries with the given PID. Used
-	// by the post-Wait drain to remove the real (post-spawn) PID. Real
-	// OS PIDs are unique per live process, so "remove all matching"
-	// cannot collide. Implementations must tolerate "no such PID" as a
-	// no-op rather than an error. NOTE: callers must NOT pass 0 here —
-	// PID=0 claim slots are removed via RemoveTransientClaim, which
-	// matches on identity so two kinds' simultaneous claims don't
-	// collide (PR #243 bot P2#4).
-	RemoveTransientPID(pid int)
+	// RemoveTransientPID removes the exact admitted child row. A different
+	// generation can reuse the PID before an old waiter receives completion.
+	RemoveTransientPID(row api.TransientPID)
 
 	// RemoveTransientClaim removes the single PID=0 claim slot matching
 	// (PID==0, Kind, StartedAt). Used for both the post-spawn claim
@@ -103,34 +86,19 @@ type StateStore interface {
 	RemoveTransientClaim(kind, startedAt string)
 }
 
-// Spawner abstracts the OS-level process launch so tests can inject a
-// synthetic process surface. Production wiring (a later task) maps
-// this to `os/exec.Cmd.Start` + `Wait`.
-//
-// Contract:
-//
-//   - Start launches the timer's command and returns the OS PID
-//     (Windows ProcessId, POSIX pid_t) on success. The returned PID
-//     MUST be > 0 (zero is reserved by the scheduler as the
-//     pre-spawn claim sentinel).
-//   - Start MUST NOT block; the spawn syscall returns immediately
-//     once the process is created.
-//   - Wait blocks until the process identified by `pid` exits. It
-//     returns nil on clean exit (regardless of exit code) and a
-//     non-nil error only when Wait itself fails (e.g. PID never
-//     existed). The scheduler treats either return as "process is
-//     gone, drain the TransientPID".
+// Spawner owns the original process from launch through one observed exit.
 type Spawner interface {
-	Start(t api.MaintenanceTimer) (pid int, err error)
-	Wait(pid int) error
+	// Start calls admit with the created PID and its observed creation time.
+	// A non-nil run transfers custody even when Start returns an error.
+	Start(t api.MaintenanceTimer, admit func(api.TransientPID) error) (*maintenanceRun, error)
+}
 
-	// Kill force-terminates the process tree rooted at pid. The
-	// scheduler calls it when post-spawn real-PID tracking fails: a
-	// running child that cannot be recorded durably must be killed
-	// rather than left as an untracked orphan that quiesce and the
-	// cold-start reaper cannot see (PR #243 bot round-2 P1). Returns nil
-	// when the process is already gone.
-	Kill(pid int) error
+// maintenanceRun binds cleanup to the returned launch, including when the
+// kernel has already reassigned its PID before the scheduler receives exit.
+type maintenanceRun struct {
+	pid  int
+	wait func() error // nil only after confirmed original exit
+	kill func() error // request only; wait confirms settlement
 }
 
 // MaintenanceScheduler evaluates maintenance timers and fans fire
@@ -141,10 +109,12 @@ type MaintenanceScheduler struct {
 	fireHook func(api.MaintenanceTimer)
 
 	// Task 9.2 additions:
-	spawner  Spawner
-	mu       sync.Mutex
-	inflight map[string]struct{} // keyed by maintenanceTimerIdentityKey; entry presence = "fire in progress"
-	clock    func() time.Time    // UTC clock used for StartedAt timestamping in fire(); test-injectable
+	spawner   Spawner
+	graceful  *gracefulCounter
+	mu        sync.Mutex
+	preparing int                 // reservations crossing state publication and launch registration
+	inflight  map[string]struct{} // keyed by maintenanceTimerIdentityKey; entry presence = "fire in progress"
+	clock     func() time.Time    // UTC clock used for StartedAt timestamping in fire(); test-injectable
 
 	// lastFiredCache is the in-process authoritative store for the
 	// last-fired-at timestamp per timer identity. Closes the consultant
@@ -421,42 +391,34 @@ func (s *MaintenanceScheduler) Tick(now time.Time, timers []api.MaintenanceTimer
 // RFC3339Nano UTC cadence timestamp Tick computed; it is persisted
 // ONLY after the child spawns successfully (PR #243 bot P1#3).
 //
-// Ordering (the load-bearing invariant):
-//
-//  1. Per-timer slot acquired (skip + warn-log if busy). The lock
-//     covers ONLY the inflight-map check; we do NOT hold `s.mu` while
-//     calling into the state store or the spawner.
-//  2. PID=0 claim slot written to state, identified by (Kind,
-//     StartedAt). From this moment, an outside observer (including a
-//     goroutine that survives a panic) can see "fire was attempted"
-//     for this Kind. If the claim write fails to persist, ABORT before
-//     spawning — an unrecorded child would be invisible to quiesce,
-//     shutdown, and the cold-start reaper (PR #243 bot P2#3).
-//  3. `Spawner.Start` invoked. On panic, the deferred recovery rolls
-//     back the inflight slot but PRESERVES the PID=0 claim (the
-//     forensic record).
-//  4. On Start failure / bad PID: remove ONLY this claim (by Kind +
-//     StartedAt, not all PID=0 — PR #243 bot P2#4), release the slot,
-//     and do NOT advance fired_at so the next Tick retries (P1#3).
-//  5. On Start success: persist fired_at NOW (cadence advances only
-//     after a real spawn), record the real PID, then remove this
-//     claim. Real PID is added BEFORE the claim is removed so the
-//     child is never absent from state.
-//  6. fireHook invoked for observability AFTER spawn + record.
-//  7. Drain goroutine launched: `Spawner.Wait`, then
-//     `RemoveTransientPID(realPID)`, then release the inflight slot.
-//     Wait MUST return (the contract); the goroutine has a clear exit
-//     condition.
+// The pre-launch claim stays until the actual PID is recorded or the
+// original child exits. The in-memory slot stays until exit is confirmed.
+func (s *MaintenanceScheduler) hasPreparingLaunches() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.preparing != 0
+}
+
 func (s *MaintenanceScheduler) fire(t api.MaintenanceTimer, firedAt, timerKey string) {
 	// Step 1: acquire the per-timer slot.
 	s.mu.Lock()
+	if s.graceful != nil && s.graceful.InProgress() {
+		s.mu.Unlock()
+		return
+	}
 	if _, busy := s.inflight[timerKey]; busy {
 		s.mu.Unlock()
 		log.Printf("severity=warn event=maintenance-fire-skipped-busy kind=%q timer_key=%q", t.Kind, timerKey)
 		return
 	}
 	s.inflight[timerKey] = struct{}{}
+	s.preparing++
 	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.preparing--
+		s.mu.Unlock()
+	}()
 
 	// Step 2: write the PID=0 claim slot BEFORE the spawn syscall.
 	// Spec §"Single-run guard + transient tracking": "Transient child
@@ -479,7 +441,8 @@ func (s *MaintenanceScheduler) fire(t api.MaintenanceTimer, firedAt, timerKey st
 	// Step 3: spawn. Deferred recovery preserves the claim on panic
 	// (the forensic property) while still releasing the inflight slot
 	// so the system doesn't wedge.
-	var pid int
+	var run *maintenanceRun
+	var row api.TransientPID
 	var startErr error
 	func() {
 		defer func() {
@@ -495,77 +458,57 @@ func (s *MaintenanceScheduler) fire(t api.MaintenanceTimer, firedAt, timerKey st
 				panic(r)
 			}
 		}()
-		pid, startErr = s.spawner.Start(t)
+		run, startErr = s.spawner.Start(t, func(child api.TransientPID) error {
+			row = child
+			if err := s.state.AddTransientPID(child); err != nil {
+				log.Printf("severity=error event=maintenance-realpid-write-failed kind=%q pid=%d err=%v killing-child=true", t.Kind, child.PID, err)
+				return err
+			}
+			return nil
+		})
 	}()
 
-	if startErr != nil {
-		// Step 4 (failure): roll back ONLY this claim and release the
-		// slot so the next Tick can retry. fired_at is NOT advanced
-		// (PR #243 bot P1#3) so a transient spawn failure does not
-		// suppress the timer for the rest of the week.
+	if run == nil {
 		s.state.RemoveTransientClaim(t.Kind, startedAt)
 		s.mu.Lock()
 		delete(s.inflight, timerKey)
 		s.mu.Unlock()
-		log.Printf("severity=warn event=maintenance-spawn-error kind=%q err=%v", t.Kind, startErr)
-		return
-	}
-
-	if pid <= 0 {
-		// Defensive: spawner contract violation. Treat as error — same
-		// rollback as startErr, no fired_at advance.
-		s.state.RemoveTransientClaim(t.Kind, startedAt)
-		s.mu.Lock()
-		delete(s.inflight, timerKey)
-		s.mu.Unlock()
-		log.Printf("severity=warn event=maintenance-spawn-bad-pid kind=%q pid=%d", t.Kind, pid)
-		return
-	}
-
-	// Step 5: spawn succeeded. Record the real PID BEFORE removing the
-	// claim so the child is never absent from state. If the real-PID
-	// write fails we can NOT durably track the running child — the PID=0
-	// claim does NOT help, because quiesce and the cold-start reaper
-	// both treat pid<=0 as dead and never kill it (PR #243 bot round-2
-	// P1). Leaving it would make IPC quiesce report drained while the
-	// process runs and orphan it on a supervisor crash. So kill the
-	// child, clear the claim, release the slot, and do NOT advance
-	// fired_at — the window retries on the next tick.
-	if err := s.state.AddTransientPID(api.TransientPID{PID: pid, Kind: t.Kind, StartedAt: startedAt}); err != nil {
-		log.Printf("severity=error event=maintenance-realpid-write-failed kind=%q pid=%d err=%v killing-child=true", t.Kind, pid, err)
-		if kerr := s.spawner.Kill(pid); kerr != nil {
-			log.Printf("severity=error event=maintenance-realpid-write-failed-kill-failed kind=%q pid=%d err=%v", t.Kind, pid, kerr)
+		if startErr != nil {
+			log.Printf("severity=warn event=maintenance-spawn-error kind=%q err=%v", t.Kind, startErr)
+		} else {
+			log.Printf("severity=warn event=maintenance-spawn-bad-pid kind=%q pid=0", t.Kind)
 		}
+		return
+	}
+
+	if startErr != nil {
+		log.Printf("severity=error event=maintenance-start-unsettled kind=%q pid=%d err=%v", t.Kind, run.pid, startErr)
+		if err := run.kill(); err != nil {
+			log.Printf("severity=error event=maintenance-realpid-write-failed-kill-failed kind=%q pid=%d err=%v", t.Kind, run.pid, err)
+		}
+	} else {
 		s.state.RemoveTransientClaim(t.Kind, startedAt)
+		s.persistFiredAt(timerKey, firedAt)
+	}
+
+	go func() {
+		if err := run.wait(); err != nil {
+			log.Printf("severity=error event=maintenance-wait-unconfirmed kind=%q pid=%d err=%v", t.Kind, run.pid, err)
+			return
+		}
+		if row.PID > 0 {
+			s.state.RemoveTransientPID(row)
+		}
+		if startErr != nil {
+			s.state.RemoveTransientClaim(t.Kind, startedAt)
+		}
 		s.mu.Lock()
 		delete(s.inflight, timerKey)
 		s.mu.Unlock()
-		return
+	}()
+	if startErr == nil {
+		s.fireHook(t)
 	}
-	s.state.RemoveTransientClaim(t.Kind, startedAt)
-
-	// Cadence advances only AFTER durable real-PID tracking is
-	// established (PR #243 bot P1#3 + round-2 P1). persistFiredAt also
-	// reconciles the storm-prevention cache (PR #243 bot P1#1).
-	s.persistFiredAt(timerKey, firedAt)
-
-	// Step 6: fire the observability hook AFTER spawn + record.
-	s.fireHook(t)
-
-	// Step 7: drain goroutine. The goroutine has a single exit
-	// condition (Spawner.Wait returning) and updates only state +
-	// the inflight map under s.mu; no `for {}` loop.
-	go func(pid int, key string) {
-		// Wait MUST return per the Spawner contract; we ignore its
-		// error because either path means "process is gone, drain
-		// the entry".
-		_ = s.spawner.Wait(pid)
-
-		s.state.RemoveTransientPID(pid)
-		s.mu.Lock()
-		delete(s.inflight, key)
-		s.mu.Unlock()
-	}(pid, timerKey)
 }
 
 // parseLastFiredOrSynthesise returns either the parsed last_fired_at

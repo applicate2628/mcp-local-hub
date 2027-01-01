@@ -45,6 +45,7 @@ type ProjectHTTPAttachmentPolicyExecution struct {
 }
 
 type ProjectHTTPAttachmentPolicyTransactionOwner interface {
+	VerifyProjectHTTPAttachmentPreimage(context.Context, Client, *ProjectHTTPAttachmentPreparation) error
 	WithProjectHTTPAttachmentPolicyTransaction(context.Context, Client, *ProjectHTTPAttachmentPreparation, func(context.Context, *ProjectHTTPAttachmentPolicyTxn) error) (ProjectHTTPAttachmentPolicyExecution, error)
 }
 
@@ -115,13 +116,34 @@ func (t *ProjectHTTPAttachmentPolicyTxn) Verify(ctx context.Context) error {
 	return t.project.verifyProjectHTTPAttachmentLockHeld(t.preparation)
 }
 
-func (l *lockingClient) WithProjectHTTPAttachmentPolicyTransaction(ctx context.Context, project Client, p *ProjectHTTPAttachmentPreparation, fn func(context.Context, *ProjectHTTPAttachmentPolicyTxn) error) (observed ProjectHTTPAttachmentPolicyExecution, resultErr error) {
+// VerifyProjectHTTPAttachmentPreimage verifies both frozen configs at admission.
+// The write transaction verifies them again after backend locks have settled.
+func (l *lockingClient) VerifyProjectHTTPAttachmentPreimage(ctx context.Context, project Client, p *ProjectHTTPAttachmentPreparation) error {
+	observed, err := l.withProjectHTTPAttachmentPolicy(ctx, project, p, nil)
+	if err != nil {
+		return err
+	}
+	if !observed.BodyEntered || !observed.GlobalReleaseDefined || observed.GlobalReleaseSucceeded == nil || !*observed.GlobalReleaseSucceeded ||
+		!observed.ProjectReleaseDefined || observed.ProjectReleaseSucceeded == nil || !*observed.ProjectReleaseSucceeded {
+		return ErrCodexProjectConfigLockReleaseUnconfirmed
+	}
+	return errors.Join(observed.PrimaryError, observed.CleanupError)
+}
+
+func (l *lockingClient) WithProjectHTTPAttachmentPolicyTransaction(ctx context.Context, project Client, p *ProjectHTTPAttachmentPreparation, fn func(context.Context, *ProjectHTTPAttachmentPolicyTxn) error) (ProjectHTTPAttachmentPolicyExecution, error) {
+	if fn == nil {
+		return ProjectHTTPAttachmentPolicyExecution{PrimaryError: ErrProjectClientInvalid}, ErrProjectClientInvalid
+	}
+	return l.withProjectHTTPAttachmentPolicy(ctx, project, p, fn)
+}
+
+func (l *lockingClient) withProjectHTTPAttachmentPolicy(ctx context.Context, project Client, p *ProjectHTTPAttachmentPreparation, fn func(context.Context, *ProjectHTTPAttachmentPolicyTxn) error) (observed ProjectHTTPAttachmentPolicyExecution, resultErr error) {
 	defer func() {
 		if observed.PrimaryError == nil && observed.CleanupError == nil {
 			observed.PrimaryError = resultErr
 		}
 	}()
-	if l == nil || ctx == nil || fn == nil || p == nil || ctx.Value(projectPolicyTransactionContextKey{}) != nil {
+	if l == nil || ctx == nil || p == nil || ctx.Value(projectPolicyTransactionContextKey{}) != nil {
 		return observed, ErrProjectClientInvalid
 	}
 	global, ok := l.Client.(*codexCLI)
@@ -145,9 +167,19 @@ func (l *lockingClient) WithProjectHTTPAttachmentPolicyTransaction(ctx context.C
 	if err != nil {
 		return observed, err
 	}
-	contextRunner, ok := runner.(CodexProjectConfigContextLockRunner)
-	if !ok {
-		return observed, ErrCodexProjectConfigLockUnavailable
+	var runProject func(context.Context, func() error) (ProjectConfigLockExecution, error)
+	if fn == nil {
+		reader, ok := runner.(CodexProjectConfigContextReadLockRunner)
+		if !ok {
+			return observed, ErrCodexProjectConfigLockUnavailable
+		}
+		runProject = reader.RunReadContext
+	} else {
+		writer, ok := runner.(CodexProjectConfigContextLockRunner)
+		if !ok {
+			return observed, ErrCodexProjectConfigLockUnavailable
+		}
+		runProject = writer.RunMutationContext
 	}
 	txn := &ProjectHTTPAttachmentPolicyTxn{project: local, preparation: p, execution: &observed}
 	txn.ctx = context.WithValue(ctx, projectPolicyTransactionContextKey{}, txn)
@@ -165,7 +197,7 @@ func (l *lockingClient) WithProjectHTTPAttachmentPolicyTransaction(ctx context.C
 			return observed.PrimaryError
 		}
 		txn.global = append([]byte(nil), current...)
-		projectExecution, projectErr := contextRunner.RunMutationContext(txn.ctx, func() error {
+		projectExecution, projectErr := runProject(txn.ctx, func() error {
 			if err := txn.ctx.Err(); err != nil {
 				return err
 			}
@@ -178,9 +210,12 @@ func (l *lockingClient) WithProjectHTTPAttachmentPolicyTransaction(ctx context.C
 			if !bytes.Equal(before, p.before) {
 				return ErrProjectClientPlanStale
 			}
+			observed.BodyEntered = true
+			if fn == nil {
+				return txn.ctx.Err()
+			}
 			txn.active = true
 			defer func() { txn.active = false }()
-			observed.BodyEntered = true
 			return fn(txn.ctx, txn)
 		})
 		observed.ProjectReleaseDefined = projectExecution.ReleaseDefined
@@ -287,6 +322,14 @@ func (l *lockingClient) withSharedStdioReplay(ctx context.Context, sourceName, t
 				}
 				if err := p.ValidateConfiguredGlobalBinding(ctx); err != nil {
 					return err
+				}
+			}
+			// Restoring the original token keeps the original replay proof.
+			if desired == CodexSharedStdioApplied {
+				for _, p := range sources {
+					if err := validateCodexSharedStdioProjectTransport(p.before.projectEntry, target); err != nil {
+						return err
+					}
 				}
 			}
 			entered := false

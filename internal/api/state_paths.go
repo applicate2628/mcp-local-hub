@@ -278,21 +278,21 @@ func posixDirSanityCheck(path string) error {
 	if err != nil {
 		return fmt.Errorf("stat %s: %w", path, err)
 	}
-	if !st.IsDir() {
+	uid, hasUID := statUID(st)
+	return posixDirSanityCheckAttributes(path, st.IsDir(), uint32(st.Mode().Perm()), uid, hasUID)
+}
+
+// posixDirSanityCheckAttributes is also used on a held directory during
+// an existing-only state-root walk, without a stat through its pathname.
+func posixDirSanityCheckAttributes(path string, directory bool, mode uint32, uid int, hasUID bool) error {
+	if !directory {
 		return fmt.Errorf("%s: not a directory", path)
 	}
-	mode := st.Mode().Perm()
 	if mode&0o022 != 0 {
 		return fmt.Errorf("%s: mode %o is group- or world-writable: %w", path, mode, errStateParentInsecure)
 	}
-	// UID check: only meaningful on POSIX. Use the helper exposed
-	// by the platform-specific files (state_paths_unix.go,
-	// state_paths_windows.go) so this file stays buildable on every
-	// platform without conditional compilation.
-	if uid, ok := statUID(st); ok {
-		if uid != os.Getuid() {
-			return fmt.Errorf("%s: owner UID %d != current UID %d: %w", path, uid, os.Getuid(), errStateParentInsecure)
-		}
+	if hasUID && uid != os.Getuid() {
+		return fmt.Errorf("%s: owner UID %d != current UID %d: %w", path, uid, os.Getuid(), errStateParentInsecure)
 	}
 	return nil
 }

@@ -118,6 +118,7 @@ func effectiveHandshakeProtocolVersion(clientProtocolVersion string) string {
 // version mismatch. Empty only when the daemon omitted protocolVersion from
 // its result (then the requested version is the fallback).
 type daemonSessionBinding struct {
+	generation            uint64
 	workspaceKey          string // == api.WorkspaceEntry.WorkspaceKey
 	daemonSessionID       string
 	daemonProtocolVersion string
@@ -152,11 +153,12 @@ type daemonSessionBinding struct {
 // Concurrency: the map is shared across concurrent requests; every
 // access holds mu.
 type daemonSessionStore struct {
-	mu       sync.Mutex
-	bindings map[string]*daemonSessionBinding
-	clock    func() time.Time // injectable; nil -> time.Now
-	lru      *list.List
-	lruIndex map[string]*list.Element
+	generation uint64 // Incremented under mu on every new daemon binding, even if the daemon reuses an ID.
+	mu         sync.Mutex
+	bindings   map[string]*daemonSessionBinding
+	clock      func() time.Time // injectable; nil -> time.Now
+	lru        *list.List
+	lruIndex   map[string]*list.Element
 }
 
 func (st *daemonSessionStore) ensureInitLocked() {
@@ -258,6 +260,10 @@ func (st *daemonSessionStore) now() time.Time {
 // stored on the binding, so a cache hit forwards under the SAME version the
 // session was established with (not the per-request header).
 func (st *daemonSessionStore) lookup(clientSessionID string, wsKey string) (daemonSessionID string, daemonProtocolVersion string, ok bool) {
+	return st.lookupForAttempt(clientSessionID, wsKey, nil)
+}
+
+func (st *daemonSessionStore) lookupForAttempt(clientSessionID, wsKey string, attempt *backendLossAttempt) (daemonSessionID, daemonProtocolVersion string, ok bool) {
 	if clientSessionID == "" {
 		return "", "", false
 	}
@@ -270,7 +276,7 @@ func (st *daemonSessionStore) lookup(clientSessionID string, wsKey string) (daem
 	// Expire-on-read: a binding past its idle TTL is stale (the daemon likely
 	// expired its side already). Drop it so the caller re-handshakes — UNLESS a
 	// reservation is active (reservations > 0): a concurrent workspace-switch
-	// handshake owns this slot (bot PR #251 r4 P2). Removing it here (e.g. a
+	// handshake owns this slot. Removing it here (e.g. a
 	// concurrent request for the OLD workspace racing the switch) would free the
 	// reserved capacity for another fresh id AND delete the serialization state, so
 	// the switch's store() would 429 after it already minted an upstream session.
@@ -289,6 +295,10 @@ func (st *daemonSessionStore) lookup(clientSessionID string, wsKey string) (daem
 	}
 	b.lastSeen = st.now()
 	st.promoteLocked(clientSessionID)
+	// Observe the exact binding returned to the caller under the same lock.
+	if attempt != nil {
+		attempt.daemonGeneration = b.generation
+	}
 	return b.daemonSessionID, b.daemonProtocolVersion, true
 }
 
@@ -312,6 +322,10 @@ func (st *daemonSessionStore) lookup(clientSessionID string, wsKey string) (daem
 // leak); the orphaned UPSTREAM daemon session is reclaimed by the daemon's
 // own idle expiry, and the local store's idle entries by SweepSerenaSessions.
 func (st *daemonSessionStore) store(clientSessionID string, wsKey string, daemonSessionID string, daemonProtocolVersion string) bool {
+	return st.storeForAttempt(clientSessionID, wsKey, daemonSessionID, daemonProtocolVersion, nil)
+}
+
+func (st *daemonSessionStore) storeForAttempt(clientSessionID, wsKey, daemonSessionID, daemonProtocolVersion string, attempt *backendLossAttempt) bool {
 	if clientSessionID == "" || daemonSessionID == "" {
 		return false
 	}
@@ -319,7 +333,7 @@ func (st *daemonSessionStore) store(clientSessionID string, wsKey string, daemon
 	defer st.mu.Unlock()
 	st.ensureInitLocked()
 	prior, existed := st.bindings[clientSessionID]
-	// Finding 2 (Codex PR #251): a fresh id that would breach the cap first
+	// A fresh id that would breach the cap first
 	// reclaims COMPLETED idle-expired bindings, so a long-running router at cap
 	// with idle-expired entries does not 429 a valid new session until the next
 	// periodic sweep. Reclaim is gated on cap pressure (not run on every store) so
@@ -332,7 +346,7 @@ func (st *daemonSessionStore) store(clientSessionID string, wsKey string, daemon
 			return false
 		}
 	}
-	// Finding 1 (Codex PR #251): preserve the in-flight reservation refcount when
+	// Preserve the in-flight reservation refcount when
 	// overwriting an existing placeholder. In the resolveDaemonSession flow a
 	// reserveSlot always precedes this store, so the placeholder already holds the
 	// caller's reservation; a concurrent second caller for the same id may still be
@@ -343,7 +357,12 @@ func (st *daemonSessionStore) store(clientSessionID string, wsKey string, daemon
 	if existed && prior != nil {
 		reservations = prior.reservations
 	}
+	st.generation++
+	if attempt != nil {
+		attempt.daemonGeneration = st.generation
+	}
 	st.bindings[clientSessionID] = &daemonSessionBinding{
+		generation:            st.generation,
 		workspaceKey:          wsKey,
 		daemonSessionID:       daemonSessionID,
 		daemonProtocolVersion: daemonProtocolVersion,
@@ -920,13 +939,13 @@ func (st *daemonSessionStore) resolveDaemonSession(
 	ws *api.WorkspaceEntry,
 	clientProtocolVersion string,
 	upstreamTimeout time.Duration,
-	sessionLive func() bool,
+	sessionLive func() bool, attempt *backendLossAttempt,
 ) (daemonSessionID string, daemonProtocolVersion string, cached bool, err error) {
 	if ws == nil {
 		return "", "", false, fmt.Errorf("resolveDaemonSession: nil workspace")
 	}
 	if clientSessionID != "" {
-		if dsid, dpv, ok := st.lookup(clientSessionID, ws.WorkspaceKey); ok {
+		if dsid, dpv, ok := st.lookupForAttempt(clientSessionID, ws.WorkspaceKey, attempt); ok {
 			return dsid, dpv, true, nil
 		}
 		proceed, inFlight := st.reserveSlot(clientSessionID)
@@ -962,15 +981,15 @@ func (st *daemonSessionStore) resolveDaemonSession(
 		}
 		return "", "", false, errRouterSessionTerminated
 	}
-	// Only record a mapping when BOTH a client session id and a daemon
-	// session id exist. A sessionless daemon (empty dsid) needs no
-	// mapping; a path-only call with no client session id cannot be
-	// looked up later anyway. A workspace switch on the same client session
-	// just overwrites the prior binding locally (Round-9 / Finding 4 — no
-	// eager upstream teardown; the old upstream session ages out on the
-	// daemon's idle clock).
-	if clientSessionID != "" && dsid != "" {
-		if !st.store(clientSessionID, ws.WorkspaceKey, dsid, dpv) {
+	// A path-only call has no client binding to replace. A successful
+	// workspace switch leaves the displaced upstream session to age out.
+	if clientSessionID != "" {
+		if dsid == "" {
+			// A sessionless switch supersedes the prior binding too. Clear
+			// its payload under the reservation so a concurrent handshake
+			// cannot claim the slot until the deferred release removes it.
+			st.unbind(clientSessionID)
+		} else if !st.storeForAttempt(clientSessionID, ws.WorkspaceKey, dsid, dpv, attempt) {
 			bestEffortDeleteDaemonSession(httpClient, upstreamURL, dsid, dpv, upstreamTimeout)
 			return "", "", false, errDaemonSessionStoreFull
 		}

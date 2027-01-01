@@ -16,20 +16,31 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
 
 // Files are acquired using the pinned x/sys/windows NtCreateFile primitive.
 // Directory name guards deny deletion; image/identity guards deny write/delete.
 // Every component is opened relative to its retained parent, never followed.
 func canonicalEntryNativeID(h windows.Handle, directory bool) (canonicalEntryNativeIdentity, error) {
+	id, _, err := canonicalEntryNativeInfo(h, directory)
+	return id, err
+}
+
+func canonicalEntryNativeInfo(h windows.Handle, directory bool) (canonicalEntryNativeIdentity, windows.ByHandleFileInformation, error) {
 	var v windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(h, &v); err != nil {
-		return canonicalEntryNativeIdentity{}, err
+		return canonicalEntryNativeIdentity{}, v, err
 	}
 	if v.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 || (v.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != directory || (!directory && v.NumberOfLinks != 1) {
-		return canonicalEntryNativeIdentity{}, errors.New("canonical entry object is linked, reparse, or wrong kind")
+		return canonicalEntryNativeIdentity{}, v, errors.New("canonical entry object is linked, reparse, or wrong kind")
 	}
-	return canonicalEntryNativeIdentity{v.VolumeSerialNumber, v.FileIndexHigh, v.FileIndexLow}, nil
+	return canonicalEntryNativeIdentity{v.VolumeSerialNumber, v.FileIndexHigh, v.FileIndexLow}, v, nil
+}
+
+func canonicalEntryNativeFileSize(info windows.ByHandleFileInformation) int64 {
+	return int64(info.FileSizeHigh)<<32 | int64(info.FileSizeLow)
 }
 
 func canonicalEntryOpenNative(parent windows.Handle, name string, directory bool, access, share, disposition uint32) (windows.Handle, error) {
@@ -103,21 +114,67 @@ func (o *WindowsCanonicalEntrySetV1) openAbsoluteWithOptions(name string, direct
 // Share only original namespace/handle acquisition across semantic domains.
 // Borrowing is supplied solely by the existing V1 transaction directory owner.
 func canonicalEntryOpenAbsolute(name string, directory bool, leafShare, directoryDisposition uint32, retain func(windows.Handle, string, bool) (*canonicalEntryNativeFile, error), borrow func(*canonicalEntryNativeFile, string) (*canonicalEntryNativeFile, bool, error)) (*canonicalEntryNativeFile, error) {
+	return canonicalEntryOpenAbsoluteWithOpen(name, directory, leafShare, directoryDisposition, retain, borrow, canonicalEntryOpenNative)
+}
+
+func canonicalEntryOpenAbsoluteWithOpen(name string, directory bool, leafShare, directoryDisposition uint32,
+	retain func(windows.Handle, string, bool) (*canonicalEntryNativeFile, error),
+	borrow func(*canonicalEntryNativeFile, string) (*canonicalEntryNativeFile, bool, error),
+	open func(windows.Handle, string, bool, uint32, uint32, uint32) (windows.Handle, error)) (*canonicalEntryNativeFile, error) {
+	return canonicalEntryOpenAbsoluteWithRootResolver(name, directory, leafShare, directoryDisposition, retain, borrow, open, canonicalEntryResolveLocalDriveRoot)
+}
+
+type canonicalEntryLocalDriveRoot interface {
+	NativePath() string
+	VerifyHeld(windows.Handle) error
+}
+
+func canonicalEntryResolveLocalDriveRoot(volume string) (canonicalEntryLocalDriveRoot, error) {
+	if !winvolume.NeedsLocalDriveRoot() {
+		return nil, nil
+	}
+	root, err := winvolume.ResolveLocalDriveRoot(volume)
+	if err != nil {
+		return nil, err
+	}
+	return root, nil
+}
+
+func canonicalEntryOpenAbsoluteWithRootResolver(name string, directory bool, leafShare, directoryDisposition uint32,
+	retain func(windows.Handle, string, bool) (*canonicalEntryNativeFile, error),
+	borrow func(*canonicalEntryNativeFile, string) (*canonicalEntryNativeFile, bool, error),
+	open func(windows.Handle, string, bool, uint32, uint32, uint32) (windows.Handle, error),
+	resolveDriveRoot func(string) (canonicalEntryLocalDriveRoot, error)) (*canonicalEntryNativeFile, error) {
 	volume, parts, err := nativeCanonicalEntryPathParts(name)
 	if err != nil {
 		return nil, err
 	}
 	anchor := `\??\` + volume + `\`
+	var root canonicalEntryLocalDriveRoot
 	if strings.HasPrefix(volume, `\\`) {
 		anchor = `\??\UNC\` + strings.TrimPrefix(volume, `\\`) + `\`
+	} else {
+		root, err = resolveDriveRoot(volume)
+		if err != nil {
+			return nil, fmt.Errorf("resolve canonical entry drive root %q: %w", volume, err)
+		}
+		if root != nil {
+			anchor = root.NativePath()
+		}
 	}
-	h, err := canonicalEntryOpenNative(0, anchor, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, windows.FILE_OPEN)
+	h, err := open(0, anchor, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, windows.FILE_OPEN)
 	if err != nil {
 		return nil, err
 	}
 	parent, err := retain(h, volume+`\`, true)
 	if err != nil {
 		return nil, err
+	}
+	// The acquisition owner now holds the root even if its binding is rejected.
+	if root != nil {
+		if err := root.VerifyHeld(h); err != nil {
+			return nil, fmt.Errorf("verify held canonical entry drive root %q: %w", volume, err)
+		}
 	}
 	path := volume + `\`
 	for i, part := range parts {
@@ -141,7 +198,7 @@ func canonicalEntryOpenAbsolute(name string, directory bool, leafShare, director
 			share = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE
 			disposition = directoryDisposition
 		}
-		h, err = canonicalEntryOpenNative(windows.Handle(parent.file.Fd()), part, isDir, access, share, disposition)
+		h, err = open(windows.Handle(parent.file.Fd()), part, isDir, access, share, disposition)
 		if err != nil {
 			return nil, fmt.Errorf("open original component %q: %w", part, err)
 		}
@@ -162,9 +219,13 @@ func canonicalEntryHashFile(ctx context.Context, f *os.File) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return canonicalEntryHashFileExtent(ctx, f, info.Size())
+}
+
+func canonicalEntryHashFileExtent(ctx context.Context, f *os.File, size int64) (string, error) {
 	h := sha256.New()
-	r := io.NewSectionReader(f, 0, info.Size())
-	buf := make([]byte, 32*1024)
+	r := io.NewSectionReader(f, 0, size)
+	buf := make([]byte, min(32*1024, max(1, size)))
 	for {
 		if err := ctx.Err(); err != nil {
 			return "", err
@@ -499,25 +560,9 @@ func verifyCanonicalEntryProductProcessImage(product *canonicalEntryNativeFile, 
 }
 
 func verifyCanonicalEntryProductProcessImageInNamespace(product *canonicalEntryNativeFile, borrowedProcessHandle uintptr, leafShare uint32, payloadDirectoryLink *canonicalEntryPayloadDirectoryLinkV1, memberDirectories *canonicalEntryMemberDirectoriesV2) error {
-	if borrowedProcessHandle == 0 || windows.Handle(borrowedProcessHandle) == windows.InvalidHandle {
-		return errors.New("missing original process handle")
-	}
-	var actualImagePath string
-	for size := uint32(256); ; {
-		buf := make([]uint16, int(size))
-		n := size
-		err := windows.QueryFullProcessImageName(windows.Handle(borrowedProcessHandle), 0, &buf[0], &n)
-		if err == nil {
-			actualImagePath = windows.UTF16ToString(buf[:n])
-			break
-		}
-		if !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
-			return err
-		}
-		if uint64(size)*2 > uint64(^uint32(0)) || uint64(size)*2 > uint64(int(^uint(0)>>1)) {
-			return err
-		}
-		size *= 2
+	actualImagePath, err := queryCanonicalEntryProcessImagePath(borrowedProcessHandle)
+	if err != nil {
+		return err
 	}
 	probe := &WindowsCanonicalEntrySetV1{payloadDirectoryLink: payloadDirectoryLink, memberDirectories: memberDirectories}
 	f, err := probe.openAbsoluteWithOptions(actualImagePath, false, leafShare, windows.FILE_OPEN)
@@ -525,6 +570,27 @@ func verifyCanonicalEntryProductProcessImageInNamespace(product *canonicalEntryN
 		err = errors.New("actual original process image differs from retained Product")
 	}
 	return errors.Join(err, probe.Close())
+}
+
+func queryCanonicalEntryProcessImagePath(borrowedProcessHandle uintptr) (string, error) {
+	if borrowedProcessHandle == 0 || windows.Handle(borrowedProcessHandle) == windows.InvalidHandle {
+		return "", errors.New("missing original process handle")
+	}
+	for size := uint32(256); ; {
+		buf := make([]uint16, int(size))
+		n := size
+		err := windows.QueryFullProcessImageName(windows.Handle(borrowedProcessHandle), 0, &buf[0], &n)
+		if err == nil {
+			return windows.UTF16ToString(buf[:n]), nil
+		}
+		if !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
+			return "", err
+		}
+		if uint64(size)*2 > uint64(^uint32(0)) || uint64(size)*2 > uint64(int(^uint(0)>>1)) {
+			return "", err
+		}
+		size *= 2
+	}
 }
 
 func (o *WindowsCanonicalEntrySetV1) Close() error {

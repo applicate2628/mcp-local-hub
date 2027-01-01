@@ -63,7 +63,7 @@ func canonicalForCleanup(t *testing.T, raw string) string {
 // stdin, and returns combined stdout+stderr plus the command error.
 func runWorkspacePruneCmd(t *testing.T, stdin string, args ...string) (string, error) {
 	t.Helper()
-	c := newWorkspaceCmd()
+	c := newWorkspaceCmd(nil)
 	buf := &bytes.Buffer{}
 	c.SetOut(buf)
 	c.SetErr(buf)
@@ -92,7 +92,7 @@ func runWorkspacePruneCmdSplit(t *testing.T, stdin string, isTerminal func() boo
 		pruneInputIsTerminal = func(io.Reader) bool { return isTerminal() }
 		t.Cleanup(func() { pruneInputIsTerminal = prev })
 	}
-	c := newWorkspaceCmd()
+	c := newWorkspaceCmd(nil)
 	outBuf := &bytes.Buffer{}
 	errBuf := &bytes.Buffer{}
 	c.SetOut(outBuf)
@@ -113,6 +113,84 @@ func countSerenaRows(t *testing.T) int {
 		t.Fatalf("load: %v", err)
 	}
 	return len(reg.SerenaEntries())
+}
+
+func TestWorkspacePruneRevalidatesAfterConfirmation(t *testing.T) {
+	for _, change := range []string{"directory returned", "activity refreshed", "language added"} {
+		t.Run(change, func(t *testing.T) {
+			withStateDir(t)
+			root := t.TempDir()
+			changed := canonicalForCleanup(t, filepath.Join(root, "changed"))
+			unchanged := canonicalForCleanup(t, filepath.Join(root, "unchanged"))
+			seedSerenaRow(t, changed)
+			seedSerenaRow(t, unchanged)
+			regPath, err := api.DefaultRegistryPath()
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := api.WorkspaceKey(changed)
+			if change == "activity refreshed" {
+				if err := os.Mkdir(changed, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := api.NewRegistry(regPath).PutLastToolsCallAt(key, api.SerenaLanguageSentinel, time.Now().Add(-72*time.Hour)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stdout, stderr, err := runWorkspacePruneCmdSplit(t, "y\n", func() bool {
+				switch change {
+				case "directory returned":
+					if err := os.Mkdir(changed, 0o700); err != nil {
+						t.Fatal(err)
+					}
+				case "activity refreshed":
+					if err := api.NewRegistry(regPath).PutLastToolsCallAt(key, api.SerenaLanguageSentinel, time.Now()); err != nil {
+						t.Fatal(err)
+					}
+				case "language added":
+					reg := api.NewRegistry(regPath)
+					unlock, err := reg.Lock()
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer assertRegistryReleased(t, unlock)
+					if err := reg.Load(); err != nil {
+						t.Fatal(err)
+					}
+					if err := reg.PutLSP(api.WorkspaceEntry{WorkspaceKey: key, WorkspacePath: changed, Language: "go"}); err != nil {
+						t.Fatal(err)
+					}
+					if err := reg.Save(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return true
+			}, "--json", "--backend=serena", "--idle=48h")
+			if err != nil {
+				t.Fatalf("prune: %v\n%s", err, stderr)
+			}
+			var removed []prunePlanReport
+			if err := json.Unmarshal([]byte(stdout), &removed); err != nil {
+				t.Fatal(err)
+			}
+			if len(removed) != 1 || removed[0].Workspace != unchanged || removed[0].SerenaRemoved != 1 {
+				t.Errorf("reports = %s, want only unchanged workspace removed", stdout)
+			}
+			if !strings.Contains(stderr, "skipped") || !strings.Contains(stderr, "changed since preview") {
+				t.Errorf("expected stale selection diagnostic, got %s", stderr)
+			}
+			live := api.NewRegistry(regPath)
+			if err := live.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if row, ok := live.GetSerena(key); !ok || row.PendingSerenaRemoval {
+				t.Errorf("changed row was not preserved: %+v, present=%t", row, ok)
+			}
+			if _, ok := live.GetSerena(api.WorkspaceKey(unchanged)); ok {
+				t.Error("unchanged row remains registered")
+			}
+		})
+	}
 }
 
 // TestWorkspacePrune_DryRunListsWithoutMutation seeds a deleted-dir orphan and
@@ -289,6 +367,72 @@ func TestWorkspacePrune_IdleAddsCandidates(t *testing.T) {
 	}
 }
 
+func TestWorkspacePrune_IdleUsesMostRecentActivityAcrossRows(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		name   string
+		serena time.Time
+		lsp    time.Time
+	}{
+		{name: "active LSP after stale Serena", serena: now.Add(-72 * time.Hour), lsp: now.Add(-1 * time.Hour)},
+		{name: "active Serena before stale LSP", serena: now.Add(-1 * time.Hour), lsp: now.Add(-72 * time.Hour)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withStateDir(t)
+			workspace := t.TempDir()
+			canonical := canonicalForCleanup(t, workspace)
+			regPath, err := api.DefaultRegistryPath()
+			if err != nil {
+				t.Fatalf("DefaultRegistryPath: %v", err)
+			}
+			reg := api.NewRegistry(regPath)
+			unlock, err := reg.Lock()
+			if err != nil {
+				t.Fatalf("registry lock: %v", err)
+			}
+			release := func() {
+				if unlock != nil {
+					assertRegistryReleased(t, unlock)
+					unlock = nil
+				}
+			}
+			defer release()
+			if err := reg.Load(); err != nil {
+				release()
+				t.Fatalf("registry load: %v", err)
+			}
+			key := api.WorkspaceKey(canonical)
+			if err := reg.PutSerena(api.WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: api.SerenaLanguageSentinel,
+				Backend: "serena", Port: 9121, TaskName: api.SerenaTaskNameForWorkspace(canonical), LastToolsCallAt: tc.serena,
+			}); err != nil {
+				release()
+				t.Fatalf("PutSerena: %v", err)
+			}
+			if err := reg.PutLSP(api.WorkspaceEntry{
+				WorkspaceKey: key, WorkspacePath: canonical, Language: "go", Backend: "gopls-mcp", Port: 9424,
+				TaskName: api.LSPTaskNameForWorkspaceLanguage(key, "go"), LastToolsCallAt: tc.lsp,
+			}); err != nil {
+				release()
+				t.Fatalf("PutLSP: %v", err)
+			}
+			if err := reg.Save(); err != nil {
+				release()
+				t.Fatalf("registry save: %v", err)
+			}
+			release()
+
+			out, err := runWorkspacePruneCmd(t, "", "--idle", "48h", "--dry-run")
+			if err != nil {
+				t.Fatalf("idle dry-run: %v\n%s", err, out)
+			}
+			if !strings.Contains(out, "No orphaned workspaces") || strings.Contains(out, string(api.OrphanReasonIdle)) {
+				t.Fatalf("workspace with recent activity in either row must stay; output:\n%s", out)
+			}
+		})
+	}
+}
+
 // TestWorkspacePrune_NoOrphansReportsClean asserts a registry with only a live
 // workspace reports no orphans and exits 0.
 func TestWorkspacePrune_NoOrphansReportsClean(t *testing.T) {
@@ -435,7 +579,8 @@ func TestWorkspacePrune_PartialReportRecordedOnError(t *testing.T) {
 	// supervisor-intent teardown errored): a non-nil report with LSPRemoved
 	// populated returned ALONGSIDE the error.
 	prev := pruneWorkspaceFn
-	pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, error) {
+	pruneWorkspaceFn = func(candidate api.WorkspacePruneCandidate, backend string) (*api.PruneReport, error) {
+		workspacePath := candidate.Workspace()
 		return &api.PruneReport{
 			Workspace:    workspacePath,
 			WorkspaceKey: api.WorkspaceKey(workspacePath),
@@ -471,7 +616,8 @@ func TestWorkspacePrune_PartialReportRecordedOnError_JSON(t *testing.T) {
 	seedSerenaRow(t, gone)
 
 	prev := pruneWorkspaceFn
-	pruneWorkspaceFn = func(workspacePath, backend string) (*api.PruneReport, error) {
+	pruneWorkspaceFn = func(candidate api.WorkspacePruneCandidate, backend string) (*api.PruneReport, error) {
+		workspacePath := candidate.Workspace()
 		return &api.PruneReport{
 			Workspace:    workspacePath,
 			WorkspaceKey: api.WorkspaceKey(workspacePath),

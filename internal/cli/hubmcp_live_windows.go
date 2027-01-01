@@ -15,7 +15,8 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
-func queryInstalledAggregateStatus(parent context.Context, input windowsCanonicalEntryCommandInput) (status api.RouteAggregateStatus, retErr error) {
+func queryInstalledAggregateStatus[T any](parent context.Context, input windowsCanonicalEntryCommandInput, query func(context.Context, string, api.SupervisorLockOwner, api.SupervisorProcessIdentityV1, func(context.Context) error) (T, error)) (status T, retErr error) {
+	var zero T
 	if input.bindingErr != nil || input.binding.BuildID() == "" {
 		return status, api.ErrSupervisorIPCUnavailable
 	}
@@ -35,7 +36,7 @@ func queryInstalledAggregateStatus(parent context.Context, input windowsCanonica
 			retErr = api.ErrSupervisorIPCUnavailable
 		}
 		if retErr != nil {
-			status = api.RouteAggregateStatus{}
+			status = zero
 		}
 	}()
 	if err != nil {
@@ -68,7 +69,7 @@ func queryInstalledAggregateStatus(parent context.Context, input windowsCanonica
 			retErr = api.ErrSupervisorIPCUnavailable
 		}
 		if retErr != nil {
-			status = api.RouteAggregateStatus{}
+			status = zero
 		}
 	}()
 	// Admission has two different outcomes: current installed file objects
@@ -123,7 +124,7 @@ func queryInstalledAggregateStatus(parent context.Context, input windowsCanonica
 		api.ValidateSupervisorStatusServerIdentityV1(owner, peer, caller.UserSID, caller.SessionID, set.Product.Path) != nil {
 		return status, api.ErrSupervisorControlPeerIdentity
 	}
-	return api.QuerySupervisorAggregateStatus(ctx, stateDir, owner, peer, check)
+	return query(ctx, stateDir, owner, peer, check)
 }
 
 func aggregateStatusUnavailable(ctx context.Context) error {

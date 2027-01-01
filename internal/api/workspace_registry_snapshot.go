@@ -19,12 +19,12 @@ type RegistrySnapshotObserver struct {
 	path     string
 	readOnly bool
 	loaded   bool
-	info     os.FileInfo
+	info     stateCacheStamp
 	bytes    []byte
 	current  *registrySnapshotGeneration
 	lookups  uint8
 	// Deterministic package-test seams; production leaves these nil.
-	readFnForTest func(string, func(string, string, map[string]any) error) ([]byte, error)
+	readFnForTest stateCacheReadFunc
 	barrier       *registrySnapshotTestBarrier
 }
 
@@ -47,11 +47,12 @@ type RegistrySnapshotView struct{ generation *registrySnapshotGeneration }
 // RegistrySnapshotCandidate contains only value metadata needed for routing.
 // Its private identity prevents materialization against another generation.
 type RegistrySnapshotCandidate struct {
-	generation    *registrySnapshotGeneration
-	index         int
-	WorkspaceKey  string
-	WorkspacePath string
-	Language      string
+	generation      *registrySnapshotGeneration
+	index           int
+	WorkspaceKey    string
+	WorkspacePath   string
+	ProjectSelector string
+	Language        string
 }
 
 func (v RegistrySnapshotView) SerenaCount() int {
@@ -97,7 +98,7 @@ func (v RegistrySnapshotView) candidateAt(indices []int, i int) (RegistrySnapsho
 	index := indices[i]
 	row := v.generation.rows[index]
 	return RegistrySnapshotCandidate{generation: v.generation, index: index,
-		WorkspaceKey: row.WorkspaceKey, WorkspacePath: row.WorkspacePath, Language: row.Language}, true
+		WorkspaceKey: row.WorkspaceKey, WorkspacePath: row.WorkspacePath, ProjectSelector: row.ProjectSelector, Language: row.Language}, true
 }
 
 func (v RegistrySnapshotView) Materialize(candidate RegistrySnapshotCandidate) (WorkspaceEntry, bool) {
@@ -122,8 +123,6 @@ func newRegistrySnapshotGeneration(rows []WorkspaceEntry) *registrySnapshotGener
 	})
 	return g
 }
-
-const registrySnapshotCompareEvery = 32
 
 // SetPrepublicationBarrierForTest installs a one-shot, channel-only pause.
 // It receives no row or byte pointers and must be set before concurrent calls.
@@ -156,11 +155,11 @@ func (o *RegistrySnapshotObserver) ObserveView() (view RegistrySnapshotView, sta
 	o.mu.Lock()
 	defer o.mu.Unlock()
 
-	info, err := os.Stat(o.path)
+	info, err := statStateCacheFile(o.path)
 	if err != nil {
 		return o.statFailure(err)
 	}
-	if o.loaded && sameRegistryFileInfo(o.info, info) && o.lookups < registrySnapshotCompareEvery-1 {
+	if o.loaded && o.info.matches(info) && o.lookups < stateCacheCompareEvery-1 {
 		o.lookups++
 		return RegistrySnapshotView{o.current}, "", nil
 	}
@@ -180,63 +179,42 @@ func (o *RegistrySnapshotObserver) ObserveView() (view RegistrySnapshotView, sta
 		}()
 	}
 
-	// An atomic replacement between stat and anchored read must not borrow the
-	// later path's metadata. Retry under this same mutex with a finite bound.
-	for attempt := 0; attempt < 3; attempt++ {
-		before, statErr := os.Stat(o.path)
-		if statErr != nil {
-			return o.statFailure(statErr)
+	before := info
+	if !o.readOnly {
+		// The registry may have changed while waiting for the writer.
+		before, err = statStateCacheFile(o.path)
+		if err != nil {
+			return o.statFailure(err)
 		}
-		// On Windows Stat can defer resolving the file ID until SameFile.
-		// Resolve it before the read, while the observed file is still current.
-		if !os.SameFile(before, before) {
-			return o.failure("registry_snapshot_read_failed", fmt.Errorf("cannot resolve registry file identity"))
-		}
-		read := ReadStateFileInodeAnchoredWithAuditSink
-		if o.readFnForTest != nil {
-			read = o.readFnForTest
-		}
-		data, readErr := read(o.path, o.registry.auditSink)
-		if readErr != nil {
-			if registrySnapshotMissing(readErr) {
-				return o.clearAbsent()
-			}
-			return o.failure("registry_snapshot_read_failed", readErr)
-		}
-		after, statErr := os.Stat(o.path)
-		if statErr != nil {
-			return o.statFailure(statErr)
-		}
-		if !sameRegistryFileInfo(before, after) {
-			continue
-		}
-		if o.loaded && bytes.Equal(o.bytes, data) {
-			o.info = after
-			o.lookups = 0
-			return RegistrySnapshotView{o.current}, "", nil
-		}
-		_, rows, parseErr := decodeRegistryBytes(data, o.path)
-		if parseErr != nil {
-			return o.failure("registry_snapshot_parse_failed", parseErr)
-		}
-		if o.barrier != nil {
-			barrier := o.barrier
-			o.barrier = nil
-			close(barrier.reached)
-			<-barrier.release
-		}
-		o.bytes = data
-		o.current = newRegistrySnapshotGeneration(rows)
-		o.info = after
-		o.loaded = true
+	}
+	data, readErr := before.read(o.path, o.registry.auditSink, o.readFnForTest)
+	if errors.Is(readErr, errStateCacheChanged) {
+		return o.failure("registry_snapshot_churn", fmt.Errorf("registry changed during anchored read"))
+	}
+	if readErr != nil {
+		return o.statFailure(readErr)
+	}
+	if o.loaded && bytes.Equal(o.bytes, data) {
+		o.info = before
 		o.lookups = 0
 		return RegistrySnapshotView{o.current}, "", nil
 	}
-	return o.failure("registry_snapshot_churn", fmt.Errorf("registry changed during anchored read"))
-}
-
-func sameRegistryFileInfo(a, b os.FileInfo) bool {
-	return a != nil && b != nil && os.SameFile(a, b) && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime())
+	_, rows, parseErr := decodeRegistryBytes(data, o.path)
+	if parseErr != nil {
+		return o.failure("registry_snapshot_parse_failed", parseErr)
+	}
+	if o.barrier != nil {
+		barrier := o.barrier
+		o.barrier = nil
+		close(barrier.reached)
+		<-barrier.release
+	}
+	o.bytes = data
+	o.current = newRegistrySnapshotGeneration(rows)
+	o.info = before
+	o.loaded = true
+	o.lookups = 0
+	return RegistrySnapshotView{o.current}, "", nil
 }
 
 func registrySnapshotMissing(err error) bool {
@@ -252,7 +230,7 @@ func (o *RegistrySnapshotObserver) statFailure(err error) (RegistrySnapshotView,
 
 func (o *RegistrySnapshotObserver) clearAbsent() (RegistrySnapshotView, string, error) {
 	o.loaded = false
-	o.info = nil
+	o.info = stateCacheStamp{}
 	o.bytes = nil
 	o.current = nil
 	o.lookups = 0
@@ -260,6 +238,8 @@ func (o *RegistrySnapshotObserver) clearAbsent() (RegistrySnapshotView, string, 
 }
 
 func (o *RegistrySnapshotObserver) failure(id string, err error) (RegistrySnapshotView, string, error) {
+	// Keep the last good view available but require a new anchored read.
+	o.lookups = stateCacheCompareEvery - 1
 	o.report(id, err)
 	return RegistrySnapshotView{o.current}, id, err
 }
