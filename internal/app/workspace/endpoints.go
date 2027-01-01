@@ -54,7 +54,7 @@ func ValidLanguage(language string) bool {
 // ReadEndpoints returns one observation of the project's ready MCP endpoints.
 // It does not activate a service or make client-specific configuration choices.
 func (r *Reader) ReadEndpoints(ctx context.Context, query Query) (Endpoints, error) {
-	return r.resolve(ctx, query, nil, r.readyPorts)
+	return r.resolve(ctx, query, r.readyPorts)
 }
 
 type endpointPorts struct {
@@ -73,7 +73,7 @@ type projectSelection struct {
 	registrations  []projectRegistration
 }
 
-func (r *Reader) resolve(ctx context.Context, query Query, discoveryLanguages []string, ports func(context.Context) (endpointPorts, error)) (Endpoints, error) {
+func (r *Reader) resolve(ctx context.Context, query Query, ports func(context.Context) (endpointPorts, error)) (Endpoints, error) {
 	if err := ctx.Err(); err != nil {
 		return Endpoints{}, err
 	}
@@ -100,7 +100,7 @@ func (r *Reader) resolve(ctx context.Context, query Query, discoveryLanguages []
 	if err != nil {
 		return Endpoints{}, fmt.Errorf("resolve project root: %w", err)
 	}
-	selected, err := resolveSelection(root, query.Languages, discoveryLanguages, resolver)
+	selected, err := resolveSelection(root, query.Languages, resolver)
 	if err != nil {
 		return Endpoints{}, err
 	}
@@ -118,7 +118,7 @@ func (r *Reader) resolve(ctx context.Context, query Query, discoveryLanguages []
 
 	// Open a fresh observation after port resolution so a removed or replaced
 	// registration is never borrowed from the earlier generation.
-	current, err := resolveSelection(root, query.Languages, discoveryLanguages, resolver)
+	current, err := resolveSelection(root, query.Languages, resolver)
 	if err != nil {
 		return Endpoints{}, fmt.Errorf("recheck project registration: %w", err)
 	}
@@ -132,7 +132,7 @@ func (r *Reader) resolve(ctx context.Context, query Query, discoveryLanguages []
 	return makeEndpoints(selected, selectedPorts), nil
 }
 
-func resolveSelection(root string, languages, discoveryLanguages []string, resolver *lsp_routing.WorkspaceResolver) (projectSelection, error) {
+func resolveSelection(root string, languages []string, resolver *lsp_routing.WorkspaceResolver) (projectSelection, error) {
 	observer, err := api.NewProjectBindingObserver()
 	if err != nil {
 		return projectSelection{}, err
@@ -145,7 +145,9 @@ func resolveSelection(root string, languages, discoveryLanguages []string, resol
 		return projectSelection{}, fmt.Errorf("project binding registry unavailable (%s)", state)
 	}
 	if resolver != nil {
-		root, err = resolver.ProjectBindingRootFromView(root, discoveryLanguages, view)
+		// Language filters select capabilities only after the nearest project
+		// has been identified. They cannot hide a different project's marker.
+		root, err = resolver.ProjectBindingRootFromView(root, nil, view)
 		if err != nil {
 			return projectSelection{}, err
 		}

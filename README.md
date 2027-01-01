@@ -57,11 +57,11 @@ Use a Hub build that includes project routing and a workspace registered for the
 mcphub workspace endpoints --language clangd
 ~~~
 
-Use the JSON URLs in the project's configuration for your MCP client. For Codex, preview and explicitly create a project profile:
+Both commands select the nearest project before filtering languages. Omit `--language` to include all registered languages or repeat it to select several. For Codex, preview the project profile before creating it.
 
 ~~~powershell
-mcphub workspace codex-profile --language clangd
-mcphub workspace codex-profile --language clangd --apply
+mcphub workspace codex-profile
+mcphub workspace codex-profile --apply
 ~~~
 
 If the project already has a `.codex/config.toml` with different contents, review the preview and update the affected entries yourself. Trust the project in Codex and open a session there to load its configuration. See the [CLI reference](docs/cli-reference.md#project-endpoints-and-codex-profiles) for command options and [Codex project routing](docs/superpowers/specs/2026-12-28-codex-project-routing.md) for registration migration and routing limits.

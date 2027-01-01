@@ -12,7 +12,7 @@ import (
 // PlanCodexEndpoints preserves the profile adapter's explicit port overrides
 // and configured fallback. A profile may describe endpoints before startup.
 func (r *Reader) PlanCodexEndpoints(ctx context.Context, query Query, routePort, buildPort int) (Endpoints, error) {
-	return r.resolve(ctx, query, query.Languages, func(ctx context.Context) (endpointPorts, error) {
+	return r.resolve(ctx, query, func(ctx context.Context) (endpointPorts, error) {
 		return r.codexPorts(ctx, routePort, buildPort)
 	})
 }
