@@ -40,7 +40,7 @@ func stateCacheOpenedStamp(leaf stateCacheLeaf) (stateCacheStamp, error) {
 // which time the name can refer to a different file. Capture ID and metadata
 // on one attributes-only handle. The ordinary reader still owns policy and data.
 func statStateCacheFile(path string) (stamp stateCacheStamp, retErr error) {
-	name, err := windows.UTF16PtrFromString(winvolume.Win32Path(path))
+	name, err := windows.UTF16PtrFromString(winvolume.StatePath(path))
 	if err != nil {
 		return stamp, err
 	}

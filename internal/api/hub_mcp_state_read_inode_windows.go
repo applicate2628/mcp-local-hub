@@ -111,7 +111,7 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 	}
 	parentDir := filepath.Dir(path)
 
-	parentDirW, err := windows.UTF16PtrFromString(winvolume.Win32Path(parentDir))
+	parentDirW, err := windows.UTF16PtrFromString(winvolume.StatePath(parentDir))
 	if err != nil {
 		return nil, fmt.Errorf("utf16 parent %q: %w", parentDir, err)
 	}
