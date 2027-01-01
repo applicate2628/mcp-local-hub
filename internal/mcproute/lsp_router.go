@@ -352,7 +352,7 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	default:
 		if strings.HasPrefix(tb.Method, "notifications/") {
-			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout, projectWorkspace, scope)
+			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout, projectWorkspace, projectSession, scope)
 			return
 		}
 	}
@@ -382,6 +382,12 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if deps.ProjectDemand != nil {
+			finish, ok := projectSession.BeginProjectOperation()
+			if !ok {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
+			}
+			defer finish()
 			release, allowed := acquireLSPProjectOperation(w, r, tb.ID, deps, scope, projectSession, *workspace, upstreamTimeout)
 			if !allowed {
 				return
@@ -875,6 +881,7 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	sessionID string,
 	upstreamTimeout time.Duration,
 	projectWorkspace *api.WorkspaceEntry,
+	projectSession *lsp_routing.ProjectSession,
 	scope lsp_routing.ProjectScope,
 ) {
 	if !isJSONRPCNotificationID(tb.ID) {
@@ -901,6 +908,15 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	// closing its connection right after the 202.
 	upstreamURL := upstreamURLFn(projectWorkspace)
 	if upstreamURL != "" {
+		var finish func()
+		if projectSession != nil && deps.ProjectDemand != nil {
+			var managed bool
+			finish, managed = projectSession.BeginProjectNotification(*projectWorkspace)
+			if managed && finish == nil {
+				w.WriteHeader(http.StatusAccepted)
+				return
+			}
+		}
 		hdrs := map[string]string{
 			"Content-Type":         r.Header.Get("Content-Type"),
 			"Accept":               r.Header.Get("Accept"),
@@ -920,6 +936,9 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 		fwdCtx, cancel := cleanupContext(upstreamTimeout)
 		go func() {
 			defer cancel()
+			if finish != nil {
+				defer finish()
+			}
 			forwardLSPNotificationDetached(fwdCtx, httpClient, upstreamURL, method, hdrs, body, port, auditFn, scope)
 		}()
 	}

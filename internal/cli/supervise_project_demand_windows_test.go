@@ -35,6 +35,7 @@ const (
 	nativeProjectDemandOccupiedFile = "demand-check-occupied-port"
 	nativeProjectDemandGoplsFile    = "demand-call-gopls"
 	nativeProjectDemandModulePrefix = "fixture.invalid/"
+	nativeProjectDemandIdleEnv      = "MCPHUB_TEST_DEMAND_IDLE"
 )
 
 func TestRouteProjectDemandNativeWindows(t *testing.T) {
@@ -82,8 +83,9 @@ type nativeProjectDemandFixture struct {
 	active       string
 	dormant      string
 	terminated   atomic.Int32
-	checkProcess func(*testing.T, bool)
+	checkProcess func(*testing.T, bool, int32)
 	organic      bool
+	idle         bool
 }
 
 func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, product string) *nativeProjectDemandFixture {
@@ -159,6 +161,10 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		t.Fatal(err)
 	}
 	organic := product != "" && os.Getenv("MCPHUB_TEST_DEMAND_GOPLS") == "1"
+	idle := product != "" && os.Getenv(nativeProjectDemandIdleEnv) == "1"
+	if idle && !organic {
+		t.Fatalf("%s requires MCPHUB_TEST_DEMAND_GOPLS=1", nativeProjectDemandIdleEnv)
+	}
 	if organic {
 		if _, err := exec.LookPath("gopls"); err != nil {
 			t.Fatalf("MCPHUB_TEST_DEMAND_GOPLS requires gopls on PATH: %v", err)
@@ -178,7 +184,7 @@ func newNativeProjectDemandFixture(t *testing.T, fixtureDir, stateDir, exe, prod
 		publishNativeProjectDemandPhase(t, fixtureDir, nativeProjectDemandGoplsFile)
 	}
 
-	f := &nativeProjectDemandFixture{active: descriptors[0].TaskName, dormant: descriptors[1].TaskName, organic: organic}
+	f := &nativeProjectDemandFixture{active: descriptors[0].TaskName, dormant: descriptors[1].TaskName, organic: organic, idle: idle}
 	h := newLoopStaleExitHarness(t, f.active)
 	f.h = h
 	t.Cleanup(h.ctrl.projectDemandWorkers.join)
@@ -271,6 +277,22 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 		publishNativeProjectDemandPhase(t, dir, "call-route-tool")
 	}
 	awaitNativeProjectDemandPhase(t, ctx, dir, "operation-released")
+	f.checkHeldProcess(t, 1)
+	publishNativeProjectDemandPhase(t, dir, "release-consumer")
+	awaitNativeProjectDemandPhase(t, ctx, dir, "consumer-released")
+	f.checkSettledProcess(t, 1)
+	if f.idle {
+		publishNativeProjectDemandPhase(t, dir, "resume-route-session")
+		awaitNativeProjectDemandPhase(t, ctx, dir, "resumed-operation-released")
+		f.checkHeldProcess(t, 2)
+		publishNativeProjectDemandPhase(t, dir, "delete-resumed-session")
+		awaitNativeProjectDemandPhase(t, ctx, dir, "resumed-consumer-released")
+		f.checkSettledProcess(t, 2)
+	}
+}
+
+func (f *nativeProjectDemandFixture) checkHeldProcess(t *testing.T, launches int32) {
+	t.Helper()
 	demand := &f.h.ctrl.projectDemand
 	demand.mu.Lock()
 	generation := demand.byTask[f.active]
@@ -278,22 +300,26 @@ func (f *nativeProjectDemandFixture) verify(t *testing.T, ctx context.Context, d
 		len(generation.consumers) == 1 && len(generation.operations) == 0
 	dormant := demand.byTask[f.dormant] != nil
 	demand.mu.Unlock()
-	if !held || dormant || f.h.spawnCalls.Load() != 1 || f.terminated.Load() != 0 {
-		t.Fatalf("operation release did not leave one live consumer: held=%t dormant=%t launches=%d terminations=%d",
-			held, dormant, f.h.spawnCalls.Load(), f.terminated.Load())
+	if !held || dormant || f.h.spawnCalls.Load() != launches || f.terminated.Load() != launches-1 {
+		t.Fatalf("operation release did not leave one live consumer in launch %d: held=%t dormant=%t launches=%d terminations=%d",
+			launches, held, dormant, f.h.spawnCalls.Load(), f.terminated.Load())
 	}
 	if f.checkProcess != nil {
-		f.checkProcess(t, true)
+		f.checkProcess(t, true, launches)
 	}
-	publishNativeProjectDemandPhase(t, dir, "release-consumer")
-	awaitNativeProjectDemandPhase(t, ctx, dir, "consumer-released")
+}
+
+func (f *nativeProjectDemandFixture) checkSettledProcess(t *testing.T, launches int32) {
+	t.Helper()
+	demand := &f.h.ctrl.projectDemand
 	state, _ := f.h.ctrl.GetSMState(f.active)
-	if state != api.StIdle || demand.current(f.active) != nil || f.h.spawnCalls.Load() != 1 || f.terminated.Load() != 1 {
-		t.Fatalf("last release did not settle project custody: state=%s launches=%d terminations=%d",
-			state, f.h.spawnCalls.Load(), f.terminated.Load())
+	if state != api.StIdle || demand.current(f.active) != nil || demand.current(f.dormant) != nil ||
+		f.h.spawnCalls.Load() != launches || f.terminated.Load() != launches {
+		t.Fatalf("last release did not settle project custody for launch %d: state=%s launches=%d terminations=%d",
+			launches, state, f.h.spawnCalls.Load(), f.terminated.Load())
 	}
 	if f.checkProcess != nil {
-		f.checkProcess(t, false)
+		f.checkProcess(t, false, launches)
 	}
 }
 
@@ -441,12 +467,43 @@ func runNativeProjectDemandPublicRoute(t *testing.T, ctx context.Context, dir st
 	publishNativeProjectDemandPhase(t, dir, "route-tools-listed")
 	awaitNativeProjectDemandPhase(t, ctx, dir, "call-route-tool")
 
-	_, raw = request("go_workspace", http.MethodPost, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"go_workspace","arguments":{}}}`, http.StatusOK)
-	checkNativeProjectDemandGoWorkspace(t, readNativeProjectDemandRouteResult(t, raw, "go_workspace", "3"))
+	callWorkspace := func(id string) {
+		t.Helper()
+		_, raw := request("go_workspace", http.MethodPost, `{"jsonrpc":"2.0","id":`+id+`,"method":"tools/call","params":{"name":"go_workspace","arguments":{}}}`, http.StatusOK)
+		checkNativeProjectDemandGoWorkspace(t, readNativeProjectDemandRouteResult(t, raw, "go_workspace", id))
+	}
+	activityStarted := time.Now()
+	callWorkspace("3")
+	activityFinished := time.Now()
+	idle := os.Getenv(nativeProjectDemandIdleEnv) == "1"
+	const idleTTL = daemon.DefaultLSPIdleBackendTTL
+	if idle && stores.lsp.ReleaseIdleProjectConsumers(activityStarted.Add(idleTTL-time.Nanosecond), idleTTL) != 0 {
+		t.Fatal("idle sweep released the public Route session before its demand deadline")
+	}
 	publishNativeProjectDemandPhase(t, dir, "operation-released")
 	awaitNativeProjectDemandPhase(t, ctx, dir, "release-consumer")
+	if idle {
+		// Bracket the actual activity timestamp with the completed HTTP call.
+		// Advance only the sweep event clock. The session and proxy run normally.
+		if released := stores.lsp.ReleaseIdleProjectConsumers(activityFinished.Add(idleTTL), idleTTL); released != 1 {
+			t.Fatalf("idle sweep released %d Route consumers, want 1", released)
+		}
+		publishNativeProjectDemandPhase(t, dir, "consumer-released")
+		awaitNativeProjectDemandPhase(t, ctx, dir, "resume-route-session")
+		callWorkspace("4")
+		current, err := api.ResolveProjectDemandBinding(ctx, row.ProjectSelector, row.Language)
+		if err != nil || current.LSPRegistrationID != row.LSPRegistrationID || current.Port != row.Port || current.WorkspacePath != row.WorkspacePath {
+			t.Fatalf("resumed Route session changed the active workspace registration: %v", err)
+		}
+		publishNativeProjectDemandPhase(t, dir, "resumed-operation-released")
+		awaitNativeProjectDemandPhase(t, ctx, dir, "delete-resumed-session")
+	}
 	request("session DELETE", http.MethodDelete, "", http.StatusNoContent)
-	publishNativeProjectDemandPhase(t, dir, "consumer-released")
+	if idle {
+		publishNativeProjectDemandPhase(t, dir, "resumed-consumer-released")
+	} else {
+		publishNativeProjectDemandPhase(t, dir, "consumer-released")
+	}
 	awaitNativeProjectDemandPhase(t, ctx, dir, "release")
 }
 

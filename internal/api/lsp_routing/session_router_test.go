@@ -28,6 +28,342 @@ func (ctx *projectConsumerWaitObserved) Done() <-chan struct{} {
 	return ctx.Context.Done()
 }
 
+func TestLSPProjectDemandIdleReleaseUsesLastOperationAndKeepsRegistration(t *testing.T) {
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	router := NewSessionRouterWithClock(func() time.Time { return now })
+	t.Cleanup(router.CloseProjectSessions)
+	scope := ProjectScope{Selector: "project", Language: "go"}
+	id := router.OpenProjectSession("id", scope)
+	session := router.FindProjectSession(id, scope)
+	ws := api.WorkspaceEntry{LSPRegistrationID: "registration", Port: 41001}
+	const idle = time.Minute
+	var acquisitions, releases atomic.Int32
+	acquire := func(context.Context) (func(), error) {
+		acquisitions.Add(1)
+		return func() { releases.Add(1) }, nil
+	}
+	begin := func() func() {
+		t.Helper()
+		finish, ok := session.BeginProjectOperation()
+		if !ok {
+			t.Fatal("current session did not admit an operation")
+		}
+		return finish
+	}
+	first, second := begin(), begin()
+	if managed, err := session.AcquireConsumer(t.Context(), ws, acquire); !managed || err != nil {
+		t.Fatalf("acquisition managed=%v err=%v", managed, err)
+	}
+	now = now.Add(2 * idle)
+	first()
+	first() // A late repeated finish cannot consume the other operation.
+	if retired := router.ReleaseIdleProjectConsumers(now, idle); retired != 0 {
+		t.Fatalf("released %d holds with an operation active", retired)
+	}
+	second()
+	now = now.Add(idle - time.Nanosecond)
+	if retired := router.ReleaseIdleProjectConsumers(now, idle); retired != 0 {
+		t.Fatalf("released %d holds before the final operation's idle deadline", retired)
+	}
+	now = now.Add(time.Nanosecond)
+	if !session.Refresh() {
+		t.Fatal("ordinary session refresh failed")
+	}
+	if retired := router.ReleaseIdleProjectConsumers(now, idle); retired != 1 || releases.Load() != 1 {
+		t.Fatalf("idle deadline retired=%d releases=%d", retired, releases.Load())
+	}
+	if router.FindProjectSession(id, scope) == nil || router.Len() != 1 {
+		t.Fatal("idle hold release removed the initialized session")
+	}
+
+	finish := begin()
+	defer finish()
+	for _, drift := range []api.WorkspaceEntry{
+		{LSPRegistrationID: "replacement", Port: ws.Port},
+		{LSPRegistrationID: ws.LSPRegistrationID, Port: ws.Port + 1},
+	} {
+		if managed, err := session.AcquireConsumer(t.Context(), drift, acquire); managed || !errors.Is(err, ErrProjectSessionRegistration) {
+			t.Fatalf("registration drift managed=%v err=%v", managed, err)
+		}
+	}
+	if acquisitions.Load() != 1 {
+		t.Fatal("a replaced registration reached the acquisition callback")
+	}
+	if managed, err := session.AcquireConsumer(t.Context(), ws, func(context.Context) (func(), error) { return nil, nil }); managed || !errors.Is(err, ErrProjectSessionRegistration) {
+		t.Fatalf("legacy fallback for a pinned session managed=%v err=%v", managed, err)
+	}
+	if managed, err := session.AcquireConsumer(t.Context(), ws, acquire); !managed || err != nil || acquisitions.Load() != 2 {
+		t.Fatalf("same-session reacquisition managed=%v err=%v acquisitions=%d", managed, err, acquisitions.Load())
+	}
+	if expired := router.Cleanup(now.Add(DefaultSessionTTL)); expired != 1 || releases.Load() != 2 {
+		t.Fatalf("session expiry expired=%d releases=%d", expired, releases.Load())
+	}
+}
+
+func TestLSPProjectDemandIdleReleaseFencesNewNotifications(t *testing.T) {
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	router := NewSessionRouterWithClock(func() time.Time { return now })
+	t.Cleanup(router.CloseProjectSessions)
+	scope := ProjectScope{Selector: "project", Language: "go"}
+	session := router.FindProjectSession(router.OpenProjectSession("id", scope), scope)
+	ws := api.WorkspaceEntry{LSPRegistrationID: "registration", Port: 41001}
+	const idle = time.Minute
+	if finish, managed := session.BeginProjectNotification(ws); finish != nil || managed {
+		t.Fatal("unpinned session lost ordinary notification forwarding")
+	}
+	if managed, err := session.AcquireConsumer(t.Context(), ws, func(context.Context) (func(), error) { return func() {}, nil }); !managed || err != nil {
+		t.Fatalf("acquisition managed=%v err=%v", managed, err)
+	}
+	refuse := func(ws api.WorkspaceEntry) {
+		t.Helper()
+		if finish, managed := session.BeginProjectNotification(ws); finish != nil || !managed {
+			t.Fatal("notification was allowed to use an idle or mismatched consumer")
+		}
+	}
+	drift := ws
+	drift.Port++
+	refuse(drift)
+	accept := func() func() {
+		t.Helper()
+		finish, managed := session.BeginProjectNotification(ws)
+		if finish == nil || !managed {
+			t.Fatal("live managed notification did not pin its consumer")
+		}
+		return finish
+	}
+	first, second := accept(), accept()
+	now = now.Add(idle)
+	if released := router.ReleaseIdleProjectConsumers(now, idle); released != 0 {
+		t.Fatal("idle sweep interrupted detached notifications")
+	}
+	refuse(ws)
+	first()
+	first()
+	if released := router.ReleaseIdleProjectConsumers(now, idle); released != 0 {
+		t.Fatal("duplicate finish consumed the other notification's pin")
+	}
+	operation, ok := session.BeginProjectOperation()
+	if !ok {
+		t.Fatal("idle notification fence also prevented real work")
+	}
+	third := accept()
+	second()
+	operation()
+	now = now.Add(idle)
+	if released := router.ReleaseIdleProjectConsumers(now, idle); released != 0 {
+		t.Fatal("idle sweep interrupted the last detached notification")
+	}
+	refuse(ws)
+	third()
+	if released := router.ReleaseIdleProjectConsumers(now, idle); released != 1 {
+		t.Fatal("notification completion refreshed the tool-call idle clock")
+	}
+	refuse(ws)
+}
+
+func TestLSPProjectDemandIdleSweepLeavesOtherSessionUsable(t *testing.T) {
+	for _, mode := range []string{"operation", "delete"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+			router := NewSessionRouterWithClock(func() time.Time { return now })
+			t.Cleanup(router.CloseProjectSessions)
+			const idle = time.Minute
+			started := make(chan int, 1)
+			resume := make(chan struct{}, 1)
+			defer close(resume)
+			var releases atomic.Int32
+			var projects [2]struct {
+				session *ProjectSession
+				ws      api.WorkspaceEntry
+			}
+			for i, id := range []string{"alpha", "beta"} {
+				scope := ProjectScope{Selector: id, Language: "go"}
+				session := router.FindProjectSession(router.OpenProjectSession(id, scope), scope)
+				ws := api.WorkspaceEntry{LSPRegistrationID: id, Port: 41001 + i}
+				projects[i].session, projects[i].ws = session, ws
+				managed, err := session.AcquireConsumer(t.Context(), ws, func(context.Context) (func(), error) {
+					return func() {
+						if releases.Add(1) == 1 {
+							started <- i
+							<-resume
+						}
+					}, nil
+				})
+				if !managed || err != nil {
+					t.Fatalf("%s acquisition managed=%v err=%v", id, managed, err)
+				}
+			}
+			sweepNow := now.Add(2 * idle)
+			swept := make(chan int, 1)
+			go func() { swept <- router.ReleaseIdleProjectConsumers(sweepNow, idle) }()
+			var first int
+			select {
+			case first = <-started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("first idle release did not start")
+			}
+			other := projects[1-first]
+			if mode == "delete" {
+				deleted := make(chan bool, 1)
+				go func() { deleted <- other.session.Delete() }()
+				select {
+				case ok := <-deleted:
+					if !ok || releases.Load() != 2 {
+						t.Fatalf("DELETE returned %v with %d releases while the unrelated release was blocked", ok, releases.Load())
+					}
+				case <-time.After(5 * time.Second):
+					t.Fatal("DELETE waited for the unrelated release")
+				}
+			} else {
+				finish, ok := other.session.BeginProjectOperation()
+				if !ok {
+					t.Fatal("other session did not admit the operation")
+				}
+				defer finish()
+				ctx := &projectConsumerWaitObserved{Context: t.Context(), waiting: make(chan struct{})}
+				operation := make(chan error, 1)
+				go func() {
+					managed, err := other.session.AcquireConsumer(ctx, other.ws, func(context.Context) (func(), error) {
+						return nil, errors.New("unnecessary reacquisition")
+					})
+					if !managed && err == nil {
+						err = errors.New("other operation did not receive its existing hold")
+					}
+					operation <- err
+				}()
+				select {
+				case <-ctx.waiting:
+				case <-time.After(5 * time.Second):
+					t.Fatal("other operation did not reach acquisition")
+				}
+				router.mu.Lock()
+				stillHeld := other.session.binding.consumer != nil && other.session.binding.consumer.release != nil
+				router.mu.Unlock()
+				if !stillHeld {
+					t.Fatal("idle sweep preclaimed the other operation's hold")
+				}
+				select {
+				case err := <-operation:
+					if err != nil {
+						t.Fatal(err)
+					}
+				case <-time.After(5 * time.Second):
+					t.Fatal("other operation waited for the unrelated release")
+				}
+				// Keep completion before the old cutoff to require activity
+				// revalidation in addition to the original time comparison.
+				now = now.Add(time.Second)
+				finish()
+			}
+			resume <- struct{}{}
+			select {
+			case count := <-swept:
+				if count != 1 {
+					t.Fatalf("stale sweep released %d holds", count)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("idle sweep did not finish")
+			}
+			if mode == "operation" {
+				if releases.Load() != 1 {
+					t.Fatal("stale sweep released after intervening work completed")
+				}
+				if count := router.ReleaseIdleProjectConsumers(now.Add(idle), idle); count != 1 {
+					t.Fatalf("new sweep at the other session's deadline released %d holds", count)
+				}
+			}
+		})
+	}
+}
+
+func TestLSPProjectDemandIdleReleaseSerializesReacquisitionAndDelete(t *testing.T) {
+	for _, mode := range []string{"reacquire", "delete"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+			router := NewSessionRouterWithClock(func() time.Time { return now })
+			t.Cleanup(router.CloseProjectSessions)
+			scope := ProjectScope{Selector: "project", Language: "go"}
+			session := router.FindProjectSession(router.OpenProjectSession("id", scope), scope)
+			ws := api.WorkspaceEntry{LSPRegistrationID: "registration", Port: 41001}
+			const idle = time.Minute
+			started, resume := make(chan struct{}), make(chan struct{}, 1)
+			defer close(resume)
+			var releases, acquisitions atomic.Int32
+			var settled atomic.Bool
+			firstRelease := func() {
+				if releases.Add(1) == 1 {
+					close(started)
+					<-resume
+					settled.Store(true)
+				}
+			}
+			if managed, err := session.AcquireConsumer(t.Context(), ws, func(context.Context) (func(), error) { return firstRelease, nil }); !managed || err != nil {
+				t.Fatalf("acquisition managed=%v err=%v", managed, err)
+			}
+			swept := make(chan int, 1)
+			go func() { swept <- router.ReleaseIdleProjectConsumers(now.Add(idle), idle) }()
+			select {
+			case <-started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("idle release did not start")
+			}
+			ctx := &projectConsumerWaitObserved{Context: t.Context(), waiting: make(chan struct{})}
+			done := make(chan error, 1)
+			go func() {
+				finish, ok := session.BeginProjectOperation()
+				if !ok {
+					done <- ErrProjectSessionClosed
+					return
+				}
+				defer finish()
+				managed, err := session.AcquireConsumer(ctx, ws, func(context.Context) (func(), error) {
+					acquisitions.Add(1)
+					if !settled.Load() {
+						return nil, errors.New("reacquisition overlapped the idle release")
+					}
+					return func() {}, nil
+				})
+				if err == nil && !managed {
+					err = errors.New("fresh operation did not receive a held consumer")
+				}
+				done <- err
+			}()
+			select {
+			case <-ctx.waiting:
+			case <-time.After(5 * time.Second):
+				t.Fatal("fresh operation did not wait for settlement")
+			}
+			if finish, managed := session.BeginProjectNotification(ws); finish != nil || !managed {
+				t.Fatal("notification was allowed through the settling hold")
+			}
+			if mode == "delete" && !session.Delete() {
+				t.Fatal("could not DELETE during idle release")
+			}
+			resume <- struct{}{}
+			select {
+			case err := <-done:
+				if mode == "delete" {
+					if !errors.Is(err, ErrProjectSessionClosed) || acquisitions.Load() != 0 {
+						t.Fatalf("deleted session returned %v, acquisitions=%d", err, acquisitions.Load())
+					}
+				} else if err != nil || acquisitions.Load() != 1 {
+					t.Fatalf("waiting operation returned %v, acquisitions=%d", err, acquisitions.Load())
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("fresh operation did not complete after settlement")
+			}
+			select {
+			case count := <-swept:
+				if count != 1 || releases.Load() != 1 {
+					t.Fatalf("idle sweep released=%d callback runs=%d", count, releases.Load())
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("idle release did not finish")
+			}
+		})
+	}
+}
+
 func TestLSPProjectDemandUnacceptedReadyHoldSettlesBeforeNewAcquisition(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

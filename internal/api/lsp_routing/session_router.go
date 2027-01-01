@@ -21,18 +21,28 @@ type sessionBinding struct {
 	lastSeen   time.Time
 	pending    int
 	project    ProjectScope
-	consumer   *projectConsumer
+
+	consumer       *projectConsumer
+	registration   *projectRegistration // kept when an initialized project goes idle
+	operations     int
+	notifications  int
+	lastCompletion time.Time
+	idleReleaseDue bool
+}
+
+type projectRegistration struct {
+	id   string
+	port int
 }
 
 type projectConsumer struct {
-	registrationID string
-	port           int
-	done           chan struct{}      // current acquisition or release phase
-	cancel         context.CancelFunc // non-nil while the acquisition is pending
-	waiters        int
-	retained       bool // a live request accepted the result for the session
-	release        func()
-	err            error
+	registration projectRegistration
+	done         chan struct{}      // current acquisition or release phase
+	cancel       context.CancelFunc // non-nil while the acquisition is pending
+	waiters      int
+	retained     bool // a live request accepted the result for the session
+	release      func()
+	err          error
 }
 
 // ProjectScope is the exact URL binding of an initialized project session.
@@ -260,6 +270,62 @@ func (p *ProjectSession) Refresh() bool {
 	return true
 }
 
+// BeginProjectOperation protects a consumer through acquisition, forwarding and
+// operation release. Finish must run on every exit after any operation hold is
+// released. Ordinary session refreshes do not affect this activity clock.
+func (p *ProjectSession) BeginProjectOperation() (finish func(), ok bool) {
+	s := p.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[p.sessionID] != p.binding {
+		return nil, false
+	}
+	p.binding.operations++
+	p.binding.idleReleaseDue = false
+	return p.finishProjectActivity(&p.binding.operations, &p.binding.lastCompletion), true
+}
+
+// BeginProjectNotification reserves an already held consumer through detached
+// forwarding without changing the tool-call idle clock. A nil finish on a
+// managed or closed session means skip forwarding. A live unpinned session
+// retains its ordinary notification behavior.
+func (p *ProjectSession) BeginProjectNotification(ws api.WorkspaceEntry) (finish func(), managed bool) {
+	s := p.router
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[p.sessionID] != p.binding {
+		return nil, true
+	}
+	pinned := p.binding.registration
+	if pinned == nil {
+		return nil, false
+	}
+	current := p.binding.consumer
+	registration := projectRegistration{id: ws.LSPRegistrationID, port: ws.Port}
+	if *pinned != registration || current == nil || !current.retained || current.release == nil || p.binding.idleReleaseDue {
+		return nil, true
+	}
+	p.binding.notifications++
+	return p.finishProjectActivity(&p.binding.notifications, nil), true
+}
+
+func (p *ProjectSession) finishProjectActivity(active *int, lastCompletion *time.Time) func() {
+	s := p.router
+	finished := false
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if finished || s.sessions[p.sessionID] != p.binding {
+			return
+		}
+		finished = true
+		(*active)--
+		if lastCompletion != nil && *active == 0 {
+			*lastCompletion = s.clock()
+		}
+	}
+}
+
 func (p *ProjectSession) Delete() bool {
 	s := p.router
 	s.mu.Lock()
@@ -287,6 +353,7 @@ var (
 // acquisitions leave no hold for a subsequent request to reuse.
 func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEntry, acquire func(context.Context) (func(), error)) (bool, error) {
 	s := p.router
+	registration := projectRegistration{id: ws.LSPRegistrationID, port: ws.Port}
 	for {
 		if err := ctx.Err(); err != nil {
 			return false, err
@@ -296,9 +363,13 @@ func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEn
 			s.mu.Unlock()
 			return false, ErrProjectSessionClosed
 		}
+		if pinned := p.binding.registration; pinned != nil && *pinned != registration {
+			s.mu.Unlock()
+			return false, ErrProjectSessionRegistration
+		}
 		current := p.binding.consumer
 		if current != nil && current.waiters == 0 && current.release == nil {
-			// An abandoned acquisition or unaccepted hold is settling.
+			// An abandoned acquisition or a consumer release is settling.
 			done := current.done
 			s.mu.Unlock()
 			select {
@@ -312,9 +383,9 @@ func (p *ProjectSession) AcquireConsumer(ctx context.Context, ws api.WorkspaceEn
 		if current == nil {
 			var cancel context.CancelFunc
 			sharedCtx, cancel = context.WithCancel(context.WithoutCancel(ctx))
-			current = &projectConsumer{registrationID: ws.LSPRegistrationID, port: ws.Port, done: make(chan struct{}), cancel: cancel}
+			current = &projectConsumer{registration: registration, done: make(chan struct{}), cancel: cancel}
 			p.binding.consumer = current
-		} else if current.registrationID != ws.LSPRegistrationID || current.port != ws.Port {
+		} else if current.registration != registration {
 			s.mu.Unlock()
 			return false, ErrProjectSessionRegistration
 		}
@@ -336,6 +407,11 @@ func (p *ProjectSession) acquireConsumer(ctx context.Context, current *projectCo
 		err = ErrProjectSessionClosed
 	} else if err == nil {
 		err = ctx.Err()
+		if err == nil && release == nil && p.binding.registration != nil {
+			// An initialized demand session cannot fall back to a direct
+			// proxy if its launch mode has changed while it was idle.
+			err = ErrProjectSessionRegistration
+		}
 	}
 	if err == nil {
 		current.release = release
@@ -371,32 +447,102 @@ func (p *ProjectSession) waitForConsumer(ctx context.Context, current *projectCo
 		}
 	}
 	managed := err == nil && current.release != nil
-	if managed {
+	if managed && !current.retained {
 		current.retained = true
+		if p.binding.registration == nil {
+			registration := current.registration
+			p.binding.registration = &registration
+		}
+		if p.binding.operations == 0 {
+			p.binding.lastCompletion = s.clock()
+		}
 	}
 	var release func()
 	if !current.retained && current.waiters == 0 && p.binding.consumer == current {
 		if current.cancel != nil {
 			current.cancel()
 		} else if current.release != nil {
-			// Claim the release before unlocking so DELETE cannot release
-			// it again. Keep the slot until the callback settles.
-			release = current.release
-			current.release = nil
-			current.done = make(chan struct{})
+			release = s.claimConsumerReleaseLocked(p.binding, current)
 		}
 	}
 	s.mu.Unlock()
 	if release != nil {
 		release()
+	}
+	return managed, err
+}
+
+// claimConsumerReleaseLocked transfers the callback without removing the slot.
+// Reacquisition waits for settlement, and DELETE cannot claim the callback again.
+func (s *SessionRouter) claimConsumerReleaseLocked(b *sessionBinding, current *projectConsumer) func() {
+	release := current.release
+	current.release = nil
+	current.done = make(chan struct{})
+	return func() {
+		release()
 		s.mu.Lock()
-		if p.binding.consumer == current {
-			p.binding.consumer = nil
+		if b.consumer == current {
+			b.consumer = nil
 		}
 		close(current.done)
 		s.mu.Unlock()
 	}
-	return managed, err
+}
+
+func (b *sessionBinding) idleProjectConsumerLocked(cutoff time.Time) *projectConsumer {
+	current := b.consumer
+	if current == nil || !current.retained || current.release == nil || current.waiters != 0 ||
+		b.operations != 0 || b.lastCompletion.After(cutoff) {
+		return nil
+	}
+	return current
+}
+
+// ReleaseIdleProjectConsumers releases demand holds when the tool-call idle
+// interval has elapsed. It fences new notifications while earlier forwards
+// settle. The session and its registration pin remain available for later calls.
+func (s *SessionRouter) ReleaseIdleProjectConsumers(now time.Time, idle time.Duration) int {
+	if s == nil || idle < 0 {
+		return 0
+	}
+	cutoff := now.Add(-idle)
+	type candidate struct {
+		sessionID  string
+		binding    *sessionBinding
+		consumer   *projectConsumer
+		completion time.Time
+	}
+	var candidates []candidate
+	s.mu.Lock()
+	for id, b := range s.sessions {
+		current := b.idleProjectConsumerLocked(cutoff)
+		if current == nil {
+			continue
+		}
+		b.idleReleaseDue = true
+		if b.notifications == 0 {
+			candidates = append(candidates, candidate{id, b, current, b.lastCompletion})
+		}
+	}
+	s.mu.Unlock()
+
+	released := 0
+	for _, candidate := range candidates {
+		// Claim just before running the callback. Unrelated sessions can
+		// operate or DELETE while this sweep settles a different hold.
+		s.mu.Lock()
+		b := s.sessions[candidate.sessionID]
+		if b != candidate.binding || !b.idleReleaseDue || b.notifications != 0 ||
+			!b.lastCompletion.Equal(candidate.completion) || b.idleProjectConsumerLocked(cutoff) != candidate.consumer {
+			s.mu.Unlock()
+			continue
+		}
+		release := s.claimConsumerReleaseLocked(b, candidate.consumer)
+		s.mu.Unlock()
+		release()
+		released++
+	}
+	return released
 }
 
 func (s *SessionRouter) removeSessionLocked(id string) func() {

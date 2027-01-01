@@ -111,7 +111,7 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 	}
 
 	var original terminationExpectedTuple
-	f.checkProcess = func(t *testing.T, held bool) {
+	f.checkProcess = func(t *testing.T, held bool, launches int32) {
 		t.Helper()
 		probeCtx, stop := context.WithTimeout(ctx, portGateProbeDeadline)
 		defer stop()
@@ -126,12 +126,12 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 			t.Fatalf("dormant workspace unexpectedly has a process generation: PID %d, generation %d", entry.CurrentPID, entry.PIDGeneration)
 		}
 		records.mu.Lock()
-		if len(records.operations) != 1 {
+		if len(records.operations) != int(launches) {
 			count := len(records.operations)
 			records.mu.Unlock()
-			t.Fatalf("workspace proxy creator operations = %d, want 1", count)
+			t.Fatalf("workspace proxy creator operations = %d, want %d", count, launches)
 		}
-		op := records.operations[0]
+		op := records.operations[len(records.operations)-1]
 		child := terminationExpectedTuple{
 			CanonicalTaskName: canonicalSupervisorTaskName(op.task), PID: op.pid, PIDGeneration: op.generation,
 			StartedAt: op.startedAt.UTC().Format(time.RFC3339Nano),
@@ -143,6 +143,10 @@ func attachNativeDemandProcess(t *testing.T, f *nativeProjectDemandFixture, stat
 			t.Fatalf("workspace proxy lacks the original active creator identity: %+v", child)
 		}
 		if held {
+			if original.Valid && (child.PIDGeneration <= original.PIDGeneration ||
+				(child.PID == original.PID && child.StartedAt == original.StartedAt)) {
+				t.Fatalf("resumed workspace proxy did not start a new incarnation: prior=%+v, current=%+v", original, child)
+			}
 			if owners[active.Port] != child.PID || terminationExpectedTupleForTask(h.tracker, active.TaskName) != child {
 				t.Fatalf("active workspace port %d owner = %d, want tracked original child %+v", active.Port, owners[active.Port], child)
 			}
