@@ -645,39 +645,46 @@ func stubStartSupported(t *testing.T, fn func() bool) func() {
 // host. realInterlockAcquire below is the canonical stub: it acquires the REAL
 // supervisor.lock on the gate's exact path (api.DaemonStateDir()), matching the
 // Windows production binding cross-platform.
-func stubAcquireInterlock(t *testing.T, fn func() (*api.SupervisorLock, func(), error)) func() {
+func stubAcquireInterlock(t *testing.T, fn func(context.Context) (*migrateSerenaInterlock, error)) func() {
 	t.Helper()
 	orig := acquireSupervisorInterlockFn
 	acquireSupervisorInterlockFn = fn
 	return func() { acquireSupervisorInterlockFn = orig }
 }
 
-// realInterlockAcquire is a cross-platform stand-in for the Windows production
-// interlock binding (defaultAcquireSupervisorInterlock): it acquires the REAL
-// supervisor.lock on the §7.1 gate's exact path — filepath.Join(
-// api.DaemonStateDir(), "supervisor.lock") — via the QUIET acquire (flock only,
-// NO owner-sidecar write, matching production after bot PR #276 finding 1) and
-// returns the handle plus an idempotent release. Using it as the acquire stub lets
-// the lock-semantics tests (a contender's direct AcquireSupervisorLock must fail
-// while held; the bypass token must pass the gate; a concurrent reap must read the
-// OLD supervisor's intact sidecar rather than the migrate's PID) run identically on
-// Windows and POSIX CI.
-func realInterlockAcquire() (*api.SupervisorLock, func(), error) {
+// realInterlockAcquire uses the production observed owner on Windows. POSIX
+// caller fixtures retain the historical quiet real-lock adapter, without a native
+// observed-close claim. Neither form overwrites the supervisor owner sidecar.
+func realInterlockAcquire(ctx context.Context) (*migrateSerenaInterlock, error) {
+	if runtime.GOOS == "windows" {
+		return defaultAcquireMigrateSerenaInterlock(ctx)
+	}
+	// Portable caller fixtures retain the historical real-lock adapter. The
+	// observed single-attempt native owner is Windows-only; these tests do not
+	// claim its native close proof on POSIX.
 	stateDir, err := api.DaemonStateDir()
 	if err != nil {
-		return nil, func() {}, err
+		return nil, err
 	}
 	lock, err := api.AcquireSupervisorLockQuiet(filepath.Join(stateDir, "supervisor.lock"))
 	if err != nil {
-		return nil, func() {}, err
+		return nil, err
 	}
 	released := false
-	return lock, func() {
-		if released {
-			return
-		}
-		released = true
-		lock.Release()
+	return &migrateSerenaInterlock{
+		borrow: func(ctx context.Context, body func(api.InstallParsedManifestBypass) error) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			return body(lock.AllowSpecBearingWriteBypass())
+		},
+		close: func() error {
+			if !released {
+				released = true
+				lock.Release()
+			}
+			return nil
+		},
 	}, nil
 }
 
@@ -1637,9 +1644,9 @@ func testMigrateSerenaReconcileAbort(t *testing.T, report *api.MigrateReport, ca
 	})()
 	defer stubReap(t, func(ctx context.Context, w io.Writer) error { reapInvoked = true; return nil })()
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
-	defer stubAcquireInterlock(t, func() (*api.SupervisorLock, func(), error) {
+	defer stubAcquireInterlock(t, func(context.Context) (*migrateSerenaInterlock, error) {
 		t.Fatal("reconcile failure reached supervisor exclusion")
-		return nil, nil, nil
+		return nil, nil
 	})()
 
 	deps := defaultMigrateSerenaRunDeps()
@@ -2532,9 +2539,9 @@ func TestMigrateSerena_Interlock_ReleasedOnRecoveryStartBranch(t *testing.T) {
 	defer stubSupervisorHealthy(t, func() (bool, error) { return false, nil })()
 	// If the interlock seam is ever called on this path, fail loud — the early
 	// recovery start must NOT acquire it.
-	defer stubAcquireInterlock(t, func() (*api.SupervisorLock, func(), error) {
+	defer stubAcquireInterlock(t, func(context.Context) (*migrateSerenaInterlock, error) {
 		t.Fatalf("the interlock must NOT be acquired on the early recovery-start branch (acquire is post-step-7)")
-		return nil, func() {}, nil
+		return nil, nil
 	})()
 	// The early recovery start must see NO interlock held (acquirable).
 	lockAcquirableInEarlyStart := false
@@ -2739,11 +2746,13 @@ func TestMigrateSerena_HandoffWindowEvent_EmittedOnReconcileRetry(t *testing.T) 
 		if installs != 1 {
 			t.Fatalf("start ran before the real intent commit: installs=%d", installs)
 		}
-		_, release, err := realInterlockAcquire()
+		interlock, err := realInterlockAcquire(ctx)
+		if interlock != nil {
+			err = errors.Join(err, interlock.close())
+		}
 		if err != nil {
 			t.Fatalf("handoff start still holds the migration interlock: %v", err)
 		}
-		release()
 		migrateSerenaHandoffWindowFn("reconcile-ready-retry")
 		return nil
 	})()
@@ -3051,12 +3060,16 @@ func TestMigrateSerena_AppliedInstallContinuationMatrix(t *testing.T) {
 				return tc.livenessAlive, tc.livenessErr
 			})()
 			var order []string
-			defer stubAcquireInterlock(t, func() (*api.SupervisorLock, func(), error) {
-				lock, release, err := realInterlockAcquire()
-				return lock, func() {
-					order = append(order, "interlock-release")
-					release()
-				}, err
+			defer stubAcquireInterlock(t, func(ctx context.Context) (*migrateSerenaInterlock, error) {
+				interlock, err := realInterlockAcquire(ctx)
+				if interlock != nil {
+					closeOriginal := interlock.close
+					interlock.close = func() error {
+						order = append(order, "interlock-release")
+						return closeOriginal()
+					}
+				}
+				return interlock, err
 			})()
 			defer stubReconcile(t, func(context.Context, io.Writer) (*api.MigrateReport, error) {
 				return &api.MigrateReport{}, nil
@@ -3076,11 +3089,13 @@ func TestMigrateSerena_AppliedInstallContinuationMatrix(t *testing.T) {
 				if ctx.Err() != nil {
 					t.Fatalf("migration start received cancelled migration ctx: %v", ctx.Err())
 				}
-				_, release, lockErr := realInterlockAcquire()
+				interlock, lockErr := realInterlockAcquire(ctx)
+				if interlock != nil {
+					lockErr = errors.Join(lockErr, interlock.close())
+				}
 				if lockErr != nil {
 					t.Fatalf("postcommit start still holds the migration interlock: %v", lockErr)
 				}
-				release()
 				return tc.startErr
 			})()
 

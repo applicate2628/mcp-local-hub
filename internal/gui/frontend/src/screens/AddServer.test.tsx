@@ -1,19 +1,23 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/preact";
+import { fireEvent, render, screen, cleanup, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
+import { ToastContainer } from "../components/Toast";
+import { clearAllToasts } from "../lib/toast-store";
 import { AddServerScreen, parseAddServerQuery } from "./AddServer";
+import { CREATE_HASH, EDIT_HASH, withInstallAttempts } from "../../testdata/install-attempts";
 
 const mockFetch = vi.fn();
 beforeEach(() => {
   cleanup();
+  clearAllToasts();
   mockFetch.mockReset();
-  globalThis.fetch = mockFetch as unknown as typeof fetch;
+  globalThis.fetch = withInstallAttempts(mockFetch as unknown as typeof fetch);
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
   }
 });
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); clearAllToasts(); });
 
 function mockSecretsResponse(envelope: { vault_state: string; secrets: any[]; manifest_errors: any[] }) {
   mockFetch.mockImplementation((url: string) => {
@@ -205,16 +209,16 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
@@ -257,22 +261,41 @@ describe("AddServerScreen — readiness inline secrets", () => {
     expect(requests.filter((r) => r.url === "/api/secrets" && r.method === "POST")).toHaveLength(0);
   });
 
-  it("writes an inline secret when live readiness says missing even if the local snapshot is stale-present", async () => {
+  it.each([
+    { name: "an initialized vault", initializeWithWarning: false, refreshFails: false },
+    { name: "an init warning and a successful refresh", initializeWithWarning: true, refreshFails: false },
+    { name: "an init warning and a failed refresh", initializeWithWarning: true, refreshFails: true },
+  ])("writes the live-missing inline secret once despite a stale-present snapshot with $name", async ({ initializeWithWarning, refreshFails }) => {
     const requests: Array<{ url: string; method: string; body?: string }> = [];
     let servedStalePresentSnapshot = false;
+    let vaultInitialized = !initializeWithWarning;
     let stored = false;
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       const method = init?.method ?? "GET";
       requests.push({ url, method, body: init?.body as string | undefined });
       if (url === "/api/secrets" && method === "GET") {
-        const present = !servedStalePresentSnapshot || stored;
+        if (stored && refreshFails) {
+          return Promise.resolve(jsonResponse({ error: "Fixture refresh failed" }, 500));
+        }
+        const stalePresent = !servedStalePresentSnapshot;
         servedStalePresentSnapshot = true;
         return Promise.resolve(jsonResponse({
-          vault_state: "ok",
-          secrets: present ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
+          vault_state: stalePresent || vaultInitialized ? "ok" : "missing",
+          secrets: stalePresent || stored ? [{ name: "API_KEY", state: "present", used_by: [] }] : [],
           manifest_errors: [],
         }));
+      }
+      if (url === "/api/secrets/init-capabilities" && method === "GET") {
+        return Promise.resolve(jsonResponse({
+          schema_version: 1,
+          workflow: "cli_support_readonly",
+          path_free_errors: true,
+        }));
+      }
+      if (url === "/api/secrets/init" && method === "POST") {
+        vaultInitialized = true;
+        return Promise.resolve(jsonResponse({ vault_state: "ok", warning: "lock_release_unconfirmed" }));
       }
       if (url === "/api/secrets" && method === "POST") {
         stored = true;
@@ -294,22 +317,22 @@ describe("AddServerScreen — readiness inline secrets", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\nenv:\n  API_KEY: secret:API_KEY\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
-      if (url.startsWith("/api/install")) {
-        return Promise.resolve(jsonResponse({}));
+      if (url === "/api/install") {
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       return Promise.reject(new Error(`unexpected fetch: ${url}`));
     });
 
     const user = userEvent.setup();
-    render(<AddServerScreen />);
+    render(<><AddServerScreen /><ToastContainer /></>);
 
     const nameInput = document.querySelector<HTMLInputElement>("#field-name");
     expect(nameInput).toBeTruthy();
@@ -331,14 +354,37 @@ describe("AddServerScreen — readiness inline secrets", () => {
     await user.click(document.querySelector<HTMLButtonElement>('[data-action="save-and-install"]')!);
     await waitFor(() => {
       expect(requests.filter((r) => r.url.startsWith("/api/install"))).toHaveLength(1);
+      expect(screen.getByTestId("banner").textContent).toBe("Installed demo.");
     });
 
+    const initPosts = requests.filter((r) => r.url === "/api/secrets/init" && r.method === "POST");
+    expect(initPosts).toHaveLength(initializeWithWarning ? 1 : 0);
     const secretPosts = requests.filter((r) => r.url === "/api/secrets" && r.method === "POST");
     expect(secretPosts).toHaveLength(1);
+    const secretWriteIndex = requests.indexOf(secretPosts[0]);
+    if (initializeWithWarning) {
+      expect(requests.indexOf(initPosts[0])).toBeLessThan(secretWriteIndex);
+    }
+    const refreshIndex = requests.findIndex((r, i) => i > secretWriteIndex && r.url === "/api/secrets" && r.method === "GET");
+    expect(refreshIndex).toBeGreaterThan(secretWriteIndex);
+    expect(refreshIndex).toBeLessThan(requests.findIndex((r) => r.url.startsWith("/api/install")));
     expect(JSON.parse(secretPosts[0].body ?? "{}")).toEqual({
       name: "API_KEY",
       value: "fresh-secret-value",
     });
+
+    const alerts = screen.getAllByRole("alert");
+    const notices = alerts.filter((alert) => alert.getAttribute("data-toast-variant") === "warning");
+    expect(notices).toHaveLength(initializeWithWarning ? 1 : 0);
+    expect(alerts.some((alert) => alert.getAttribute("data-toast-variant") === "danger")).toBe(false);
+    const warning = "Secrets vault initialized, but recovery lock release could not be confirmed.";
+    if (initializeWithWarning) {
+      expect(within(notices[0]).getByText(warning)).toBeTruthy();
+      const dismiss = within(notices[0]).getByRole("button", { name: "Close" });
+      dismiss.focus();
+      await user.keyboard("{Enter}");
+    }
+    expect(screen.queryByText(warning)).toBeNull();
   });
 });
 
@@ -399,7 +445,7 @@ describe("AddServerScreen — committed create recovery", () => {
         code: "MANIFEST_CREATED_RELEASE_UNCONFIRMED",
         error: 'manifest "demo" was created, but cleanup or lock release is unconfirmed; once resolved, open the existing server instead of creating it again',
         retryable: false,
-        hash: "hash-after-create",
+        hash: CREATE_HASH,
       }, 500);
     });
     const user = await renderDemoDraft();
@@ -528,12 +574,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-after-create", restart_required: false, hub_live: false }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH, restart_required: false, hub_live: false }));
       }
       if (url.startsWith("/api/manifest/get")) {
         return Promise.resolve(jsonResponse({
           yaml: "name: 'demo'\nkind: global\ntransport: stdio-bridge\ncommand: 'node'\n",
-          hash: "hash-after-create",
+          hash: CREATE_HASH,
         }));
       }
       if (url.startsWith("/api/install")) {
@@ -575,12 +621,12 @@ describe("AddServerScreen — create save follow-up edits", () => {
         return Promise.resolve(jsonResponse({ warnings: [] }));
       }
       if (url === "/api/manifest/create") {
-        return Promise.resolve(jsonResponse({ hash: "hash-created" }));
+        return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
       }
       if (url === "/api/install") {
         installs.push(JSON.parse(String(init?.body)));
         if (installs.length === 1) {
-          return Promise.resolve(jsonResponse({ error: "temporary failure" }, 503));
+          return Promise.resolve(jsonResponse({ code: "INSTALL_FAILED", error: "temporary failure" }, 503));
         }
         return Promise.resolve(jsonResponse({ code: "MANIFEST_HASH_MISMATCH" }, 409));
       }
@@ -601,12 +647,14 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await screen.findByRole("button", { name: "Reload" });
     expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
     expect(installs).toEqual([
-      { name: "demo", expected_hash: "hash-created" },
-      { name: "demo", expected_hash: "hash-created" },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
     ]);
+    const keys = installs.map((install) => (install as { attempt: { key: string } }).attempt.key);
+    expect(new Set(keys).size).toBe(2);
   });
 
-  it("holds a committed-unverified install until the saved revision changes", async () => {
+  it("holds a committed-unverified install until the operator acknowledges the result", async () => {
     const installs: Array<{ name: string; expected_hash: string }> = [];
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       switch (input.toString()) {
@@ -617,10 +665,10 @@ describe("AddServerScreen — create save follow-up edits", () => {
         case "/api/manifest/validate":
           return Promise.resolve(jsonResponse({ warnings: [] }));
         case "/api/manifest/create":
-          return Promise.resolve(jsonResponse({ hash: "hash-a" }));
+          return Promise.resolve(jsonResponse({ hash: CREATE_HASH }));
         case "/api/manifest/edit": {
           const { yaml } = JSON.parse(String(init?.body));
-          return Promise.resolve(jsonResponse({ hash: yaml.includes("node-new") ? "hash-b" : "hash-a" }));
+          return Promise.resolve(jsonResponse({ hash: yaml.includes("node-new") ? EDIT_HASH : CREATE_HASH }));
         }
         case "/api/install":
           installs.push(JSON.parse(String(init?.body)));
@@ -642,7 +690,7 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await user.type(screen.getByLabelText("Command"), "node");
     const saveAndInstall = screen.getByRole("button", { name: "Save & Install", exact: true }) as HTMLButtonElement;
     await user.click(saveAndInstall);
-    await screen.findByText(/Configuration was applied/);
+    await screen.findByText(/configuration was applied/i);
     expect(screen.queryByRole("link", { name: "Review server status" })?.getAttribute("href")).toBe("#/servers");
     expect(screen.queryByRole("button", { name: "Retry Install" })).toBeNull();
     expect(saveAndInstall.disabled).toBe(true);
@@ -655,15 +703,19 @@ describe("AddServerScreen — create save follow-up edits", () => {
     await screen.findByText(/Saved servers\/demo\/manifest.yaml/);
     expect(screen.queryByRole("button", { name: "Reinstall" })).toBeNull();
     expect(saveAndInstall.disabled).toBe(true);
-    expect(installs).toEqual([{ name: "demo", expected_hash: "hash-a" }]);
+    expect(installs).toHaveLength(1);
 
     await user.clear(screen.getByLabelText("Command"));
     await user.type(screen.getByLabelText("Command"), "node-new");
+    expect(saveAndInstall.disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Acknowledge reviewed result" }));
+    await screen.findByText("Installation result acknowledged.");
+    expect(installs).toHaveLength(1);
     await user.click(saveAndInstall);
     await screen.findByText("Installed demo.");
     expect(installs).toEqual([
-      { name: "demo", expected_hash: "hash-a" },
-      { name: "demo", expected_hash: "hash-b" },
+      { name: "demo", expected_hash: CREATE_HASH, attempt: { generation: "0", key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
+      { name: "demo", expected_hash: EDIT_HASH, attempt: { generation: "1".padStart(32, "0"), key: expect.stringMatching(/^[a-f0-9]{32}$/) } },
     ]);
   });
 

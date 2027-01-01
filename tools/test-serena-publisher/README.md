@@ -64,3 +64,70 @@ signature, memory attestation or proof that tests have passed.
 The separately reviewed namespace and CLI fixtures consume this image. The
 builder receipt alone does not authorize ordinary product use or claim
 successful package preparation or test execution.
+
+## Windows registration and cold-start checks
+
+Run these checks in a private Windows test profile through a controller that
+retains the qualified command-test Product and the fixture throughout each
+pair. Pass the exact issuer image, Product and fixture digests from the
+same source snapshot. Require a clean exit, complete stream capture, and
+a settled Windows Job with no remaining processes before starting the next
+phase. An absent, skipped, failed or partial result fails the pair.
+
+The test-only controller is compiled with the same validated registry bytes
+as the builder. Use an approved local checkout and trusted, explicitly
+selected test artifacts. Set HUB_PUBLISHER, HUB_FIXTURE and HUB_PRODUCT to
+the absolute paths of the source-issued publisher, the command-test fixture
+JSON and the command-test Product. For each variable set its matching
+_SHA256 variable to the lowercase digest from the approved build. Supply
+HUB_FIXTURE_UV as the Windows search path containing the managed Python, uv
+and Git directories. HUB_PAIR_ROOT must be a new short absolute path under a
+private test directory. Use a fresh root for each call. The controller saves
+individual logs and settlement receipts in its proof directory.
+
+From the repository root, set HUB_PAIR to registration, cold or maintenance and run the
+following in PowerShell with the toolchain and module cache described above.
+
+```powershell
+$registry = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath 'windows-product-artifacts.json').Path)
+$binding = '-X mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64=' + [Convert]::ToBase64String($registry)
+go test -count=1 -timeout=16m -tags serena_qualification -ldflags $binding -run '^TestSerenaQualificationPair$' ./tools/test-serena-publisher
+```
+
+The controller requires both child results. A direct run of either child
+alone is diagnostic. The pair timeout includes two seven-minute test budgets
+plus bounded process shutdown and fixture verification.
+
+For workspace registration, replace the former single-process
+`TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame` gate with
+both of these required checks, in order.
+
+1. Run **TestWorkspaceRegisterSerena_ProductSelfAdmission** in the canonical
+   command-test Product. It must resolve its own runtime image without a
+   Product path override and match the original admitted entry set.
+2. Recheck the retained Product. Run
+   **TestWorkspaceRegisterSerena_SourceQualifiedPublisherToTerminalFrame**
+   in the tagged publisher with empty private state. It checks preparation,
+   the terminal IPC response and a repeat with no second append. The normal
+   Product continues to resolve the Windows known folder. Only the publisher
+   can open the private qualification namespace.
+
+For cold startup, run **TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite**
+in the tagged publisher. After observing complete exit, hash the resulting
+supervisor-intent.json with SHA-256. Start the same publisher in a new process
+using the retained root, profile and entry set. Supply the lowercase digest
+in MCPHUB_SERENA_COLD_INTENT_SHA256 and select **TestSerenaColdWorkspaceConsumer**.
+The second process must recover the original Ready generation without another
+install, open and close a new MCP session and persist its own terminal record.
+Keep the two process receipts separate.
+
+For stopped maintenance, use the maintenance pair. It creates an isolated
+workspace registration and runs the real migration with client configuration
+disabled. Once the first publisher has exited, a new publisher must verify
+the exact intent without preparing another package or rewriting the registry,
+manifest, client files or existing intent. Activation remains pending.
+
+## Terms and Abbreviations
+
+IPC means interprocess communication. MCP means Model Context Protocol.
+A Windows Job is the process group retained by the test controller.

@@ -119,7 +119,9 @@ func priorForSerenaMaintenancePorts(prior *SupervisorIntentFile) *SupervisorInte
 	return &empty
 }
 
-func reserveSerenaMaintenancePorts(ctx context.Context, ports []int) (func() error, error) {
+// ReserveSerenaMaintenancePorts retains the selected loopback ports until
+// the caller finishes publication. Always call release, including on partial error.
+func ReserveSerenaMaintenancePorts(ctx context.Context, ports []int) (func() error, error) {
 	listeners := make([]net.Listener, 0, len(ports))
 	release := func() error {
 		var err error
@@ -128,7 +130,15 @@ func reserveSerenaMaintenancePorts(ctx context.Context, ports []int) (func() err
 		}
 		return err
 	}
+	reserved := make(map[int]bool, len(ports))
 	for _, port := range ports {
+		if reserved[port] {
+			continue
+		}
+		reserved[port] = true
+		if port <= 0 || port > 65535 {
+			return release, fmt.Errorf("serena maintenance cannot reserve invalid port %d", port)
+		}
 		listener, err := NewListenerWithSOExclusiveContext(ctx, net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
 		if err != nil {
 			return release, fmt.Errorf("serena maintenance requires released port %d: %w", port, err)

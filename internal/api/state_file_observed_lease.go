@@ -65,44 +65,68 @@ func observedStateFileLeasePath(path string) (string, error) {
 }
 
 func AcquireStateFileObservedLease(ctx context.Context, statePath string) (*StateFileObservedLease, error) {
-	return acquireStateFileObservedLease(ctx, statePath)
+	return acquireStateFileObservedLease(ctx, statePath, true)
+}
+
+// TryAcquireStateFileObservedLease makes one attempt without waiting. The
+// caller must close any returned lease, including a partial acquisition.
+func TryAcquireStateFileObservedLease(ctx context.Context, statePath string) (*StateFileObservedLease, error) {
+	return acquireStateFileObservedLease(ctx, statePath, false)
 }
 
 // Acquisition shares the legacy ledger's gate and poison entry. Context
 // cancellation applies to both metadata contention and the original flock.
-func acquireStateFileObservedLease(ctx context.Context, statePath string) (*StateFileObservedLease, error) {
+func acquireStateFileObservedLease(ctx context.Context, statePath string, wait bool) (*StateFileObservedLease, error) {
 	if ctx == nil {
 		return nil, errors.New("original lease acquisition context required")
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
 	}
 	path, err := observedStateFileLeasePath(statePath)
 	if err != nil {
 		return nil, err
 	}
 	lockPath := supervisorIntentLockPath(path)
+	if err := ctx.Err(); err != nil {
+		return nil, errors.Join(err, unconfirmedLockRelease(lockPath))
+	}
 	gate := ledgeredLeafGate(lockPath)
 	for !gate.TryLock() {
+		if !wait {
+			// A previous holder can record a failed close before releasing
+			// this gate. Busy alone must not authorize service recovery.
+			return nil, errors.Join(errors.New("original state lease is busy"), unconfirmedLockRelease(lockPath), ctx.Err())
+		}
 		timer := time.NewTimer(stateFileLockPollInterval)
 		select {
 		case <-ctx.Done():
 			timer.Stop()
-			return nil, ctx.Err()
+			return nil, errors.Join(ctx.Err(), unconfirmedLockRelease(lockPath))
 		case <-timer.C:
 		}
 	}
 	if err := ctx.Err(); err != nil {
+		prior := unconfirmedLockRelease(lockPath)
 		gate.Unlock()
-		return nil, err
+		return nil, errors.Join(err, prior)
 	}
 	if err := unconfirmedLockRelease(lockPath); err != nil {
 		gate.Unlock()
 		return nil, err
 	}
 	lease := &StateFileObservedLease{issuer: &stateFileLeaseIssuer{marker: 1}, path: path, lockPath: lockPath, owner: flock.New(lockPath), gateRelease: gate.Unlock}
-	lease.acquisition, err = lease.owner.TryLockContextObserved(ctx, stateFileLockPollInterval)
-	if err != nil || !lease.acquisition.Attempted || !lease.acquisition.Returned || !lease.acquisition.Held {
+	if wait {
+		lease.acquisition, err = lease.owner.TryLockContextObserved(ctx, stateFileLockPollInterval)
+	} else {
+		lease.acquisition, err = lease.owner.TryLockObserved(ctx)
+	}
+	if !lease.acquisition.Attempted {
+		// No native attempt owns a descriptor. Release only the local gate.
+		gate.Unlock()
+		return nil, errors.Join(err, errors.New("original state lease acquisition preempted"))
+	}
+	if err != nil || !lease.acquisition.Returned || !lease.acquisition.Held || lease.acquisition.Generation == 0 {
+		if !wait {
+			return lease, errors.Join(err, errors.New("original state lease acquisition incomplete"))
+		}
 		_, closeErr := lease.CloseObserved()
 		return lease, errors.Join(err, errors.New("original observed lease acquisition incomplete"), closeErr)
 	}

@@ -44,6 +44,7 @@ import (
 
 // supervisorController is the long-lived runtime owner.
 type supervisorController struct {
+	routeIntake    *mcpFrontRouteIntake
 	daemonCreators *daemonCreatorRecords
 	intentCache    *IntentCache
 	eventLoop      *api.EventLoop
@@ -377,7 +378,11 @@ type supervisorController struct {
 	// portGateInFlight): at most one reallocation is queued/processing per task
 	// at a time, so the armed fallback timer + a re-firing bind-refused exit
 	// cannot pile up duplicate reallocations.
-	reallocInFlight sync.Map // canonical taskName -> struct{}
+	reallocInFlight    sync.Map // canonical task -> unique ticket (legacy tasks use struct{})
+	reallocPending     sync.Map // task -> latest unconfirmed LSP move
+	reallocWake        chan struct{}
+	reallocReadCurrent func(api.SupervisorDaemon) (*api.SupervisorIntentFile, *api.LSPRegistrationLease, error)
+	reallocHeldFn      func(api.SupervisorDaemon, func() bool) (int, *api.LSPRegistrationLease, error)
 	// reallocFn performs the OFF-LOOP atomic port move for one descriptor:
 	// resolve the pool PER descriptor, then under the registry flock
 	// AllocatePort → write the registry row (new port) → write the
@@ -808,7 +813,9 @@ const (
 	// does not treat it as default-running — #826/#829). A nil value means "preserve
 	// the prior stops cache" (the off-loop caller passed no fresh stops, e.g. an
 	// apply with a physically-absent source).
-	reapScanStopsBodyKey = "reap_scan_stops"
+	reapScanStopsBodyKey             = "reap_scan_stops"
+	reapScanRouteObservationBodyKey  = "reap_scan_route_observation"
+	reapScanWatcherRouteDeltaBodyKey = "reap_scan_watcher_route_delta"
 	// reapScanPreviousNamesBodyKey carries the task-name set the cache held at
 	// POST time (read off-loop). It is used ONLY as the universe of tasks whose
 	// FIRST-removal must be considered this scan; the authoritative next/captured
@@ -1129,49 +1136,34 @@ func (c *IntentCache) CurrentIntent() *api.SupervisorIntentFile {
 // place. The reap uses a one-tick verification window — the first scan that
 // observes a live task absent only MARKS it pendingReap; the terminate fires only
 // on the next scan / the bounded follow-up tick if it is STILL absent.
-func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile) {
+func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation, routeDelta bool) bool {
 	if c == nil || c.intentCache == nil {
-		return
+		return false
 	}
-	if updated == nil {
-		// No fresh descriptor snapshot to apply (the caller read failed and nilled
-		// it). Preserve the cache; a nil updated must NOT be interpreted as
-		// "everything removed". The off-loop callers already skip the call on a hard
-		// read error, but guard here too.
-		return
+	if updated == nil && observation == (mcpFrontRouteObservation{}) {
+		return true
 	}
-	// Capture the post-time cache name-set (read-only, off the loop) only to WIDEN the
-	// universe of tasks the on-loop diff considers; the authoritative diff is
-	// recomputed on the loop against the CURRENT cache (#614). We do NOT make a
-	// post-or-skip DECISION from a cache comparison here: the off-loop cache reflects
-	// only ALREADY-APPLIED scans, not scans still queued ahead of this one, so a
-	// "snapshot == cache → skip" optimization would silently DROP a second rapid scan
-	// (e.g. two watcher mtime bumps before the first is applied) whose cache view is
-	// stale. We always post when updated != nil; handleReapScan (which sees the true
-	// current cache on the loop) is a cheap no-op when nothing actually changed — and
-	// since evReapScan is an internal cache-apply event, not an SM event, it never
-	// disturbs the apply-mode "first SM event is EvIntentUpdate" ordering (FIFO keeps
-	// the scan ahead of the drift events) nor the "no SM event on a no-op" assertions.
-	previous := c.intentCache.TaskNames()
-
-	// POST (onto the loop): handleReapScan applies the WHOLE snapshot atomically —
-	// shadow-install BEFORE the cache swap, swap BOTH caches from the same snapshot,
-	// re-diff against the CURRENT cache at handling time, mark/resolve reaps, queue
-	// re-add respawns. When the event loop is absent (unit-test fixtures that drive
-	// the controller synchronously and never start Run) we fall back to running the
-	// scan inline so those tests keep their deterministic single-goroutine semantics.
+	scan := c.reapScanEvent(updated, stops, observation)
+	if routeDelta {
+		scan.Body[reapScanWatcherRouteDeltaBodyKey] = true
+	}
 	if c.eventLoop == nil {
-		c.handleReapScan(previous, updated, stops)
-		return
+		c.consumeReapScan(scan, c.handleLoopEvent)
+		return true
 	}
-	c.eventLoop.Post(api.LoopEvent{
+	return c.eventLoop.TryPost(scan)
+}
+
+func (c *supervisorController) reapScanEvent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation) api.LoopEvent {
+	return api.LoopEvent{
 		Kind: evReapScan,
 		Body: map[string]any{
-			reapScanPreviousNamesBodyKey: previous,
-			reapScanIntentBodyKey:        updated,
-			reapScanStopsBodyKey:         stops,
+			reapScanPreviousNamesBodyKey:    c.intentCache.TaskNames(),
+			reapScanIntentBodyKey:           updated,
+			reapScanStopsBodyKey:            stops,
+			reapScanRouteObservationBodyKey: observation,
 		},
-	})
+	}
 }
 
 // refreshSupervisorIntentSync is the SYNCHRONOUS variant of refreshSupervisorIntent
@@ -1204,24 +1196,18 @@ func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIn
 //
 // Falls back to the inline synchronous run when the event loop is absent (the
 // unit-test fixtures that never start Run), where the swap is already synchronous.
-func (c *supervisorController) refreshSupervisorIntentSync(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile) {
+func (c *supervisorController) refreshSupervisorIntentSync(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation) error {
+	if updated == nil && observation == (mcpFrontRouteObservation{}) {
+		return nil
+	}
 	if c == nil || c.intentCache == nil {
-		return
+		return errors.New("supervisor intent cache unavailable")
 	}
-	if updated == nil {
-		// Same nil-updated guard as the async path: a nil snapshot is a no-op
-		// (the caller read failed and nilled it); never interpreted as "everything
-		// removed".
-		return
-	}
+	scan := c.reapScanEvent(updated, stops, observation)
 	if c.eventLoop == nil {
-		// No loop to post onto: run the swap inline (already synchronous). Mirrors
-		// the async path's eventLoop==nil fallback.
-		previous := c.intentCache.TaskNames()
-		c.handleReapScan(previous, updated, stops)
-		return
+		c.consumeReapScan(scan, c.handleLoopEvent)
+		return nil
 	}
-	previous := c.intentCache.TaskNames()
 	done := make(chan struct{})
 	parent := c.ctx
 	if parent == nil {
@@ -1240,25 +1226,11 @@ func (c *supervisorController) refreshSupervisorIntentSync(updated *api.Supervis
 	// WHOLE path.
 	barrierCtx, cancel := context.WithTimeout(parent, reapScanBarrierTimeout)
 	defer cancel()
-	if err := c.eventLoop.PostCtx(barrierCtx, api.LoopEvent{
-		Kind: evReapScan,
-		Body: map[string]any{
-			reapScanPreviousNamesBodyKey: previous,
-			reapScanIntentBodyKey:        updated,
-			reapScanStopsBodyKey:         stops,
-			reapScanDoneBodyKey:          done,
-		},
-	}); err != nil {
-		// The event could NOT be enqueued within the bound: the loop's buffer was
-		// full and stayed full (wedged loop) or the supervisor is shutting down.
-		// The scan did NOT run, so the cache swap did NOT happen — strictly no
-		// worse than a torn-down/wedged loop dropping the scan; the next 60s
-		// IntentWatcher poll re-applies the snapshot. Proceed with the apply; the
-		// synchronous read guarantee is forfeited this apply. CRITICAL: returning
-		// here cannot hang the IPC handler (the whole point of the bound).
+	scan.Body[reapScanDoneBodyKey] = done
+	if err := c.eventLoop.PostCtx(barrierCtx, scan); err != nil {
 		c.emitReapEvent("warn", "reconcile-apply-cache-barrier-enqueue-timeout", "",
-			"the reconcile-apply cache-swap barrier could not be enqueued within the bound (the event loop buffer is full / the loop stopped draining); proceeding with the apply WITHOUT the on-loop swap this tick (the next intent-watcher poll re-applies the snapshot); the synchronous read guarantee is forfeited this apply")
-		return
+			fmt.Sprintf("supervisor intent scan could not be queued: %v. Dependent Route drift is withheld and sibling drift follows its existing apply path", err))
+		return err
 	}
 	select {
 	case <-done:
@@ -1276,6 +1248,8 @@ func (c *supervisorController) refreshSupervisorIntentSync(updated *api.Supervis
 		c.emitReapEvent("warn", "reconcile-apply-cache-barrier-timeout", "",
 			"the reconcile-apply cache-swap barrier did not signal within the bound; proceeding with the apply (the cache swap is queued ahead of the drift events in FIFO, so it still applies, but the synchronous read guarantee is forfeited this apply)")
 	}
+	// The FIFO owns the snapshot even when its completion signal arrived late.
+	return nil
 }
 
 // handleReapScan is the ON-LOOP atomic snapshot-applier + reap reconciler for the
@@ -1350,6 +1324,15 @@ func (c *supervisorController) applyReapSnapshot(previous map[string]struct{}, u
 		return nil
 	}
 
+	holdRoute := c.routeIntake.routeHeld()
+	if holdRoute {
+		// Read the last accepted Route on the loop, after earlier queued scans.
+		accepted, _ := c.intentCache.LookupCanonical(api.BuiltinRouteTaskName)
+		acceptedStop := c.daemonIntent.Lookup(api.BuiltinRouteTaskName)
+		updated = keepAcceptedMCPFrontRoute(updated, accepted, acceptedStop)
+		stops = keepAcceptedMCPFrontRouteStops(stops, acceptedStop)
+	}
+
 	// Step 1: re-diff against the CURRENT cache at handling time (#614). `next` is
 	// the authoritative present-set from the fresh snapshot; `current` is what the
 	// cache holds RIGHT NOW (which may already reflect a re-add a prior on-loop event
@@ -1409,7 +1392,7 @@ func (c *supervisorController) applyReapSnapshot(previous map[string]struct{}, u
 	var confirmedReaps []*api.SupervisorDaemon
 	c.pendingReap.Range(func(key, value any) bool {
 		taskName, _ := key.(string)
-		if taskName == "" {
+		if taskName == "" || (holdRoute && taskName == api.BuiltinRouteTaskName) {
 			return true
 		}
 		if _, present := next[taskName]; present {
@@ -1628,6 +1611,9 @@ func (c *supervisorController) cancelPendingReap(taskName string) {
 //
 // MUST run on the event loop (called from handleReapScan / handleReapFollowup).
 func (c *supervisorController) resolveConfirmedReap(d *api.SupervisorDaemon) {
+	if c != nil && d != nil && c.routeIntake.holdsTask(d.TaskName) {
+		return
+	}
 	if d == nil {
 		return
 	}
@@ -1716,6 +1702,10 @@ func (c *supervisorController) handleReapFollowup(taskName string, generation in
 		return
 	}
 
+	// Keep the shadow for real exit settlement without rearming a held reap.
+	if c.routeIntake.holdsTask(taskName) {
+		return
+	}
 	// Finding A: confirm absence against a FRESH on-disk read, not the cache.
 	fresh, freshOK := c.freshIntentForReap()
 	// #856: on a fresh-read FAILURE, do NOT fall back to the (already-emptied-by-the-
@@ -2889,17 +2879,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		}
 		ev.Kind = api.EvChildExit
 	case evReapScan:
-		prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-		updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-		stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-		c.handleReapScan(prev, updated, stops)
-		// Signal the synchronous reconcile-apply barrier (finding 1), if one is
-		// attached. Closing AFTER handleReapScan returns makes the cache swap
-		// happen-before the off-loop caller's post-barrier read. A nil/absent
-		// channel (the IntentWatcher async path) is a no-op.
-		if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-			close(doneCh)
-		}
+		c.consumeReapScan(ev, c.handleLoopEvent)
 		return
 	case evReapFollowup:
 		generation, _ := ev.Body[reapFollowupGenerationBodyKey].(int)
@@ -2935,6 +2915,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		// L1 self-heal: the reallocation stabilize-dwell reset shares this tick's
 		// cadence + loop goroutine (both mutate loop-owned in-memory maps only).
 		c.runReallocDwellTick(now)
+		return
+	case evLSPRefresh:
+		c.consumeLSPRefresh(ev)
 		return
 	case evReallocApplied:
 		// L1 self-heal: apply the off-loop reallocation worker's outcome ON the
@@ -2980,6 +2963,11 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// descriptor), so the canonical TaskName on the in-memory copy changes no spawn arg.
 	routeKey := canonicalSupervisorTaskName(ev.TaskName)
 	ev.TaskName = routeKey
+	routeHeld := c.routeIntake.holdsTask(routeKey)
+	if routeHeld && mcpFrontRouteLifecycleEffect(ev.Kind) {
+		completeIdleRespawnEvent(ev, errMCPFrontRouteIntakeHeld)
+		return
+	}
 	// Rearming can supersede a timer after the producer checked its epoch.
 	if ev.Kind == api.EvTimerDue {
 		if raw, tagged := ev.Body[respawnTimerArmGenerationBodyKey]; tagged {
@@ -2989,6 +2977,12 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 			if !ok || generation == 0 || !present || !typed || currentGeneration != generation {
 				return
 			}
+		}
+		if c.retryLSPRefreshOnTimer(routeKey) {
+			if d, ok := c.intentCache.LookupCanonical(routeKey); ok && d != nil && c.smStateIs(routeKey, api.StBackoffWaiting) {
+				c.armRespawnBackoffTimer(*d, routeKey, squatterForeignHoldDelay)
+			}
+			return
 		}
 	}
 	// P2-A / P2-ii (Codex PR-3): loop-side stop re-check for EVERY automatic-trigger
@@ -3097,6 +3091,16 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// those tasks have no reaperOutstanding entry, so Delete is a no-op.
 	if ev.Kind == api.EvChildExit {
 		c.reaperOutstanding.Delete(ev.TaskName)
+	}
+	if ev.Kind == api.EvChildExit && c.routeIntake.holdsTask(ev.TaskName) {
+		// The exit still settles the accepted owner. An older restart's
+		// queued respawn cannot become a new launch.
+		currentState, _ := c.GetSMState(ev.TaskName)
+		c.recordMatchedTransition(ev.TaskName, currentState, api.StIdle, "clear queued_action")
+		if c.tracker != nil && c.statePath != "" {
+			_ = persistDaemonRuntimeTracker(c.events, c.tracker, c.statePath, ev.TaskName)
+		}
+		return
 	}
 	resolved, ok := c.lookupDescriptorWithShadow(ev.TaskName)
 	if !ok {
@@ -3372,6 +3376,34 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 			}
 		}
 		completeIdleRespawnEvent(ev, sideEffectErr)
+	}
+}
+
+// consumeReapScan owns the observation, snapshot and any Route stop delta
+// as one FIFO item. It never waits on a producer to acknowledge delivery.
+func (c *supervisorController) consumeReapScan(ev api.LoopEvent, dispatch func(api.LoopEvent)) {
+	observation, _ := ev.Body[reapScanRouteObservationBodyKey].(mcpFrontRouteObservation)
+	holdRoute := c.routeIntake.acceptObservation(observation)
+	updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
+	if updated != nil {
+		previous, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
+		stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
+		c.handleReapScan(previous, updated, stops)
+		if routeDelta, _ := ev.Body[reapScanWatcherRouteDeltaBodyKey].(bool); routeDelta && !holdRoute {
+			dispatch(api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: api.BuiltinRouteTaskName})
+		}
+	}
+	if done, _ := ev.Body[reapScanDoneBodyKey].(chan struct{}); done != nil {
+		close(done)
+	}
+}
+
+func mcpFrontRouteLifecycleEffect(kind api.SMEvent) bool {
+	switch kind {
+	case api.EvStart, api.EvIntentUpdate, api.EvManualRestart, api.EvTimerDue, api.EvSupervisorRestart:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -3840,7 +3872,13 @@ func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev ap
 // recovery obligation, not an absence proof. Only commit-last removal after a
 // free-port observation can make this gate admit a replacement child.
 func (c *supervisorController) admitCreateProcess(taskName string) error {
-	if c == nil || c.tracker == nil {
+	if c == nil {
+		return nil
+	}
+	if c.routeIntake.holdsTask(taskName) {
+		return errMCPFrontRouteIntakeHeld
+	}
+	if c.tracker == nil {
 		return nil
 	}
 	if err := c.tracker.StopSettlementIntegrityError(); err != nil {
@@ -4257,6 +4295,7 @@ const (
 // snapshot + selfPID) so nothing mutable is shared across the loop/worker
 // boundary except this immutable value.
 type portGateReq struct {
+	ticket   *reallocTicket
 	d        api.SupervisorDaemon
 	ownerPID int
 }
@@ -4301,8 +4340,16 @@ func (c *supervisorController) preSpawnPortGateHold(d *api.SupervisorDaemon, ev 
 	// audit body records the port F1 gated on (classifyPortSquatter ignores Port).
 	dResolved := *d
 	dResolved.Port = port
-	c.tryDispatchPortGate(portGateReq{d: dResolved, ownerPID: ownerPID})
-	return c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	held := c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	request := portGateReq{d: dResolved, ownerPID: ownerPID}
+	if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+		request.ticket = c.newReallocTicket(*d)
+		if request.ticket == nil {
+			return held
+		}
+	}
+	c.tryDispatchPortGate(request)
+	return held
 }
 
 // tryDispatchPortGate hands a port-gate request to the off-loop worker WITHOUT
@@ -4479,8 +4526,12 @@ func (c *supervisorController) handlePortGateReq(ctx context.Context, req portGa
 		// the reallocInFlight dedup there guards double-dispatch across the armed 30s
 		// re-probe cadence.
 		if isDynamicPoolProxyDescriptor(req.d) && c.eventLoop != nil {
+			var body map[string]any
+			if req.ticket != nil {
+				body = map[string]any{reallocResultHeldBodyKey: req.ticket}
+			}
 			_ = c.eventLoop.PostCtx(ctx, api.LoopEvent{
-				Kind:     evPreSpawnRealloc,
+				Kind: evPreSpawnRealloc, Body: body,
 				TaskName: task,
 			})
 		}

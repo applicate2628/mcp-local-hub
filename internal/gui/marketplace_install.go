@@ -51,8 +51,11 @@ func registerMarketplaceInstallRoutes(s *Server) {
 			return
 		}
 		var hooks api.MarketplaceInstallHooks
-		if s.manifestCreator != nil {
-			hooks.CreateManifest = s.manifestCreator.ManifestCreateWithHash
+		switch creator := s.manifestCreator; creator.(type) {
+		case nil, realManifestCreator:
+			// The API default admits the attempt under the same lease as publication.
+		default:
+			hooks.CreateManifest = creator.ManifestCreateWithHash
 		}
 		if s.installer != nil {
 			hooks.Install = s.installer.Install
@@ -148,6 +151,9 @@ func writeMarketplaceInstallFailure(ctx context.Context, w http.ResponseWriter, 
 		}
 		writeAPIError(w, err, http.StatusPreconditionFailed, "REQUIRED_SECRET_MISSING")
 	case api.MarketplaceCreateFailed:
+		if writeInstallAttemptError(w, err) {
+			return
+		}
 		name := result.Name
 		if errors.Is(err, api.ErrManifestNameEmbedded) {
 			writeAPIError(w, fmt.Errorf("%q is a built-in shipped server; installing it would draft a disk manifest the hub ignores in favor of the shipped one — pick a different name (e.g. %q) to install a customized copy", name, name+"-custom"), http.StatusBadRequest, "EMBEDDED_NAME_COLLISION")

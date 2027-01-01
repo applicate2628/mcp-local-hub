@@ -220,7 +220,8 @@ func (f *Flock) ReleaseObserved() (ReleaseObservation, error) {
 		}
 	} else if state.held && f.fh != nil && (f.l || f.r) {
 		view.UnlockAttempted = true
-		view.UnlockError = f.unlockLocked()
+		// resetFh records the close outcome separately on state.
+		view.UnlockError, _ = f.unlockLocked()
 		view.UnlockReturned = true
 		if view.UnlockError != nil {
 			f.observedPending = errors.Join(f.observedPending, view.UnlockError)
@@ -265,10 +266,13 @@ func (f *Flock) unlockLegacyLocked() error {
 	if state != nil && state.release == nil {
 		state.legacyReleaseAttempted = true
 	}
-	err := f.unlockLocked()
+	unlockErr, closeErr := f.unlockLocked()
 	if state != nil && state.release == nil {
 		state.legacyReleaseReturned = true
-		state.legacyReleaseErr = errors.Join(state.legacyReleaseErr, err)
+		state.legacyReleaseErr = errors.Join(state.legacyReleaseErr, unlockErr)
 	}
-	return err
+	if unlockErr != nil {
+		return unlockErr
+	}
+	return closeErr
 }

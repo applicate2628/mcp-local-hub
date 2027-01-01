@@ -84,19 +84,16 @@ func startStallDumpWorkers(t *testing.T, trig *stallDumpTrigger, stateDir string
 	})
 }
 
-func waitForStallDump(t *testing.T, dir string, want int, timeout time.Duration) []string {
+func waitForStallDump(t *testing.T, logPath, dir string, timeout time.Duration) (string, string) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for {
-		names := readStallDumps(t, dir)
-		if len(names) >= want {
-			return names
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("expected >=%d stall dumps in %s within %s, got %d", want, dir, timeout, len(names))
-		}
-		time.Sleep(10 * time.Millisecond)
+
+	// On Windows, the filename can appear before the writer closes; the event confirms completion.
+	eventLog := waitForSupervisorEvent(t, logPath, `"event":"supervisor-stall-dump-captured"`, timeout)
+	dumps := readStallDumps(t, dir)
+	if len(dumps) != 1 {
+		t.Fatalf("expected exactly one stall dump, got %d", len(dumps))
 	}
+	return filepath.Join(dir, dumps[0]), eventLog
 }
 
 // TestStallDumpCapturesGoroutineStacksOnSlowHello is the primary contract: a
@@ -125,12 +122,8 @@ func TestStallDumpCapturesGoroutineStacksOnSlowHello(t *testing.T) {
 	}
 	runAcceptLoop(t, listener, deps, 5*time.Second)
 
-	names := waitForStallDump(t, trig.dir, 1, 3*time.Second)
-	if len(names) != 1 {
-		t.Fatalf("stall dumps = %d, want exactly 1; got %v", len(names), names)
-	}
-
-	raw, err := os.ReadFile(filepath.Join(trig.dir, names[0]))
+	path, evt := waitForStallDump(t, logPath, trig.dir, 3*time.Second)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read dump: %v", err)
 	}
@@ -160,7 +153,6 @@ func TestStallDumpCapturesGoroutineStacksOnSlowHello(t *testing.T) {
 	}
 
 	// The dump must be discoverable from the existing audit channel.
-	evt := waitForSupervisorEvent(t, logPath, `"event":"supervisor-stall-dump-captured"`, 3*time.Second)
 	if !strings.Contains(evt, `"reason":"accept-hello-latency"`) {
 		t.Errorf("captured event missing reason; got:\n%s", evt)
 	}
@@ -272,8 +264,8 @@ func TestStallDumpSentinelFiresWithoutTouchingIPC(t *testing.T) {
 		t.Fatalf("create sentinel: %v", err)
 	}
 
-	names := waitForStallDump(t, trig.dir, 1, 3*time.Second)
-	raw, err := os.ReadFile(filepath.Join(trig.dir, names[0]))
+	path, evt := waitForStallDump(t, logPath, trig.dir, 3*time.Second)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read dump: %v", err)
 	}
@@ -295,7 +287,9 @@ func TestStallDumpSentinelFiresWithoutTouchingIPC(t *testing.T) {
 		t.Fatalf("one sentinel touch must yield exactly 1 dump, got %d: %v", len(names), names)
 	}
 
-	waitForSupervisorEvent(t, logPath, `"reason":"operator-sentinel"`, 3*time.Second)
+	if !strings.Contains(evt, `"reason":"operator-sentinel"`) {
+		t.Error("captured event missing operator reason")
+	}
 }
 
 // TestStallDumpRequestNeverBlocksWhenCaptureBusy is the safety contract: a
@@ -884,11 +878,8 @@ func TestSuperviseDumpStacksVerbFiresTheManualArm(t *testing.T) {
 		t.Fatalf("verb wrote %s, but the watcher polls %s", sentinel, want)
 	}
 
-	// Directory visibility precedes the atomic writer closing its handle on Windows.
-	// The existing captured event is emitted only after that write completes.
-	waitForSupervisorEvent(t, logPath, `"event":"supervisor-stall-dump-captured"`, 3*time.Second)
-	names := waitForStallDump(t, trig.dir, 1, 3*time.Second)
-	raw, err := os.ReadFile(filepath.Join(trig.dir, names[0]))
+	path, _ := waitForStallDump(t, logPath, trig.dir, 3*time.Second)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read dump: %v", err)
 	}

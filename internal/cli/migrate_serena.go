@@ -70,11 +70,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"time"
 
@@ -355,26 +353,36 @@ var migrateSerenaSupervisorRunningFn = defaultMigrateSerenaSupervisorRunning
 // platform split.
 var migrateSerenaStartSupportedFn = defaultMigrateSerenaStartSupported
 
-// acquireSupervisorInterlockFn acquires the supervisor.lock interlock the migrate
-// HOLDS across its reap→write→start critical section (Phase 2 of
-// .plans/2026-06/plan-serena-lock-interlock-2026-06-09.md). While held, no other
-// actor can ACQUIRE supervisor.lock, so no foreign supervisor can START
-// (every supervisor-starter calls api.AcquireSupervisorLock and fails fast on a
-// held lock → its child exits) AND no concurrent serena auto-register cutover can
-// force-kill the migrate's lock-holding process (Revision 2 / Starter A — the two
-// reaping flows are mutually exclusive). It returns the live lock HANDLE (so the
-// caller can mint the typed §7.1 bypass token via AllowSpecBearingWriteBypass) and
-// an idempotent release closure. A non-nil error means a foreign supervisor or
-// another serena cutover already holds the lock → the migrate fails loud (acquire
-// is post-reap-PRE-write, so the intent is not yet committed; §2b).
+// acquireSupervisorInterlockFn retains the exact supervisor exclusion across
+// reap, prepared intent write and confirmed release before a successor start.
+// Windows uses the existing original observed lease without an owner-sidecar
+// write. Its adapter retains partial acquisition results as well as successful
+// ones; the caller must receive close even when acquisition returns an error.
+// Each entered install borrow mints one scoped bypass token. Unknown close
+// withholds dependent start and outer compensation and returns the original
+// cause and owner to the caller.
 //
-// Default is the per-platform binding (defaultAcquireSupervisorInterlock): on
-// Windows it acquires the real lock on api.DaemonStateDir()'s supervisor.lock leaf
-// — the gate's EXACT resolver — so the held-lock path equals the §7.1 gate-probed
-// path; on non-Windows it is a no-op (nil handle + no-op release + nil error),
-// since the spec-bearing path is unreachable there (the reap stub fails loud
-// first). Tests override it to drive a concurrent acquirer deterministically.
-var acquireSupervisorInterlockFn = defaultAcquireSupervisorInterlock
+// The non-Windows binding is a no-op adapter with a zero token. Existing
+// unsupported-start/reap guards prevent a spec-bearing production cutover there.
+// Test seams may supply the callback contract without a native lease.
+type migrateSerenaInterlock struct {
+	original *api.StateFileObservedLease
+	closed   *api.StateFileLeaseCloseObservation
+	borrow   func(context.Context, func(api.InstallParsedManifestBypass) error) error
+	close    func() error
+}
+
+type migrateSerenaInterlockCloseError struct {
+	original *migrateSerenaInterlock
+	cause    error
+}
+
+func (e *migrateSerenaInterlockCloseError) Error() string {
+	return "supervisor interlock close unconfirmed; automatic start and rollback withheld"
+}
+func (e *migrateSerenaInterlockCloseError) Unwrap() error { return e.cause }
+
+var acquireSupervisorInterlockFn = defaultAcquireMigrateSerenaInterlock
 
 // defaultMigrateSerenaSupervisorRunning is the production binding for
 // migrateSerenaSupervisorRunningFn: a cross-platform supervisor-lock liveness
@@ -550,7 +558,6 @@ func runMigrateSerenaDynamicPool(ctx context.Context, w io.Writer) error {
 }
 
 func runMigrateSerenaMaintenance(ctx context.Context, w io.Writer, deps migrateSerenaRunDeps) (err error) {
-
 	running, err := migrateSerenaSupervisorRunningFn()
 	if err != nil {
 		return fmt.Errorf("establish a stopped supervisor before Serena maintenance: %w", err)
@@ -613,8 +620,12 @@ func runMigrateSerenaMaintenance(ctx context.Context, w io.Writer, deps migrateS
 		}
 	}
 
-	if err := verifySerenaMaintenanceLegacyPorts(ctx, src); err != nil {
-		return err
+	legacyPorts := make([]int, 0, len(src.Daemons))
+	for _, daemon := range src.Daemons {
+		if err := verifySerenaMaintenancePort(ctx, daemon.Port); err != nil {
+			return fmt.Errorf("legacy Serena listener could not be excluded: %w", err)
+		}
+		legacyPorts = append(legacyPorts, daemon.Port)
 	}
 	stateDir, err := api.DaemonStateDir()
 	if err != nil {
@@ -662,71 +673,69 @@ func runMigrateSerenaMaintenance(ctx context.Context, w io.Writer, deps migrateS
 	}
 	opts := api.InstallParsedManifestOpts{
 		ManifestHash: manifestHash, Writer: w, Workspaces: workspaces,
-		SerenaMaintenanceAppend: true,
+		SerenaMaintenanceAppend: true, SerenaMaintenanceLegacyPorts: legacyPorts,
 	}
 	if err := operation.prepare(ctx, manifest, opts); err != nil {
 		return fmt.Errorf("prepare Serena maintenance install: %w", err)
 	}
 
-	lockPath := filepath.Join(stateDir, "supervisor.lock")
-	lock, _, err := api.AcquireSupervisorLockQuietObserved(ctx, lockPath)
-	releaseSupervisor := func() error {
-		if lock == nil {
-			return nil
+	// The same observed lease as ordinary migration must span registry
+	// validation, install and readback. A failed native attempt can still
+	// return an owner which must be closed exactly once.
+	lock, acquireErr := acquireSupervisorInterlockFn(ctx)
+	if lock == nil {
+		return errors.Join(acquireErr, errors.New("Serena maintenance could not acquire supervisor exclusion"))
+	}
+	defer func() {
+		if lock != nil {
+			err = errors.Join(err, lock.close())
 		}
-		_, releaseErr := lock.ReleaseQuietObserved()
-		lock = nil
-		return releaseErr
+	}()
+	if acquireErr != nil {
+		return fmt.Errorf("acquire stopped supervisor for Serena maintenance: %w", acquireErr)
 	}
-	defer func() { err = errors.Join(err, releaseSupervisor()) }()
-	if err != nil {
-		return fmt.Errorf("acquire stopped supervisor for Serena maintenance: %w", err)
-	}
-	if err := lock.ValidateQuietObservedHeld(ctx, lockPath); err != nil {
-		return err
-	}
-	if err := verifySerenaMaintenanceLegacyPorts(ctx, src); err != nil {
-		return err
-	}
-	opts.SupervisorLockBypass = lock.AllowSpecBearingWriteBypass()
-
-	intentPath, err := func() (intentPath string, err error) {
+	var intentPath string
+	err = lock.borrow(ctx, func(permit api.InstallParsedManifestBypass) (err error) {
+		opts.SupervisorLockBypass = permit
 		// The final registry snapshot stays pinned through the prepared
 		// intent write. This phase never allocates or saves registry rows.
 		unlock, held, err := reg.TryLock()
 		if err != nil {
-			return "", err
+			return err
 		}
 		if !held {
-			return "", errors.New("workspace registry is busy during Serena maintenance")
+			return errors.New("workspace registry is busy during Serena maintenance")
 		}
 		defer func() { err = errors.Join(err, unlock()) }()
 		current := api.NewRegistry(regPath)
 		if err := current.Load(); err != nil {
-			return "", err
+			return err
 		}
 		if !reflect.DeepEqual(reg.Workspaces, current.Workspaces) {
-			return "", errors.New("workspace registry changed during Serena maintenance preparation")
+			return errors.New("workspace registry changed during Serena maintenance preparation")
 		}
-		intentPath, installErr, closeErr := operation.install(ctx, manifest, opts)
-		if err := errors.Join(installErr, closeErr); err != nil {
-			return intentPath, err
-		}
+
+		var installErr, closeErr error
+		intentPath, installErr, closeErr = operation.install(ctx, manifest, opts)
 		if intentPath != "" && intentPath != expectedIntentPath {
-			return "", errors.New("Serena maintenance install returned a foreign intent path")
+			intentPath = ""
+			return errors.Join(api.ErrSerenaMaintenancePublicationPending, errors.New("Serena maintenance install returned a foreign intent path"), installErr, closeErr)
 		}
-		// Exact existing coverage reports no new publication path. Hold the
-		// same registration generation through readback in either case.
-		return intentPath, verifySerenaMaintenanceReadback(ctx, expectedIntentPath, workspaces)
-	}()
+		if err := errors.Join(installErr, closeErr); err != nil {
+			return err
+		}
+		return verifySerenaMaintenanceReadback(ctx, expectedIntentPath, workspaces)
+	})
+	releaseErr := lock.close()
+	lock = nil
 	if err != nil {
-		return serenaMaintenancePublicationError(intentPath, err)
+		return serenaMaintenancePublicationError(intentPath, errors.Join(err, releaseErr))
 	}
-	if err := releaseSupervisor(); err != nil {
+	if releaseErr != nil {
 		if intentPath != "" {
-			return fmt.Errorf("Serena maintenance intent committed while the supervisor was stopped, but exclusion settlement is unconfirmed; verify current state before activation: %w", err)
+			return serenaMaintenancePublicationError(intentPath, releaseErr)
 		}
-		return fmt.Errorf("existing Serena maintenance intent verified but supervisor exclusion settlement is unconfirmed: %w", err)
+		return fmt.Errorf("existing Serena maintenance intent verified but supervisor exclusion settlement is unconfirmed: %w", releaseErr)
 	}
 	if intentPath != "" {
 		fmt.Fprintln(w, "Serena maintenance intent committed while the supervisor was stopped. Activation pending.")
@@ -754,26 +763,8 @@ func canonicalSerenaMaintenanceTask(name string) string {
 }
 
 func verifySerenaMaintenancePort(ctx context.Context, port int) error {
-	if port <= 0 || port > 65535 {
-		return fmt.Errorf("serena maintenance cannot prove release of invalid port %d", port)
-	}
-	listener, err := api.NewListenerWithSOExclusiveContext(ctx, net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
-	if err != nil {
-		return fmt.Errorf("serena maintenance requires released port %d: %w", port, err)
-	}
-	if err := listener.Close(); err != nil {
-		return fmt.Errorf("close Serena maintenance port %d observation: %w", port, err)
-	}
-	return nil
-}
-
-func verifySerenaMaintenanceLegacyPorts(ctx context.Context, source *config.ServerManifest) error {
-	for _, daemon := range source.Daemons {
-		if err := verifySerenaMaintenancePort(ctx, daemon.Port); err != nil {
-			return fmt.Errorf("legacy Serena listener could not be excluded: %w", err)
-		}
-	}
-	return nil
+	release, err := api.ReserveSerenaMaintenancePorts(ctx, []int{port})
+	return errors.Join(err, release())
 }
 
 func verifySerenaMaintenanceReadback(ctx context.Context, path string, workspaces []api.WorkspaceEntry) error {
@@ -992,8 +983,9 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	// InstallParsedManifest stack owns scheduler/client/intent undos; the outer
 	// stack never pushes those, so there is no double-undo (§D.3 composition).
 	var rollback []func() error
+	interlockCloseUnconfirmed := false
 	defer func() {
-		if err == nil {
+		if err == nil || interlockCloseUnconfirmed {
 			return
 		}
 		var rbErrs []error
@@ -1019,7 +1011,7 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 					},
 				})
 			}
-			err = fmt.Errorf("%w; rollback also failed: %v", err, errors.Join(rbErrs...))
+			err = fmt.Errorf("%w; rollback also failed: %w", err, errors.Join(rbErrs...))
 		}
 	}()
 
@@ -1177,48 +1169,67 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 		return fmt.Errorf("client-reconcile to /serena/mcp router failed on %d client(s) — refusing to reap the supervisor after an incomplete reconcile", len(report.Failed))
 	}
 
-	// Interlock plumbing (Phase 2 / Revision 3 + bot PR #276 finding 2). The
-	// supervisor.lock interlock is HELD across reap→write→start so no foreign
-	// supervisor can start and no concurrent serena auto-register cutover can
-	// force-kill THIS process. Per Revision 3 the release is armed ONLY at the
-	// moment of a successful acquire — NOT at function entry — because the start
-	// sites BEFORE any acquire (the early recovery-start at the top of the function,
-	// which returns before this point) never held the interlock and must not
-	// release a never-acquired lock. Until armed, releaseInterlock is a no-op; every
-	// start site calls it (the pre-acquire ones are harmless no-ops), keeping one
-	// release discipline. The acquire swaps in the real idempotent release (the
-	// underlying (*SupervisorLock).Release nils its flock, so a second call is a
-	// no-op too). Mirrors releaseRegistryLock's idempotent-closure shape.
-	//
-	// finding 2 (bot PR #276): the acquire was historically deferred to step 7e —
-	// AFTER the step-7 reap, the registry re-read, the start-supported re-check, and
-	// the late-reap decision — leaving an UNLOCKED post-reap gap in which a foreign
-	// supervisor could take supervisor.lock and beat the migrate to it. The fix is
-	// to acquire IMMEDIATELY after each successful reap (and, when there is no reap
-	// at all, at the step-7e spec-bearing-write boundary), via acquireInterlockOnce
-	// below, so the lock covers the whole reap→write window with no gap.
-	var interlockBypass api.InstallParsedManifestBypass
-	releaseInterlock := func() {}
-	interlockHeld := false
-	// acquireInterlockOnce acquires the supervisor.lock interlock the FIRST time it
-	// is called (subsequent calls are no-ops — the lock is a singleton held across
-	// the critical section) and, on success, arms releaseInterlock + mints the §7.1
-	// bypass token from the held handle. It is invoked immediately after each reap
-	// (finding 2) and at the no-reap spec-bearing boundary, so the lock is taken at
-	// the earliest post-reap instant rather than after the post-reap work. A non-nil
-	// return is the fail-loud signal (a foreign supervisor / concurrent cutover won
-	// the window); each call site drives the willReap recovery-start and returns.
+	// Keep the original acquisition even on an error. A partial attempt must
+	// settle before any recovery start or outer compensation can run.
+	// Once the previous supervisor has been reaped or intent committed,
+	// restoring service is bounded recovery. Caller cancellation still stops
+	// forward work and must not pre-cancel the successor control handoff.
+	startAfterCutover := func() error {
+		recovery, cancel := context.WithTimeout(context.WithoutCancel(ctx), migrateSerenaReconcileReadyTimeout)
+		defer cancel()
+		return migrateSerenaStartFn(recovery, w)
+	}
+	var interlock *migrateSerenaInterlock
+	var interlockAcquireErr error
+	interlockHeld, interlockReleaseReceived := false, false
+	var interlockReleaseErr error
+	releaseInterlock := func() error {
+		if interlockReleaseReceived {
+			return interlockReleaseErr
+		}
+		interlockReleaseReceived = true
+		if interlock == nil {
+			// An earlier original owner's poisoned leaf creates no new lease.
+			// Preserve that existing cause and veto continuation; there is no
+			// current acquisition to close or authority to retry the old close.
+			if errors.Is(interlockAcquireErr, api.ErrLockReleaseUnconfirmed) {
+				interlockCloseUnconfirmed = true
+				interlockReleaseErr = interlockAcquireErr
+			}
+			return interlockReleaseErr
+		}
+		if interlock.close == nil {
+			interlockReleaseErr = errors.New("original supervisor interlock closer unavailable")
+		} else {
+			interlockReleaseErr = interlock.close()
+		}
+		if interlockReleaseErr != nil {
+			interlockCloseUnconfirmed = true
+			// Returning the cause also retains the exact original owner and its
+			// cached result. Never reacquire, retry close or infer closure from exit.
+			interlockReleaseErr = &migrateSerenaInterlockCloseError{original: interlock, cause: interlockReleaseErr}
+		}
+		return interlockReleaseErr
+	}
+	// Registered after the outer rollback: every early exit receives close
+	// first, and an unconfirmed result vetoes that dependent compensation.
+	defer func() {
+		if !interlockReleaseReceived {
+			api.ReleaseAndJoin(&err, releaseInterlock, "receive original supervisor interlock close")
+		}
+	}()
 	acquireInterlockOnce := func() error {
 		if interlockHeld {
 			return nil
 		}
-		lock, release, acqErr := acquireSupervisorInterlockFn()
-		if acqErr != nil {
-			return acqErr
+		interlock, interlockAcquireErr = acquireSupervisorInterlockFn(ctx)
+		if interlockAcquireErr != nil {
+			return interlockAcquireErr
+		}
+		if interlock == nil || interlock.borrow == nil || interlock.close == nil {
+			return errors.New("original supervisor interlock callbacks unavailable")
 		}
 		interlockHeld = true
-		releaseInterlock = release
-		interlockBypass = lock.AllowSpecBearingWriteBypass()
 		return nil
 	}
 
@@ -1251,13 +1262,13 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 		if acqErr := acquireInterlockOnce(); acqErr != nil {
 			err = fmt.Errorf(
 				"acquire the supervisor.lock interlock immediately after the reap: %w; "+
-					"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-					"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-					"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
-			releaseInterlock() // no-op (acquire failed, nothing held)
+					"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
+			if closeErr := releaseInterlock(); closeErr != nil {
+				return errors.Join(err, closeErr)
+			}
 			fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the reap — restarting a supervisor to restore the prior (legacy) intent…")
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
-				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %v — "+
+			if startErr := startAfterCutover(); startErr != nil {
+				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 					"NO supervisor is running and the prior (legacy) intent is on disk; "+
 					"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
 			}
@@ -1292,14 +1303,14 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	if reReadErr != nil {
 		err = fmt.Errorf("re-read registry under a re-acquired lock before the intent write: %w", reReadErr)
 		if willReap {
-			// Release the interlock before the recovery start (no-op here: the
-			// interlock is acquired AFTER step 7d, so this pre-acquire path never
-			// held it — the call keeps one release discipline). The recovered
-			// supervisor must AcquireSupervisorLock itself.
-			releaseInterlock()
+			// Receive the original post-reap interlock close before the recovered
+			// supervisor attempts its own acquisition.
+			if closeErr := releaseInterlock(); closeErr != nil {
+				return errors.Join(err, closeErr)
+			}
 			fmt.Fprintln(w, "registry re-read failed after the supervisor reap — restarting a supervisor to restore the prior (legacy) intent…")
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
-				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %v — "+
+			if startErr := startAfterCutover(); startErr != nil {
+				err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 					"NO supervisor is running and the prior (legacy) intent is on disk; "+
 					"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
 			}
@@ -1418,13 +1429,13 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 			if acqErr := acquireInterlockOnce(); acqErr != nil {
 				err = fmt.Errorf(
 					"acquire the supervisor.lock interlock immediately after the late reap: %w; "+
-						"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-						"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-						"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
-				releaseInterlock() // no-op (acquire failed, nothing held)
+						"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
+				if closeErr := releaseInterlock(); closeErr != nil {
+					return errors.Join(err, closeErr)
+				}
 				fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the late reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
-					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %v — "+
+				if startErr := startAfterCutover(); startErr != nil {
+					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
 				}
@@ -1451,15 +1462,12 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//     §7.1 gate guards — i.e. there are install workspaces (the same condition
 	//     the late reap + the post-commit start key on). A zero-workspace install
 	//     writes a non-spec intent an old supervisor reads fine; it neither reaped
-	//     nor needs the interlock. On non-Windows the binding is a no-op (nil
-	//     handle); the reap stub already failed loud above, so this is unreachable
-	//     in practice there.
+	//     nor needs the interlock. The non-Windows no-op adapter carries no install
+	//     authority; the existing start/reap guards exclude a spec-bearing cutover.
 	//
-	//     acquireInterlockOnce arms the release + mints the typed §7.1 bypass token
-	//     from the held handle (Revision 3) so the step-8 gate does not misread our
-	//     OWN lock as a foreign supervisor. A nil handle (non-Windows no-op) yields a
-	//     zero-value token (no bypass) — harmless because that path never reaches a
-	//     real spec-bearing write.
+	//     acquireInterlockOnce retains the original observed owner. Only the entered
+	//     install borrow below receives its scoped token, so the step-8 gate does
+	//     not mistake this exact held exclusion for a foreign supervisor.
 	//
 	//     ACQUIRE-FAIL is FAIL-LOUD (do NOT block): a foreign supervisor — or a
 	//     concurrent serena auto-register/upgrade cutover — won the window and now
@@ -1473,20 +1481,18 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//     no recovery start is owed; the willReap guard keeps one code shape.)
 	if len(installWorkspaces) > 0 {
 		if acqErr := acquireInterlockOnce(); acqErr != nil {
-			// Release the interlock before any recovery start (no-op: acquire
-			// failed, nothing held). If we reaped our own supervisor, restart one
-			// from the still-on-disk OLD (legacy) intent so we never leave
-			// no-supervisor-running; the deferred outer stack restores the rest.
-			releaseInterlock()
+			// Preserve the acquisition cause and receive any original partial
+			// owner's close before recovery or outer compensation is allowed.
 			err = fmt.Errorf(
 				"acquire the supervisor.lock interlock before the runtime_spec intent write: %w; "+
-					"a supervisor (or another serena cutover) started during the migrate window and now holds supervisor.lock — "+
-					"the new dynamic-pool intent was NOT written and legacy serena is untouched. "+
-					"Wait for it to settle (`mcphub status`) and re-run the migrate", acqErr)
+					"the new dynamic-pool intent was NOT written. Check supervisor and lock status before retrying", acqErr)
+			if closeErr := releaseInterlock(); closeErr != nil {
+				return errors.Join(err, closeErr)
+			}
 			if willReap {
 				fmt.Fprintln(w, "could not acquire the supervisor.lock interlock after the reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
-					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %v — "+
+				if startErr := startAfterCutover(); startErr != nil {
+					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
 				}
@@ -1499,43 +1505,57 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//    now passes NATURALLY — after the reap no supervisor holds the lock, so the
 	//    spec-bearing write is the safe state (the NEXT supervisor start is THIS
 	//    binary). The interlock we hold IS supervisor.lock, so the gate's probe
-	//    would see it held; the minted bypass token (interlockBypass) tells the
-	//    gate the held lock is our OWN handle (verified-identity check, Phase 1) so
-	//    the spec-bearing write proceeds. The inner stack owns scheduler/client/
+	//    would see it held; the entered original lease borrow supplies a scoped
+	//    token that proves this exact held exclusion for the spec-bearing write. The inner stack owns scheduler/client/
 	//    intent undos. A precommit failure runs those undos and leaves the outer
 	//    reconcile + registry rollback armed; later settlement errors retain the
 	//    committed result. The dynamic-pool manifest
 	//    carries no client_bindings (the /serena/mcp router owns routing), so the
 	//    only side effect is the per-workspace supervisor-intent fan-out driven by
 	//    opts.Workspaces (the finding-#2 re-read snapshot).
-	intentPath, ierr, invocationCloseErr := operation.install(ctx, dynamicManifest, api.InstallParsedManifestOpts{
-		ManifestHash:         manifestHash,
-		Writer:               w,
-		Workspaces:           installWorkspaces,
-		SupervisorLockBypass: interlockBypass,
-	})
+	var intentPath string
+	var ierr, settlementErr error
+	installEntered := false
+	install := func(bypass api.InstallParsedManifestBypass) error {
+		installEntered = true
+		intentPath, ierr, settlementErr = operation.install(ctx, dynamicManifest, api.InstallParsedManifestOpts{
+			ManifestHash: manifestHash, Writer: w, Workspaces: installWorkspaces, SupervisorLockBypass: bypass,
+		})
+		return nil // original install and consumer-close outcomes stay separate
+	}
+	if interlock == nil {
+		_ = install(api.InstallParsedManifestBypass{})
+	} else if borrowErr := interlock.borrow(ctx, install); borrowErr != nil {
+		if !installEntered {
+			ierr = borrowErr
+		} else {
+			settlementErr = errors.Join(settlementErr, borrowErr)
+		}
+	}
 	var postCommitErr error
-	if ierr != nil || invocationCloseErr != nil {
+	if ierr != nil || settlementErr != nil {
 		if ierr == nil || intentPath != "" || deps.isAppliedInstallError(ierr) {
 			// The intent is durable. Retain the cause and enter the canonical
 			// post-commit continuation below; willStart, verification, interlock
 			// handoff, timeout/liveness policy, and audit projection stay single-owned.
-			postCommitErr = errors.Join(ierr, invocationCloseErr)
+			postCommitErr = errors.Join(ierr, settlementErr)
 		} else {
 			// Recovery invariant: if we reaped (step 7) but the write failed, NO
 			// supervisor is running and the OLD intent is still on disk. Restart a
 			// supervisor so it reads the still-on-disk old intent (legacy restored)
 			// rather than leaving no-supervisor-running silently. The outer stack
 			// still restores the reconcile + registry (legacy is the source of truth).
-			err = errors.Join(ierr, invocationCloseErr)
+			err = errors.Join(ierr, settlementErr)
 			if willReap {
 				// Release the interlock before the recovery start — the started
 				// supervisor must AcquireSupervisorLock itself (the held lock would
 				// block it). Idempotent.
-				releaseInterlock()
+				if closeErr := releaseInterlock(); closeErr != nil {
+					return errors.Join(err, closeErr)
+				}
 				fmt.Fprintln(w, "intent write failed after the supervisor reap — restarting a supervisor to restore the prior (legacy) intent…")
-				if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
-					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %v — "+
+				if startErr := startAfterCutover(); startErr != nil {
+					err = fmt.Errorf("%w; AND the recovery supervisor start ALSO failed: %w — "+
 						"NO supervisor is running and the prior (legacy) intent is on disk; "+
 						"run `mcphub supervise` from a shell to restore the legacy serena daemons", err, startErr)
 				}
@@ -1543,7 +1563,9 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 				// No reap (and thus no recovery start) on this path, but we may still
 				// hold the interlock (acquired when installWorkspaces>0). Release it so
 				// it never leaks past this error return.
-				releaseInterlock()
+				if closeErr := releaseInterlock(); closeErr != nil {
+					return errors.Join(err, closeErr)
+				}
 			}
 			return err
 		}
@@ -1594,14 +1616,16 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 		// Release the interlock before any start (the started supervisor must
 		// AcquireSupervisorLock itself) and on the no-start branch too (avoid a
 		// leak). Idempotent.
-		releaseInterlock()
+		if closeErr := releaseInterlock(); closeErr != nil {
+			return errors.Join(postCommitErr, err, closeErr)
+		}
 		if willStart {
 			if willReap {
 				fmt.Fprintln(w, "intent-verify re-read failed after the supervisor reap — starting the supervisor anyway so the committed intent is reconciled…")
 			} else {
 				fmt.Fprintln(w, "intent-verify re-read failed after the committed write — starting the supervisor so the committed intent is reconciled…")
 			}
-			if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+			if startErr := startAfterCutover(); startErr != nil {
 				err = fmt.Errorf("%w; AND the supervisor start ALSO failed: %w — "+
 					"the new serena dynamic-pool intent is committed on disk but no supervisor is running; "+
 					"run `mcphub supervise` from a shell so the current binary reconciles it", err, startErr)
@@ -1619,10 +1643,12 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	// racing duplicate exit, an old-decoder winner self-crashes with nothing
 	// re-spawning it, and the start's own reconcile-ready poll covers the pre-bind
 	// pipe race. Idempotent (a later belt-and-suspenders release is a no-op).
-	releaseInterlock()
+	if closeErr := releaseInterlock(); closeErr != nil {
+		return errors.Join(postCommitErr, err, closeErr)
+	}
 	if willStart {
 		fmt.Fprintln(w, "Starting the supervisor so it reconciles the new serena dynamic-pool intent…")
-		if startErr := migrateSerenaStartFn(ctx, w); startErr != nil {
+		if startErr := startAfterCutover(); startErr != nil {
 			// POST-COMMIT downgrade (ONLY at this site): a reconcile-ready-timeout
 			// after a SUCCESSFUL spawn whose supervisor is DEMONSTRABLY STILL ALIVE
 			// (lock-liveness gate below) is benign. The intent is committed and the

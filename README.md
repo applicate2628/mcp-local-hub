@@ -49,22 +49,22 @@ Default and optional client bindings depend on the server manifest. Claude Code 
 
 For local data and circuit analysis, see [HDF5, KiCad and ngspice setup on Windows](docs/scientific-providers.md).
 
-### Bind CBuild and language tools to a Codex project
+### Connect CBuild and language tools to a project
 
-Use a Hub build that includes both project endpoints, with the CBuild daemon and the Hub router available. The workspace must already be registered for the selected language and have a matching lazy language-server proxy.
+Use a Hub build that includes project routing and a workspace registered for the selected language. With the Hub router and CBuild daemon ready, run this from the project directory to print the project-scoped MCP URLs:
 
-From the project directory, print the proposed configuration and then apply it:
+~~~powershell
+mcphub workspace endpoints --language clangd
+~~~
+
+Use the JSON URLs in the project's configuration for your MCP client. For Codex, preview and explicitly create a project profile:
 
 ~~~powershell
 mcphub workspace codex-profile --language clangd
 mcphub workspace codex-profile --language clangd --apply
 ~~~
 
-Choose the language registered for the project. For custom listeners, pass the same `--route-port` and `--cbuild-port` values to both commands.
-
-`--apply` creates the project's `.codex/config.toml` if it is absent. Applying identical bytes again succeeds without a write. The command refuses different existing contents or a global configuration target. Trust the project in Codex and open a session there to load its project configuration.
-
-CBuild calls without `working_dir` use that project root. An explicit directory must resolve to the same root. See [Codex project routing](docs/superpowers/specs/2026-12-28-codex-project-routing.md) for the endpoint and removal contracts.
+If the project already has a `.codex/config.toml` with different contents, review the preview and update the affected entries yourself. Trust the project in Codex and open a session there to load its configuration. See the [CLI reference](docs/cli-reference.md#project-endpoints-and-codex-profiles) for command options and [Codex project routing](docs/superpowers/specs/2026-12-28-codex-project-routing.md) for registration migration and routing limits.
 
 ## CLI surface
 
@@ -138,7 +138,7 @@ The npm instructions apply to the published package. This matrix describes the f
 | GUI dashboard | ⚠ Preview | Local dashboard and server controls. |
 | GUI logs viewer | ⚠ Preview | View and follow server logs. |
 | Workspace-scoped LSP lazy proxies | ⚠ Preview | Workspace registration and on-demand language-server startup. |
-| Codex project profiles | ⚠ Preview | Routes CBuild and language tools to a registered workspace through a trusted project configuration. |
+| Project-scoped MCP endpoints | ⚠ Preview | Discovers CBuild and language server URLs for a registered workspace and can create a Codex project profile. |
 | Encrypted secrets vault | ⚠ Preview | Encrypted storage for server credentials. |
 | Local manifest authoring | ⚠ Preview | Create and import local server configurations. |
 | Backups, rollback and migration | ⚠ Preview | Client configuration backups and explicit restore and migration commands. |

@@ -80,8 +80,11 @@ export interface SecretsInitReference {
   recovery_status?: "ready" | "incomplete" | "unavailable";
 }
 
+const LOCK_RELEASE_UNCONFIRMED = "lock_release_unconfirmed" as const;
+
 export interface SecretsInitResult extends SecretsInitReference {
   vault_state?: string;
+  warning?: typeof LOCK_RELEASE_UNCONFIRMED;
   cleanup_status?: string;
   error?: string;
   code?: string;
@@ -100,6 +103,12 @@ function initReference(value: unknown): SecretsInitReference {
     ...(state !== "unavailable" && typeof id === "string" && /^[0-9a-f]{32}$/.test(id) && !/^0{32}$/.test(id)
       ? { recovery_id: id } : {}),
   };
+}
+
+export function secretsInitWarningMessage(warning: SecretsInitResult["warning"]): string | undefined {
+  return warning === LOCK_RELEASE_UNCONFIRMED
+    ? "Secrets vault initialized, but recovery lock release could not be confirmed."
+    : undefined;
 }
 
 // Init presentation never uses server error text or arbitrary caught messages.
@@ -157,6 +166,7 @@ export async function secretsInit(): Promise<SecretsInitResult> {
   // Cleanup-ok failure is HTTP200 with missing vault; it must stop every caller.
   if (resp.status === 200 && fields.vault_state === "ok" && fields.code === undefined && fields.error === undefined) {
     return { vault_state: "ok", ...(typeof fields.cleanup_status === "string" ? { cleanup_status: fields.cleanup_status } : {}),
+      ...(fields.warning === LOCK_RELEASE_UNCONFIRMED ? { warning: LOCK_RELEASE_UNCONFIRMED } : {}),
       ...initReference(fields), status: resp.status, body };
   }
   throw initError(resp.status, code, body);

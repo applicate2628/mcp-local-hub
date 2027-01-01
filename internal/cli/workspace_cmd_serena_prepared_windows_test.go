@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -12,17 +13,44 @@ import (
 	"mcp-local-hub/internal/api"
 )
 
-// This is a SOURCE fixture for a separately admitted native preparation run.
-// It requires a product-role/source-qualified test image and the real managed
-// preparation inputs. A normal unqualified test image MUST fail its original
-// admission rather than substitute an image, ready record or invocation.
-// Transport, trust acknowledgement, client projection and runtime settlement
-// are explicit existing MODEL seams; this is not a native Functional oracle.
-func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *testing.T) {
+// Phase one of the registration gate runs in the command-test Product.
+// It must identify its own native image without a canonical-path override.
+// The controller also requires the complete registration in the separate
+// source-qualified publisher, pinned to this exact same entry set.
+func TestWorkspaceRegisterSerena_ProductSelfAdmission(t *testing.T) {
+	// Clear any test-only canonical override before native resolution.
+	t.Cleanup(api.SetTestCanonicalMcphubPath(""))
 	image, err := api.SelfMcphubExecutable()
 	if err != nil {
 		t.Fatal(err)
 	}
+	admitted, err := api.RuntimeMcphubExecutable()
+	if err != nil || admitted != image {
+		t.Fatalf("original Product self-admission failed: %v", err)
+	}
+	if !cleanAbsolutePath(os.Getenv(canonicalCommandFixtureEnv)) {
+		t.Fatal("registration requires the original command Product fixture")
+	}
+	product := loadQualifiedCurrentWindowsEntry(t, canonicalCommandFixtureEnv)
+	requireExecutingCommandProduct(t, product.targets.ProductPath)
+	resolved, err := os.Stat(admitted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	retained, err := os.Stat(product.targets.ProductPath)
+	if err != nil || !os.SameFile(resolved, retained) {
+		t.Fatalf("resolved Product differs from retained command image: %v", err)
+	}
+	if err := product.owner.VerifyUnchanged(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Phase two exercises the real preparation and publication pipeline and
+// terminal IPC response. Transport, trust acknowledgement, client projection
+// and target settlement retain the existing model seams.
+func runWorkspaceRegisterSerenaPrepared(t *testing.T, image, retainedRoot string) {
+	t.Helper()
 	before := &api.SupervisorIntentFile{Version: 1, IntentGeneration: 15, OwnerMode: api.OwnerModeSupervise}
 	// The admitted packet shape has eight unrelated native rows and route-front.
 	for i := 0; i < 8; i++ {
@@ -32,8 +60,11 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		})
 	}
 	before.Daemons = append(before.Daemons, api.BuildBuiltinRouteDaemon(image, DefaultRouteDaemonPort))
-	fx := newReconcileTestFixture(t, before)
-	before, err = api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
+	if retainedRoot == "" {
+		t.Fatal("registration requires the retained publisher namespace")
+	}
+	fx := newReconcileTestFixtureInStateDir(t, retainedRoot, before)
+	before, err := api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
 	if err != nil || before.HasRuntimeSpecRow() {
 		t.Fatal("original absence capture failed")
 	}

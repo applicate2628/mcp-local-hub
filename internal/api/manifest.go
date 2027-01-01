@@ -476,7 +476,11 @@ func (a *API) ManifestCreateWithHash(name, yaml string) (string, error) {
 	return a.manifestCreateWithLeaseOwner(name, yaml, manifestMutationLeaseOwner{})
 }
 
-func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOwner) (hash string, err error) {
+func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOwner) (string, error) {
+	return a.manifestCreateWithAdmission(name, yaml, owner, nil, nil)
+}
+
+func (a *API) manifestCreateWithAdmission(name, yaml string, owner AdoptLeaseOwner, admit func() error, publish func(string, string) (string, error)) (hash string, err error) {
 	if err := checkManifestName(name); err != nil {
 		return "", err
 	}
@@ -490,13 +494,21 @@ func (a *API) manifestCreateWithLeaseOwner(name, yaml string, owner AdoptLeaseOw
 	defer func() {
 		if unlockErr := lease.Unlock(); unlockErr != nil {
 			releaseErr := fmt.Errorf("manifest create: release per-manifest lease for %q: %w", name, unlockErr)
-			if err == nil {
+			if err == nil && hash != "" {
 				err = &ManifestCreatedError{Cause: releaseErr}
 			} else {
 				err = errors.Join(err, releaseErr)
 			}
 		}
 	}()
+	if admit != nil {
+		if err := admit(); err != nil {
+			return "", err
+		}
+	}
+	if publish != nil {
+		return publish(name, yaml)
+	}
 	err = a.manifestCreateWithAdoptLeaseHeld(name, yaml)
 	var created *ManifestCreatedError
 	if err == nil || errors.As(err, &created) {

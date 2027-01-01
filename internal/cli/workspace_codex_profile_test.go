@@ -12,6 +12,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/app/workspace"
 	"mcp-local-hub/internal/binaryadmission"
 )
 
@@ -40,20 +41,31 @@ func codexProfileRegisteredRow(t *testing.T, project, language string) api.Works
 	if err != nil {
 		t.Fatal(err)
 	}
-	return api.WorkspaceEntry{WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, Language: language, Port: 9317}
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return api.WorkspaceEntry{WorkspaceKey: api.WorkspaceKey(root), WorkspacePath: root, ProjectSelector: selector, Language: language, Port: 9317}
 }
 
 func runCodexProfile(t *testing.T, args ...string) ([]byte, error) {
 	t.Helper()
-	workspace := newWorkspaceCmd(func() WorkspaceProfileReads { return api.NewAPI() })
-	var stdout bytes.Buffer
-	workspace.SetOut(&stdout)
-	workspace.SetErr(&bytes.Buffer{})
-	workspace.SetArgs(append([]string{"codex-profile"}, args...))
-	err := workspace.Execute()
-	return stdout.Bytes(), err
+	return runWorkspaceRead(t, func(context.Context) ([]api.DaemonStatus, error) {
+		return nil, api.ErrSupervisorIPCUnavailable
+	}, "codex-profile", args...)
 }
 
+func runWorkspaceRead(t *testing.T, status func(context.Context) ([]api.DaemonStatus, error), subcommand string, args ...string) ([]byte, error) {
+	t.Helper()
+	command := newWorkspaceCmd(func() WorkspaceProfileReads { return workspace.NewReader(api.NewAPI(), status) })
+	command.SilenceUsage = true
+	var stdout bytes.Buffer
+	command.SetOut(&stdout)
+	command.SetErr(&bytes.Buffer{})
+	command.SetArgs(append([]string{subcommand}, args...))
+	err := command.Execute()
+	return stdout.Bytes(), err
+}
 func assertCodexProfileURLs(t *testing.T, contents []byte, project, language string, routePort, buildPort int) {
 	t.Helper()
 	var parsed struct {
@@ -239,27 +251,23 @@ func TestWorkspaceCodexProfileRefusesUnregisteredOrAmbiguousProjects(t *testing.
 func TestWorkspaceCodexProfileUsesActiveEndpointsWithoutOverrides(t *testing.T) {
 	project := t.TempDir()
 	codexProfileRegistry(t, codexProfileRegisteredRow(t, project, "clangd"))
-	t.Cleanup(api.SetTestStatusFn(func() ([]api.DaemonStatus, error) {
+	status := func(context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
 			{Server: api.BuiltinRouteServer, Daemon: api.BuiltinRouteDaemonName, State: "Running", Port: 28137},
 			{Server: "mcp-cbuild", Daemon: "default", State: "Running", Port: 28143},
 		}, nil
-	}))
-	profile, err := runCodexProfile(t, "--project-root", project)
+	}
+	profile, err := runWorkspaceRead(t, status, "codex-profile", "--project-root", project)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertCodexProfileURLs(t, profile, project, "clangd", 28137, 28143)
 }
 
-type codexProfileRootTestReader struct {
-	*api.API
-}
-
-func (codexProfileRootTestReader) StatusContext(context.Context) ([]api.DaemonStatus, error) {
+func codexProfileRootTestStatus(context.Context) ([]api.DaemonStatus, error) {
 	return []api.DaemonStatus{
 		{Server: api.BuiltinRouteServer, Daemon: api.BuiltinRouteDaemonName, State: "Running", Port: 38137},
-		{Server: codexProfileBuildServer, Daemon: "default", State: "Running", Port: 38143},
+		{Server: "mcp-cbuild", Daemon: "default", State: "Running", Port: 38143},
 	}, nil
 }
 
@@ -270,7 +278,7 @@ func TestRootWorkspaceCodexProfileUsesInjectedReadsLazily(t *testing.T) {
 	deps := RootDependencies{
 		WorkspaceProfile: func() WorkspaceProfileReads {
 			loads++
-			return codexProfileRootTestReader{API: api.NewAPI()}
+			return workspace.NewReader(api.NewAPI(), codexProfileRootTestStatus)
 		},
 	}
 	execute := func(args ...string) ([]byte, error) {
@@ -304,5 +312,118 @@ func assertCodexProfilePathAbsent(t *testing.T, path string) {
 	t.Helper()
 	if _, err := os.Lstat(path); !os.IsNotExist(err) {
 		t.Fatalf("expected absent %s; stat err=%v", path, err)
+	}
+}
+
+func TestWorkspaceCodexProfileDoesNotAutomaticallyAttachReplacement(t *testing.T) {
+	parent := t.TempDir()
+	project := filepath.Join(parent, "project")
+	nested := filepath.Join(project, "src")
+	moved := filepath.Join(parent, "original")
+	if err := os.MkdirAll(nested, 0700); err != nil {
+		t.Fatal(err)
+	}
+	registration := codexProfileRegisteredRow(t, project, "clangd")
+	codexProfileRegistry(t, registration)
+	registryPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	registered, err := os.ReadFile(registryPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	flags := []string{"--route-port=18137", "--cbuild-port=18143"}
+	runDiscovered := func(name string, apply bool) (output []byte, commandErr error) {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(nested)
+			args := append([]string(nil), flags...)
+			if apply {
+				args = append(args, "--apply")
+			}
+			output, commandErr = runCodexProfile(t, args...)
+		})
+		return output, commandErr
+	}
+	oldSelector, err := api.ProjectBindingSelector(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalProfile, err := runDiscovered("ordinary-preview", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCodexProfileURLs(t, originalProfile, project, "clangd", 18137, 18143)
+	relConfig := filepath.Join(".codex", "config.toml")
+	if _, err := runDiscovered("ordinary-apply", true); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err := os.ReadFile(filepath.Join(project, relConfig)); err != nil || !bytes.Equal(saved, originalProfile) {
+		t.Fatalf("unchanged registration did not create the previewed bytes: %v", err)
+	}
+	if err := os.Rename(project, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(nested, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Windows obtains the file identifier lazily from os.Stat's path.
+	// Both names must point at their final directory objects during this check.
+	originalInfo, err := os.Stat(moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := os.Stat(project)
+	if err != nil || os.SameFile(replacement, originalInfo) {
+		t.Fatalf("fixture failed to replace the directory object: %v", err)
+	}
+	freshSelector, err := api.ProjectBindingSelector(project)
+	if err != nil || freshSelector == oldSelector {
+		t.Fatalf("replacement did not get a different selector: %v", err)
+	}
+	observer, err := api.NewProjectBindingObserver()
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldRow, oldResolveErr := api.ResolveProjectBinding(observer, oldSelector, "clangd")
+	if oldRow != nil || oldResolveErr == nil {
+		t.Fatal("the former selector resolved to the replacement")
+	}
+	if err := applyCodexProjectProfile(t.Context(), project, oldSelector, originalProfile); err == nil {
+		t.Fatal("the former selector could still apply a profile to the replacement")
+	}
+	assertCodexProfilePathAbsent(t, filepath.Join(project, ".codex"))
+	if freshRow, freshResolveErr := api.ResolveProjectBinding(observer, freshSelector, "clangd"); freshResolveErr == nil || freshRow != nil {
+		t.Fatal("the replacement resolved from the former registration")
+	}
+	explicit, explicitErr := runCodexProfile(t, append([]string{"--project-root", project}, flags...)...)
+	if explicitErr == nil || len(explicit) != 0 {
+		t.Fatalf("fresh explicit preview accepted the replacement: %v", explicitErr)
+	}
+	discovered, discoveryErr := runDiscovered("replacement-preview", false)
+	if discoveryErr == nil || len(discovered) != 0 {
+		t.Fatalf("fresh implicit preview accepted the replacement: %v", discoveryErr)
+	}
+	_, applyErr := runDiscovered("replacement-apply", true)
+	_, readErr := os.ReadFile(filepath.Join(project, relConfig))
+	assertCodexProfilePathAbsent(t, filepath.Join(project, ".codex"))
+	status := func(context.Context) ([]api.DaemonStatus, error) {
+		t.Fatal("endpoint status queried for a replaced project")
+		return nil, nil
+	}
+	out, endpointErr := runWorkspaceRead(t, status, "endpoints", "--project-root", project)
+	if endpointErr == nil || len(out) != 0 {
+		t.Fatalf("endpoint discovery accepted the replacement: %v", endpointErr)
+	}
+	preserved, err := os.ReadFile(filepath.Join(moved, relConfig))
+	if err != nil || !bytes.Equal(preserved, originalProfile) {
+		t.Fatalf("the original moved project's bytes changed: %v", err)
+	}
+	afterRegistry, err := os.ReadFile(registryPath)
+	if err != nil || !bytes.Equal(afterRegistry, registered) {
+		t.Fatalf("the registration changed after directory replacement: %v", err)
+	}
+	if applyErr == nil || !os.IsNotExist(readErr) {
+		t.Fatalf("fresh discovery automatically attached a different directory under the old registration: apply=%v, file read=%v", applyErr, readErr)
 	}
 }

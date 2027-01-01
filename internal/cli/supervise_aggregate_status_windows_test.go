@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -782,5 +783,121 @@ func waitRouteAggregateFixtureFile(ctx context.Context, path string) ([]byte, er
 			return nil, ctx.Err()
 		case <-ticker.C:
 		}
+	}
+}
+
+func TestRouteOwnerStatusOperatorVersionedClient(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	stateDir := apitest.HardenedTempDir(t)
+	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
+	lock, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+	owner := lock.Owner()
+	peer, err := api.ObserveSupervisorProcessIdentityV1(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := api.SupervisorIPCAddress(stateDir)
+	if !strings.HasPrefix(address, `\\.\pipe\mcphub-supervisor-test-`) {
+		t.Fatalf("refusing to use non-test pipe: %q", address)
+	}
+	listener, err := NewSupervisorIPCListener(address, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+
+	checkCurrent := func(ctx context.Context) error { return ctx.Err() }
+	legacy := api.RouteAggregateStatus{Ownership: api.RouteAggregateNotOwner, Generation: 9}
+	verified := api.RouteOwnerStatus{Verdict: api.RouteOwnerVerified, Port: 9137, Generation: 9}
+	for _, tc := range []struct {
+		name      string
+		version   int
+		reply     any
+		runClient func() error
+	}{
+		{"legacy", 1, legacy, func() error {
+			got, err := api.QuerySupervisorAggregateStatus(ctx, stateDir, owner, peer, checkCurrent)
+			if got != legacy || err != nil {
+				return fmt.Errorf("legacy query: %+v, %v", got, err)
+			}
+			return nil
+		}},
+		{"older host refuses v2", api.SupervisorRouteOwnerStatusVersion, nil, func() error {
+			got, err := api.QuerySupervisorRouteOwnerStatus(ctx, stateDir, owner, peer, checkCurrent)
+			if got != (api.RouteOwnerStatus{}) || err == nil || err.Error() != "OPERATOR_AGGREGATE_INVALID" {
+				return fmt.Errorf("refused v2 query: %+v, %v", got, err)
+			}
+			return nil
+		}},
+		{"v2 diagnostic", api.SupervisorRouteOwnerStatusVersion, verified, func() error {
+			got, err := api.QuerySupervisorRouteOwnerStatus(ctx, stateDir, owner, peer, checkCurrent)
+			if got != verified || err != nil {
+				return fmt.Errorf("v2 query: %+v, %v", got, err)
+			}
+			return nil
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			finished := make(chan error, 1)
+			go func() {
+				finished <- func() error {
+					conn, err := listener.Accept()
+					if err != nil {
+						return err
+					}
+					defer conn.Close()
+					deadline, _ := ctx.Deadline()
+					if err := conn.SetDeadline(deadline); err != nil {
+						return err
+					}
+					if err := listener.WriteHello(conn); err != nil {
+						return err
+					}
+					reader := bufio.NewReader(conn)
+					marker, err := reader.ReadByte()
+					if err != nil || marker != api.OperatorAggregateStatusMarker {
+						return fmt.Errorf("operator marker %x: %v", marker, err)
+					}
+					line, err := reader.ReadString('\n')
+					if err != nil {
+						return err
+					}
+					req, err := api.ReadOperatorAggregateStatusOpen(strings.NewReader(line))
+					want := fmt.Sprintf("{\"version\":%d,\"id\":%d,\"cmd\":\"aggregate-status\"}\n", tc.version, req.ID)
+					if err != nil || line != want {
+						return fmt.Errorf("operator bytes %q, want %q: %v", line, want, err)
+					}
+					if tc.reply == nil {
+						err = writeAggregateFailure(conn, 0, "OPERATOR_AGGREGATE_INVALID", "unsupported v2 query")
+					} else {
+						err = writeIPCFrame(conn, api.IPCResponse{ID: req.ID, OK: true, Final: true, Result: tc.reply})
+					}
+					if err != nil {
+						return err
+					}
+					if n, err := io.Copy(io.Discard, reader); n != 0 || (err != nil && !api.IsRouteAggregatePeerClosed(err)) {
+						return fmt.Errorf("query emitted %d extra bytes, read error %v", n, err)
+					}
+					return nil
+				}()
+			}()
+			if err := tc.runClient(); err != nil {
+				t.Error(err)
+			}
+			select {
+			case err := <-finished:
+				if err != nil {
+					t.Error(err)
+				}
+			case <-ctx.Done():
+				_ = listener.Close()
+				t.Fatal(errors.Join(ctx.Err(), <-finished))
+			}
+		})
 	}
 }

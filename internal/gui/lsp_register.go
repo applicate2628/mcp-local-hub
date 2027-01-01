@@ -11,7 +11,7 @@ import (
 )
 
 var ensureLSPRegisteredForGUI = func(ctx context.Context, workspaceKey, workspacePath, language string) (api.WorkspaceEntry, error) {
-	return api.NewAPI().EnsureLSPRegistered(ctx, workspaceKey, workspacePath, language)
+	return api.NewAPI().RegisterLSPProject(ctx, workspaceKey, workspacePath, language)
 }
 
 type lspRegisterLanguageResult struct {
@@ -77,7 +77,7 @@ func (realLSPRegistrar) RegisterLSP(workspacePath string, languages []string) (*
 		// (same seed semantics as the `mcphub register` CLI path). The
 		// router's own auto-register seam does NOT reach here, so an
 		// untrusted tool-call path can never bless itself. entry.WorkspacePath
-		// is the CanonicalWorkspacePath form EnsureLSPRegistered persisted;
+		// is the CanonicalWorkspacePath form RegisterLSPProject persisted;
 		// it is identical across the languages of one register call, so
 		// bless once.
 		if blessedRoot == "" && entry.WorkspacePath != "" {

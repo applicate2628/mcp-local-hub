@@ -2,10 +2,11 @@ schema_version: 1
 rules:
   - globs:
       - internal/binaryadmission/**
+      - internal/winvolume/**
     owner: lifecycle-runtime
     work_package: WP-11C
     remove_by: 2027-03-31
-    reason: Native executable admission and retained file-handle custody remain below CLI and GUI orchestration.
+    reason: Native executable admission, Windows volume root verification, and retained file-handle custody remain below CLI and GUI orchestration.
 
   - globs:
       - internal/cli/**

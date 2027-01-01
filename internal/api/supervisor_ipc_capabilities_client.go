@@ -34,8 +34,9 @@ var ErrSupervisorControlGenerationChanged = errors.New("supervisor control gener
 // SupervisorControlCapabilities names the control transactions that the
 // current client will issue only after this authenticated read-only probe.
 type SupervisorControlCapabilities struct {
-	StopBatch bool `json:"stop_batch"`
-	Respawn   bool `json:"respawn"`
+	LSPRegistrationLease bool `json:"lsp_registration_lease,omitempty"`
+	StopBatch            bool `json:"stop_batch"`
+	Respawn              bool `json:"respawn"`
 }
 
 // SupervisorControlProbe binds an authenticated capability verdict to the

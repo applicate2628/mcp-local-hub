@@ -64,6 +64,7 @@ type restartV3ChildRuntimeStarter func(
 	*gui.GUIListenerOwner,
 	net.Listener,
 	gui.SingleInstanceLease,
+	*gui.HandoffMarkerStore,
 ) error
 
 type restartV3ChildStartupConfig struct {
@@ -126,18 +127,28 @@ func ownerLifecycleFromLease(lease gui.SingleInstanceLease) *gui.GUIOwnerLifecyc
 }
 
 type restartV3ParentRuntime struct {
-	SettingsGet func(string) (string, error)
-	Spawn       func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error)
-	Confirm     func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error
-	Exit        func()
+	SettingsGet          func(string) (string, error)
+	Spawn                func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error)
+	Confirm              func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error
+	Exit                 func()
+	ReportReleaseFailure func(error) error
+	ExitReleaseFailure   func()
+	markerStore          *gui.HandoffMarkerStore
 }
 
-func defaultRestartV3ParentRuntime(exitRequested *atomic.Bool) restartV3ParentRuntime {
+func defaultRestartV3ParentRuntime(exitRequested *atomic.Bool, releaseDiagnosticFallback io.Writer) restartV3ParentRuntime {
 	return restartV3ParentRuntime{
 		SettingsGet: func(key string) (string, error) { return api.NewAPI().SettingsGet(key) },
 		Spawn:       gui.SpawnRestartV3GUI,
 		Confirm:     gui.ConfirmAuthenticatedStandby,
 		Exit:        selfRestartProcessExitBoundary(exitRequested, gui.RequestSelfRestartExit),
+		ReportReleaseFailure: func(error) error {
+			if exitRequested != nil {
+				exitRequested.Store(true)
+			}
+			return gui.ReportRestartParentLeaseReleaseFailure(releaseDiagnosticFallback)
+		},
+		ExitReleaseFailure: gui.RequestSelfRestartReleaseFailureExit,
 	}
 }
 
@@ -174,7 +185,7 @@ func stopSupervisorManagerUnlessSelfRestart(ctx context.Context, manager guiSupe
 func buildRestartV3ParentDependencies(
 	ctx context.Context,
 	cmd *cobra.Command,
-	lease gui.SingleInstanceLease,
+	lease *releaseOnceLease,
 	pidportPath string,
 	oldPort func() int,
 	argv []string,
@@ -183,7 +194,10 @@ func buildRestartV3ParentDependencies(
 	if ctx == nil || cmd == nil || lease == nil || strings.TrimSpace(pidportPath) == "" || oldPort == nil {
 		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent composition is incomplete")
 	}
-	if runtime.SettingsGet == nil || runtime.Spawn == nil || runtime.Confirm == nil || runtime.Exit == nil {
+	if _, observed := lease.lease.(gui.OwnedSingleInstanceLease); !observed {
+		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent lease release cannot be observed")
+	}
+	if runtime.SettingsGet == nil || runtime.Spawn == nil || runtime.Confirm == nil || runtime.Exit == nil || runtime.ReportReleaseFailure == nil || runtime.ExitReleaseFailure == nil {
 		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent runtime seams are incomplete")
 	}
 	// A real GUI lease carries the lifecycle created at acquire time. Synthetic
@@ -249,11 +263,16 @@ func buildRestartV3ParentDependencies(
 		return runtime.Spawn(rebuilt, handoff)
 	}
 	deadlines := gui.DefaultRestartDeadlines()
+	store := runtime.markerStore
+	if store == nil {
+		store = gui.NewHandoffMarkerStore(filepath.Dir(pidportPath), deadlines)
+	}
 	return gui.RestartCoordinatorDependencies{
 		Context: ctx, StateDir: filepath.Dir(pidportPath), OldPort: oldPort, TargetPort: targetPort,
-		ParentPID: os.Getpid(), Lease: lease, MarkerStore: gui.NewHandoffMarkerStore(filepath.Dir(pidportPath), deadlines),
+		ParentPID: os.Getpid(), Lease: lease, MarkerStore: store,
 		OwnerLifecycle: ownerLifecycle,
 		Deadlines:      deadlines, Spawn: spawn, Confirm: runtime.Confirm, Exit: runtime.Exit,
+		ReportReleaseFailure: runtime.ReportReleaseFailure, ExitReleaseFailure: runtime.ExitReleaseFailure,
 	}, nil
 }
 
@@ -321,6 +340,7 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 	}
 
 	store := gui.NewHandoffMarkerStore(stateDir, cfg.Deadlines)
+	finishChildMarkerSettlement := store.DeferBeginUntilChildSettled()
 	deps := gui.DefaultRestartChildDependencies(cfg.Deadlines)
 	deps.MarkerStore = store
 	deps.Standby = owner
@@ -341,7 +361,7 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 		runtimeCtx, cancel := context.WithCancel(activateCtx)
 		cancelRuntime = cancel
 		launched = launchGUIRun(func() error {
-			err := cfg.StartRuntime(runtimeCtx, server, owner, bound, lease)
+			err := cfg.StartRuntime(runtimeCtx, server, owner, bound, lease, store)
 			runtime.Stop(err)
 			return err
 		})
@@ -358,6 +378,13 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 	}
 
 	result, err := child.Run(ctx, deps)
+	if result.Activated && err == nil {
+		finishChildMarkerSettlement()
+	}
+	return receiveRestartV3ChildRuntime(ctx, result, err, cancelRuntime, launched)
+}
+
+func receiveRestartV3ChildRuntime(ctx context.Context, result gui.RestartChildResult, err error, cancelRuntime context.CancelFunc, launched *guiRunCompletion) error {
 	if cancelRuntime != nil {
 		defer cancelRuntime()
 	}
@@ -963,6 +990,7 @@ type guiServerStartup struct {
 	server        *gui.Server
 	listenerOwner *gui.GUIListenerOwner
 	bound         net.Listener
+	markerStore   *gui.HandoffMarkerStore
 }
 
 func composeGuiServerRestartV3(
@@ -990,6 +1018,7 @@ func composeGuiServerRestartV3(
 		if s == nil {
 			return nil, errors.New("restart child startup server is nil")
 		}
+		runtime.markerStore = startup.markerStore
 	}
 	if !restartV3Enabled {
 		return s, nil
@@ -1033,6 +1062,7 @@ func startRestartV3GUIChild(
 			owner *gui.GUIListenerOwner,
 			bound net.Listener,
 			lease gui.SingleInstanceLease,
+			store *gui.HandoffMarkerStore,
 		) error {
 			return startGuiServerWithStartup(
 				cmd,
@@ -1045,7 +1075,7 @@ func startRestartV3GUIChild(
 				strictMode,
 				releaseConsole,
 				pidportPath,
-				&guiServerStartup{server: server, listenerOwner: owner, bound: bound},
+				&guiServerStartup{server: server, listenerOwner: owner, bound: bound, markerStore: store},
 			)
 		},
 	})
@@ -1216,6 +1246,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	// writer once SetOut is installed here, so an OutOrStderr() diagnostic
 	// would land on STDOUT. See gui_diagnostic_sink.go. The `--force` /
 	// `--reset-port` paths run BEFORE this call and are unaffected either way.
+	releaseDiagnosticFallback := cmd.ErrOrStderr()
 	installGUIRuntimeSinks(cmd)
 
 	// Phase B: start the HTTP server. Server.Start binds 127.0.0.1
@@ -1267,7 +1298,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		pidportPath,
 		startup,
 		os.Args[1:],
-		defaultRestartV3ParentRuntime(&selfRestartExitRequested),
+		defaultRestartV3ParentRuntime(&selfRestartExitRequested, releaseDiagnosticFallback),
 	)
 	if err != nil {
 		return err

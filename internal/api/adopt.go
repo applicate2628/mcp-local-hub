@@ -213,7 +213,7 @@ func (opts ExecuteAdoptOpts) install(ctx context.Context, a *API, installOpts In
 	if opts.installFn != nil {
 		return opts.installFn(ctx, a, installOpts)
 	}
-	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil, nil)
+	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil, nil, nil)
 }
 
 // AdoptStageError is the closed transaction outcome returned by the apply
@@ -854,13 +854,7 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 	if opts.result != nil {
 		opts.result.MCPProtocolCompatibilityProfile = plan.MCPProtocolCompatibilityProfile
 	}
-	// Step 0a — best-effort reap of stale CROSS-manifest `adopting` orphans (a
-	// prior adopt that hard-crashed between capture and promote/abort left an
-	// owner-only, secret-bearing snapshot with no reaper). NON-FATAL: a GC failure
-	// must never block a fresh adopt (design "Orphan lifecycle" (b)); the
-	// same-manifest UPSERT in captureAdoptProvenance is the complement.
-	_, _ = gcOrphanedAdoptingProvenanceFn(adoptOrphanGCThreshold)
-	// Step 0b — acquire the per-manifest adopt LEASE (design r2 Signal 1). Held
+	// Step 0 — acquire the per-manifest adopt LEASE (design r2 Signal 1). Held
 	// (flock) across capture -> Install -> promote / abort so no concurrent
 	// same-manifest adopt or reaper can touch this adopt's `adopting` row (claim 16):
 	// a reaper that cannot TryLock the lease skips; a second same-manifest adopt
@@ -890,6 +884,15 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 	providerManagedInstalled := false
 	var providerRec *AdoptProvenanceRecord
 	transactionErr := func() error {
+		if !plan.alreadyAdopted {
+			if err := admitInstallAttemptLeaseHeld(actionCtx, plan.ManifestName, "", "", nil); err != nil {
+				stage = "install-admission"
+				return err
+			}
+		}
+		// Reap stale cross-manifest rows only after admission. The reaper
+		// skips any row whose per-manifest lease is already held.
+		_, _ = gcOrphanedAdoptingProvenanceFn(adoptOrphanGCThreshold)
 		if plan.providerSource != nil {
 			var providerErr error
 			providerState, providerErr = resolveProviderExecutionState(plan, opts.providerDeps.source)

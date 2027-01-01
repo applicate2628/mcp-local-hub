@@ -112,6 +112,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"mcp-local-hub/internal/api"
@@ -587,9 +588,10 @@ const (
 )
 
 type ensureAliveGUIRecoveryResult struct {
-	Output           string
-	LeaseDisposition gui.GUIOwnerLeaseDisposition
-	events           []ensureAliveGUIRecoveryEvent
+	Output                      string
+	LeaseDisposition            gui.GUIOwnerLeaseDisposition
+	markerSettlementUnconfirmed bool
+	events                      []ensureAliveGUIRecoveryEvent
 }
 
 // ensureAliveGUIRecoveryEvent is a completed Phase-I diagnostic. The
@@ -600,26 +602,32 @@ type ensureAliveGUIRecoveryEvent struct {
 	event    string
 	message  string
 	body     map[string]any
+	cause    error
 }
 
 type ensureAliveGUIRecoveryDiagnostics struct {
-	events []ensureAliveGUIRecoveryEvent
+	markerSettlementUnconfirmed atomic.Bool
+	events                      []ensureAliveGUIRecoveryEvent
 }
 
-func (d *ensureAliveGUIRecoveryDiagnostics) emit(severity, event, message string, body map[string]any) {
+func (d *ensureAliveGUIRecoveryDiagnostics) emit(severity, event, message string, body map[string]any, cause error) {
 	d.events = append(d.events, ensureAliveGUIRecoveryEvent{
 		severity: severity,
 		event:    event,
 		message:  message,
 		body:     body,
+		cause:    cause,
 	})
 }
 
 func (d *ensureAliveGUIRecoveryDiagnostics) unknown(out io.Writer, record *gui.HandoffMarkerRecord, reasonCode string, cause error) {
+	if gui.HandoffMarkerSettlementUnconfirmed(cause) {
+		d.markerSettlementUnconfirmed.Store(true)
+	}
 	fmt.Fprintln(out, ensureAliveGUIUnknownMessage)
 	d.emit(api.SupervisorEventSeverityWarn,
 		"gui-restart-owner-unknown", ensureAliveGUIUnknownMessage,
-		ensureAliveGUIRecoveryEventFields(record, reasonCode, "", cause))
+		ensureAliveGUIRecoveryEventFields(record, reasonCode, "", cause), cause)
 }
 
 func (r ensureAliveGUIRecoveryResult) emitLivenessEvents(stateDir string) {
@@ -698,9 +706,10 @@ func runEnsureAliveGUIRecoveryForTick(stateDir string, out io.Writer) ensureAliv
 		var buffered bytes.Buffer
 		runEnsureAliveGUIRecoveryWithinBudget(classifierCtx, canonicalStateDir, &buffered, deps, deadlines, now, lifecycle, diagnostics)
 		result <- ensureAliveGUIRecoveryResult{
-			Output:           buffered.String(),
-			LeaseDisposition: lifecycle.Disposition(),
-			events:           diagnostics.events,
+			Output:                      buffered.String(),
+			LeaseDisposition:            lifecycle.Disposition(),
+			markerSettlementUnconfirmed: diagnostics.markerSettlementUnconfirmed.Load(),
+			events:                      diagnostics.events,
 		}
 	}()
 
@@ -713,7 +722,7 @@ func runEnsureAliveGUIRecoveryForTick(stateDir string, out io.Writer) ensureAliv
 		// If exposure already happened, the shared lifecycle stays fail-closed
 		// until the worker publishes a positive terminal outcome.
 		lifecycle.CloseBeforeExposure()
-		return ensureAliveGUIRecoveryResult{LeaseDisposition: lifecycle.Disposition()}
+		return ensureAliveGUIRecoveryResult{LeaseDisposition: lifecycle.Disposition(), markerSettlementUnconfirmed: diagnostics.markerSettlementUnconfirmed.Load()}
 	}
 }
 
@@ -737,11 +746,14 @@ func runEnsureAliveGUIRecoveryWithinBudget(
 		return
 	}
 	record, err := store.Read()
+	if err != nil {
+		diagnostics.markerSettlementUnconfirmed.Store(true)
+	}
 	if ctx.Err() != nil {
 		return
 	}
 	if err != nil {
-		diagnostics.unknown(out, nil, "marker-read-failed", err)
+		diagnostics.unknown(out, nil, "marker-read-failed", gui.RestartMarkerSettlementError("read", false, err))
 		return
 	}
 	if record == nil {
@@ -767,6 +779,9 @@ func runEnsureAliveGUIRecoveryWithinBudget(
 		Deadlines:   deadlines,
 		Lifecycle:   lifecycle,
 	})
+	if gui.HandoffMarkerSettlementUnconfirmed(probe.Reason) {
+		diagnostics.markerSettlementUnconfirmed.Store(true)
+	}
 	if ctx.Err() != nil {
 		if probe.Lease != nil {
 			releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease)
@@ -779,24 +794,33 @@ func runEnsureAliveGUIRecoveryWithinBudget(
 		runEnsureAliveGUIRecoveryFree(ctx, canonicalStateDir, out, store, record, probe, reasonCode, lifecycle, diagnostics)
 	case gui.GUIOwnerLeaseStateHeld:
 		if probe.Lease != nil {
-			releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease)
-			diagnostics.unknown(out, record, "probe-contract-invalid", errors.New("Held owner probe returned an owned lease"))
+			cause := errors.New("Held owner probe returned an owned lease")
+			if releaseErr := releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease); releaseErr != nil {
+				cause = errors.Join(gui.RestartProbeLeaseReleaseError(releaseErr), cause)
+			}
+			diagnostics.unknown(out, record, "probe-contract-invalid", cause)
 			return
 		}
 		fmt.Fprintln(out, ensureAliveGUIHeldMessage)
 		diagnostics.emit(api.SupervisorEventSeverityWarn,
 			"gui-restart-live-holder-wedged", ensureAliveGUIHeldMessage,
-			ensureAliveGUIRecoveryEventFields(record, reasonCode, "mcphub gui --force --kill", probe.Reason))
+			ensureAliveGUIRecoveryEventFields(record, reasonCode, "mcphub gui --force --kill", probe.Reason), probe.Reason)
 	case gui.GUIOwnerLeaseStateUnknown:
+		cause := probe.Reason
 		if probe.Lease != nil {
-			releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease)
+			if releaseErr := releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease); releaseErr != nil {
+				cause = errors.Join(gui.RestartProbeLeaseReleaseError(releaseErr), cause)
+			}
 		}
-		diagnostics.unknown(out, record, reasonCode, probe.Reason)
+		diagnostics.unknown(out, record, reasonCode, cause)
 	default:
+		cause := fmt.Errorf("unknown GUI owner probe state %d", probe.State)
 		if probe.Lease != nil {
-			releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease)
+			if releaseErr := releaseEnsureAliveGUIOwnerLease(lifecycle, probe.Lease); releaseErr != nil {
+				cause = errors.Join(gui.RestartProbeLeaseReleaseError(releaseErr), cause)
+			}
 		}
-		diagnostics.unknown(out, record, "probe-state-invalid", fmt.Errorf("unknown GUI owner probe state %d", probe.State))
+		diagnostics.unknown(out, record, "probe-state-invalid", cause)
 	}
 }
 
@@ -853,7 +877,7 @@ func runEnsureAliveGUIRecoveryFree(
 		// but it is still reported, joined onto the cause, rather than dropped.
 		cause := errors.New("Free owner probe did not preserve the observed marker generation, sequence, and phase")
 		if releaseErr := release(); releaseErr != nil {
-			cause = errors.Join(cause, fmt.Errorf("release owned probe lease: %w", releaseErr))
+			cause = errors.Join(gui.RestartProbeLeaseReleaseError(releaseErr), cause)
 		}
 		diagnostics.unknown(out, observed, "probe-record-mismatch", cause)
 		return
@@ -877,6 +901,12 @@ func runEnsureAliveGUIRecoveryFree(
 	}
 
 	interrupted, err := store.InterruptFromOwnedFreeProbe(current.Generation, current.Sequence, reasonCode, operatorAction)
+	markerUnconfirmed := gui.HandoffMarkerSettlementUnconfirmed(err)
+	if markerUnconfirmed {
+		// Publish marker uncertainty before a confirmed probe-lease release can
+		// be observed on the classifier deadline path.
+		diagnostics.markerSettlementUnconfirmed.Store(true)
+	}
 	// Release before any stdout or durable-log I/O. Neither diagnostic sink is
 	// allowed to extend the owned-probe window. There is deliberately NO timeout
 	// callback that releases this lease while the non-cancellable CAS is still
@@ -894,22 +924,36 @@ func runEnsureAliveGUIRecoveryFree(
 	// that runs next — into a relaunch that cannot acquire it. The CAS itself
 	// committed BEFORE this release under a genuinely owned lease, so the marker
 	// terminalization stays durable and correct; only the ADVICE is downgraded.
+	applied := interrupted != nil && interrupted.Phase == gui.HandoffPhaseInterrupted
+	observedAfterInterrupt := current
+	if applied {
+		observedAfterInterrupt = interrupted
+	}
+	var markerErr error
+	if err != nil {
+		markerErr = gui.RestartMarkerSettlementError("interrupt-from-owned-free-probe", applied, err)
+	}
 	if releaseErr != nil {
-		diagnostics.unknown(out, current, "owner-lease-release-unconfirmed", releaseErr)
+		cause := errors.Join(gui.RestartProbeLeaseReleaseError(releaseErr), markerErr)
+		diagnostics.unknown(out, observedAfterInterrupt, "owner-lease-release-unconfirmed", cause)
 		return
 	}
-	if err != nil {
+	if markerUnconfirmed {
+		diagnostics.unknown(out, observedAfterInterrupt, "marker-settlement-unconfirmed", markerErr)
+		return
+	}
+	if !applied {
 		if errors.Is(err, gui.ErrHandoffMarkerCASMismatch) || errors.Is(err, gui.ErrHandoffMarkerStateMismatch) {
+			return
+		}
+		if markerErr == nil {
+			diagnostics.unknown(out, current, "interrupt-result-invalid", errors.New("owned-free interrupt returned no terminal interrupted marker"))
 			return
 		}
 		fmt.Fprintln(out, ensureAliveGUIMarkerWriteFailedMessage)
 		diagnostics.emit(api.SupervisorEventSeverityWarn,
 			"gui-restart-interrupted-marker-write-failed", ensureAliveGUIMarkerWriteFailedMessage,
-			ensureAliveGUIRecoveryEventFields(current, reasonCode, "mcphub gui", err))
-		return
-	}
-	if interrupted == nil || interrupted.Phase != gui.HandoffPhaseInterrupted {
-		diagnostics.unknown(out, current, "interrupt-result-invalid", errors.New("owned-free interrupt returned no terminal interrupted marker"))
+			ensureAliveGUIRecoveryEventFields(current, reasonCode, "mcphub gui", markerErr), markerErr)
 		return
 	}
 
@@ -917,14 +961,15 @@ func runEnsureAliveGUIRecoveryFree(
 		fmt.Fprintln(out, ensureAliveGUIOwnerRecoveringMessage)
 		diagnostics.emit(api.SupervisorEventSeverityWarn,
 			"gui-restart-interrupted-owner-recovering", ensureAliveGUIOwnerRecoveringMessage,
-			ensureAliveGUIRecoveryEventFields(interrupted, reasonCode, ensureAliveGUIOwnerRecoveringAction, nil))
+			ensureAliveGUIRecoveryEventFields(interrupted, reasonCode, ensureAliveGUIOwnerRecoveringAction, markerErr), markerErr)
 		return
 	}
 
 	fmt.Fprintln(out, ensureAliveGUIFreeMessage)
+	cause := errors.Join(markerErr, supervisorProbeErr)
 	diagnostics.emit(api.SupervisorEventSeverityWarn,
 		"gui-restart-interrupted-free-flock", ensureAliveGUIFreeMessage,
-		ensureAliveGUIRecoveryEventFields(interrupted, reasonCode, "mcphub gui", supervisorProbeErr))
+		ensureAliveGUIRecoveryEventFields(interrupted, reasonCode, "mcphub gui", cause), cause)
 }
 
 func ensureAliveGUIRecoveryPhaseDeadline(record *gui.HandoffMarkerRecord) (time.Time, string, bool) {
@@ -951,6 +996,7 @@ func ensureAliveGUIRecoveryEventFields(record *gui.HandoffMarkerRecord, reasonCo
 	if record != nil {
 		fields["generation"] = record.Generation
 		fields["phase"] = string(record.Phase)
+		fields["sequence"] = record.Sequence
 		fields["old_port"] = record.OldPort
 		fields["new_port"] = record.NewPort
 		fields["old_pid"] = record.OldPID
@@ -959,7 +1005,7 @@ func ensureAliveGUIRecoveryEventFields(record *gui.HandoffMarkerRecord, reasonCo
 	if operatorAction != "" {
 		fields["operator_action"] = operatorAction
 	}
-	if cause != nil {
+	if cause != nil && !gui.RestartDiagnosticFields(fields, cause) {
 		fields["error"] = cause.Error()
 	}
 	return fields
@@ -1334,7 +1380,7 @@ func ensureAliveHeadlessFleetLiveHandoffSuppressed(stateDir string, now time.Tim
 	}
 	record, readErr := gui.NewHandoffMarkerStore(canonicalStateDir, gui.DefaultRestartDeadlines()).Read()
 	if readErr != nil {
-		return true, readErr
+		return true, gui.RestartMarkerSettlementError("read", false, readErr)
 	}
 	if record == nil {
 		return false, nil
@@ -1758,6 +1804,9 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		return nil
 	}
 	if running {
+		if recovery.markerSettlementUnconfirmed {
+			return nil
+		}
 		// A supervisor holds the lock. That is the fully-healthy no-op case
 		// ONLY when a live GUI owner is also present — see Part B above: a
 		// supervisor that has outlived its GUI (crash / taskkill / OOM of
@@ -1882,6 +1931,9 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 	}
 
 	// Confirmed no live GUI owner → genuine OWNER death. Relaunch via the seam.
+	if recovery.markerSettlementUnconfirmed {
+		return nil
+	}
 	if !allowGUIOwnerRelaunch {
 		ensureAliveHeadlessFleetSuppress(stateDir, out, "phase-i-lease-unconfirmed", ensureAliveGUILeaseUnconfirmedDetail)
 		return nil

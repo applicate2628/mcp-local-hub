@@ -68,11 +68,13 @@ var watchedIntentFiles = []string{
 // observation that prompted an accepted reload, not a later stat that
 // could describe a write the callback never read.
 type IntentWatcher struct {
-	stateDir     string
-	pollInterval time.Duration
-	onChange     func() bool
-	last         intentWatchSnapshot
-	primed       bool
+	reallocWake    <-chan struct{}
+	refreshPending func(context.Context)
+	stateDir       string
+	pollInterval   time.Duration
+	onChange       func() bool
+	last           intentWatchSnapshot
+	primed         bool
 }
 
 type intentWatchSnapshot map[string]os.FileInfo
@@ -110,6 +112,13 @@ func (w *IntentWatcher) Run(ctx context.Context) {
 			return
 		case <-ticker.C:
 			w.poll(ctx)
+			if w.refreshPending != nil {
+				w.refreshPending(ctx)
+			}
+		case <-w.reallocWake:
+			if w.refreshPending != nil {
+				w.refreshPending(ctx)
+			}
 		}
 	}
 }

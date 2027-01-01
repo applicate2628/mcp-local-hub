@@ -88,9 +88,12 @@ type InstallParsedManifestOpts struct {
 	// requirement (legacy/migrate callers that legitimately install a filtered set).
 	RequireWorkspaceKey string
 	// SerenaMaintenanceAppend admits only new prepared Serena workspace rows
-	// under the caller's observed quiet supervisor lock. Client updates, row
+	// under the caller's active observed supervisor borrow. Client updates, row
 	// replacement, and pruning are outside this maintenance scope.
 	SerenaMaintenanceAppend bool
+	// Original catalog listeners must remain unoccupied even on a no-op.
+	// The intent owner coalesces these with new workspace reservations.
+	SerenaMaintenanceLegacyPorts []int
 	// SupervisorLockBypass, when carrying a non-nil lock that is STILL HELD and
 	// whose path matches THIS install's gate (filepath.Join(stateDir,
 	// "supervisor.lock")), authorizes the §7.1 spec-bearing write gate below to
@@ -241,23 +244,23 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	// 1a. Preflight: check-only gate shared with the legacy install paths.
 	// Before the pre-flight intent write and before any mutation, so a missing
 	// command or unresolved secret: ref fails fast.
+	if opts.SerenaMaintenanceAppend {
+		invocation := opts.SerenaPreparedInvocation
+		if !IsSerenaServer(m.Name) || opts.DryRun || len(opts.Workspaces) == 0 || invocation == nil || opts.RequireWorkspaceKey != "" {
+			return "", errors.New("SERENA_MAINTENANCE_PREPARED_SCOPE_REQUIRED")
+		}
+		if opts.SupervisorLockBypass.observed == nil || !opts.SupervisorLockBypass.holdsSupervisorLock(invocation.io.Root) {
+			return "", errors.New("SERENA_MAINTENANCE_OBSERVED_INTERLOCK_REQUIRED")
+		}
+	}
 	var runtimeProduct *InstallParsedManifestBypass
-	if opts.SupervisorLockBypass.lk != nil {
+	if opts.SupervisorLockBypass.supplied() {
 		runtimeProduct = &opts.SupervisorLockBypass
 	}
 	scope := scopeForPreflight("")
 	scope.runtimeProduct = runtimeProduct
 	if err := preflightWithScope(m, scope); err != nil {
 		return "", fmt.Errorf("preflight: %w", err)
-	}
-	if opts.SerenaMaintenanceAppend {
-		invocation := opts.SerenaPreparedInvocation
-		if !IsSerenaServer(m.Name) || opts.DryRun || len(opts.Workspaces) == 0 || invocation == nil || opts.RequireWorkspaceKey != "" {
-			return "", errors.New("SERENA_MAINTENANCE_PREPARED_SCOPE_REQUIRED")
-		}
-		if err := opts.SupervisorLockBypass.lk.ValidateQuietObservedHeld(ctx, filepath.Join(invocation.io.Root, "supervisor.lock")); err != nil {
-			return "", fmt.Errorf("serena maintenance requires the original quiet supervisor lock: %w", err)
-		}
 	}
 	planOpts := a.installBuildPlanOpts(opts.planClientSelection())
 	planOpts.runtimeProduct = runtimeProduct
@@ -358,7 +361,7 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 				return "", err
 			}
 			if invocation == nil {
-				if opts.SupervisorLockBypass.lk != nil || opts.SerenaPreparedBinding != nil {
+				if opts.SupervisorLockBypass.supplied() || opts.SerenaPreparedBinding != nil {
 					return "", errors.New("SERENA_PARSED_PREACQUIRED_INVOCATION_REQUIRED")
 				}
 				tasks := make([]string, 0, len(live))
@@ -518,9 +521,7 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 					return "", selectErr
 				}
 				desiredIntent, maintenancePorts, err = projectSerenaMaintenanceAppend(priorIntent, selection)
-				if err != nil || desiredIntent == nil {
-					// Exact existing coverage was verified under the original lock.
-					// There is no new publication path to report.
+				if err != nil {
 					return "", err
 				}
 			} else {
@@ -534,10 +535,15 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		}
 		var removedSupervisorTargetsAfterInstall []SupervisorDaemon
 		if opts.SerenaMaintenanceAppend {
-			releasePorts, bindErr := reserveSerenaMaintenancePorts(ctx, maintenancePorts)
+			releasePorts, bindErr := ReserveSerenaMaintenancePorts(ctx, append(maintenancePorts, opts.SerenaMaintenanceLegacyPorts...))
 			defer func() { err = errors.Join(err, releasePorts()) }()
 			if bindErr != nil {
 				return "", bindErr
+			}
+			if desiredIntent == nil {
+				// Even an exact replay must exclude legacy listeners while
+				// the selected state and supervisor leases are still held.
+				return "", nil
 			}
 		} else {
 			removedSupervisorTargetsAfterInstall = removedSupervisorTargetsForServerMergeScope(priorIntent, desiredIntent, m.Name, ownershipScope)

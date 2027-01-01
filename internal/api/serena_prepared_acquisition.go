@@ -70,7 +70,11 @@ func (a *preparedSerenaAcquisition) acquireRoots(ctx context.Context, r Prepared
 	if err != nil {
 		return roots, err
 	}
-	roots.Attempt, err = preparedSerenaRootFile(filepath.Join(r.Namespace, key, "attempts", r.OperationID), attempt.RootIdentity)
+	attemptPath, err := a.attempt.WorkingDirectory(ctx)
+	if err != nil {
+		return roots, err
+	}
+	roots.Attempt, err = preparedSerenaRootFile(attemptPath, attempt.RootIdentity)
 	return roots, err
 }
 
@@ -111,7 +115,7 @@ func (a *preparedSerenaAcquisition) install(ctx context.Context, r PreparedSeren
 	}
 	a.started = true
 	a.mu.Unlock()
-	installed, retErr = installPreparedSerena(ctx, a.inputs, roots)
+	installed, retErr = installPreparedSerena(ctx, a.inputs, roots, a.generation)
 	if !installed.Closure.complete(r.OperationID) {
 		return installed, retErr
 	}

@@ -727,6 +727,69 @@ func TestRegister_RollbackRestoresPriorRegistryEntryOnReRegister(t *testing.T) {
 	}
 }
 
+func TestRegister_PublishesReadyProjectAndRefusesAReplacement(t *testing.T) {
+	for _, supervised := range []bool{false, true} {
+		t.Run(fmt.Sprintf("supervised=%v", supervised), func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			base := t.TempDir()
+			root := projectBindingFixtureDir(t, filepath.Join(base, "project"))
+			selector := projectBindingFixtureSelector(t, root)
+			key := WorkspaceKey(root)
+			reg := NewRegistry(h.regPath)
+			ready := func(_ int, _ time.Duration) error {
+				if err := reg.Load(); err != nil {
+					t.Fatal(err)
+				}
+				row, ok := reg.Get(key, "python")
+				if !ok || row.ProjectSelector != "" {
+					t.Fatalf("unready row already published a binding: row=%+v present=%v", row, ok)
+				}
+				return nil
+			}
+			proxyReadinessFn = ready
+			opts := RegisterOpts{Writer: io.Discard, SupervisedProxy: supervised}
+			if supervised {
+				opts.supervisorPostWriteDeps.reconcile = func(context.Context, bool) (ReconcileResponse, error) {
+					return ReconcileResponse{}, nil
+				}
+				opts.supervisorPostWriteDeps.readiness = ready
+			}
+			a := NewAPI()
+			report, err := a.registerWithManifest(nineLanguageManifest(), root, []string{"python"}, opts)
+			if err != nil || len(report.Entries) != 1 || report.Entries[0].ProjectSelector != selector {
+				t.Fatalf("ready registration: report=%+v err=%v", report, err)
+			}
+			if err := reg.PutLifecycle(key, "python", LifecycleActive, ""); err != nil {
+				t.Fatal(err)
+			}
+			if err := reg.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if row, ok := reg.Get(key, "python"); !ok || row.ProjectSelector != selector || row.Lifecycle != LifecycleActive {
+				t.Fatalf("lifecycle update lost stored selector: row=%+v present=%v", row, ok)
+			}
+			if err := os.Rename(root, filepath.Join(base, "original")); err != nil {
+				t.Fatal(err)
+			}
+			projectBindingFixtureDir(t, root)
+			before, err := os.ReadFile(h.regPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			beforeCreates, beforeDeletes := h.fakeSch.createCount, len(h.fakeSch.deleteNames)
+			_, err = a.registerWithManifest(nineLanguageManifest(), root, []string{"python"}, opts)
+			if !errors.Is(err, errRegisteredProjectChanged) {
+				t.Fatalf("replacement registration: %v", err)
+			}
+			after, err := os.ReadFile(h.regPath)
+			if err != nil || !bytes.Equal(before, after) || h.fakeSch.createCount != beforeCreates || len(h.fakeSch.deleteNames) != beforeDeletes {
+				t.Fatalf("replacement modified registry or task state: read err=%v", err)
+			}
+		})
+	}
+}
+
 // TestRegister_GetEntrySnapshotErrorAbortsWithoutDeletingPrior pins bot PR #420
 // finding 1 (HIGH, data-loss): when the prior-entry snapshot GetEntry returns an
 // error (a multi-layer adapter like mimocode can confirm a write-target prior yet
@@ -1547,13 +1610,14 @@ func TestRegister_SupervisedWritesIntentAndDeletesLegacyLSPTask(t *testing.T) {
 	taskName := LSPTaskNameForWorkspaceLanguage(wsKey, "go")
 	reg := NewRegistry(h.regPath)
 	if err := reg.PutLSP(WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      "go",
-		Backend:       "gopls-mcp",
-		Port:          9200,
-		TaskName:      taskName,
-		Lifecycle:     LifecycleActive,
+		WorkspaceKey:    wsKey,
+		WorkspacePath:   canonical,
+		ProjectSelector: projectBindingFixtureSelector(t, canonical),
+		Language:        "go",
+		Backend:         "gopls-mcp",
+		Port:            9200,
+		TaskName:        taskName,
+		Lifecycle:       LifecycleActive,
 	}); err != nil {
 		t.Fatalf("PutLSP: %v", err)
 	}
@@ -1865,6 +1929,16 @@ func TestRegister_SupervisedDeleteLegacyTaskFailureAbortsBeforeIntent(t *testing
 	}
 	wsKey := WorkspaceKey(canonical)
 	taskName := LSPTaskNameForWorkspaceLanguage(wsKey, "go")
+	reg := NewRegistry(h.regPath)
+	if err := reg.PutLSP(WorkspaceEntry{
+		WorkspaceKey: wsKey, WorkspacePath: canonical, ProjectSelector: projectBindingFixtureSelector(t, canonical),
+		Language: "go", Backend: "gopls-mcp", Port: 9200, TaskName: taskName,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
 	h.fakeSch.tasks[taskName] = true
 	h.fakeSch.xml[taskName] = []byte(`<Task name="` + taskName + `"/>`)
 	h.fakeSch.failDeleteErr = fmt.Errorf("scheduler access denied")
@@ -6180,19 +6254,20 @@ func TestRegisterSupervisedPostClientRegistryReleaseUnconfirmedCommitsForwardWit
 	codexPath, _, _ := setupAdoptTestEnv(t, seedEntry, "[mcp_servers]\n")
 	h := newRegisterHarness(t)
 	defer h.restore()
+	seam := seedInstallWriteSeam(t, map[string]clientWriteSpec{
+		codexPath: {addEntry: addEntryAppliedReleaseUnconfirmed},
+	})
+	lockPath := NewRegistry(h.regPath).LockPath()
 	registryReleaseCause := errors.New("injected supervised registry release failure")
 	previousUnlock := flockUnlockFn
-	unlockAttempts := 0
 	var heldRegistryLock *flock.Flock
 	flockUnlockFn = func(fl *flock.Flock) error {
-		unlockAttempts++
-		if unlockAttempts == 2 {
+		if fl.Path() == lockPath && seam.writeCount(codexPath) == 1 && heldRegistryLock == nil {
 			heldRegistryLock = fl
 			return registryReleaseCause
 		}
 		return previousUnlock(fl)
 	}
-	lockPath := h.regPath + ".lock"
 	t.Cleanup(func() {
 		flockUnlockFn = previousUnlock
 		if heldRegistryLock != nil {
@@ -6201,9 +6276,6 @@ func TestRegisterSupervisedPostClientRegistryReleaseUnconfirmedCommitsForwardWit
 		unconfirmedLockReleasesMu.Lock()
 		delete(unconfirmedLockReleases, lockPath)
 		unconfirmedLockReleasesMu.Unlock()
-	})
-	seam := seedInstallWriteSeam(t, map[string]clientWriteSpec{
-		codexPath: {addEntry: addEntryAppliedReleaseUnconfirmed},
 	})
 	classifyRegisterReleaseForTest(t, inducedAddEntryReleaseUnconfirmed)
 	realClients := realRegisterClientsForTest(t, "codex-cli")
@@ -6679,13 +6751,18 @@ func TestRegisterRegistryReleaseSettlementMatrix(t *testing.T) {
 					}
 				}
 
+				reg := NewRegistry(h.regPath)
+				lockPath := reg.LockPath()
 				previousUnlock := flockUnlockFn
-				unlockCalls := 0
+				registryReleaseCalls := 0
 				var heldRegistryLock *flock.Flock
 				releaseCause := errors.New("matrix registry release unconfirmed")
 				flockUnlockFn = func(fl *flock.Flock) error {
-					unlockCalls++
-					if unlockCalls == 1 {
+					if fl.Path() != lockPath {
+						return previousUnlock(fl)
+					}
+					registryReleaseCalls++
+					if registryReleaseCalls == 1 {
 						if err := previousUnlock(fl); err != nil {
 							return err
 						}
@@ -6701,13 +6778,12 @@ func TestRegisterRegistryReleaseSettlementMatrix(t *testing.T) {
 						}
 						return mutationErr
 					}
-					if unlockCalls == 2 && poisonRelease {
+					if registryReleaseCalls == 2 && poisonRelease {
 						heldRegistryLock = fl
 						return releaseCause
 					}
 					return previousUnlock(fl)
 				}
-				lockPath := h.regPath + ".lock"
 				t.Cleanup(func() {
 					flockUnlockFn = previousUnlock
 					if heldRegistryLock != nil {
@@ -6746,7 +6822,7 @@ func TestRegisterRegistryReleaseSettlementMatrix(t *testing.T) {
 				result, err := mustNewAPI(t).registerOneLanguageSupervised(
 					m, m.Languages[2], canonical, wsKey, "go",
 					RegisterOpts{SupervisedProxy: true, supervisorPostWriteDeps: deps, Writer: io.Discard},
-					NewRegistry(h.regPath), h.fakeSch, clientMap, m.ClientBindings, io.Discard, tx,
+					reg, h.fakeSch, clientMap, m.ClientBindings, io.Discard, tx,
 				)
 				if mutationErr != nil {
 					t.Fatalf("matrix mutation setup: %v", mutationErr)

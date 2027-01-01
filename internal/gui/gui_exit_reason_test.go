@@ -1,10 +1,15 @@
 package gui
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gofrs/flock"
 
 	"mcp-local-hub/internal/api"
 )
@@ -146,5 +151,159 @@ func TestEmitExitReasonEvent_FirstTriggerWins(t *testing.T) {
 	// Exactly one gui-exit-reason line, not two.
 	if got := strings.Count(body, `"event":"gui-exit-reason"`); got != 1 {
 		t.Fatalf("gui-exit-reason row count = %d, want exactly 1; log=%s", got, body)
+	}
+}
+
+func TestRestartV3_ReleaseFailureIsReportedBeforeNonzeroExitAfterSignal(t *testing.T) {
+	ResetExitReasonDedupForTest()
+	t.Cleanup(ResetExitReasonDedupForTest)
+	stateDir := t.TempDir()
+	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+	if err := EmitExitReasonEventObserved(GUIExitReasonSIGINT, nil); err != nil {
+		t.Fatalf("emit the prior signal attribution: %v", err)
+	}
+	priorExit := selfRestartExitFn
+	t.Cleanup(func() { selfRestartExitFn = priorExit })
+	exits := 0
+	selfRestartExitFn = func(code int) {
+		exits++
+		if code != 1 {
+			t.Errorf("unconfirmed release exit code=%d, want 1", code)
+		}
+		raw, err := os.ReadFile(filepath.Join(stateDir, api.SupervisorEventLogFileLeaf))
+		if err != nil {
+			t.Fatalf("read durable diagnostic before the exit seam: %v", err)
+		}
+		lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+		if len(lines) != 2 || !strings.Contains(lines[0], `"reason":"sigint"`) ||
+			!strings.Contains(lines[1], `"event":"gui-restart-parent-lease-release-unconfirmed"`) ||
+			!strings.Contains(lines[1], `"severity":"error"`) ||
+			!strings.Contains(lines[1], `"operation":"release-parent-lease"`) ||
+			!strings.Contains(lines[1], `"outcome":"unconfirmed"`) {
+			t.Errorf("expected exactly the signal attribution and independent error, got %s", raw)
+		}
+	}
+	if err := ReportRestartParentLeaseReleaseFailure(nil); err != nil {
+		t.Fatalf("release diagnostic error=%v", err)
+	}
+	RequestSelfRestartReleaseFailureExit()
+	if exits != 1 {
+		t.Fatalf("exit calls=%d", exits)
+	}
+}
+
+type recordingRestartDiagnosticWriter struct {
+	strings.Builder
+	deadline    time.Time
+	deadlineErr error
+	writes      int
+}
+
+func (w *recordingRestartDiagnosticWriter) SetWriteDeadline(deadline time.Time) error {
+	w.deadline = deadline
+	return w.deadlineErr
+}
+
+func (w *recordingRestartDiagnosticWriter) Write(data []byte) (int, error) {
+	w.writes++
+	return w.Builder.Write(data)
+}
+
+func TestRestartV3_ReleaseDiagnosticUsesOnlyBoundedFallbackWhenLogUnavailable(t *testing.T) {
+	blocked := filepath.Join(t.TempDir(), "unavailable-event-directory")
+	if err := os.WriteFile(blocked, []byte("fixture"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(api.SetDaemonStateRootForTest(blocked))
+	t.Run("supported writer", func(t *testing.T) {
+		fallback := &recordingRestartDiagnosticWriter{}
+		started := time.Now()
+		err := ReportRestartParentLeaseReleaseFailure(fallback)
+		if err == nil || !strings.Contains(err.Error(), "log settlement unconfirmed") || fallback.writes != 1 || !fallback.deadline.After(started) ||
+			fallback.deadline.After(time.Now().Add(guiExitReasonEmitTimeout)) {
+			t.Fatalf("fallback result=%v writes=%d deadline=%v", err, fallback.writes, fallback.deadline)
+		}
+		body := fallback.String()
+		if !strings.Contains(body, "gui-restart-parent-lease-release-unconfirmed") ||
+			!strings.Contains(body, "settle-diagnostic-log-append") || !strings.Contains(body, "unconfirmed") ||
+			strings.Contains(body, "hidden-lease.lock") {
+			t.Fatalf("fallback diagnostic=%q", body)
+		}
+	})
+	t.Run("deadline unavailable", func(t *testing.T) {
+		fallback := &recordingRestartDiagnosticWriter{deadlineErr: os.ErrNoDeadline}
+		err := ReportRestartParentLeaseReleaseFailure(fallback)
+		if err == nil || !strings.Contains(err.Error(), "delivery unconfirmed") || fallback.writes != 0 {
+			t.Fatalf("fallback result=%v writes=%d, want explicitly unconfirmed", err, fallback.writes)
+		}
+	})
+	t.Run("writer does not support deadlines", func(t *testing.T) {
+		var fallback strings.Builder
+		err := ReportRestartParentLeaseReleaseFailure(&fallback)
+		if err == nil || !strings.Contains(err.Error(), "delivery unconfirmed") || fallback.Len() != 0 {
+			t.Fatalf("fallback result=%v bytes=%d, want explicitly unconfirmed", err, fallback.Len())
+		}
+	})
+}
+
+func TestRestartV3_ReleaseDiagnosticSeparatesBusyAndReleaseOnlyLogSettlement(t *testing.T) {
+	for _, busy := range []bool{false, true} {
+		t.Run(fmt.Sprintf("busy=%t", busy), func(t *testing.T) {
+			stateDir := t.TempDir()
+			t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+			path := filepath.Join(stateDir, api.SupervisorEventLogFileLeaf)
+			wantID := "gui-restart-diagnostic-log-release-unconfirmed"
+			wantError := api.ErrSupervisorEventReleaseFailed
+			if busy {
+				lock := flock.New(path + ".lock")
+				if err := lock.Lock(); err != nil {
+					t.Fatal(err)
+				}
+				defer func() { _ = lock.Unlock() }()
+				wantID = "gui-restart-diagnostic-log-delivery-unconfirmed"
+				wantError = api.ErrSupervisorEventEmitTimeout
+			} else {
+				t.Cleanup(api.SetSupervisorEventUnlockFnForTest(func(log *api.SupervisorEventLog) error {
+					if err := api.ReleaseSupervisorEventFlockForTest(log); err != nil {
+						return err
+					}
+					return errors.New("synthetic release failure at R:\\private\\synthetic-private-log.lock")
+				}))
+			}
+			fallback := &recordingRestartDiagnosticWriter{}
+			priorExit := selfRestartExitFn
+			t.Cleanup(func() { selfRestartExitFn = priorExit })
+			exits := 0
+			selfRestartExitFn = func(code int) {
+				exits++
+				if code != 1 || fallback.writes != 1 {
+					t.Errorf("failure exit code=%d followed %d completed settlement notices", code, fallback.writes)
+				}
+			}
+			coordinator := &RestartCoordinator{deps: RestartCoordinatorDependencies{
+				ReportReleaseFailure: func(error) error { return ReportRestartParentLeaseReleaseFailure(fallback) },
+				ExitReleaseFailure:   RequestSelfRestartReleaseFailureExit,
+			}}
+			leaseErr := errors.New("synthetic parent release failure")
+			result := coordinator.exitAfterUnconfirmedParentRelease(leaseErr, nil, nil)
+			err := result.Err
+			if exits != 1 || result.ParentLeaseReleased || !errors.Is(err, leaseErr) {
+				t.Errorf("coordinator result=%+v exit count=%d", result, exits)
+			}
+			text := fallback.String()
+			if !errors.Is(err, wantError) || fallback.writes != 1 ||
+				!strings.Contains(text, wantID) || strings.Contains(text, "synthetic-private-log.lock") ||
+				strings.Contains(text, "operation release-parent-lease, outcome unconfirmed") {
+				t.Errorf("primary settlement=%v fallback writes=%d notice=%q", err, fallback.writes, text)
+			}
+			raw, readErr := os.ReadFile(path)
+			if busy {
+				if !os.IsNotExist(readErr) {
+					t.Errorf("busy primary performed an append: %s, %v", raw, readErr)
+				}
+			} else if readErr != nil || strings.Count(string(raw), `"event":"gui-restart-parent-lease-release-unconfirmed"`) != 1 {
+				t.Errorf("release-only fault did not retain exactly one original event: %s, %v", raw, readErr)
+			}
+		})
 	}
 }

@@ -21,6 +21,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Drawer } from "flowbite";
 import { getManifestView } from "../api";
+import { InstallAttemptRecovery, useInstallAttempt } from "./InstallAttemptRecovery";
 import { formatBytes, formatUptime } from "../lib/format";
 import { stateShape } from "../lib/status";
 import type { DaemonStatus } from "../types";
@@ -47,6 +48,7 @@ function stateBadgeClass(state: string): string {
 
 export function ServerRowDrawer(props: ServerRowDrawerProps) {
   const { serverName, daemons, onClose } = props;
+  const installAttempt = useInstallAttempt(serverName);
   const drawerElRef = useRef<HTMLDivElement>(null);
   const drawerInstRef = useRef<Drawer | null>(null);
   const onCloseRef = useRef(onClose);
@@ -172,6 +174,8 @@ export function ServerRowDrawer(props: ServerRowDrawerProps) {
         </svg>
         <span class="sr-only">Close menu</span>
       </button>
+
+      <InstallAttemptRecovery attempt={installAttempt} name={serverName} showFree />
 
       {/* ── Lifetime stats (Flowbite Card per daemon) ──────────────── */}
       <section data-testid="server-row-drawer-stats" class="mb-6">

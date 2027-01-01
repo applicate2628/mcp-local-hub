@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math/bits"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,7 +30,7 @@ var (
 	// Require the whole outer result line. Verbose child output is prefixed
 	// with the outer test number and may itself contain nested CTest progress.
 	ctestLineRe    = regexp.MustCompile("^\\s*(?:([0-9]+)\\s*/\\s*([0-9]+)\\s+)?Test\\s+#([0-9]+):\\s+(.+?)\\s+\\.{2,}\\s*(.+?)\\s+([0-9]+(?:\\.[0-9]+)?)\\s+sec\\s*$")
-	ctestSummaryRe = regexp.MustCompile("^\\s*[0-9]+% tests passed, [0-9]+ tests failed out of ([0-9]+)\\s*$")
+	ctestSummaryRe = regexp.MustCompile(`^\s*([0-9]+)% tests passed(?:, ([0-9]+) tests failed)? out of ([0-9]+)\s*$`)
 
 	// vcpkg list row: name:triplet   version   {description}
 	vcpkgListRe = regexp.MustCompile(`^([A-Za-z0-9][\w.+-]*):([A-Za-z0-9_-]+)\s+(\S+)`)
@@ -47,23 +48,71 @@ var (
 	vcpkgPortNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*(?:\[[^\]]*\])?$`)
 )
 
-// parseCTest retains observed outcomes and establishes completeness only when
-// the summary agrees with distinct test IDs and progress slots.
-func parseCTest(raw string) ([]testCase, bool) {
+type ctestObservation struct {
+	tests    []testCase
+	passed   int
+	failed   int
+	complete bool
+}
+
+type ctestSummary struct {
+	eligible int
+	failed   int
+	percent  int
+}
+
+// validPercentage checks the display after the summary counts match the rows.
+func (s ctestSummary) validPercentage() bool {
+	if s.eligible == 0 {
+		return s.percent >= -1 && s.percent <= 100
+	}
+	if s.percent < 0 || s.percent > 100 {
+		return false
+	}
+
+	// Use the full product to avoid overflowing when scaling the success count.
+	hi, lo := bits.Mul(uint(s.eligible-s.failed), 100)
+	lower, remainder := bits.Div(hi, lo, uint(s.eligible))
+	upper := lower
+	if remainder != 0 {
+		upper++
+	}
+	if s.failed > 0 {
+		// CTest caps the displayed percentage below 100 when any test fails.
+		upper = min(upper, 99)
+	}
+	return uint(s.percent) >= lower && uint(s.percent) <= upper
+}
+
+// parseCTest retains observed outcomes. Completeness requires both full
+// progress coverage and a terminal summary that reconciles with those rows.
+func parseCTest(raw string) ctestObservation {
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
 	raw = strings.ReplaceAll(raw, "\r", "\n")
-	tests := []testCase{}
+	observation := ctestObservation{tests: []testCase{}}
 	ids := make(map[int]bool)
 	slots := make(map[int]bool)
-	summary, progress := -1, -1
-	consistent := true
+	progress, disabled := -1, 0
+	var summary ctestSummary
+	hasSummary, consistent := false, true
 	for line := range strings.SplitSeq(raw, "\n") {
 		if m := ctestLineRe.FindStringSubmatch(line); m != nil {
-			tests = append(tests, testCase{
+			test := testCase{
 				Name:   strings.TrimSpace(m[4]),
 				Status: normalizeCTestStatus(m[5]),
 				WallMs: secToMillis(m[6]),
-			})
+			}
+			observation.tests = append(observation.tests, test)
+			switch test.Status {
+			case "passed":
+				observation.passed++
+			case "disabled":
+				disabled++
+			case "skipped":
+				// Included in the summary denominator and omitted from failures.
+			default:
+				observation.failed++
+			}
 			slot, slotErr := strconv.Atoi(m[1])
 			total, totalErr := strconv.Atoi(m[2])
 			id, idErr := strconv.Atoi(m[3])
@@ -74,20 +123,30 @@ func parseCTest(raw string) ([]testCase, bool) {
 			ids[id], slots[slot], progress = true, true, total
 			continue
 		}
-		count := -1
-		if strings.EqualFold(strings.TrimSpace(line), "No tests were found!!!") {
-			count = 0
-		} else if m := ctestSummaryRe.FindStringSubmatch(line); m != nil {
-			if total, err := strconv.Atoi(m[1]); err == nil {
-				count = total
+		current := ctestSummary{percent: -1} // The no-tests marker has no percentage.
+		if m := ctestSummaryRe.FindStringSubmatch(line); m != nil {
+			var percentErr, failedErr, eligibleErr error
+			current.percent, percentErr = strconv.Atoi(m[1])
+			current.eligible, eligibleErr = strconv.Atoi(m[3])
+			if m[2] != "" {
+				current.failed, failedErr = strconv.Atoi(m[2])
 			}
+			if percentErr != nil || failedErr != nil || eligibleErr != nil ||
+				(m[2] == "" && current.percent != 100) {
+				consistent = false
+				continue
+			}
+		} else if !strings.EqualFold(strings.TrimSpace(line), "No tests were found!!!") {
+			continue
 		}
-		if count != -1 {
-			consistent = consistent && (summary == -1 || summary == count)
-			summary = count
-		}
+		// CTest reports the no-tests marker when every selected test is disabled.
+		consistent = consistent && (!hasSummary || summary == current)
+		summary, hasSummary = current, true
 	}
-	return tests, consistent && summary == len(tests) && (summary == 0 || summary == progress)
+	total := len(observation.tests)
+	observation.complete = consistent && hasSummary && (total == 0 || progress == total) &&
+		summary.eligible == total-disabled && summary.failed == observation.failed && summary.validPercentage()
+	return observation
 }
 
 // normalizeCTestStatus maps a ctest status blob (“   Passed“, “***Failed“,
@@ -99,6 +158,11 @@ func normalizeCTestStatus(s string) string {
 	switch {
 	case strings.HasPrefix(l, "passed"):
 		return "passed"
+	case l == "not run (disabled)":
+		return "disabled"
+	case l == "disabled":
+		// Reserve "disabled" for the explicit CTest outcome above.
+		return "unknown"
 	case strings.HasPrefix(l, "not run"):
 		return "not_run"
 	case strings.HasPrefix(l, "timeout"):

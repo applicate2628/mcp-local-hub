@@ -112,11 +112,15 @@ func writeAPIErrorRedacted(w http.ResponseWriter, err error, status int, code st
 	writeAPIErrorRedactedFields(w, err, status, code, logCtx, nil)
 }
 
-// writeAPIErrorRedactedFields preserves the fixed opaque error envelope while
-// allowing explicitly typed, non-sensitive boolean facts to survive an error.
-// A bool-only map prevents callers from accidentally forwarding paths, process
-// identities, command lines, or other backend error detail.
-func writeAPIErrorRedactedFields(w http.ResponseWriter, err error, status int, code string, logCtx string, fields map[string]bool) {
+// redactedAPIErrorHint projects an adapter's typed, fixed diagnostic. The
+// redacted writer provides no backend error or other private data to the hint.
+type redactedAPIErrorHint interface {
+	redactedField() (key, value string)
+}
+
+// writeAPIErrorRedactedFields preserves the opaque error envelope while
+// allowing typed public facts and an optional adapter hint.
+func writeAPIErrorRedactedFields(w http.ResponseWriter, err error, status int, code string, logCtx string, fields map[string]bool, hints ...redactedAPIErrorHint) {
 	log.Printf("%s: %v", logCtx, err)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -124,8 +128,13 @@ func writeAPIErrorRedactedFields(w http.ResponseWriter, err error, status int, c
 	for key, value := range fields {
 		body[key] = value
 	}
-	// Fixed redacted fields win even if a future caller accidentally reuses a
-	// reserved key in its bool map.
+	if len(hints) == 1 && hints[0] != nil {
+		key, value := hints[0].redactedField()
+		if _, exists := body[key]; !exists && key != "" && value != "" {
+			body[key] = value
+		}
+	}
+	// Fixed redacted fields win even if another field uses a reserved key.
 	body["error"] = "internal error"
 	body["code"] = code
 	_ = json.NewEncoder(w).Encode(body)

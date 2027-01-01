@@ -213,7 +213,7 @@ func useQualifiedUpgradeCommandTransaction(t *testing.T, f *qualifiedUpgradeGUIC
 	}
 }
 
-func newQualifiedUpgradeCommandTestEnvironment(t *testing.T, productPath string, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) *qualifiedUpgradeGUICommandFixture {
+func requireExecutingCommandProduct(t *testing.T, productPath string) string {
 	t.Helper()
 	executable, err := os.Executable()
 	if err != nil || !samePath(executable, productPath) {
@@ -228,6 +228,12 @@ func newQualifiedUpgradeCommandTestEnvironment(t *testing.T, productPath string,
 		t.Fatalf("command fixture executable is not the supplied Product object: %v", err)
 	}
 
+	return executable
+}
+
+func newQualifiedUpgradeCommandTestEnvironment(t *testing.T, productPath string, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) *qualifiedUpgradeGUICommandFixture {
+	t.Helper()
+	executable := requireExecutingCommandProduct(t, productPath)
 	withNoopSchedulerEnv(t)
 	t.Setenv("LOCALAPPDATA", apitest.HardenedTempDir(t))
 	t.Setenv("MCPHUB_GUI_TEST_PIDPORT_DIR", "")
