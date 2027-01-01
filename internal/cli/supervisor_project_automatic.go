@@ -10,6 +10,23 @@ import (
 
 type automaticProjectLookup func(context.Context, api.ProjectDemandEnrollment) (api.WorkspaceEntry, error)
 
+func (c *supervisorController) openAutomaticProject(ctx context.Context, req api.AutomaticProjectRequest, peer projectDemandPeer, currentRoute func() error, registry *api.Registry, resolver *lsp_routing.WorkspaceResolver, command string, start func(context.Context, api.ProjectDemandReservation, api.SupervisorDaemon, *projectDemandActivation) error) (api.AutomaticProjectTarget, func(context.Context) error, error) {
+	if req.Binding != nil {
+		return api.AutomaticProjectTarget{}, nil, errProjectOperationUnavailable
+	}
+	claim, err := c.openReservedAutomaticProject(ctx, req, peer, currentRoute, registry, resolver, command, start)
+	if err != nil {
+		return api.AutomaticProjectTarget{}, nil, err
+	}
+	descriptor := claim.generation.automatic.descriptor
+	target := api.AutomaticProjectTarget{RegistrationID: descriptor.LSPRegistrationID, Port: descriptor.Port, ConsumerRef: claim.consumerRef}
+	release := c.projectDemandRelease(claim)
+	if !target.Valid() {
+		return api.AutomaticProjectTarget{}, nil, errors.Join(errors.New("automatic project consumer target unavailable"), release(ctx))
+	}
+	return target, release, nil
+}
+
 // openReservedAutomaticProject hands the exact reservation to demand while
 // the project-language lease is held. Controller startup runs outside it and
 // continues for surviving claimants if the initial connection closes.
@@ -275,6 +292,9 @@ func (c *supervisorController) checkAutomaticProjectStop(taskName string, persis
 // learn the current registration; a Join must present the consumer's target.
 func (c *supervisorController) acquireReadyAutomaticProject(ctx context.Context, req api.AutomaticProjectRequest, peer projectDemandPeer, currentRoute func() error, lookup automaticProjectLookup) (api.AutomaticProjectTarget, func(context.Context) error, error) {
 	var target api.AutomaticProjectTarget
+	if req.Binding != nil {
+		return target, nil, errProjectOperationUnavailable
+	}
 	if ctx == nil || c == nil || c.eventLoop == nil || c.tracker == nil || c.reapIntentReader == nil || lookup == nil {
 		return target, nil, errors.New("automatic project admission unavailable")
 	}

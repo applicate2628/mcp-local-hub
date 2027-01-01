@@ -241,6 +241,7 @@ type nativeReadyProjectFixture struct {
 	lock         *api.SupervisorLock
 	records      *daemonCreatorRecords
 	start        automaticReservationStart
+	prepared     startPreparedDaemon
 	starts       atomic.Int32
 	terminations atomic.Int32
 	fifoExits    <-chan terminationExpectedTuple
@@ -323,6 +324,7 @@ func newNativeReadyProjectFixtureWithCommand(t *testing.T, command func(*automat
 		return c.terminateOutcome(d, terminationExpectedTupleForTask(c.tracker, d.TaskName)).legacyError()
 	}
 	prepared := makePreparedDaemonStarter(events, c.tracker, c.statePath, nil, "", crashes, ctx, nil, true, workers, records)
+	f.prepared = prepared
 	project := f.projects[0]
 	f.start = func(ctx context.Context, r api.ProjectDemandReservation, d api.SupervisorDaemon, activation *projectDemandActivation) error {
 		return c.startAutomaticCreator(ctx, f.registry, lock.Owner(), r, d, activation, func(ctx context.Context, exact api.SupervisorDaemon, operation *daemonCreatorOperation) error {

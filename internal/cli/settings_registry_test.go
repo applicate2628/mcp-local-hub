@@ -3,7 +3,9 @@ package cli
 import (
 	"bytes"
 	"context"
+	"debug/buildinfo"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -524,8 +526,15 @@ const (
 	cliPrecontrolHelperRunArg   = "-test.run=" + cliPrecontrolHelperSelector
 	cliProjectProxyChildEnv     = "MCPHUB_TEST_OWNED_PROJECT_PROXY"
 	cliProjectProxyMarker       = "project-proxy-fixture"
+	cliProjectProxyEntered      = "project-proxy-child-entered"
 	cliProjectProxyPermit       = "project-proxy-entry"
 	cliProjectProxyProfile      = "project-proxy-profile"
+	cliOrdinaryLSPFixtureMode   = "MCPHUB_TEST_OWNED_ORDINARY_PROXY"
+	cliOrdinaryLSPFixtureGo     = "MCPHUB_TEST_CAPACITY_GO"
+	cliOrdinaryLSPFixtureGopls  = "MCPHUB_TEST_CAPACITY_GOPLS"
+	cliOrdinaryLSPAbruptPermit  = "ordinary-proxy-exit"
+	cliOrdinaryLSPStopPermit    = "ordinary-proxy-stop"
+	cliOrdinaryLSPAbruptCode    = 73
 )
 
 type cliTestHelperDispatch struct {
@@ -619,6 +628,7 @@ func validCLIProjectProxyFixtureArgv(args []string) bool {
 
 // This test-only command entry cannot fall through into m.Run or ordinary
 // installed state. The parent supplies a private fixture marker and permit.
+// An automatic child confirms its own entry while the permit is still held.
 func runCLIProjectProxyFixtureChild(args []string, nonce string) error {
 	if err := os.Unsetenv(cliProjectProxyChildEnv); err != nil {
 		return err
@@ -655,14 +665,34 @@ func runCLIProjectProxyFixtureChild(args []string, nonce string) error {
 		defaultRegistry != filepath.Join(profile, "mcp-local-hub", "workspaces.yaml") {
 		return errors.New("fixture proxy registry or profile is outside test state")
 	}
-	// Keep fallback executable discovery inside the disposable profile.
-	if err := os.Setenv("PATH", filepath.Join(profile, "empty-path")); err != nil {
-		return err
-	}
-	launch, err := api.DecodeProjectProxyLaunch(os.Getenv(api.ProjectProxyLaunchEnv))
-	if err != nil || launch.Supervisor.StateDir != state ||
-		launch.TaskName != api.LSPIntentTaskNameForWorkspaceLanguage(api.WorkspaceKey(workspace), "go") {
-		return errors.New("fixture proxy requires the Supervisor locator for this test state")
+	ordinaryMode, ordinary := os.LookupEnv(cliOrdinaryLSPFixtureMode)
+	if ordinary {
+		if err := os.Unsetenv(cliOrdinaryLSPFixtureMode); err != nil {
+			return err
+		}
+		launch, err := api.DecodeProjectProxyLaunch(os.Getenv(ordinaryLSPRuntimeCreatorEnv))
+		if (ordinaryMode != "abrupt" && ordinaryMode != "successor") || err != nil ||
+			launch.Supervisor.StateDir != state || os.Getenv(api.ProjectProxyLaunchEnv) != "" ||
+			launch.TaskName != api.LSPIntentTaskNameForWorkspaceLanguage(api.WorkspaceKey(workspace), "go") {
+			return errors.New("ordinary proxy fixture requires its exact Supervisor creator mode")
+		}
+		goExe, gopls, err := readCLIOrdinaryLSPFixtureTools()
+		if err != nil {
+			return err
+		}
+		if err := os.Setenv("PATH", filepath.Dir(gopls)+string(os.PathListSeparator)+filepath.Dir(goExe)); err != nil {
+			return err
+		}
+	} else {
+		// Keep fallback executable discovery inside the disposable profile.
+		if err := os.Setenv("PATH", filepath.Join(profile, "empty-path")); err != nil {
+			return err
+		}
+		launch, err := api.DecodeProjectProxyLaunch(os.Getenv(api.ProjectProxyLaunchEnv))
+		if err != nil || launch.Supervisor.StateDir != state ||
+			launch.TaskName != api.LSPIntentTaskNameForWorkspaceLanguage(api.WorkspaceKey(workspace), "go") {
+			return errors.New("fixture proxy requires the Supervisor locator for this test state")
+		}
 	}
 	restore := api.SetDaemonStateRootForTest(state)
 	defer restore()
@@ -670,22 +700,16 @@ func runCLIProjectProxyFixtureChild(args []string, nonce string) error {
 	if !strings.HasPrefix(api.SupervisorIPCAddress(state), `\\.\pipe\mcphub-supervisor-test-`) {
 		return errors.New("fixture proxy does not have an isolated Supervisor pipe")
 	}
+	if !ordinary {
+		entered := cliProjectProxyEnteredProof(nonce, os.Getpid())
+		if err := api.WriteStateFileBytesAtomic(filepath.Join(state, cliProjectProxyEntered), []byte(entered)); err != nil {
+			return fmt.Errorf("publish automatic proxy child entry: %w", err)
+		}
+	}
 	permit, cancelPermit := context.WithTimeout(context.Background(), api.DefaultReconcileTimeout)
 	defer cancelPermit()
-	for {
-		path := filepath.Join(state, cliProjectProxyPermit)
-		if _, err := os.Lstat(path); err == nil {
-			value, err := api.ReadStateFileInodeAnchored(path)
-			if err != nil || string(value) != nonce {
-				return errors.New("fixture proxy entry permit is invalid")
-			}
-			break
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		if err := waitForNextTargetSettlementProbe(permit); err != nil {
-			return err
-		}
+	if err := waitCLIProjectProxyFixturePermit(permit, filepath.Join(state, cliProjectProxyPermit), nonce); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -693,7 +717,64 @@ func runCLIProjectProxyFixtureChild(args []string, nonce string) error {
 	cmd.SilenceErrors = true
 	cmd.SilenceUsage = true
 	cmd.SetArgs(args[3:])
+	if ordinary {
+		finished := make(chan struct{})
+		name := cliOrdinaryLSPStopPermit
+		if ordinaryMode == "abrupt" {
+			name = cliOrdinaryLSPAbruptPermit
+		}
+		go func() {
+			defer close(finished)
+			if err := waitCLIProjectProxyFixturePermit(ctx, filepath.Join(state, name), nonce); err == nil {
+				if ordinaryMode == "abrupt" {
+					os.Exit(cliOrdinaryLSPAbruptCode)
+				}
+				cancel()
+			}
+		}()
+		defer func() {
+			cancel()
+			<-finished
+		}()
+	}
 	return cmd.ExecuteContext(ctx)
+}
+
+func cliProjectProxyEnteredProof(nonce string, pid int) string {
+	return strconv.Itoa(pid) + "\n" + nonce
+}
+
+func readCLIOrdinaryLSPFixtureTools() (goExe, gopls string, err error) {
+	goExe, gopls = os.Getenv(cliOrdinaryLSPFixtureGo), os.Getenv(cliOrdinaryLSPFixtureGopls)
+	for _, tool := range []struct{ path, name, identity string }{
+		{goExe, "go.exe", "cmd/go"}, {gopls, "gopls.exe", "golang.org/x/tools/gopls"},
+	} {
+		if !filepath.IsAbs(tool.path) || !strings.EqualFold(filepath.Base(tool.path), tool.name) {
+			return "", "", errors.New("ordinary proxy fixture needs both opted-in absolute tool paths")
+		}
+		info, err := buildinfo.ReadFile(tool.path)
+		if err != nil || info.Path != tool.identity {
+			return "", "", errors.New("ordinary proxy fixture tool build identity does not match")
+		}
+	}
+	return filepath.Clean(goExe), filepath.Clean(gopls), nil
+}
+
+func waitCLIProjectProxyFixturePermit(ctx context.Context, path, nonce string) error {
+	for {
+		if _, err := os.Lstat(path); err == nil {
+			value, err := api.ReadStateFileInodeAnchored(path)
+			if err != nil || string(value) != nonce {
+				return errors.New("fixture proxy permit is invalid")
+			}
+			return nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err := waitForNextTargetSettlementProbe(ctx); err != nil {
+			return err
+		}
+	}
 }
 
 func validCLIOverlayProductionArgv(args []string) bool {

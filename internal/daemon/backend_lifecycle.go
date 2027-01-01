@@ -10,6 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 // JSONRPCRequest is the minimal request envelope the lazy proxy forwards.
@@ -58,7 +60,7 @@ type MCPEndpoint interface {
 // Materialize for a fresh instance.
 type BackendLifecycle interface {
 	// Kind identifies the backend flavor for telemetry and routing. One of
-	// "mcp-language-server" | "gopls-mcp".
+	// "mcp-language-server", "gopls-mcp", or a qualified project provider.
 	Kind() string
 	// Materialize spawns the subprocess and returns a ready MCPEndpoint.
 	// ctx bounds startup; a ctx-derived timeout is the caller's responsibility.
@@ -120,7 +122,7 @@ func (h *StdioHost) SendRPC(ctx context.Context, body []byte) ([]byte, error) {
 		h.pendingMu.Unlock()
 	}()
 
-	if err := h.writeStdin(rewritten); err != nil {
+	if err := h.writeRPCStdin(ctx, msg["method"], rewritten); err != nil {
 		return nil, fmt.Errorf("write stdin: %w", err)
 	}
 
@@ -263,19 +265,42 @@ func performMCPHandshake(ctx context.Context, h *StdioHost) error {
 // stdioBackend keeps custody of the exact host until Stop proves settlement.
 // A failed start or handshake never makes an unsettled host reusable.
 type stdioBackend struct {
-	mu      sync.Mutex
-	host    *StdioHost
-	stopErr error
+	mu           sync.Mutex
+	host         *StdioHost
+	stopErr      error
+	projectStart *projectBackendStart
+}
+
+type projectRuntimeWriterKey struct{}
+
+type projectBackendStart struct {
+	writer api.LSPRuntimeWriter
+	used   atomic.Bool
+}
+
+func withProjectRuntimeWriter(ctx context.Context, writer api.LSPRuntimeWriter) context.Context {
+	return context.WithValue(ctx, projectRuntimeWriterKey{}, &projectBackendStart{writer: writer})
+}
+
+func projectBackendStartFrom(ctx context.Context) *projectBackendStart {
+	if ctx == nil {
+		return nil
+	}
+	start, _ := ctx.Value(projectRuntimeWriterKey{}).(*projectBackendStart)
+	return start
 }
 
 // cachedEndpointLocked is called under mu. A retained stop failure refuses
 // a replacement before any command lookup or process acquisition.
-func (b *stdioBackend) cachedEndpointLocked() (MCPEndpoint, error) {
+func (b *stdioBackend) cachedEndpointLocked(ctx context.Context) (MCPEndpoint, error) {
 	if b.host == nil {
 		return nil, nil
 	}
 	if b.stopErr != nil {
 		return nil, b.stopErr
+	}
+	if b.projectStart != projectBackendStartFrom(ctx) {
+		return nil, errors.New("stdio backend already belongs to a different runtime admission")
 	}
 	return newStdioHostEndpoint(b.host), nil
 }
@@ -285,17 +310,29 @@ func (b *stdioBackend) startLocked(ctx context.Context, cfg HostConfig, handshak
 	if err != nil {
 		return nil, err
 	}
+	project := projectBackendStartFrom(ctx)
+	startCtx := context.WithoutCancel(ctx)
+	if project != nil {
+		startCtx = ctx
+	}
+	return b.startHostLocked(ctx, host, project, handshakeTimeout, func() error { return host.Start(startCtx) })
+}
+
+func (b *stdioBackend) startHostLocked(ctx context.Context, host *StdioHost, project *projectBackendStart, handshakeTimeout time.Duration, start func() error) (MCPEndpoint, error) {
 	b.stopErr = nil
-	if err := host.Start(context.WithoutCancel(ctx)); err != nil {
+	if err := start(); err != nil {
 		// Start already receives its partial acquisition through the original
 		// host owner. Keep only an unresolved receipt from that same host.
 		var settlement *stdioOriginalSettlementError
 		if errors.As(err, &settlement) && settlement.host == host && !settlement.settlement.Complete() {
-			b.host, b.stopErr = host, settlement
+			b.host, b.stopErr, b.projectStart = host, settlement, project
+			if project != nil {
+				b.stopErr = err
+			}
 		}
 		return nil, wrapInitErr(err)
 	}
-	b.host = host
+	b.host, b.projectStart = host, project
 	return b.handshakeLocked(ctx, handshakeTimeout)
 }
 
@@ -318,6 +355,14 @@ func (b *stdioBackend) Stop() error {
 	return b.stopLocked()
 }
 
+// BackendUnsettled reports whether this lifecycle still owns an original
+// host. It remains true after a failed stop until settlement is proven.
+func (b *stdioBackend) BackendUnsettled() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.host != nil
+}
+
 func (b *stdioBackend) stopLocked() error {
 	if b.stopErr != nil || b.host == nil {
 		return b.stopErr
@@ -332,7 +377,7 @@ func (b *stdioBackend) stopLocked() error {
 			return err
 		}
 	}
-	b.host, b.stopErr = nil, err
+	b.host, b.stopErr, b.projectStart = nil, err, nil
 	return err
 }
 
@@ -379,7 +424,7 @@ func (b *mcpLanguageServerStdio) Kind() string { return "mcp-language-server" }
 func (b *mcpLanguageServerStdio) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if ep, err := b.cachedEndpointLocked(); ep != nil || err != nil {
+	if ep, err := b.cachedEndpointLocked(ctx); ep != nil || err != nil {
 		return ep, err
 	}
 	if _, err := exec.LookPath(b.cfg.WrapperCommand); err != nil {
@@ -433,7 +478,7 @@ func (b *goplsMCPStdio) Kind() string { return "gopls-mcp" }
 func (b *goplsMCPStdio) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if ep, err := b.cachedEndpointLocked(); ep != nil || err != nil {
+	if ep, err := b.cachedEndpointLocked(ctx); ep != nil || err != nil {
 		return ep, err
 	}
 	if _, err := exec.LookPath(b.cfg.WrapperCommand); err != nil {

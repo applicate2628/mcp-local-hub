@@ -84,15 +84,20 @@ func (r *Registry) CheckProjectProxyReady(ctx context.Context, b ProjectProxyBoo
 }
 
 func (r *Registry) withProjectProxyReservation(ctx context.Context, b ProjectProxyBootstrapV1, phase projectDemandPhase, bind func(WorkspaceEntry) error) error {
-	if ctx == nil || r == nil || b.RegistryPath != r.path || !b.Valid() {
-		return errProjectDemandRegistration
-	}
-	expected := b.reservation(phase)
 	access := projectDemandRegistryAccess{requireTrust: true, fenceStop: true}
 	if bind != nil {
-		access.bind = func() error { return bind(expected.workspaceEntry()) }
+		access.bind = func() error { return bind(b.reservation(phase).workspaceEntry()) }
 	}
-	_, err := r.withProjectDemandRegistry(ctx, expected.Definition, access, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+	_, err := r.accessProjectProxyReservation(ctx, b, phase, access, nil)
+	return err
+}
+
+func (r *Registry) accessProjectProxyReservation(ctx context.Context, b ProjectProxyBootstrapV1, phase projectDemandPhase, access projectDemandRegistryAccess, update func(*Registry, *projectDemandRegistryFile, int) (bool, error)) (bool, error) {
+	if ctx == nil || r == nil || b.RegistryPath != r.path || !b.Valid() {
+		return false, errProjectDemandRegistration
+	}
+	expected := b.reservation(phase)
+	_, applied, err := r.withProjectDemandRegistry(ctx, expected.Definition, access, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		index, err := file.matches(expected)
 		if err != nil {
 			return false, err
@@ -100,10 +105,18 @@ func (r *Registry) withProjectProxyReservation(ctx context.Context, b ProjectPro
 		if phase == projectDemandConfirmed && !file.Projects[index].Published {
 			return false, errProjectDemandRegistryChanged
 		}
-		return false, checkProjectDemandOrdinaryConflicts(reg, expected.Definition, alias, expected.Port)
+		if access.requireTrust {
+			if err := checkProjectDemandOrdinaryConflicts(reg, expected.Definition, alias, expected.Port); err != nil {
+				return false, err
+			}
+		}
+		if update == nil {
+			return false, nil
+		}
+		return update(reg, file, index)
 	})
 	if err != nil {
-		return err
+		return applied, err
 	}
-	return ctx.Err()
+	return applied, ctx.Err()
 }

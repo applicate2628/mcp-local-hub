@@ -3,6 +3,8 @@ package daemon
 import (
 	"context"
 	"errors"
+	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,6 +40,9 @@ func TestStdioBackendRetainsIncompleteOriginalStop(t *testing.T) {
 				if err := lifecycle.Stop(); !errors.Is(err, cause) {
 					t.Errorf("Stop attempt %d returned %v, want original settlement failure", attempt, err)
 				}
+			}
+			if !lifecycle.(interface{ BackendUnsettled() bool }).BackendUnsettled() {
+				t.Fatal("backend lost the unclosed original host")
 			}
 			endpoint, err := lifecycle.Materialize(context.Background())
 			if endpoint != nil || !errors.Is(err, cause) {
@@ -88,8 +93,48 @@ func TestStdioBackendAllowsReplacementAfterCompleteSettlement(t *testing.T) {
 			t.Fatalf("Stop attempt %d = %v, want retained root error", attempt, err)
 		}
 	}
+	if backend.BackendUnsettled() {
+		t.Fatal("complete original settlement kept the backend charged")
+	}
 	if endpoint, err := backend.Materialize(context.Background()); endpoint != nil || !IsMissingBinaryErr(err) {
 		t.Fatalf("Materialize after settlement = (%v, %v), want normal command preflight", endpoint, err)
+	}
+}
+
+func TestProjectRuntimeWriterRefusalCannotEnterOrBeReplayed(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := HostConfig{Command: executable, Args: []string{"-test.run=^$"}}
+	first, err := NewStdioHost(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := withProjectRuntimeWriter(t.Context(), api.LSPRuntimeWriter{})
+	err = first.Start(ctx)
+	if err == nil {
+		_ = first.Stop()
+		t.Fatal("a missing runtime binding admitted startup")
+	}
+	if runtime.GOOS != "windows" {
+		if !errors.Is(err, errProjectBackendStartUnavailable) || first.original != nil || first.started {
+			t.Fatalf("unsupported automatic host acquired resources: %v", err)
+		}
+		return
+	}
+	var receipt *stdioOriginalSettlementError
+	if !errors.As(err, &receipt) || receipt.host != first ||
+		!receipt.settlement.NoNativeAttempt || !receipt.settlement.Complete() {
+		t.Fatalf("writer refusal did not return complete original no-entry settlement: %v", err)
+	}
+	second, err := NewStdioHost(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Start(ctx); err == nil || second.original != nil || second.started {
+		_ = second.Stop()
+		t.Fatalf("a consumed automatic start context entered a second host: %v", err)
 	}
 }
 

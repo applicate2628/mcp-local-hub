@@ -10,7 +10,15 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/lsp_routing"
 )
+
+type automaticProjectDemandRuntime struct {
+	registry *api.Registry
+	resolver *lsp_routing.WorkspaceResolver
+	command  string
+	starter  startPreparedDaemon
+}
 
 // Each hold belongs to one existing IPC session. Neither a task name, a
 // process identity nor a launch command is chosen by the requesting peer.
@@ -38,7 +46,8 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 	if ctrl == nil || open.Err() != nil {
 		return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "supervisor unavailable")
 	}
-	if req.Automatic != nil && deps.automaticProjectLookup == nil {
+	if req.Automatic != nil && deps.automaticProjectDemand == nil &&
+		(deps.automaticProjectLookup == nil || req.Automatic.Binding != nil) {
 		return writeAggregateFailure(conn, req.ID, "PROJECT_DEMAND_UNAVAILABLE", "automatic project demand unavailable")
 	}
 	check := func(ctx context.Context) error {
@@ -71,6 +80,9 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 			return noTarget, nil, err
 		}
 		if req.Automatic != nil {
+			if deps.automaticProjectDemand != nil {
+				return acquireComposedAutomaticProject(ctx, deps, ctrl, *req.Automatic, peer, currentRoute)
+			}
 			return ctrl.acquireReadyAutomaticProject(ctx, *req.Automatic, peer, currentRoute, deps.automaticProjectLookup)
 		}
 		if req.Enrollment != nil {
@@ -84,6 +96,37 @@ func serveRouteProjectDemand(conn net.Conn, deps ipcDispatchDeps) error {
 		release, err := ctrl.acquireBoundProject(ctx, req.Selector, req.Language, req.RegistrationID, req.ExpectedPort, kind, currentRoute)
 		return noTarget, release, err
 	}, check)
+}
+
+func acquireComposedAutomaticProject(ctx context.Context, deps ipcDispatchDeps, ctrl *supervisorController, req api.AutomaticProjectRequest, peer projectDemandPeer, currentRoute func() error) (api.AutomaticProjectTarget, func(context.Context) error, error) {
+	owner, err := automaticProjectDemandOwner(deps, ctrl)
+	if err != nil {
+		return api.AutomaticProjectTarget{}, nil, err
+	}
+	runtime := deps.automaticProjectDemand
+	if req.Join != nil {
+		return ctrl.joinBoundAutomaticProject(ctx, req, peer, currentRoute, runtime.resolver)
+	}
+	return ctrl.openAutomaticProject(ctx, req, peer, currentRoute, runtime.registry, runtime.resolver, runtime.command,
+		func(ctx context.Context, reservation api.ProjectDemandReservation, descriptor api.SupervisorDaemon, activation *projectDemandActivation) error {
+			return ctrl.startAutomaticCreator(ctx, runtime.registry, owner, reservation, descriptor, activation, runtime.starter)
+		})
+}
+
+func automaticProjectDemandOwner(deps ipcDispatchDeps, ctrl *supervisorController) (api.SupervisorLockOwner, error) {
+	runtime := deps.automaticProjectDemand
+	creators := deps.daemonCreators
+	if runtime == nil || runtime.registry == nil || runtime.resolver == nil || runtime.starter == nil || runtime.command == "" ||
+		creators == nil || creators.routeAggregate == nil || deps.supervisorLock == nil || deps.runtimeTracker == nil ||
+		ctrl == nil || ctrl.daemonCreators != creators || creators.projectDemand != &ctrl.projectDemand || ctrl.tracker != deps.runtimeTracker {
+		return api.SupervisorLockOwner{}, errors.New("automatic project demand owner unavailable")
+	}
+	supervisor := creators.routeAggregate.launch
+	if deps.supervisorLock.Owner() != supervisor.Owner || !samePath(deps.stateDir, supervisor.StateDir) ||
+		!samePath(runtime.command, supervisor.Peer.ImagePath) {
+		return api.SupervisorLockOwner{}, errors.New("automatic project demand owner changed")
+	}
+	return supervisor.Owner, nil
 }
 
 type routeProjectAcquire func(context.Context) (api.AutomaticProjectTarget, func(context.Context) error, error)
@@ -144,9 +187,17 @@ func exchangeRouteProjectDemand(lifetime context.Context, conn net.Conn, req api
 	}
 	ready := api.ProjectDemandAck{State: "ready"}
 	if req.Automatic != nil && req.Automatic.Join == nil {
-		if !target.Valid() ||
+		if !target.Valid() || target.OperationRef != "" ||
 			(req.Automatic.ExpectedRegistrationID != "" && target.RegistrationID != req.Automatic.ExpectedRegistrationID) {
 			return errors.Join(errors.New("automatic project demand target unavailable"), releaseHold(), write(nil))
+		}
+		ready.Target = &target
+	} else if req.Automatic != nil && req.Automatic.Binding != nil {
+		join := req.Automatic.Join
+		grant := api.ProjectOperationGrant{Binding: *req.Automatic.Binding, Reference: target.OperationRef}
+		if join == nil || target.RegistrationID != join.RegistrationID || target.Port != join.Port ||
+			target.ConsumerRef != join.ConsumerRef || !grant.Valid() {
+			return errors.Join(errors.New("automatic project operation grant unavailable"), releaseHold(), write(nil))
 		}
 		ready.Target = &target
 	} else if target != (api.AutomaticProjectTarget{}) {

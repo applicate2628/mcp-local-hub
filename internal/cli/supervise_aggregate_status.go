@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/process"
 )
 
 const routeAggregateLaunchEnv = "MCPHUB_ROUTE_AGGREGATE_SUPERVISOR"
@@ -104,45 +105,62 @@ func (r *daemonCreatorRecords) observeRouteAggregatePeer(ctx context.Context, co
 	creator, started := operation.owner, operation.routeAggregateStarted
 	r.mu.Unlock()
 
-	identity, err := creator.ObserveCreatorIdentity(ctx)
+	original, err := observeOriginalAggregatePeer(ctx, creator, peer, r.routeAggregate.launch.Peer)
 	if err != nil {
-		return nil, 0, 0, err
-	}
-	observed := identity.Snapshot()
-	expected := r.routeAggregate.launch.Peer
-	if !observed.RootAlive || !observed.CurrentJobMember || !observed.OriginalJobBound ||
-		!samePath(observed.ExecutablePath, expected.ImagePath) ||
-		!strings.EqualFold(observed.OwnerSID, expected.UserSID) {
-		return nil, 0, 0, refused
-	}
-	original := api.SupervisorLockOwner{PID: observed.OriginalPID, StartedAt: observed.OriginalStartedAt}
-	if err := api.ValidateSupervisorStatusServerIdentityV1(original, peer, observed.OwnerSID, expected.SessionID, observed.ExecutablePath); err != nil {
 		return nil, 0, 0, errors.Join(refused, err)
 	}
 
 	// The child can establish its pipe while the spawn owner is still
 	// publishing the tracker generation. Wait only on this verified original.
-	select {
-	case <-started:
-	case <-ctx.Done():
-		return nil, 0, 0, ctx.Err()
+	if err := waitForAggregateCreatorStart(ctx, started); err != nil {
+		return nil, 0, 0, err
 	}
-	birth, err := time.Parse(time.RFC3339Nano, observed.OriginalStartedAt)
+	birth, err := time.Parse(time.RFC3339Nano, original.StartedAt)
 	if err != nil {
 		return nil, 0, 0, refused
 	}
-	generation, err := r.currentRouteAggregateGeneration(tracker, operation, observed.OriginalPID, birth)
+	generation, err := r.currentRouteAggregateGeneration(tracker, operation, original.PID, birth)
 	if err != nil {
 		return nil, 0, 0, errors.Join(refused, err)
 	}
-	return operation, generation, observed.OriginalPID, ctx.Err()
+	return operation, generation, original.PID, ctx.Err()
+}
+
+func observeOriginalAggregatePeer(ctx context.Context, creator *process.ProvisionalProcess, peer, expected api.SupervisorProcessIdentityV1) (api.SupervisorLockOwner, error) {
+	identity, err := creator.ObserveCreatorIdentity(ctx)
+	if err != nil {
+		return api.SupervisorLockOwner{}, err
+	}
+	observed := identity.Snapshot()
+	if !observed.RootAlive || !observed.CurrentJobMember || !observed.OriginalJobBound ||
+		!samePath(observed.ExecutablePath, expected.ImagePath) ||
+		!strings.EqualFold(observed.OwnerSID, expected.UserSID) {
+		return api.SupervisorLockOwner{}, errAggregatePeerChanged
+	}
+	original := api.SupervisorLockOwner{PID: observed.OriginalPID, StartedAt: observed.OriginalStartedAt}
+	if err := api.ValidateSupervisorStatusServerIdentityV1(original, peer, observed.OwnerSID, expected.SessionID, observed.ExecutablePath); err != nil {
+		return api.SupervisorLockOwner{}, err
+	}
+	return original, nil
+}
+
+func waitForAggregateCreatorStart(ctx context.Context, started <-chan struct{}) error {
+	select {
+	case <-started:
+	case <-ctx.Done():
+	}
+	return ctx.Err()
 }
 
 func (r *daemonCreatorRecords) currentRouteAggregateGeneration(tracker *DaemonRuntimeTracker, operation *daemonCreatorOperation, pid int, birth time.Time) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	row, current := tracker.Get(api.BuiltinRouteTaskName)
-	if !current || r.routeAggregateOperation() != operation || operation.starting ||
+	return r.currentRouteAggregateGenerationLocked(operation, pid, birth, row, current)
+}
+
+func (r *daemonCreatorRecords) currentRouteAggregateGenerationLocked(operation *daemonCreatorOperation, pid int, birth time.Time, row DaemonRuntimeEntry, current bool) (int, error) {
+	if !current || operation == nil || r.routeAggregateOperation() != operation || operation.starting ||
 		operation.startupErr != nil || operation.terminal != nil ||
 		operation.generation <= 0 || row.PIDGeneration != operation.generation ||
 		row.CurrentPID != pid || !row.StartedAt.Equal(birth) {

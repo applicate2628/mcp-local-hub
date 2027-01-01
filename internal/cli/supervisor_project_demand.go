@@ -98,6 +98,11 @@ type projectDemandClaim struct {
 	consumerRef    string
 	connectionDone <-chan struct{}
 	qualifyOpening func(context.Context) error
+
+	// An automatic Route operation may carry a single-use grant. Its
+	// connection owns the claim before and after redemption.
+	operationGrant api.ProjectOperationGrant
+	operationPhase projectOperationPhase
 }
 type projectDemandActivation struct{ generation *projectDemandGeneration }
 type projectDemandDrain struct{ generation *projectDemandGeneration }

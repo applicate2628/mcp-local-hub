@@ -70,10 +70,13 @@ type WorkspaceEntry struct {
 	LSPRegistrationID string `yaml:"lsp_registration_id,omitempty" json:"-"`
 
 	// Lazy-mode fields. All omitempty so earlier schemas round-trip safely.
-	Lifecycle          string    `yaml:"lifecycle,omitempty"`
-	LastMaterializedAt time.Time `yaml:"last_materialized_at,omitempty"`
-	LastToolsCallAt    time.Time `yaml:"last_tools_call_at,omitempty"`
-	LastError          string    `yaml:"last_error,omitempty"`
+	Lifecycle            string                `yaml:"lifecycle,omitempty"`
+	LastMaterializedAt   time.Time             `yaml:"last_materialized_at,omitempty"`
+	LastToolsCallAt      time.Time             `yaml:"last_tools_call_at,omitempty"`
+	LastError            string                `yaml:"last_error,omitempty"`
+	LSPRuntimeEpoch      string                `yaml:"lsp_runtime_epoch,omitempty" json:"-"`
+	LSPUnsettledCharge   string                `yaml:"lsp_unsettled_charge,omitempty" json:"-"`
+	LSPRuntimeProxyOwner *LSPRuntimeProxyOwner `yaml:"lsp_runtime_proxy_owner,omitempty" json:"-"`
 
 	// B.1 sentinel-row fields. Only meaningful when Language ==
 	// SerenaLanguageSentinel. All omitempty so LSP rows and pre-B.1
@@ -268,10 +271,14 @@ func (r *Registry) Save() error {
 // saveUnregisterRows settles the attempted batch while the registry lock is
 // still held. An error alone does not tell whether the atomic save published.
 func (r *Registry) saveUnregisterRows() (committed bool, err error) {
+	return r.saveRegistryRows("unregister save")
+}
+
+func (r *Registry) saveRegistryRows(operation string) (committed bool, err error) {
 	if err := r.Save(); err != nil {
 		data, readErr := ReadStateFileInodeAnchoredWithAuditSink(r.path, r.auditSink)
 		if readErr != nil {
-			return false, errors.Join(err, fmt.Errorf("verify registry after unregister save: %w", readErr))
+			return false, errors.Join(err, fmt.Errorf("verify registry after %s: %w", operation, readErr))
 		}
 		version, rows, decodeErr := decodeRegistryBytes(data, r.path)
 		if decodeErr != nil {
@@ -743,28 +750,6 @@ func (owner LSPRuntimeRegistration) Matches(e WorkspaceEntry) bool {
 		owner.Port == e.Port
 }
 
-// LSPRuntimeWriter only updates telemetry for the original registration.
-type LSPRuntimeWriter struct {
-	path  string
-	owner LSPRuntimeRegistration
-}
-
-func NewLSPRuntimeWriter(path string, owner LSPRuntimeRegistration) LSPRuntimeWriter {
-	return LSPRuntimeWriter{path: path, owner: owner}
-}
-
-func (w LSPRuntimeWriter) PutLifecycle(state, lastError string) error {
-	return NewRegistry(w.path).putLifecycle(w.owner.WorkspaceKey, w.owner.Language, &w.owner, state, lastError, time.Time{}, time.Time{})
-}
-
-func (w LSPRuntimeWriter) PutLifecycleWithTimestamps(state, lastError string, materializedAt, toolsCallAt time.Time) error {
-	return NewRegistry(w.path).putLifecycle(w.owner.WorkspaceKey, w.owner.Language, &w.owner, state, lastError, materializedAt, toolsCallAt)
-}
-
-func (w LSPRuntimeWriter) PutLastToolsCallAt(toolsCallAt time.Time) error {
-	return NewRegistry(w.path).putLastToolsCallAt(w.owner.WorkspaceKey, w.owner.Language, &w.owner, toolsCallAt)
-}
-
 // PutLifecycle updates lifecycle and diagnostics, retaining existing timestamps.
 func (r *Registry) PutLifecycle(workspaceKey, language, state, lastError string) error {
 	return r.putLifecycle(workspaceKey, language, nil, state, lastError, time.Time{}, time.Time{})
@@ -781,18 +766,8 @@ func (r *Registry) PutLastToolsCallAt(workspaceKey, language string, toolsCallAt
 }
 
 func (r *Registry) putLifecycle(workspaceKey, language string, owner *LSPRuntimeRegistration, state, lastError string, materializedAt, toolsCallAt time.Time) error {
-	return r.updateTimeline(workspaceKey, language, owner, "put lifecycle", func(e *WorkspaceEntry) {
-		e.Lifecycle = state
-		if len(lastError) > MaxLastErrorBytes {
-			lastError = lastError[:MaxLastErrorBytes]
-		}
-		e.LastError = lastError
-		if !materializedAt.IsZero() {
-			e.LastMaterializedAt = materializedAt.UTC()
-		}
-		if !toolsCallAt.IsZero() {
-			e.LastToolsCallAt = toolsCallAt.UTC()
-		}
+	return r.updateTimeline(workspaceKey, language, owner, "put lifecycle", func(runtime *lspRuntimeState) {
+		runtime.putLifecycle(state, lastError, materializedAt, toolsCallAt)
 	})
 }
 
@@ -800,12 +775,12 @@ func (r *Registry) putLastToolsCallAt(workspaceKey, language string, owner *LSPR
 	if toolsCallAt.IsZero() {
 		return nil
 	}
-	return r.updateTimeline(workspaceKey, language, owner, "put last tools-call timestamp", func(e *WorkspaceEntry) {
-		e.LastToolsCallAt = toolsCallAt.UTC()
+	return r.updateTimeline(workspaceKey, language, owner, "put last tools-call timestamp", func(runtime *lspRuntimeState) {
+		runtime.LastToolsCallAt = toolsCallAt.UTC()
 	})
 }
 
-func (r *Registry) updateTimeline(workspaceKey, language string, owner *LSPRuntimeRegistration, operation string, update func(*WorkspaceEntry)) (err error) {
+func (r *Registry) updateTimeline(workspaceKey, language string, owner *LSPRuntimeRegistration, operation string, update func(*lspRuntimeState)) (err error) {
 	unlock, err := r.Lock()
 	if err != nil {
 		return err
@@ -820,12 +795,14 @@ func (r *Registry) updateTimeline(workspaceKey, language string, owner *LSPRunti
 	if !ok {
 		return nil
 	}
-	if owner != nil && !owner.Matches(e) {
+	if e.LSPRuntimeEpoch != "" || (owner != nil && !owner.Matches(e)) {
 		// Discard stale runtime telemetry without saving the row.
 		return nil
 	}
 
-	update(&e)
+	runtime := lspRuntimeStateFromEntry(e)
+	update(&runtime)
+	runtime.putEntry(&e)
 	r.Put(e)
 	return r.Save()
 }

@@ -33,8 +33,9 @@ type fakeLifecycle struct {
 
 	// materializeErr is returned from Materialize when non-nil. If nil, a
 	// fakeEndpoint is returned.
-	materializeErr   error
-	materializeDelay time.Duration
+	materializeErr    error
+	materializeDelay  time.Duration
+	beforeMaterialize func(context.Context) error
 
 	// sendRequestErr, if set, is returned from the fakeEndpoint's SendRequest.
 	sendRequestErr error
@@ -185,6 +186,11 @@ func (f *fakeLifecycle) Kind() string { return f.kind }
 
 func (f *fakeLifecycle) Materialize(ctx context.Context) (MCPEndpoint, error) {
 	f.materializeCount.Add(1)
+	if f.beforeMaterialize != nil {
+		if err := f.beforeMaterialize(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if f.materializeDelay > 0 {
 		select {
 		case <-time.After(f.materializeDelay):
@@ -2707,74 +2713,95 @@ func TestLazyProxy_DocLifecycle_WarmForwardsOnceAndSetsWarmed(t *testing.T) {
 // this proxy's OWN in-flight materialize must be allowed through (it spawns
 // nothing), not refused as slots-busy.
 func TestLazyProxy_ColdStartSlots_OwnInFlightJoinNotRefused(t *testing.T) {
-	// Two foreign Starting rows become port-live only AFTER this proxy's own
-	// flight has started, modeling: cold start begins (0 foreign live) → 503 on
-	// budget → two other backends start → retry must JOIN, not be refused.
-	var foreignLive atomic.Bool
-	orig := materializedSlotPortLiveFn
-	materializedSlotPortLiveFn = func(port int) bool {
-		if port == 9301 || port == 9302 {
-			return foreignLive.Load()
+	synctest.Test(t, func(t *testing.T) {
+		var foreignLive atomic.Bool
+		orig := materializedSlotPortLiveFn
+		materializedSlotPortLiveFn = func(port int) bool {
+			if port == 9301 || port == 9302 {
+				return foreignLive.Load()
+			}
+			return true
 		}
-		return true
-	}
-	t.Cleanup(func() { materializedSlotPortLiveFn = orig })
+		t.Cleanup(func() { materializedSlotPortLiveFn = orig })
 
-	f := &fakeLifecycle{kind: "mcp-language-server", materializeDelay: 400 * time.Millisecond}
-	regPath := filepath.Join(t.TempDir(), "r.yaml")
-	seed := api.NewRegistry(regPath)
-	seed.Put(api.WorkspaceEntry{WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python", Backend: "mcp-language-server", TaskName: "mcp-local-hub-lsp-abcd1234-python", Port: 9200, Lifecycle: api.LifecycleConfigured})
-	seed.Put(api.WorkspaceEntry{WorkspaceKey: "warm0001", WorkspacePath: "D:/test/w1", Language: "go", Backend: "gopls-mcp", TaskName: "mcp-local-hub-lsp-warm0001-go", Port: 9301, Lifecycle: api.LifecycleStarting})
-	seed.Put(api.WorkspaceEntry{WorkspaceKey: "warm0002", WorkspacePath: "D:/test/w2", Language: "rust", Backend: "mcp-language-server", TaskName: "mcp-local-hub-lsp-warm0002-rust", Port: 9302, Lifecycle: api.LifecycleStarting})
-	if err := seed.Save(); err != nil {
-		t.Fatalf("seed registry: %v", err)
-	}
-	p := NewLazyProxy(LazyProxyConfig{
-		WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python",
-		BackendKind: "mcp-language-server", Port: 9200, Lifecycle: f, RegistryPath: regPath,
-		InflightMinRetryGap: 20 * time.Millisecond, ToolsCallDebounce: 100 * time.Millisecond,
-		ColdStartConcurrency: 2,
-		// Generous join budget: it only bounds how long the retry WAITS (the pass
-		// path returns as soon as the 400ms materialize completes), but a tight
-		// value flakes to a 503 when host load stretches the fake's timer — the
-		// full-package run has observed the 400ms delay starved past 5s.
-		MaterializeWaitBudget: 60 * time.Second,
+		entered := make(chan struct{})
+		signalEntered := sync.OnceFunc(func() { close(entered) })
+		resume := make(chan struct{})
+		release := sync.OnceFunc(func() { close(resume) })
+		defer release()
+		f := &fakeLifecycle{
+			kind: "mcp-language-server",
+			beforeMaterialize: func(ctx context.Context) error {
+				signalEntered()
+				select {
+				case <-resume:
+					return nil
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+			},
+		}
+		regPath := filepath.Join(t.TempDir(), "r.yaml")
+		seed := api.NewRegistry(regPath)
+		seed.Put(api.WorkspaceEntry{WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python", Backend: "mcp-language-server", TaskName: "mcp-local-hub-lsp-abcd1234-python", Port: 9200, Lifecycle: api.LifecycleConfigured})
+		seed.Put(api.WorkspaceEntry{WorkspaceKey: "warm0001", WorkspacePath: "D:/test/w1", Language: "go", Backend: "gopls-mcp", TaskName: "mcp-local-hub-lsp-warm0001-go", Port: 9301, Lifecycle: api.LifecycleStarting})
+		seed.Put(api.WorkspaceEntry{WorkspaceKey: "warm0002", WorkspacePath: "D:/test/w2", Language: "rust", Backend: "mcp-language-server", TaskName: "mcp-local-hub-lsp-warm0002-rust", Port: 9302, Lifecycle: api.LifecycleStarting})
+		if err := seed.Save(); err != nil {
+			t.Fatalf("seed registry: %v", err)
+		}
+		p := NewLazyProxy(LazyProxyConfig{
+			WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python",
+			BackendKind: "mcp-language-server", Port: 9200, Lifecycle: f, RegistryPath: regPath,
+			InflightMinRetryGap: 20 * time.Millisecond, ToolsCallDebounce: 100 * time.Millisecond,
+			ColdStartConcurrency: 2, MaterializeWaitBudget: 60 * time.Second,
+		})
+		stopProxyOnCleanup(t, p)
+		h := p.Handler()
+
+		firstDone := make(chan *httptest.ResponseRecorder, 1)
+		go func() { firstDone <- postRPC(t, h, "tools/call", 1) }()
+		select {
+		case <-entered:
+		case rr := <-firstDone:
+			t.Fatalf("original call returned before entering Materialize: HTTP %d, %s", rr.Code, rr.Body.String())
+		}
+		starting := readEntry(t, regPath)
+		if starting.Lifecycle != api.LifecycleStarting || starting.LSPRuntimeEpoch == "" {
+			t.Fatal("original call entered Materialize without a persisted Starting epoch")
+		}
+
+		// A new cold start would now be refused. The retry can wait for the
+		// existing flight while its backend is still blocked in Materialize.
+		foreignLive.Store(true)
+		joinDone := make(chan *httptest.ResponseRecorder, 1)
+		go func() { joinDone <- postRPC(t, h, "tools/call", 2) }()
+		synctest.Wait()
+		select {
+		case rr := <-joinDone:
+			t.Fatalf("own in-flight join returned before materialization finished: HTTP %d, %s", rr.Code, rr.Body.String())
+		default:
+		}
+
+		release()
+		for _, done := range []chan *httptest.ResponseRecorder{firstDone, joinDone} {
+			rr := <-done
+			if rr.Code != http.StatusOK || parseRPC(t, rr.Body.Bytes())["result"] == nil {
+				t.Fatalf("tool call did not reach the shared backend: HTTP %d, %s", rr.Code, rr.Body.String())
+			}
+		}
+		if starts, sends := f.materializeCount.Load(), f.sendCount.Load(); starts != 1 || sends != 2 {
+			t.Fatalf("materializations = %d, forwarded calls = %d, want 1 and 2", starts, sends)
+		}
+		if active := readEntry(t, regPath); active.Lifecycle != api.LifecycleActive || active.LSPRuntimeEpoch != starting.LSPRuntimeEpoch {
+			t.Fatal("shared backend did not activate its original epoch")
+		}
+		if err := p.Stop(t.Context()); err != nil {
+			t.Fatalf("stop shared backend: %v", err)
+		}
+		if settled := readEntry(t, regPath); settled.Lifecycle != api.LifecycleConfigured || settled.LSPRuntimeEpoch != "" || settled.LSPUnsettledCharge != "" {
+			t.Fatal("stop did not release the original backend epoch")
+		}
 	})
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		_ = p.Stop(ctx)
-	})
-	h := p.Handler()
-
-	firstCode := make(chan int, 1)
-	go func() {
-		rr := postRPC(t, h, "tools/call", 1)
-		firstCode <- rr.Code
-	}()
-
-	// Wait until this proxy's own materialize flight is active (endpoint not yet
-	// published — still in the 400ms materialize delay).
-	waitForCond(t, "own materialize flight active", func() bool {
-		return p.gate.HasActiveFlight(p.inflightKey())
-	})
-	// Two foreign Starting rows now go live — the cold-start gate WOULD refuse a
-	// fresh cold start, but this retry joins the running flight (F3).
-	foreignLive.Store(true)
-
-	rr := postRPC(t, h, "tools/call", 2)
-	if strings.Contains(rr.Body.String(), "cold-start slots busy") {
-		t.Fatalf("own in-flight join refused by cold-start gate (F3 regression): %s", rr.Body.String())
-	}
-	if rr.Code != http.StatusOK {
-		t.Fatalf("join code = %d, want 200; body=%s", rr.Code, rr.Body.String())
-	}
-	if got := f.materializeCount.Load(); got != 1 {
-		t.Fatalf("materializeCount = %d, want 1 (retry joined, did not spawn)", got)
-	}
-	if code := <-firstCode; code != http.StatusOK {
-		t.Fatalf("first call code = %d, want 200", code)
-	}
 }
 
 // slowStopLifecycle models the real BackendLifecycle mutex contract: Materialize
@@ -3963,111 +3990,120 @@ func TestLazyProxy_IdleReap_StaleConfiguredWriteNoStompsNewerStarting(t *testing
 	}
 }
 
-// TestLazyProxy_RejectedPublish_ClearsStaleStartingSince_ReapSettlesConfigured is
-// the bot PR #492 r1 P2 guard: a flight that RESERVED (flock Starting write +
-// markStartingReserved) and then died at the publish-rejection gate
-// (errLazyProxyUnpublishable, mid-reap) must NOT leave its startingSince marker
-// armed — the reap's final single-owner reconcile would otherwise derive a phantom
-// Starting row (no endpoint, no active flight) that counts against every other
-// proxy's cold-start gate / hard cap until Branch B's ≤5m probation timer. The
-// rejection branch zeroes the marker at the flight's terminal moment, so the reap
-// settles the row to Configured and a fresh cold request finds a clean slate.
-func TestLazyProxy_RejectedPublish_ClearsStaleStartingSince_ReapSettlesConfigured(t *testing.T) {
-	f := &gatedStopLifecycle{stopEntered: make(chan struct{}), releaseStop: make(chan struct{})}
-	regPath := filepath.Join(t.TempDir(), "r.yaml")
-	seed := api.NewRegistry(regPath)
-	seed.Put(api.WorkspaceEntry{
-		WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python",
-		Backend: "mcp-language-server", TaskName: "mcp-local-hub-lsp-abcd1234-python", Lifecycle: "",
+func TestLazyProxy_EnsureMaterializedDuringPausedReapKeepsExactCharge(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const originalPort = 65000
+		f := newReapingRaceLifecycle()
+		p, regPath := newTestProxy(t, "mcp-language-server", nil)
+		p.cfg.Lifecycle = f
+		p.cfg.Port = originalPort
+		p.cfg.MaterializedHardCap = 1
+		p.cfg.IdleBackendTTL = time.Second
+		releaseStop := sync.OnceFunc(func() { close(f.allowStop) })
+		defer releaseStop()
+
+		seed := api.NewRegistry(regPath)
+		if err := seed.Load(); err != nil {
+			t.Fatal(err)
+		}
+		row := readEntry(t, regPath)
+		row.Port = originalPort
+		seed.Put(row)
+		contender := api.WorkspaceEntry{WorkspaceKey: "competing-project", Language: "go", Port: 65001, Lifecycle: api.LifecycleConfigured}
+		seed.Put(contender)
+		if err := seed.Save(); err != nil {
+			t.Fatal(err)
+		}
+		other := api.NewLSPRuntimeWriter(regPath, api.LSPRuntimeRegistration{
+			WorkspaceKey: contender.WorkspaceKey, Language: contender.Language, Port: contender.Port,
+		})
+		portLive := func(port int) bool { return port == originalPort }
+
+		if rr := postRPC(t, p.Handler(), "tools/call", 1); rr.Code != http.StatusOK {
+			t.Fatalf("initial tool call: HTTP %d, %s", rr.Code, rr.Body.String())
+		}
+		first := readEntry(t, regPath)
+		if first.Lifecycle != api.LifecycleActive || first.LSPRuntimeEpoch == "" {
+			t.Fatal("initial tool call did not leave an active backend epoch")
+		}
+		p.mu.Lock()
+		charge := p.runtimeCharge
+		p.mu.Unlock()
+		if charge == nil {
+			t.Fatal("initial backend has no retained capacity writer")
+		}
+
+		reapDone := make(chan struct{})
+		go func() {
+			p.reapIdleBackend(time.Now().Add(time.Minute))
+			close(reapDone)
+		}()
+		select {
+		case <-f.stopStarted:
+		case <-reapDone:
+			t.Fatal("idle reap did not enter the original backend's Stop")
+		}
+		waitCtx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		type result struct {
+			ep  MCPEndpoint
+			gen uint64
+			err error
+		}
+		done := make(chan result, 1)
+		go func() {
+			ep, gen, err := p.ensureMaterialized(waitCtx)
+			done <- result{ep, gen, err}
+		}()
+		synctest.Wait()
+		select {
+		case got := <-done:
+			t.Fatalf("caller returned before the reap settled: %v", got.err)
+		default:
+		}
+		cancel()
+		if got := <-done; got.ep != nil || got.gen != 0 || !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled reap waiter returned endpoint=%T generation=%d err=%v", got.ep, got.gen, got.err)
+		}
+		p.mu.Lock()
+		retained := p.reaping && p.runtimeCharge == charge && p.startingSince.IsZero() && p.endpoint == nil
+		p.mu.Unlock()
+		if !retained || p.gate.HasActiveFlight(p.inflightKey()) || f.materializeCount.Load() != 1 || f.stopCount.Load() != 1 {
+			t.Fatal("caller during reap disturbed the original charge or started a phantom flight")
+		}
+		if current := readEntry(t, regPath); current.Lifecycle != api.LifecycleActive || current.LSPRuntimeEpoch != first.LSPRuntimeEpoch {
+			t.Fatal("paused reap changed the persisted original backend epoch or lifecycle")
+		}
+		if _, applied, err := other.ReserveMaterializedSlot(t.Context(), 1, 0, nil, portLive); applied || err == nil || !strings.Contains(err.Error(), "materialized LSP backend cap reached") {
+			t.Fatalf("another backend obtained the slot before Stop succeeded: applied=%t err=%v", applied, err)
+		}
+
+		releaseStop()
+		<-reapDone
+		if current := readEntry(t, regPath); current.Lifecycle != api.LifecycleConfigured || current.LSPRuntimeEpoch != "" || current.LSPUnsettledCharge != "" {
+			t.Fatal("settled reap did not restore the original row to uncharged Configured")
+		}
+		if rr := postRPC(t, p.Handler(), "tools/call", 2); rr.Code != http.StatusOK {
+			t.Fatalf("fresh tool call after reap: HTTP %d, %s", rr.Code, rr.Body.String())
+		}
+		current := readEntry(t, regPath)
+		if current.Lifecycle != api.LifecycleActive || current.LSPRuntimeEpoch == "" || current.LSPRuntimeEpoch == first.LSPRuntimeEpoch || f.materializeCount.Load() != 2 {
+			t.Fatal("later call did not materialize and warm exactly one fresh backend epoch")
+		}
 	})
-	if err := seed.Save(); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	p := NewLazyProxy(LazyProxyConfig{
-		WorkspaceKey: "abcd1234", WorkspacePath: "D:/test/ws", Language: "python",
-		BackendKind: "mcp-language-server", Lifecycle: f, RegistryPath: regPath,
-		InflightMinRetryGap:   10 * time.Millisecond,
-		ToolsCallDebounce:     100 * time.Millisecond,
-		IdleBackendTTL:        50 * time.Millisecond,
-		IdleBackendCheckEvery: time.Hour, // no auto-tick; the reap is driven manually
-	})
-	stopProxyOnCleanup(t, p)
-	h := p.Handler()
-
-	// Warm the backend so the idle reaper has an Active row to reap.
-	if rr := postRPC(t, h, "tools/call", 1); rr.Code != http.StatusOK {
-		t.Fatalf("warm code=%d body=%s", rr.Code, rr.Body.String())
-	}
-	if e := readEntry(t, regPath); e.Lifecycle != api.LifecycleActive {
-		t.Fatalf("setup lifecycle=%q, want Active", e.Lifecycle)
-	}
-
-	// Park the reap mid-teardown: it bumps the generation, nils the endpoint, then
-	// blocks in the gated Stop() BEFORE its final reconcile.
-	reapDone := make(chan struct{})
-	go func() { p.reapIdleBackend(time.Now().Add(time.Hour)); close(reapDone) }()
-	<-f.stopEntered
-
-	// Model the pre-reap-cohort caller mid-flow during the reap window: its
-	// reserve writes the flock Starting row and markStartingReserved arms
-	// startingSince (endpoint is nil while the reap is in flight).
-	if _, err := p.reserveMaterializedSlot(); err != nil {
-		t.Fatalf("reserve during reap window: %v", err)
-	}
-	p.markStartingReserved(time.Now().UTC())
-	if e := readEntry(t, regPath); e.Lifecycle != api.LifecycleStarting {
-		t.Fatalf("post-reserve lifecycle=%q, want Starting", e.Lifecycle)
-	}
-
-	// The cohort flight's materialize reaches publishMaterializedEndpoint while
-	// p.reaping is still held → rejection (errLazyProxyUnpublishable). The FIX
-	// zeroes startingSince under the same p.mu hold that observed reaping, BEFORE
-	// the rejection's own (gated, blocking) Lifecycle.Stop call.
-	pubErr := make(chan error, 1)
-	go func() {
-		pubErr <- p.publishMaterializedEndpoint(&fakeEndpoint{parent: &fakeLifecycle{kind: "mcp-language-server"}})
-	}()
-	// stopCount 2 = the rejection path entered its Stop → its marker-clear already ran.
-	waitForCond(t, "publish rejection reached its lifecycle Stop", func() bool {
-		return f.stopCount.Load() >= 2
-	})
-
-	// Release both parked Stops; the reap's final reconcile now derives the row
-	// state with the dead flight's marker GONE.
-	close(f.releaseStop)
-	<-reapDone
-	if err := <-pubErr; !errors.Is(err, errLazyProxyUnpublishable) {
-		t.Fatalf("publish during reap returned %v, want errLazyProxyUnpublishable", err)
-	}
-
-	if e := readEntry(t, regPath); e.Lifecycle != api.LifecycleConfigured {
-		t.Fatalf("lifecycle after reap = %q, want Configured (dead flight's stale startingSince must not persist a phantom Starting — PR #492 r1 P2)", e.Lifecycle)
-	}
-	p.mu.Lock()
-	marker := p.startingSince
-	p.mu.Unlock()
-	if !marker.IsZero() {
-		t.Fatalf("startingSince = %v after rejected publish, want zero (flight-terminal clear)", marker)
-	}
-
-	// A fresh cold request must find a clean slate (Configured row — the state the
-	// cold-start gate / hard cap scans — not a phantom Starting) and warm normally,
-	// proving the normal publish path still reserves, publishes, and reconciles
-	// through to Active.
-	if rr := postRPC(t, h, "tools/call", 2); rr.Code != http.StatusOK {
-		t.Fatalf("fresh cold request after reap: code=%d body=%s", rr.Code, rr.Body.String())
-	}
-	if e := readEntry(t, regPath); e.Lifecycle != api.LifecycleActive {
-		t.Fatalf("lifecycle after fresh warm = %q, want Active", e.Lifecycle)
-	}
 }
 
 func TestLazyProxy_AppliedReservationReleaseContinuesMaterialization(t *testing.T) {
 	f := &fakeLifecycle{kind: "mcp-language-server"}
 	p, _ := newTestProxy(t, "mcp-language-server", f)
 	releaseCause := errors.New("sensitive registry path must not be logged")
-	p.reserveMaterializedSlotFn = func() (bool, error) {
-		return true, errors.Join(api.ErrLockReleaseUnconfirmed, releaseCause)
+	p.reserveRuntimeSlotFn = func(ctx context.Context) (api.LSPRuntimeWriter, bool, error) {
+		writer, applied, err := p.runtimeWriter().ReserveMaterializedSlot(ctx, p.cfg.MaterializedHardCap, p.cfg.ColdStartConcurrency, nil, materializedSlotPortLiveFn)
+		if err != nil || !applied {
+			t.Errorf("could not reserve fixture epoch: applied=%t err=%v", applied, err)
+			return writer, applied, err
+		}
+		return writer, true, errors.Join(api.ErrLockReleaseUnconfirmed, releaseCause)
 	}
 	var diagnostics bytes.Buffer
 	restoreDiag := SetDaemonDiagWriterForTest(&diagnostics)

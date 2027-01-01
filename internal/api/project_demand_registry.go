@@ -155,6 +155,7 @@ type projectDemandRecord struct {
 	Definition projectDemandDefinition `yaml:"definition"`
 	Published  bool                    `yaml:"published"`
 	Attempt    *projectDemandAttempt   `yaml:"attempt,omitempty"`
+	Runtime    *lspRuntimeState        `yaml:"runtime,omitempty"`
 }
 
 type projectDemandRegistryFile struct {
@@ -226,6 +227,9 @@ func (file projectDemandRegistryFile) validate() error {
 				return errProjectDemandRegistryInvalid
 			}
 			attempts[a.AttemptID], ports[a.Port] = true, true
+		}
+		if row.Runtime != nil && (row.Attempt == nil || row.Attempt.Phase != projectDemandConfirmed || !row.Runtime.valid(false)) {
+			return errProjectDemandRegistryInvalid
 		}
 	}
 	return nil
@@ -472,7 +476,7 @@ func (r *Registry) prepareProjectDemandReservation(ctx context.Context, root, se
 			return attachErr
 		}
 	}
-	released, err := r.withProjectDemandRegistry(ctx, definition, projectDemandRegistryAccess{requireTrust: true, handoff: handoff}, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+	released, _, err := r.withProjectDemandRegistry(ctx, definition, projectDemandRegistryAccess{requireTrust: true, handoff: handoff}, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		index := file.index(definition)
 		var active *projectDemandAttempt
 		if index >= 0 {
@@ -615,6 +619,7 @@ func (r *Registry) settleProjectDemandAttempt(ctx context.Context, expected proj
 		}
 		if file.Projects[index].Published {
 			file.Projects[index].Attempt = nil
+			file.Projects[index].Runtime = nil
 		} else {
 			file.Projects = slices.Delete(file.Projects, index, index+1)
 		}
@@ -657,7 +662,7 @@ func checkProjectDemandOrdinaryConflicts(reg *Registry, d projectDemandDefinitio
 
 func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error, confirm bool) error {
 	access := projectDemandRegistryAccess{requireTrust: requireTrust, fenceStop: confirm}
-	_, err := r.withProjectDemandRegistry(ctx, d, access, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+	_, _, err := r.withProjectDemandRegistry(ctx, d, access, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		err := update(reg, file, alias)
 		return err == nil, err
 	})
@@ -671,27 +676,26 @@ type projectDemandRegistryAccess struct {
 	handoff      func(context.Context) error
 }
 
-func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, access projectDemandRegistryAccess, update func(*Registry, *projectDemandRegistryFile, string) (bool, error)) (released bool, err error) {
+func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, access projectDemandRegistryAccess, update func(*Registry, *projectDemandRegistryFile, string) (bool, error)) (released, applied bool, err error) {
 	if ctx == nil || r == nil || !filepath.IsAbs(r.path) || filepath.Clean(r.path) != r.path ||
 		!filepath.IsAbs(d.WorkspacePath) || d.WorkspaceKey != WorkspaceKey(d.WorkspacePath) || !validProjectDemandLanguage(d.Language) {
-		return false, errProjectDemandRegistryInvalid
+		return false, false, errProjectDemandRegistryInvalid
 	}
 	ctx, cancel := context.WithTimeout(ctx, DefaultReconcileTimeout)
 	defer cancel()
 	if access.requireTrust {
 		if err := CheckProjectDemandTrust(d.WorkspacePath); err != nil {
-			return false, err
+			return false, false, err
 		}
 	}
 	alias, err := lspRegistrationLeaseAlias(d.WorkspacePath)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	lease, err := r.claimLSPRegistration(ctx, d.WorkspaceKey, alias, []string{d.Language})
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	var applied bool
 	defer func() {
 		releaseAndJoinApplied(&err, func() error {
 			releaseErr := lease.Release()
@@ -768,9 +772,9 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 		err = mutate()
 	}
 	if err != nil || access.handoff == nil {
-		return false, err
+		return false, applied, err
 	}
-	return false, access.handoff(ctx)
+	return false, applied, access.handoff(ctx)
 }
 
 // The sidecar is written by the registry owner while workspaces.yaml.lock

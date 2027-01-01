@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -31,6 +32,7 @@ type automaticHTTPResolver struct {
 	normalizer lspProjectResolver
 	revokeA    atomic.Bool
 	ordinaryA  atomic.Pointer[api.WorkspaceEntry]
+	changeBody atomic.Bool
 }
 
 func (r *automaticHTTPResolver) ResolveProjectDirectory(_ context.Context, directory string) (string, string, error) {
@@ -61,6 +63,9 @@ func (r *automaticHTTPResolver) PrepareAutomaticProjectCall(ctx context.Context,
 	for _, row := range r.rows {
 		if row.ProjectSelector == selector && row.Language == language {
 			normalized, err := r.normalizer.NormalizeProjectToolCall(body, &row)
+			if r.changeBody.Load() && err == nil {
+				normalized = append(normalized, '\n')
+			}
 			return root, normalized, err
 		}
 	}
@@ -71,27 +76,53 @@ type automaticHTTPGeneration struct {
 	label, selector, registration string
 	port                          int
 	stale                         atomic.Bool
+	opened                        atomic.Bool
 	joins, operationsReleased     atomic.Int32
+	boundJoins                    atomic.Int32
 	calls, notifications          atomic.Int32
 	consumersReleased             atomic.Int32
 	released                      chan struct{}
+	unboundOnly                   bool
+	afterBoundJoin                func()
+	grants                        sync.Map
 }
 
 func (g *automaticHTTPGeneration) open() (lsp_routing.AutomaticProjectTarget, func(context.Context) error, error) {
-	return lsp_routing.AutomaticProjectTarget{
+	g.opened.Store(true)
+	join := func(ctx context.Context) (func(context.Context) error, error) {
+		g.joins.Add(1)
+		if g.stale.Load() || ctx.Err() != nil {
+			return nil, errors.New("fixture generation has settled")
+		}
+		return func(context.Context) error {
+			g.operationsReleased.Add(1)
+			return nil
+		}, nil
+	}
+	target := lsp_routing.AutomaticProjectTarget{
 		RegistrationID: g.registration,
 		Port:           g.port,
-		JoinOperation: func(ctx context.Context) (func(context.Context) error, error) {
-			g.joins.Add(1)
-			if g.stale.Load() || ctx.Err() != nil {
-				return nil, errors.New("fixture generation has settled")
+		JoinOperation:  join,
+	}
+	if !g.unboundOnly {
+		target.JoinBoundOperation = func(ctx context.Context, binding api.ProjectOperationBinding) (api.ProjectOperationGrant, func(context.Context) error, error) {
+			ordinal := g.boundJoins.Add(1)
+			release, err := join(ctx)
+			if err != nil {
+				return api.ProjectOperationGrant{}, nil, err
 			}
-			return func(context.Context) error {
-				g.operationsReleased.Add(1)
-				return nil
+			grant := api.ProjectOperationGrant{Binding: binding, Reference: fmt.Sprintf("%032x", ordinal)}
+			g.grants.Store(grant.Reference, binding)
+			if g.afterBoundJoin != nil {
+				g.afterBoundJoin()
+			}
+			return grant, func(ctx context.Context) error {
+				g.grants.Delete(grant.Reference)
+				return release(ctx)
 			}, nil
-		},
-	}, func(context.Context) error {
+		}
+	}
+	return target, func(context.Context) error {
 		if g.consumersReleased.Add(1) == 1 {
 			close(g.released)
 		}
@@ -100,15 +131,19 @@ func (g *automaticHTTPGeneration) open() (lsp_routing.AutomaticProjectTarget, fu
 }
 
 type automaticHTTPUpstream struct {
-	server  *httptest.Server
-	current atomic.Pointer[automaticHTTPGeneration]
-	notify  func(context.Context)
-	lostID  string
+	server      *httptest.Server
+	current     atomic.Pointer[automaticHTTPGeneration]
+	notify      func(context.Context)
+	lostID      string
+	redirectURL string
 }
 
-func newAutomaticHTTPUpstream(t *testing.T, lostID string, notify func(context.Context)) *automaticHTTPUpstream {
+func newAutomaticHTTPUpstream(t *testing.T, lostID string, notify func(context.Context), redirectURL ...string) *automaticHTTPUpstream {
 	t.Helper()
 	u := &automaticHTTPUpstream{lostID: lostID, notify: notify}
+	if len(redirectURL) > 0 {
+		u.redirectURL = redirectURL[0]
+	}
 	u.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		generation := u.current.Load()
 		if generation == nil {
@@ -116,8 +151,9 @@ func newAutomaticHTTPUpstream(t *testing.T, lostID string, notify func(context.C
 			http.Error(w, "unassigned test listener", http.StatusBadGateway)
 			return
 		}
+		raw, err := io.ReadAll(r.Body)
 		var body toolBody
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if err != nil || json.Unmarshal(raw, &body) != nil {
 			t.Error("upstream did not receive a JSON-RPC request")
 			http.Error(w, "invalid fixture request", http.StatusBadRequest)
 			return
@@ -135,6 +171,23 @@ func newAutomaticHTTPUpstream(t *testing.T, lostID string, notify func(context.C
 			t.Error("request reached the wrong scoped upstream or leaked Route headers")
 			http.Error(w, "incorrect fixture target", http.StatusBadRequest)
 			return
+		}
+		ref := r.Header.Get(api.ProjectOperationHeader)
+		if body.Method == "tools/call" && generation.opened.Load() {
+			stored, _ := generation.grants.LoadAndDelete(ref)
+			want, ok := stored.(api.ProjectOperationBinding)
+			actual, err := api.NewProjectOperationBinding(r.Method, r.URL.EscapedPath(), raw)
+			if err != nil || !ok || actual != want || len(r.Header.Values(api.ProjectOperationHeader)) != 1 ||
+				r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Accept") != "" ||
+				r.Header.Get("Mcp-Protocol-Version") != "" || r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" ||
+				r.Header.Get("Idempotency-Key") != "" || r.Header.Get("User-Agent") == "public-client-fixture" {
+				t.Error("automatic upstream lacked the exact one-time request grant or inherited client headers")
+				http.Error(w, "incorrect bound request", http.StatusBadRequest)
+				return
+			}
+			w.Header().Set(api.ProjectOperationHeader, ref)
+		} else if ref != "" {
+			t.Error("automatic operation grant reached an unbound upstream request")
 		}
 		if body.Method == "notifications/cancelled" {
 			if u.notify != nil {
@@ -154,6 +207,10 @@ func newAutomaticHTTPUpstream(t *testing.T, lostID string, notify func(context.C
 				return
 			}
 			_ = connection.Close()
+			return
+		}
+		if u.redirectURL != "" {
+			http.Redirect(w, r, u.redirectURL, http.StatusSeeOther)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -240,7 +297,7 @@ func newAutomaticHTTPFixture(t *testing.T) *automaticHTTPFixture {
 	return f
 }
 
-func (f *automaticHTTPFixture) assign(t *testing.T, upstream *automaticHTTPUpstream, row api.WorkspaceEntry, registration, label string) *automaticHTTPGeneration {
+func (f *automaticHTTPFixture) assign(t *testing.T, upstream *automaticHTTPUpstream, row api.WorkspaceEntry, registration, label string, configure ...func(*automaticHTTPGeneration)) *automaticHTTPGeneration {
 	t.Helper()
 	_, rawPort, err := net.SplitHostPort(upstream.server.Listener.Addr().String())
 	if err != nil {
@@ -252,6 +309,9 @@ func (f *automaticHTTPFixture) assign(t *testing.T, upstream *automaticHTTPUpstr
 	}
 	gen := &automaticHTTPGeneration{label: label, selector: row.ProjectSelector, registration: registration,
 		port: port, released: make(chan struct{})}
+	for _, configureGeneration := range configure {
+		configureGeneration(gen)
+	}
 	upstream.current.Store(gen)
 	f.mu.Lock()
 	f.targets[row.ProjectSelector] = gen
@@ -277,12 +337,13 @@ func (f *automaticHTTPFixture) checkOpens(t *testing.T, want ...automaticHTTPOpe
 }
 
 type automaticHTTPReply struct {
-	status  int
-	session string
-	body    []byte
+	status    int
+	session   string
+	body      []byte
+	operation string
 }
 
-func (f *automaticHTTPFixture) request(t *testing.T, method, directory, session string, body []byte) automaticHTTPReply {
+func (f *automaticHTTPFixture) request(t *testing.T, method, directory, session string, body []byte, headers ...http.Header) automaticHTTPReply {
 	t.Helper()
 	req, err := http.NewRequest(method, f.public.URL+"/lsp/go/mcp", bytes.NewReader(body))
 	if err != nil {
@@ -299,6 +360,11 @@ func (f *automaticHTTPFixture) request(t *testing.T, method, directory, session 
 		req.Header.Set("Mcp-Session-Id", session)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	for _, header := range headers {
+		for key, values := range header {
+			req.Header[key] = values
+		}
+	}
 	resp, err := f.client.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -308,7 +374,7 @@ func (f *automaticHTTPFixture) request(t *testing.T, method, directory, session 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return automaticHTTPReply{resp.StatusCode, resp.Header.Get("Mcp-Session-Id"), data}
+	return automaticHTTPReply{resp.StatusCode, resp.Header.Get("Mcp-Session-Id"), data, resp.Header.Get(api.ProjectOperationHeader)}
 }
 
 func (f *automaticHTTPFixture) initialize(t *testing.T, directory string) string {
@@ -333,7 +399,7 @@ func checkAutomaticHTTPResult(t *testing.T, got automaticHTTPReply, id, want str
 		Result string          `json:"result"`
 	}
 	if got.status != http.StatusOK || json.Unmarshal(got.body, &body) != nil ||
-		string(body.ID) != id || body.Result != want || got.session != "" {
+		string(body.ID) != id || body.Result != want || got.session != "" || got.operation != "" {
 		t.Fatalf("call %s did not reach its exact scoped generation; HTTP %d", id, got.status)
 	}
 }
@@ -460,6 +526,64 @@ func TestLSPProjectAutomaticHTTPRechecksTrustAfterOpen(t *testing.T) {
 	f.checkOpens(t, automaticHTTPOpen{selector: alpha.ProjectSelector})
 	if generation.calls.Load() != 0 || generation.consumersReleased.Load() != 1 {
 		t.Fatal("request forwarded or kept its consumer after workspace trust was revoked")
+	}
+}
+
+func TestLSPProjectAutomaticHTTPRejectsUnboundToolCall(t *testing.T) {
+	f := newAutomaticHTTPFixture(t)
+	alpha := f.base.alpha
+	gen := f.assign(t, newAutomaticHTTPUpstream(t, "", nil), alpha, "old-registration", "old", func(g *automaticHTTPGeneration) {
+		g.unboundOnly = true
+	})
+	session := f.initialize(t, alpha.WorkspacePath)
+	checkAutomaticHTTPRejected(t, f.call(t, session, "2"))
+	f.checkOpens(t, automaticHTTPOpen{selector: alpha.ProjectSelector})
+	if gen.joins.Load() != 0 || gen.calls.Load() != 0 || gen.consumersReleased.Load() != 1 {
+		t.Fatal("old target authorized a tool call or retained its rejected consumer")
+	}
+}
+
+func TestLSPProjectAutomaticHTTPRejectsChangedNormalizationAfterBoundJoin(t *testing.T) {
+	f := newAutomaticHTTPFixture(t)
+	alpha := f.base.alpha
+	gen := f.assign(t, newAutomaticHTTPUpstream(t, "", nil), alpha, "initial-registration", "a", func(g *automaticHTTPGeneration) {
+		g.afterBoundJoin = func() { f.resolver.changeBody.Store(true) }
+	})
+	session := f.initialize(t, alpha.WorkspacePath)
+	checkAutomaticHTTPRejected(t, f.call(t, session, "2"))
+	f.checkOpens(t, automaticHTTPOpen{selector: alpha.ProjectSelector})
+	if gen.boundJoins.Load() != 1 || gen.joins.Load() != 1 || gen.operationsReleased.Load() != 1 || gen.calls.Load() != 0 {
+		t.Fatal("changed request forwarded or failed to release its one bound operation")
+	}
+}
+
+func TestLSPProjectAutomaticHTTPBoundCallDoesNotFollowRedirectOrReuseHeaders(t *testing.T) {
+	var redirects atomic.Int32
+	trap := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		redirects.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(trap.Close)
+	f := newAutomaticHTTPFixture(t)
+	alpha := f.base.alpha
+	gen := f.assign(t, newAutomaticHTTPUpstream(t, "", nil, trap.URL), alpha, "initial-registration", "a")
+	session := f.initialize(t, alpha.WorkspacePath)
+	request := rpcBody("tools/call", "2", `{"name":"go_workspace","arguments":{}}`)
+	got := f.request(t, http.MethodPost, "", session, request, http.Header{
+		api.ProjectOperationHeader: {"public-client-reference"},
+		"Content-Type":             {"application/json; charset=utf-8"},
+		"Accept":                   {"text/plain"},
+		"Mcp-Protocol-Version":     {"public-client-version"},
+		"Authorization":            {"public-client-fixture"},
+		"Cookie":                   {"public-client-fixture=1"},
+		"Idempotency-Key":          {"public-client-fixture"},
+		"User-Agent":               {"public-client-fixture"},
+	})
+	if got.status != http.StatusBadGateway || got.operation != "" || redirects.Load() != 0 {
+		t.Fatalf("redirected bound call returned HTTP %d or left its original request", got.status)
+	}
+	if gen.boundJoins.Load() != 1 || gen.joins.Load() != 1 || gen.calls.Load() != 1 || gen.operationsReleased.Load() != 1 {
+		t.Fatal("bound call did not submit and release exactly one operation")
 	}
 }
 

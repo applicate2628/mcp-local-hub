@@ -1,6 +1,7 @@
 package mcproute
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -57,6 +58,7 @@ func (s *WorkspaceRoutes) handleLSPAutomaticToolCall(w http.ResponseWriter, r *h
 		writeLocatedLSPProjectUnavailable(w, tb.ID)
 		return
 	}
+	prepared = bytes.Clone(prepared)
 	finish, ok := session.BeginProjectOperation()
 	if !ok {
 		writeLSPProjectSessionError(w, tb.ID)
@@ -79,7 +81,25 @@ func (s *WorkspaceRoutes) handleLSPAutomaticToolCall(w http.ResponseWriter, r *h
 		writeLocatedLSPProjectUnavailable(w, tb.ID)
 		return
 	}
-	settle, err := joinAutomaticLSPProjectOperation(ctx, deps, target)
+	upstreamURL := defaultUpstreamURL(&api.WorkspaceEntry{Port: target.Port})
+	upstream, err := newLSPUpstreamRequest(r.Context(), upstreamURL, prepared, scope)
+	if err != nil {
+		writeLocatedLSPProjectUnavailable(w, tb.ID)
+		return
+	}
+	binding, err := api.NewProjectOperationBinding(upstream.Method, upstream.URL.EscapedPath(), prepared)
+	if err != nil || target.JoinBoundOperation == nil {
+		session.Delete()
+		writeLocatedLSPProjectUnavailable(w, tb.ID)
+		return
+	}
+	// The IPC exchange has its own deadline. Its acquired grant and the HTTP
+	// request share the client's lifetime, including while the response streams.
+	grant, release, err := target.JoinBoundOperation(upstream.Context(), binding)
+	if err == nil && (!grant.Valid() || grant.Binding != binding) {
+		err = errAutomaticLSPProjectUnavailable
+	}
+	settle, err := retainAutomaticLSPProjectOperation(ctx, deps, release, err)
 	if err != nil {
 		if ctx.Err() == nil {
 			session.Delete()
@@ -89,10 +109,10 @@ func (s *WorkspaceRoutes) handleLSPAutomaticToolCall(w http.ResponseWriter, r *h
 	}
 	defer settle()
 
-	// Reuse the original locator and body once the exact generation is held.
-	// Forward only the normalization produced by this fresh observation.
+	// Recheck the original body and locator once the exact generation is held.
+	// The request can leave Route only if its approved bytes still match.
 	currentRoot, normalized, err := preparer.PrepareAutomaticProjectCall(ctx, scope.LocatorDirectory, scope.Selector, scope.Language, body)
-	if err != nil || currentRoot == "" || currentRoot != root || len(normalized) == 0 || ctx.Err() != nil {
+	if err != nil || currentRoot != root || !bytes.Equal(normalized, prepared) || ctx.Err() != nil {
 		settle()
 		closeLostAutomaticProject(ctx, deps, scope, session, root)
 		writeLocatedLSPProjectUnavailable(w, tb.ID)
@@ -102,7 +122,13 @@ func (s *WorkspaceRoutes) handleLSPAutomaticToolCall(w http.ResponseWriter, r *h
 		writeLSPProjectSessionError(w, tb.ID)
 		return
 	}
-	s.forwardLSPToWorkspace(w, r, normalized, client, defaultUpstreamURL, &api.WorkspaceEntry{Port: target.Port}, timeout, scope)
+	// Supply only internal headers and disable even the transport's body replay.
+	upstream.Header.Set("Content-Type", "application/json")
+	upstream.Header.Set(api.ProjectOperationHeader, grant.Reference)
+	upstream.GetBody = nil
+	sender := *client
+	sender.Jar = nil
+	forwardLSPUpstream(w, upstream, &sender, target.Port, timeout, scope)
 }
 
 func joinAutomaticLSPProjectOperation(ctx context.Context, deps *lspRouterDeps, target lsp_routing.AutomaticProjectTarget) (func(), error) {
@@ -110,6 +136,10 @@ func joinAutomaticLSPProjectOperation(ctx context.Context, deps *lspRouterDeps, 
 		return nil, errAutomaticLSPProjectUnavailable
 	}
 	release, err := target.JoinOperation(ctx)
+	return retainAutomaticLSPProjectOperation(ctx, deps, release, err)
+}
+
+func retainAutomaticLSPProjectOperation(ctx context.Context, deps *lspRouterDeps, release func(context.Context) error, err error) (func(), error) {
 	settle := lspProjectDemandRelease(deps, release, false)
 	if err != nil || settle == nil || ctx.Err() != nil {
 		if settle != nil {

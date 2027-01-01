@@ -202,12 +202,16 @@ func (c *supervisorController) automaticCreatorLiveOwner(ticket *automaticCreato
 // liveOperationLocked validates the original creator while its records mutex
 // is held. Callers separately validate the controller and demand generation.
 func (t *automaticCreatorTicket) liveOperationLocked(expected DaemonRuntimeEntry) bool {
-	if t == nil || t.creators == nil || expected.CurrentPID <= 0 || expected.PIDGeneration <= 0 || expected.StartedAt.IsZero() {
-		return false
-	}
-	op := t.operation
-	return t.creators.ownsOperationLocked(op) && op.projectLaunch == t && op.preparedEntered && !op.starting &&
-		op.startupErr == nil && op.owner != nil && canonicalSupervisorTaskName(op.task) == canonicalSupervisorTaskName(t.descriptor.TaskName) &&
+	return t != nil && t.creators.liveOriginalOperationLocked(t.operation, expected) &&
+		t.operation.projectLaunch == t && t.operation.preparedEntered &&
+		canonicalSupervisorTaskName(t.operation.task) == canonicalSupervisorTaskName(t.descriptor.TaskName)
+}
+
+// liveOriginalOperationLocked checks the passive creator record. A selected
+// termination fences the original even while its tracker still shows it live.
+func (r *daemonCreatorRecords) liveOriginalOperationLocked(op *daemonCreatorOperation, expected DaemonRuntimeEntry) bool {
+	return r != nil && expected.CurrentPID > 0 && expected.PIDGeneration > 0 && !expected.StartedAt.IsZero() &&
+		r.ownsOperationLocked(op) && !op.starting && op.startupErr == nil && op.owner != nil &&
 		op.pid == expected.CurrentPID && op.generation == expected.PIDGeneration && op.startedAt.Equal(expected.StartedAt) &&
 		!op.root.Known && op.rootErr == nil && !op.waiterDone && op.terminalAttempt == nil && op.terminal == nil && op.terminalErr == nil &&
 		!op.otherTerminationSelected && op.forceStopTarget == nil && op.removalTarget == nil && op.removalRetainers == 0

@@ -4,15 +4,17 @@ import (
 	"context"
 	"errors"
 	"strings"
+
+	"mcp-local-hub/internal/api"
 )
 
-// AutomaticProjectTarget is one live routing generation. JoinOperation joins
-// that generation only. Its owner must refuse a lost generation and cannot
-// start or choose another target for the caller.
+// AutomaticProjectTarget is one live routing generation. Both joins hold that
+// exact generation. Only JoinBoundOperation can grant a tool call.
 type AutomaticProjectTarget struct {
-	RegistrationID string
-	Port           int
-	JoinOperation  func(context.Context) (func(context.Context) error, error)
+	RegistrationID     string
+	Port               int
+	JoinOperation      func(context.Context) (func(context.Context) error, error)
+	JoinBoundOperation func(context.Context, api.ProjectOperationBinding) (api.ProjectOperationGrant, func(context.Context) error, error)
 }
 
 var errAutomaticProjectTarget = errors.New("invalid automatic LSP project target")

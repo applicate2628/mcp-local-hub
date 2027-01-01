@@ -24,10 +24,25 @@ const (
 	otherProjectProxyMarkerEnv  = "MCPHUB_TEST_OTHER_PROJECT_PROXY_MARKER"
 	otherProjectProxyReceipt    = "other-project-proxy-refused"
 	otherProjectProxyProof      = "refused before bind\n"
+	otherOrdinaryLSPProbe       = "ordinary-lsp-runtime"
+	otherProxyAckReadError      = "project proxy: bootstrap response: read acknowledgement:"
 	projectProxyTestPipePrefix  = `\\.\pipe\mcphub-supervisor-test-`
 )
 
 func requireOtherProjectProxyCallerRefused(t *testing.T, ctx context.Context, copied api.ProjectProxyLaunchV1) {
+	t.Helper()
+	requireOtherProxyCallerRefused(t, ctx, copied, "", 0)
+}
+
+func requireOtherOrdinaryLSPRuntimeCallerRefused(t *testing.T, ctx context.Context, workspace string, copied api.ProjectProxyLaunchV1, originalPID int) {
+	t.Helper()
+	if workspace == "" || originalPID <= 0 || originalPID == copied.Supervisor.Owner.PID {
+		t.Fatal("the ordinary peer probe requires its exact workspace and retained original process")
+	}
+	requireOtherProxyCallerRefused(t, ctx, copied, workspace, originalPID)
+}
+
+func requireOtherProxyCallerRefused(t *testing.T, ctx context.Context, copied api.ProjectProxyLaunchV1, workspace string, originalPID int) {
 	t.Helper()
 	if _, nested := os.LookupEnv(otherProjectProxyLocatorEnv); nested {
 		t.Fatal("a project proxy probe child cannot create another probe")
@@ -62,13 +77,23 @@ func requireOtherProjectProxyCallerRefused(t *testing.T, ctx context.Context, co
 	}
 	cmd := exec.Command(exe, otherProjectProxyRunArg, otherProjectProxyTimeoutArg)
 	cmd.Dir = dir
-	// Deliberately do not inherit the original child's dispatch sentinel,
-	// selector, Route env or the operator's executable search/profile paths.
+	locator := raw
+	// Compose a private environment. The ordinary probe receives only the
+	// exact selector explicitly copied for this request.
 	cmd.Env = []string{
 		"TEMP=" + dir, "TMP=" + dir, "PATH=" + dir,
 		"USERPROFILE=" + dir, "HOME=" + dir, "LOCALAPPDATA=" + dir, "APPDATA=" + dir,
-		otherProjectProxyLocatorEnv + "=" + raw, otherProjectProxyMarkerEnv + "=" + nonce,
 	}
+	if workspace != "" {
+		physical, ok := otherProxyFixtureDirectory(state, workspace)
+		if !ok || !strings.EqualFold(workspace, physical) {
+			t.Fatal("the copied ordinary launch must use the original private workspace")
+		}
+		cmd.Dir = workspace
+		locator = otherOrdinaryLSPProbe
+		cmd.Env = append(cmd.Env, ordinaryLSPRuntimeCreatorEnv+"="+raw)
+	}
+	cmd.Env = append(cmd.Env, otherProjectProxyLocatorEnv+"="+locator, otherProjectProxyMarkerEnv+"="+nonce)
 	for _, key := range []string{"SYSTEMROOT", "SYSTEMDRIVE", "WINDIR"} {
 		if value := os.Getenv(key); value != "" {
 			cmd.Env = append(cmd.Env, key+"="+value)
@@ -112,7 +137,7 @@ func requireOtherProjectProxyCallerRefused(t *testing.T, ctx context.Context, co
 		creator = original
 		return nil
 	})
-	if err != nil || creator == nil || cmd.Process == nil || cmd.Process.Pid == copied.Supervisor.Owner.PID {
+	if err != nil || creator == nil || cmd.Process == nil || cmd.Process.Pid == copied.Supervisor.Owner.PID || cmd.Process.Pid == originalPID {
 		t.Fatal("could not start one distinct retained sibling")
 	}
 	type childWait struct {
@@ -147,6 +172,15 @@ func requireOtherProjectProxyCallerRefused(t *testing.T, ctx context.Context, co
 	}
 }
 
+func otherProxyFixtureDirectory(state, path string) (string, bool) {
+	physical, err := api.ResolveProjectOriginDirectory(path)
+	if err != nil {
+		return "", false
+	}
+	rel, err := filepath.Rel(state, physical)
+	return physical, err == nil && rel != "." && filepath.IsLocal(rel)
+}
+
 func TestOtherProjectProxyCallerFixture(t *testing.T) {
 	raw, supplied := os.LookupEnv(otherProjectProxyLocatorEnv)
 	if !supplied {
@@ -160,18 +194,32 @@ func TestOtherProjectProxyCallerFixture(t *testing.T) {
 			t.Fatal("sibling inherited another child dispatch sentinel")
 		}
 	}
-	copied, err := api.DecodeProjectProxyLaunch(raw)
-	if err != nil || os.Getpid() == copied.Supervisor.Owner.PID {
+	ordinary := raw == otherOrdinaryLSPProbe
+	var copied api.ProjectProxyLaunchV1
+	if ordinary {
+		loaded, err := takeOrdinaryLSPRuntimeLaunch()
+		if err != nil || loaded == nil {
+			t.Fatal("ordinary sibling did not load the original copied selector")
+		}
+		copied = *loaded
+	} else {
+		var err error
+		copied, err = api.DecodeProjectProxyLaunch(raw)
+		if err != nil {
+			t.Fatal("automatic sibling did not load the original copied selector")
+		}
+	}
+	assertOrdinaryLSPRuntimeHintAbsent(t, (&exec.Cmd{}).Environ())
+	if os.Getpid() == copied.Supervisor.Owner.PID {
 		t.Fatal("sibling requires a distinct process and the copied fixture selector")
 	}
 	state := copied.Supervisor.StateDir
 	physical, physicalErr := api.ResolveProjectOriginDirectory(state)
 	dir, dirErr := os.Getwd()
-	disposable, disposableErr := api.ResolveProjectOriginDirectory(dir)
-	rel, relErr := filepath.Rel(state, disposable)
-	emptyRoot, emptyRootErr := api.ResolveProjectOriginDirectory(os.TempDir())
-	if physicalErr != nil || !strings.EqualFold(state, physical) || dirErr != nil || disposableErr != nil ||
-		relErr != nil || rel == "." || !filepath.IsLocal(rel) || emptyRootErr != nil || !strings.EqualFold(emptyRoot, disposable) {
+	working, workingOK := otherProxyFixtureDirectory(state, dir)
+	disposable, disposableOK := otherProxyFixtureDirectory(state, os.TempDir())
+	if physicalErr != nil || !strings.EqualFold(state, physical) || dirErr != nil || !workingOK || !disposableOK ||
+		strings.EqualFold(disposable, working) == ordinary {
 		t.Fatal("sibling fixture state and disposable working directory are not isolated")
 	}
 	nonce := os.Getenv(otherProjectProxyMarkerEnv)
@@ -194,17 +242,23 @@ func TestOtherProjectProxyCallerFixture(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), api.SupervisorAggregateStatusTimeout)
 	defer cancel()
-	bindCalled := false
-	err = api.BootstrapProjectProxy(ctx, copied, func(api.ProjectProxyBootstrapV1) error {
-		bindCalled = true
-		return errors.New("the sibling must never receive bind authority")
-	})
-	// The protected peer guard refuses by closing the pipe. Require failure
-	// at the acknowledgement read, after Hello and the successful write of
-	// the single bootstrap request, rather than accepting any early error.
-	if err == nil || ctx.Err() != nil || bindCalled || !api.IsRouteAggregatePeerClosed(err) ||
-		!strings.HasPrefix(err.Error(), "project proxy: bootstrap response: read acknowledgement:") {
-		t.Fatal("sibling did not receive the private pipe's bootstrap refusal")
+	if ordinary {
+		proof, err := api.ConfirmOrdinaryLSPProxyLaunch(ctx, copied)
+		if err == nil || ctx.Err() != nil || !api.IsRouteAggregatePeerClosed(err) ||
+			!strings.HasPrefix(err.Error(), otherProxyAckReadError) || proof != (api.OrdinaryLSPProxyProofV1{}) {
+			t.Fatal("ordinary sibling did not receive the private pipe's creator proof refusal")
+		}
+	} else {
+		bindCalled := false
+		err := api.BootstrapProjectProxy(ctx, copied, func(api.ProjectProxyBootstrapV1) error {
+			bindCalled = true
+			return errors.New("the sibling must never receive bind authority")
+		})
+		// The automatic handoff writes a request before reading this reply.
+		if err == nil || ctx.Err() != nil || bindCalled || !api.IsRouteAggregatePeerClosed(err) ||
+			!strings.HasPrefix(err.Error(), otherProxyAckReadError) {
+			t.Fatal("sibling did not receive the private pipe's bootstrap refusal")
+		}
 	}
 	receipt := filepath.Join(disposable, otherProjectProxyReceipt)
 	if _, err := os.Lstat(receipt); !errors.Is(err, os.ErrNotExist) {

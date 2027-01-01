@@ -443,6 +443,8 @@ type ipcDispatchDeps struct {
 	projectEnrollment *projectEnrollmentRuntime
 	// A prepared generation can be joined only through an explicitly supplied lookup.
 	automaticProjectLookup automaticProjectLookup
+	// The private launch owner is supplied only by explicit composition.
+	automaticProjectDemand *automaticProjectDemandRuntime
 
 	// Per-invocation test barrier at the accept-result boundary. Production
 	// leaves this nil; it has no effect on the IPC wire or event policy.
@@ -3809,10 +3811,12 @@ type daemonCreatorOperation struct {
 	waiterErr                error
 	complete                 bool
 	projectLaunch            *automaticCreatorTicket
+	ordinaryLSPRuntime       *ordinaryLSPRuntimeLaunch
+	ordinaryLSPProofClaimed  bool
 	preparedEntered          bool
 	unreleasedStartupJob     *process.Job
 
-	routeAggregateStarted chan struct{}
+	routeAggregateStarted chan struct{} // shared by protected startup peers
 	routeOwnerLaunch      *routeOwnerLaunch
 }
 
@@ -4496,7 +4500,7 @@ func makePreparedDaemonStarter(events *api.SupervisorEventLog, tracker *DaemonRu
 					// trust-lock release or persistence failure to the worker.
 					defer func() { spawnErr = errors.Join(spawnErr, guardErr) }()
 				}
-			} else {
+			} else if startErr = creators.prepareOrdinaryLSPRuntimeLaunch(operation, d, cmd); startErr == nil {
 				creator, startErr = process.StartProvisionalWithJob(daemonJob, cmd, retain)
 			}
 			if creator != nil {
@@ -4951,6 +4955,10 @@ func makePreparedDaemonStarter(events *api.SupervisorEventLog, tracker *DaemonRu
 						<-projectLaunch.accounted
 						projectLaunch.closureErr = projectLaunch.creatorClosed()
 						workerErr = errors.Join(workerErr, projectLaunch.closureErr)
+					} else if err := creators.settleOrdinaryLSPRuntime(operation); err != nil {
+						workerErr = errors.Join(workerErr, err)
+						body["lsp_runtime_retirement_error"] = err.Error()
+						severity = "error"
 					}
 					publishExit()
 				}); publicationErr != nil {

@@ -192,6 +192,9 @@ func reallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 		}
 	}
 	if isLSP {
+		if err := checkOrdinaryLSPRuntimeAdmission(reg.Workspaces[rowIdx]); err != nil {
+			return 0, err
+		}
 		current, err := ReadSupervisorIntent(intentPath)
 		if err != nil {
 			return 0, fmt.Errorf("read supervisor intent before LSP port allocation: %w", err)
@@ -215,14 +218,25 @@ func reallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 
 	// Capture the pre-move registry port so a step-4 failure can COMPENSATE by
 	// reverting step 3 under the STILL-HELD registry flock (P1-2).
-	oldPort := reg.Workspaces[rowIdx].Port
+	oldRow := reg.Workspaces[rowIdx]
+	oldPort := oldRow.Port
 
 	// Step 3: registry row → new port FIRST (atomic temp+rename; Save is the
 	// lock-held variant — we already hold reg.Lock()).
 	if expected != nil && (stillCurrent == nil || !stillCurrent()) {
 		return 0, fmt.Errorf("%w: worker no longer current for task %q", ErrLSPReallocationStale, d.TaskName)
 	}
-	reg.Workspaces[rowIdx].Port = newPort
+	newRow := oldRow
+	newRow.Port = newPort
+	if isLSP {
+		state := lspRuntimeStateFromEntry(oldRow)
+		if state.charge() != "" {
+			state.clearCharge()
+			state.putLifecycle(LifecycleConfigured, "", time.Time{}, time.Time{})
+			state.putEntry(&newRow)
+		}
+	}
+	reg.Workspaces[rowIdx] = newRow
 	if err := reg.Save(); err != nil {
 		return 0, fmt.Errorf("reallocate: save registry with new port %d: %w", newPort, err)
 	}
@@ -292,7 +306,7 @@ func reallocateDynamicPoolPort(registryPath, intentPath string, d SupervisorDaem
 		// oldPort DIRECTLY (no spurious self-heal round), matching design §E's
 		// crash-between-3-and-4 recovery, which also leaves the daemon on a port it can
 		// bind.
-		reg.Workspaces[rowIdx].Port = oldPort
+		reg.Workspaces[rowIdx] = oldRow
 		if revertErr := reg.Save(); revertErr != nil {
 			// The compensating revert ALSO failed: the stores remain divergent
 			// (registry=newPort, intent=oldPort). Surface BOTH errors — never mask the

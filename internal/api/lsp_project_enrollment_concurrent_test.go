@@ -57,7 +57,7 @@ func TestEnrollProjectDemandConcurrentJoinAndIndependentProgress(t *testing.T) {
 						}, nil
 					},
 				}
-				release, err := EnrollProjectDemand(t.Context(), root, selector, "go", owner)
+				release, err := enrollProjectDemandFixture(t.Context(), root, selector, "go", owner)
 				if release != nil {
 					err = errors.Join(err, release(t.Context()))
 				}

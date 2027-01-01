@@ -15,6 +15,7 @@ import (
 
 // Called under h.mu: publish the partial acquisition before any native entry.
 func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected bool, retErr error) {
+	project := projectBackendStartFrom(ctx)
 	if h.cfg.LaunchCapability != nil {
 		return false, nil
 	}
@@ -86,9 +87,32 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected 
 	if err := ctx.Err(); err != nil {
 		return true, err
 	}
-	p.nativeAttempted = true
-	p.original, err = ops.start(p.job, cmd, p.files[0].file, p.files[3].file, p.files[5].file)
+	create := func() error {
+		if p.nativeAttempted {
+			return errors.New("stdio original creation already entered")
+		}
+		if project != nil {
+			if err := checkProjectOperationCreate(ctx); err != nil {
+				return err
+			}
+		}
+		p.nativeAttempted = true
+		var err error
+		p.original, err = ops.start(p.job, cmd, p.files[0].file, p.files[3].file, p.files[5].file)
+		return err
+	}
+	if project == nil {
+		err = create()
+	} else {
+		err = project.writer.WithBackendCreate(ctx, cmd.Dir, create)
+	}
 	err = errors.Join(err, ctx.Err())
+	if !p.nativeAttempted {
+		if err == nil {
+			err = errors.New("automatic project backend guard did not admit original creation")
+		}
+		return true, err
+	}
 	if p.original == nil {
 		return true, errors.Join(err, errors.New("stdio original creator unavailable"))
 	}
@@ -139,7 +163,9 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected 
 			h.beginOriginalStop(context.Background(), p.root.Error)
 		}
 	}()
-	if h.private != nil {
+	if h.private != nil || project != nil {
+		// The automatic request owns startup only. The retained backend
+		// lifecycle owns stopping the successfully created process.
 		close(p.lifetimeDone)
 		waiterStarted = true
 		return true, err

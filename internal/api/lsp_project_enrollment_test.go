@@ -3,13 +3,53 @@ package api
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"testing/synctest"
 
 	"github.com/gofrs/flock"
 )
+
+func enrollProjectDemandFixture(ctx context.Context, root, selector, language string, owner ProjectEnrollmentOwner) (func(context.Context) error, error) {
+	if runtime.GOOS == "windows" {
+		return EnrollProjectDemand(ctx, root, selector, language, owner)
+	}
+	intentPath, err := DefaultSupervisorIntentPathReadOnly()
+	if err != nil {
+		return nil, err
+	}
+	return enrollProjectDemand(ctx, root, selector, language, owner, func(ctx context.Context, path string) (*SupervisorIntentFile, error) {
+		if path != intentPath {
+			return nil, errors.New("project enrollment fixture intent path changed")
+		}
+		return readProjectEnrollmentFixtureIntent(ctx, path)
+	})
+}
+
+// The private fixture uses the real POSIX inode-anchored read and the normal
+// intent decoder. Its reader makes no native Known Folder claim.
+func readProjectEnrollmentFixtureIntent(ctx context.Context, path string) (*SupervisorIntentFile, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	raw, err := readSupervisorIntentFileInodeAnchored(path)
+	if canceled := ctx.Err(); canceled != nil {
+		return nil, errors.Join(err, canceled)
+	}
+	if err != nil {
+		// The POSIX core identifies the path actually opened. A missing
+		// parent or a joined error is not a clean missing intent leaf.
+		if missing, ok := err.(*os.PathError); ok && missing.Op == "open" && missing.Path == path && missing.Err == os.ErrNotExist {
+			return nil, nil
+		}
+		return nil, err
+	}
+	intent, _, err := decodeSupervisorIntentFile(path, raw)
+	return intent, err
+}
 
 func TestEnrollProjectDemandPublishesAfterReadyAndJoins(t *testing.T) {
 	h := newRegisterHarness(t)
@@ -63,7 +103,7 @@ func TestEnrollProjectDemandPublishesAfterReadyAndJoins(t *testing.T) {
 		},
 	}
 	for range 2 {
-		release, err := EnrollProjectDemand(t.Context(), root, selector, "go", owner)
+		release, err := enrollProjectDemandFixture(t.Context(), root, selector, "go", owner)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -119,7 +159,7 @@ func TestEnrollProjectDemandSettlesBeforeRollback(t *testing.T) {
 					}, nil
 				},
 			}
-			release, err := EnrollProjectDemand(ctx, root, selector, "go", owner)
+			release, err := enrollProjectDemandFixture(ctx, root, selector, "go", owner)
 			if release != nil || !errors.Is(err, context.Canceled) || !drained || errors.Is(err, ErrProjectEnrollmentActivationUncertain) != uncertain {
 				t.Fatalf("settlement: release=%t drained=%t err=%v", release != nil, drained, err)
 			}
@@ -178,7 +218,7 @@ func TestEnrollProjectDemandCanceledAfterPublishRetainsBinding(t *testing.T) {
 			}, nil
 		},
 	}
-	release, err := EnrollProjectDemand(ctx, root, selector, "go", owner)
+	release, err := enrollProjectDemandFixture(ctx, root, selector, "go", owner)
 	if release != nil || !errors.Is(err, context.Canceled) || !published || drained != 1 || unlockReadErr != nil {
 		t.Fatalf("late cancellation: release=%t published=%t drained=%d read=%v err=%v", release != nil, published, drained, unlockReadErr, err)
 	}
@@ -233,7 +273,7 @@ func TestEnrollProjectDemandRollbackWaitsForSiblingWriter(t *testing.T) {
 					},
 				}
 				go func() {
-					_, err := EnrollProjectDemand(ctx, root, selector, "go", owner)
+					_, err := enrollProjectDemandFixture(ctx, root, selector, "go", owner)
 					done <- err
 				}()
 				select {
@@ -349,7 +389,7 @@ func TestEnrollProjectDemandVerifiesOwnerUnderIntentLockBeforeDraft(t *testing.T
 			return nil, nil
 		},
 	}
-	if _, err := EnrollProjectDemand(t.Context(), root, selector, "go", owner); !errors.Is(err, ErrSupervisorControlGenerationChanged) {
+	if _, err := enrollProjectDemandFixture(t.Context(), root, selector, "go", owner); !errors.Is(err, ErrSupervisorControlGenerationChanged) {
 		t.Fatalf("expected owner loss before the draft write: %v", err)
 	}
 	reg := NewRegistry(h.regPath)
@@ -410,7 +450,7 @@ func TestEnrollProjectDemandHoldsIntentLockThroughPublication(t *testing.T) {
 			return func(context.Context) error { return nil }, nil
 		},
 	}
-	release, err := EnrollProjectDemand(t.Context(), root, selector, "go", owner)
+	release, err := enrollProjectDemandFixture(t.Context(), root, selector, "go", owner)
 	if err != nil {
 		t.Fatal(err)
 	}

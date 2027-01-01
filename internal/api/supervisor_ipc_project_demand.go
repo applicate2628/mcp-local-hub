@@ -70,7 +70,7 @@ func ReadRouteProjectDemandOpen(r io.Reader) (ProjectDemandOpen, error) {
 		return readBoundProjectDemand(request)
 	case projectDemandEnrollCommand:
 		return readProjectDemandEnrollment(request)
-	case projectDemandAutoOpenCommand, projectDemandAutoJoinCommand:
+	case projectDemandAutoOpenCommand, projectDemandAutoJoinCommand, projectDemandAutoJoinBoundCommand:
 		return readAutomaticProjectDemand(request)
 	default:
 		return ProjectDemandOpen{}, errors.New("project demand: invalid open command")
@@ -259,12 +259,12 @@ func dialRouteProjectDemand(ctx context.Context, launch RouteAggregateLaunch) (n
 }
 
 func openRouteProjectDemandHold(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon) (func(context.Context) error, error) {
-	_, release, err := openRouteProjectDemand(ctx, conn, request, descriptor, "")
+	_, release, err := openRouteProjectDemand(ctx, conn, request, descriptor, "", nil)
 	return release, err
 }
 
 // Takes ownership of the verified connection and hands it to release on success.
-func openRouteProjectDemand(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon, expectedRegistrationID string) (target AutomaticProjectTarget, release func(context.Context) error, retErr error) {
+func openRouteProjectDemand(ctx context.Context, conn net.Conn, request IPCRequest, descriptor SupervisorDaemon, expectedRegistrationID string, expectedJoin *AutomaticProjectTarget) (target AutomaticProjectTarget, release func(context.Context) error, retErr error) {
 	defer func() {
 		if release == nil {
 			retErr = errors.Join(retErr, conn.Close())
@@ -287,21 +287,45 @@ func openRouteProjectDemand(ctx context.Context, conn net.Conn, request IPCReque
 		}
 		target = *ack.Target
 	}
+	if expectedJoin != nil {
+		echo := target
+		echo.OperationRef = ""
+		if echo != *expectedJoin {
+			return AutomaticProjectTarget{}, nil, errInvalidProjectDemandAck
+		}
+	}
 	if err := conn.SetDeadline(time.Time{}); err != nil {
 		return AutomaticProjectTarget{}, nil, fmt.Errorf("project demand: clear open deadline: %w", err)
 	}
 	if err := openCtx.Err(); err != nil {
 		return AutomaticProjectTarget{}, nil, err
 	}
-	return target, routeProjectDemandRelease(conn, request.ID), nil
+	var lifetime context.Context
+	if expectedJoin != nil {
+		lifetime = ctx
+	}
+	return target, routeProjectDemandReleaseWithLifetime(conn, request.ID, lifetime), nil
 }
 
 func routeProjectDemandRelease(conn net.Conn, id int64) func(context.Context) error {
+	return routeProjectDemandReleaseWithLifetime(conn, id, nil)
+}
+
+func routeProjectDemandReleaseWithLifetime(conn net.Conn, id int64, lifetime context.Context) func(context.Context) error {
+	closeConn := sync.OnceValue(conn.Close)
+	var stop func() bool
+	if lifetime != nil {
+		stop = context.AfterFunc(lifetime, func() { _ = closeConn() })
+	}
 	var once sync.Once
 	var releaseErr error
 	return func(ctx context.Context) error {
 		once.Do(func() {
-			defer func() { releaseErr = errors.Join(releaseErr, conn.Close()) }()
+			if stop != nil && !stop() {
+				releaseErr = closeConn()
+				return
+			}
+			defer func() { releaseErr = errors.Join(releaseErr, closeConn()) }()
 			if ctx == nil {
 				releaseErr = errors.New("project demand: release context required")
 				return
@@ -382,9 +406,9 @@ func decodeProjectDemandAck(result json.RawMessage, command, state string) (Proj
 	if !decodeRouteProjectDemandObject(result, map[string]any{"state": &ack.State, "target": &rawTarget}) || ack.State != state {
 		return ProjectDemandAck{}, errInvalidProjectDemandAck
 	}
-	if command == projectDemandAutoOpenCommand && state == "ready" {
+	if (command == projectDemandAutoOpenCommand || command == projectDemandAutoJoinBoundCommand) && state == "ready" {
 		var ok bool
-		ack.Target, ok = decodeAutomaticProjectTarget(rawTarget)
+		ack.Target, ok = decodeAutomaticProjectTarget(rawTarget, command == projectDemandAutoJoinBoundCommand)
 		if !ok {
 			return ProjectDemandAck{}, errInvalidProjectDemandAck
 		}

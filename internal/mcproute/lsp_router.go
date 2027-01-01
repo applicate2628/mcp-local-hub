@@ -1106,13 +1106,21 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 	}
 	upstreamReq.Header.Del("Mcp-Session-Id")
 
+	return forwardLSPUpstream(w, upstreamReq, httpClient, ws.Port, upstreamTimeout, scope)
+}
+
+func forwardLSPUpstream(w http.ResponseWriter, upstreamReq *http.Request, httpClient *http.Client, port int, upstreamTimeout time.Duration, scope lsp_routing.ProjectScope) bool {
 	upstreamResp, err := httpClient.Do(upstreamReq)
 	if err != nil {
 		if isTimeoutErr(err) {
-			http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d did not respond within %ds", ws.Port, int(upstreamTimeout/time.Second)), http.StatusGatewayTimeout)
+			http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d did not respond within %ds", port, int(upstreamTimeout/time.Second)), http.StatusGatewayTimeout)
 			return false
 		}
-		http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d unreachable: %s", ws.Port, err.Error()), http.StatusBadGateway)
+		detail := fmt.Sprintf("upstream LSP proxy at port %d unreachable", port)
+		if upstreamReq.Header.Get(api.ProjectOperationHeader) == "" {
+			detail += ": " + err.Error()
+		}
+		http.Error(w, detail, http.StatusBadGateway)
 		return false
 	}
 	defer upstreamResp.Body.Close()
@@ -1123,6 +1131,7 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 
 	copyHeaders(w.Header(), upstreamResp.Header)
 	w.Header().Del("Mcp-Session-Id")
+	w.Header().Del(api.ProjectOperationHeader)
 	contentType := upstreamResp.Header.Get("Content-Type")
 	isSSE := strings.Contains(strings.ToLower(contentType), "text/event-stream")
 	w.WriteHeader(upstreamResp.StatusCode)

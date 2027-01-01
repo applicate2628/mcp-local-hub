@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,167 @@ import (
 	"strings"
 	"testing"
 )
+
+func ordinaryProjectProxyWireFixture(t *testing.T) (ProjectProxyLaunchV1, OrdinaryLSPProxyProofV1) {
+	t.Helper()
+	launch, bootstrap := projectProxyWireFixture(t)
+	return launch, OrdinaryLSPProxyProofV1{
+		RegistryPath: bootstrap.RegistryPath, Owner: bootstrap.Owner, CreatorID: bootstrap.CreatorID,
+		TaskName: bootstrap.TaskName, Workspace: bootstrap.Workspace, WorkspaceKey: WorkspaceKey(bootstrap.Workspace),
+		Language: bootstrap.Language, Selector: bootstrap.Selector, RegistrationID: bootstrap.RegistrationID, Port: bootstrap.Port,
+		ProxyPID: 4322, ProxyStartedAt: "2027-01-01T12:01:00Z",
+	}
+}
+
+type ordinaryBootstrapRecordingConn struct {
+	net.Conn
+	written bytes.Buffer
+}
+
+func (c *ordinaryBootstrapRecordingConn) Write(data []byte) (int, error) {
+	n, err := c.Conn.Write(data)
+	_, _ = c.written.Write(data[:n])
+	return n, err
+}
+
+func TestOrdinaryLSPProxyBootstrapSingleReadOnlyReply(t *testing.T) {
+	refused := errors.New("fixture did not admit the exact local proxy peer")
+	for _, name := range []string{"confirmed", "refused", "different authorized creator"} {
+		t.Run(name, func(t *testing.T) {
+			launch, proof := ordinaryProjectProxyWireFixture(t)
+			client, server := net.Pipe()
+			defer client.Close()
+			defer server.Close()
+			ctx, cancel := context.WithTimeout(t.Context(), SupervisorAggregateStatusTimeout)
+			defer cancel()
+			deadline, _ := ctx.Deadline()
+			if err := server.SetDeadline(deadline); err != nil {
+				t.Fatal(err)
+			}
+			out := &ordinaryBootstrapRecordingConn{Conn: server}
+			serverDone := make(chan error, 1)
+			authorizations := 0
+			go func() {
+				defer server.Close()
+				var marker [1]byte
+				if _, err := io.ReadFull(server, marker[:]); err != nil || marker[0] != ProjectProxyBootstrapMarker {
+					serverDone <- errors.New("ordinary launch did not use the project proxy marker")
+					return
+				}
+				err := ServeProjectProxyBootstrap(ctx, out,
+					func(string, uint64) (ProjectProxyBootstrapV1, error) {
+						return ProjectProxyBootstrapV1{}, errors.New("ordinary launch entered automatic authorization")
+					},
+					func() error { return errors.New("ordinary launch requested a bound handshake") },
+					func(task string, creatorID uint64) (OrdinaryLSPProxyProofV1, error) {
+						authorizations++
+						if task != launch.TaskName || creatorID != launch.CreatorID {
+							return OrdinaryLSPProxyProofV1{}, errors.New("ordinary launch request did not preserve its selector")
+						}
+						if name == "refused" {
+							return OrdinaryLSPProxyProofV1{}, refused
+						}
+						selected := proof
+						if name == "different authorized creator" {
+							selected.CreatorID--
+						}
+						return selected, nil
+					})
+				if err == nil {
+					err = expectProjectDemandEOF(server)
+				}
+				serverDone <- err
+			}()
+			got, clientErr := exchangeOrdinaryLSPProxyLaunch(ctx, client, launch)
+			serverErr := <-serverDone
+			if authorizations != 1 {
+				t.Fatalf("ordinary authorization calls = %d, want 1", authorizations)
+			}
+			if name != "confirmed" {
+				if got != (OrdinaryLSPProxyProofV1{}) || clientErr == nil || serverErr == nil || out.written.Len() != 0 {
+					t.Fatalf("failed authorization sent a reply or gave a proof: client=%v server=%v", clientErr, serverErr)
+				}
+				if name == "refused" && !errors.Is(serverErr, refused) {
+					t.Fatalf("ordinary peer refusal was lost: %v", serverErr)
+				}
+				return
+			}
+			if clientErr != nil || serverErr != nil || got != proof {
+				t.Fatalf("ordinary proof did not preserve the exact registration and admitted local peer: client=%v server=%v", clientErr, serverErr)
+			}
+			decoder := json.NewDecoder(&out.written)
+			var reply IPCResponse
+			if err := decoder.Decode(&reply); err != nil || !reply.OK || !reply.Final || decoder.Decode(new(any)) != io.EOF {
+				t.Fatal("ordinary bootstrap did not emit exactly one final success reply")
+			}
+		})
+	}
+}
+
+func TestOrdinaryLSPProxyBootstrapRejectsMismatchedReplyWithoutAnotherSend(t *testing.T) {
+	for _, name := range []string{"wrong response ID", "nonfinal reply", "wrong Supervisor", "wrong task", "wrong creator", "invalid registration", "invalid local PID", "invalid local birth"} {
+		t.Run(name, func(t *testing.T) {
+			launch, proof := ordinaryProjectProxyWireFixture(t)
+			client, server := net.Pipe()
+			defer client.Close()
+			defer server.Close()
+			ctx, cancel := context.WithTimeout(t.Context(), SupervisorAggregateStatusTimeout)
+			defer cancel()
+			deadline, _ := ctx.Deadline()
+			if err := server.SetDeadline(deadline); err != nil {
+				t.Fatal(err)
+			}
+			serverDone := make(chan error, 1)
+			go func() {
+				defer server.Close()
+				var marker [1]byte
+				if _, err := io.ReadFull(server, marker[:]); err != nil || marker[0] != ProjectProxyBootstrapMarker {
+					serverDone <- errors.New("ordinary launch marker missing")
+					return
+				}
+				request, err := readRouteProjectDemandRequest(server, SupervisorIPCResponseMaxBytes)
+				if err != nil || request.Command != "project-proxy-confirm-ordinary" {
+					serverDone <- errors.New("ordinary launch request missing")
+					return
+				}
+				reply := IPCResponse{ID: request.ID, OK: true, Final: true}
+				switch name {
+				case "wrong response ID":
+					reply.ID++
+				case "nonfinal reply":
+					reply.Final = false
+				case "wrong Supervisor":
+					proof.Owner.PID++
+				case "wrong task":
+					proof.Language = "python"
+					proof.TaskName = LSPIntentTaskNameForWorkspaceLanguage(proof.WorkspaceKey, proof.Language)
+				case "wrong creator":
+					proof.CreatorID--
+				case "invalid registration":
+					proof.RegistrationID = ""
+				case "invalid local PID":
+					proof.ProxyPID = 0
+				case "invalid local birth":
+					proof.ProxyStartedAt = "not a process creation time"
+				}
+				reply.Result = proof
+				if err := json.NewEncoder(server).Encode(reply); err != nil {
+					serverDone <- err
+					return
+				}
+				serverDone <- expectProjectDemandEOF(server)
+			}()
+			got, err := exchangeOrdinaryLSPProxyLaunch(ctx, client, launch)
+			serverErr := <-serverDone
+			if err == nil || got != (OrdinaryLSPProxyProofV1{}) || errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("ordinary launch did not immediately reject the invalid reply: %v", err)
+			}
+			if serverErr != nil {
+				t.Fatalf("invalid ordinary reply did not end its exchange: %v", serverErr)
+			}
+		})
+	}
+}
 
 func projectProxyWireFixture(t *testing.T) (ProjectProxyLaunchV1, ProjectProxyBootstrapV1) {
 	t.Helper()

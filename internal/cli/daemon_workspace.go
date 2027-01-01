@@ -60,15 +60,41 @@ reads the registry to confirm the tuple is registered and the manifest to
 construct the backend lifecycle. Human invocation is not supported.`,
 		Hidden: true,
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
+			ordinaryLaunch, ordinaryErr := takeOrdinaryLSPRuntimeLaunch()
 			projectLaunch, err := takeWorkspaceProxyLaunch(cmd.Flags().Changed("registry"))
-			if err != nil {
+			if err := errors.Join(ordinaryErr, err); err != nil {
 				return err
+			}
+			if ordinaryLaunch != nil && projectLaunch != nil {
+				return errors.New("workspace proxy cannot combine ordinary and automatic creator bindings")
 			}
 			if portFlag <= 0 {
 				return fmt.Errorf("--port is required and must be > 0")
 			}
 			if workspaceFlag == "" || languageFlag == "" {
 				return fmt.Errorf("--workspace and --language are required")
+			}
+			var ordinaryRuntime *ordinaryLSPRuntimeLaunch
+			var ordinaryStartedAt time.Time
+			if ordinaryLaunch != nil {
+				proof, err := api.ConfirmOrdinaryLSPProxyLaunch(cmd.Context(), *ordinaryLaunch)
+				if err != nil {
+					return err
+				}
+				pid := os.Getpid()
+				startedAt, ok := process.ProcessStartTime(pid)
+				if !ok || proof.ProxyPID != pid || proof.ProxyStartedAt != startedAt.UTC().Format(time.RFC3339Nano) ||
+					proof.Language != languageFlag || proof.Port != portFlag {
+					return errOrdinaryLSPRuntimeLaunch
+				}
+				ordinaryStartedAt = startedAt
+				ordinaryRuntime = &ordinaryLSPRuntimeLaunch{
+					RegistryPath: proof.RegistryPath, Workspace: proof.Workspace, Selector: proof.Selector,
+					Registration: api.LSPRuntimeRegistration{
+						WorkspaceKey: proof.WorkspaceKey, Language: proof.Language,
+						RegistrationID: proof.RegistrationID, Port: proof.Port,
+					},
+				}
 			}
 			if serverFlag == "" {
 				serverFlag = "mcp-language-server"
@@ -116,6 +142,9 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			if err != nil {
 				return fmt.Errorf("canonical workspace path: %w", err)
 			}
+			if ordinaryRuntime != nil && !samePath(ordinaryRuntime.Workspace, canonical) {
+				return errOrdinaryLSPRuntimeLaunch
+			}
 			wsKey := api.WorkspaceKey(canonical)
 			// Legacy key for one-shot migration of registry rows
 			// created before EvalSymlinks-based canonicalization
@@ -159,6 +188,9 @@ construct the backend lifecycle. Human invocation is not supported.`,
 					if err != nil {
 						return fmt.Errorf("registry path: %w", err)
 					}
+				}
+				if ordinaryRuntime != nil && !samePath(ordinaryRuntime.RegistryPath, regPath) {
+					return errOrdinaryLSPRuntimeLaunch
 				}
 				reg := api.NewRegistry(regPath)
 				// Acquire the registry flock BEFORE the existence check and hold
@@ -213,6 +245,11 @@ construct the backend lifecycle. Human invocation is not supported.`,
 					return fmt.Errorf("not registered: workspace %s language %s (key %s)",
 						canonical, languageFlag, wsKey)
 				}
+				if ordinaryRuntime != nil {
+					if err := ordinaryRuntime.matches(regPath, canonical, entry); err != nil {
+						return err
+					}
+				}
 				// Scheduler task args and the registry are two sources of truth
 				// that can drift (stale task XML, manual edits, partial recovery).
 				// If --port mismatches entry.Port, coming up anyway would bind a
@@ -234,6 +271,9 @@ construct the backend lifecycle. Human invocation is not supported.`,
 				// descriptor) keeps the original fail-closed exit-1 ("run mcphub register")
 				// so it is never swept into a self-heal loop.
 				if entry.Port != portFlag {
+					if err := reg.CheckLSPProxyStartupLocked(entry); err != nil {
+						return fmt.Errorf("admit workspace proxy startup: %w", err)
+					}
 					var intent *api.SupervisorIntentFile
 					if ip, perr := api.ResolveSupervisorIntentPathForProxy(); perr == nil {
 						// nil on any read error → classify falls back to exit-1 (fail-closed).
@@ -241,15 +281,9 @@ construct the backend lifecycle. Human invocation is not supported.`,
 					}
 					return classifyLSPPortMismatch(intent, workspaceFlag, languageFlag, portFlag, entry.Port, activeWSKey)
 				}
-				// Re-assert Configured lifecycle on startup using the already-
-				// loaded Registry (no new flock acquisition — we hold it).
-				// Bind does the same thing via PutLifecycle would deadlock
-				// the outer flock on Windows' non-reentrant LockFileEx.
-				entry.Lifecycle = api.LifecycleConfigured
-				entry.LastError = ""
-				reg.Put(entry)
-				if err := reg.Save(); err != nil {
-					return fmt.Errorf("persist configured state: %w", err)
+				entry, err = reg.AdmitLSPProxyStartupLocked(entry)
+				if err != nil {
+					return fmt.Errorf("admit workspace proxy startup: %w", err)
 				}
 			}
 
@@ -291,20 +325,37 @@ construct the backend lifecycle. Human invocation is not supported.`,
 					IdleBackendTTL:      idleTTLFlag,
 					ProjectProxy:        project,
 				}
-				if project == nil {
-					cfg.Lifecycle = buildWorkspaceBackendLifecycle(spec, canonical, languageFlag, logPath)
-					if cfg.Lifecycle == nil {
-						return fmt.Errorf("unsupported backend %q for language %q", spec.Backend, languageFlag)
+				if project != nil {
+					launch := *projectLaunch
+					cfg.RedeemProjectOperation = func(ctx context.Context, grant api.ProjectOperationGrant) error {
+						return api.RedeemProjectOperation(ctx, launch, grant)
 					}
-					wrapperPID := os.Getpid()
-					wrapperStartedAt, ok := process.ProcessStartTime(wrapperPID)
+					cfg.CheckProjectOperationCreate = func(ctx context.Context) error {
+						return api.CheckProjectOperationCreate(ctx, launch)
+					}
+					cfg.AdmitProjectOperationSend = func(ctx context.Context, grant api.ProjectOperationGrant) error {
+						return api.AdmitProjectOperationSend(ctx, launch, grant)
+					}
+				}
+				cfg.Lifecycle = buildWorkspaceBackendLifecycle(spec, canonical, languageFlag, logPath)
+				if cfg.Lifecycle == nil {
+					return fmt.Errorf("unsupported backend %q for language %q", spec.Backend, languageFlag)
+				}
+				wrapperPID := os.Getpid()
+				wrapperStartedAt := ordinaryStartedAt
+				if ordinaryRuntime != nil {
+					writer := ordinaryRuntime.writer(wrapperPID, wrapperStartedAt)
+					cfg.OrdinaryRuntimeWriter = &writer
+				} else {
+					var ok bool
+					wrapperStartedAt, ok = process.ProcessStartTime(wrapperPID)
 					if !ok {
 						return fmt.Errorf("resolve workspace proxy kernel start time for readiness")
 					}
-					cfg.Readiness = daemon.LazyProxyReadinessConfig{
-						TaskName: row.TaskName, WrapperPID: wrapperPID, WrapperStartedAt: wrapperStartedAt,
-						Commit: api.DialSupervisorIPCCommitLazyProxyReadiness, Fatal: readinessFatalCh,
-					}
+				}
+				cfg.Readiness = daemon.LazyProxyReadinessConfig{
+					TaskName: row.TaskName, WrapperPID: wrapperPID, WrapperStartedAt: wrapperStartedAt,
+					Commit: api.DialSupervisorIPCCommitLazyProxyReadiness, Fatal: readinessFatalCh,
 				}
 				proxy = daemon.NewLazyProxy(cfg)
 				signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)

@@ -41,6 +41,11 @@ type nativeProjectProxyFixture struct {
 
 func newNativeProjectProxyFixture(t *testing.T, observePostBind bool) *nativeProjectProxyFixture {
 	t.Helper()
+	return newNativeProjectProxyFixtureWithTools(t, observePostBind, "", "")
+}
+
+func newNativeProjectProxyFixtureWithTools(t *testing.T, observePostBind bool, goExe, gopls string) *nativeProjectProxyFixture {
+	t.Helper()
 	nonce := rand.Text()
 	f := newNativeReadyProjectFixtureWithCommand(t, func(regular *automaticReservationFixture, state string) string {
 		t.Helper()
@@ -52,9 +57,21 @@ func newNativeProjectProxyFixture(t *testing.T, observePostBind bool) *nativePro
 		t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", state)
 		t.Setenv("LOCALAPPDATA", profile)
 		t.Setenv("APPDATA", profile)
-		// The test child uses this empty executable search path even if
-		// a regression reaches backend discovery.
-		apitest.HardenedDir(t, filepath.Join(profile, "empty-path"))
+		// Discovery-only tests leave the child's executable search path empty.
+		childBin := apitest.HardenedDir(t, filepath.Join(profile, "empty-path"))
+		if goExe != "" {
+			setupOrdinaryRuntimeFixtureEnvironment(t, state, goExe)
+			t.Setenv("GOMODCACHE", filepath.Join(profile, "go-modules"))
+			for _, tool := range []string{goExe, gopls} {
+				copyNativeProjectProxyExecutable(t, childBin, tool)
+			}
+			if err := os.WriteFile(filepath.Join(state, "a", "go.mod"), []byte("module "+nativeAutomaticProxyModule+"\n\ngo 1.22\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(state, "a", "fixture.go"), []byte("package fixture\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
 		t.Setenv(cliProjectProxyChildEnv, nonce)
 		if err := api.WriteStateFileBytesAtomic(filepath.Join(state, cliProjectProxyMarker), []byte(nonce)); err != nil {
 			t.Fatal(err)
@@ -101,11 +118,29 @@ func newNativeProjectProxyFixture(t *testing.T, observePostBind bool) *nativePro
 	loaded.Store(true)
 	var accepted atomic.Int32
 	c := f.controller
+	var automatic *automaticProjectDemandRuntime
+	if goExe != "" {
+		project := f.projects[0]
+		automatic = &automaticProjectDemandRuntime{
+			registry: f.registry, resolver: f.resolver, command: f.command,
+			starter: func(ctx context.Context, descriptor api.SupervisorDaemon, operation *daemonCreatorOperation) error {
+				if !isNativeAutomaticCreatorFixtureCommand(f.command, descriptor) || descriptor.Workspace != project.Directory ||
+					canonicalSupervisorTaskName(descriptor.TaskName) != canonicalSupervisorTaskName(f.task(0)) {
+					return errors.New("automatic launch was outside the proxy fixture")
+				}
+				if f.starts.Add(1) > 1 {
+					return errors.New("proxy fixture admitted a second launch")
+				}
+				return f.prepared(ctx, descriptor, operation)
+			},
+		}
+	}
 	go func() {
 		defer close(session.acceptDone)
 		acceptIPCConnectionsWithSession(listener, ipcDispatchDeps{
 			stateDir: state, supervisorLock: f.lock, daemonCreators: f.records, events: c.events, runtimeTracker: c.tracker,
 			controllerProvider: func() *supervisorController { return c }, reconcileReady: &ready, intentFilesLoaded: &loaded,
+			automaticProjectDemand: automatic,
 			afterAccept: func(conn net.Conn, err error) {
 				if conn != nil && err == nil {
 					accepted.Add(1)
@@ -161,6 +196,7 @@ func TestProjectCreatorProxyNativeBootstrapAndScopedTools(t *testing.T) {
 	if !owned || accepted.Load() != 0 {
 		t.Fatal("copied-locator probe requires an original live child that has yet to connect")
 	}
+	awaitNativeProxyFixtureEntry(t, firstCtx, state, nonce, rootPID)
 	copied := api.ProjectProxyLaunchV1{Supervisor: route.launch, TaskName: ticket.descriptor.TaskName, CreatorID: original.id}
 	copyCtx, cancelCopy := context.WithTimeout(f.ctx, api.SupervisorAggregateStatusTimeout)
 	var copiedBind bool
@@ -186,7 +222,7 @@ func TestProjectCreatorProxyNativeBootstrapAndScopedTools(t *testing.T) {
 		!samePath(exact.ExecutablePath, f.command) {
 		t.Fatal("isolated proxy did not retain the exact live original Job root")
 	}
-	baseline := observeNativeProxyJob(t, f.ctx, jobOwner, uint32(rootPID), "before proxy entry")
+	baseline := observeNativeProxyJob(t, f.ctx, jobOwner, uint32(rootPID), "automatic proxy child entered, permit withheld")
 	if err := api.WriteStateFileBytesAtomic(filepath.Join(state, cliProjectProxyPermit), []byte(nonce)); err != nil {
 		t.Fatal(err)
 	}
@@ -359,29 +395,60 @@ func TestProjectCreatorProxyRefusesPersistedStopAfterBind(t *testing.T) {
 	}
 }
 
+func awaitNativeProxyFixtureEntry(t *testing.T, ctx context.Context, state, nonce string, pid int) {
+	t.Helper()
+	probe, cancel := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
+	defer cancel()
+	if err := waitCLIProjectProxyFixturePermit(probe, filepath.Join(state, cliProjectProxyEntered), cliProjectProxyEnteredProof(nonce, pid)); err != nil {
+		if probe.Err() != nil {
+			t.Fatalf("original automatic proxy child did not publish entry before permission: %v", probe.Err())
+		}
+		t.Fatal("automatic proxy child entry did not match the original fixture proof")
+	}
+	if _, err := os.Lstat(filepath.Join(state, cliProjectProxyPermit)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("automatic proxy entry requires the parent to still withhold permission")
+	}
+	t.Log("original automatic proxy child confirmed entry before permission")
+}
+
 func observeNativeProxyJob(t *testing.T, ctx context.Context, owner *process.ProvisionalProcess, rootPID uint32, stage string) process.OriginalJobMemberSnapshotV1 {
 	t.Helper()
 	probe, done := context.WithTimeout(ctx, api.SupervisorAggregateStatusTimeout)
 	defer done()
 	source, err := owner.OriginalMemberSource(probe)
 	if err != nil {
-		t.Fatalf("%s: original Job member source unavailable", stage)
+		t.Fatalf("%s: original Job member source unavailable (%s)", stage, ordinaryJobObservationStatus(err, int(rootPID)))
 	}
 	observation, observeErr := owner.ObserveOriginalMembers(probe)
 	if observation == nil {
-		t.Fatalf("%s: original Job membership unavailable", stage)
+		t.Fatalf("%s: original Job membership unavailable (%s)", stage, ordinaryJobObservationStatus(observeErr, int(rootPID)))
+	}
+	var sourceErr, rootErr error
+	if observeErr == nil {
+		sourceErr = observation.ValidateSource(probe, source)
+		if sourceErr == nil {
+			rootErr = observation.MatchOwnerPID(probe, rootPID)
+		}
+	}
+	closed, closeErr := observation.CloseObserved()
+	var closeValidation error
+	if closed != nil {
+		closeValidation = closed.Validate(source)
 	}
 	view := observation.Snapshot()
-	sourceErr := observation.ValidateSource(probe, source)
-	rootErr := observation.MatchOwnerPID(probe, rootPID)
-	closed, closeErr := observation.CloseObserved()
-	if closeErr != nil || closed == nil || closed.Validate(source) != nil {
-		t.Fatalf("%s: original member observation did not release its borrowed resources", stage)
-	}
-	if observeErr != nil || sourceErr != nil || rootErr != nil || !view.Complete ||
+	if observeErr != nil || sourceErr != nil || rootErr != nil || closeErr != nil || closeValidation != nil || closed == nil || !view.Complete ||
 		view.PrimaryError != nil || len(view.CleanupErrors) != 0 ||
 		view.PreTotal != view.PostTotal || view.PreActive != view.PostActive || view.PostActive != uint32(len(view.Rows)) {
-		t.Fatalf("%s: original Job accounting was incomplete or changed during observation", stage)
+		primary := "none"
+		if view.PrimaryError != nil {
+			primary = view.PrimaryError.Code
+		}
+		changed := closed != nil && observation.ClosedMembershipChange(source) == closed
+		t.Fatalf("%s: original Job observation failed (complete=%t active=%d/%d total=%d/%d rows=%d resources=%d primary=%s membership-changed=%t cleanup-errors=%d close-proved=%t acquisition=%s source=%s root=%s close=%s)",
+			stage, view.Complete, view.PreActive, view.PostActive, view.PreTotal, view.PostTotal, len(view.Rows), len(view.Resources), primary,
+			changed, len(view.CleanupErrors), closed != nil && closeErr == nil && closeValidation == nil,
+			ordinaryJobObservationStatus(observeErr, int(rootPID)), ordinaryJobObservationStatus(sourceErr, int(rootPID)), ordinaryJobObservationStatus(rootErr, int(rootPID)),
+			ordinaryJobObservationStatus(errors.Join(closeErr, closeValidation), int(rootPID)))
 	}
 	var fixtureImage string
 	for _, row := range view.Rows {

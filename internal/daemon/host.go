@@ -98,10 +98,11 @@ type StdioHost struct {
 	cfg                   HostConfig
 	protocolCompatibility mcpcompat.ProtocolCompatibilityPolicy
 
-	cmd           *exec.Cmd
-	stdin         io.WriteCloser
-	stdoutScan    *bufio.Scanner
-	stdoutFailure atomic.Pointer[stdioStdoutReadError]
+	cmd            *exec.Cmd
+	stdin          io.WriteCloser
+	projectBackend atomic.Bool // selected through the original project runtime writer
+	stdoutScan     *bufio.Scanner
+	stdoutFailure  atomic.Pointer[stdioStdoutReadError]
 
 	// Test-only unbuffered channel for readStdoutTest.
 	testStdout chan []byte
@@ -295,19 +296,39 @@ func (h *StdioHost) StartPrepared() error {
 	return h.start(nil, true)
 }
 
+var errProjectBackendStartUnavailable = errors.New("automatic project backend requires original Windows stdio creation")
+
 func (h *StdioHost) start(ctx context.Context, prepared bool) (retErr error) {
+	project := projectBackendStartFrom(ctx)
 	h.mu.Lock()
 	originalAcquired := false
 	defer func() {
 		original := h.original
 		h.mu.Unlock()
 		if retErr != nil && originalAcquired && original != nil && h.private == nil {
-			_, cleanupErr := h.StopObserved(context.Background())
+			settlement, cleanupErr := h.StopObserved(context.Background())
 			retErr = errors.Join(retErr, cleanupErr)
+			if project != nil {
+				// The automatic writer needs the original settlement even
+				// when its cleanup itself returned no error.
+				retErr = h.originalSettlementError(settlement, retErr)
+			}
 		}
 	}()
 	if h.started || (h.private != nil && h.stopped) {
 		return errors.New("already started")
+	}
+	if project == nil && projectOperationGuardsFrom(ctx) != nil {
+		return errProjectOperationRefused
+	}
+	if project != nil {
+		if runtime.GOOS != "windows" || prepared || h.private != nil || h.cfg.LaunchCapability != nil {
+			return errProjectBackendStartUnavailable
+		}
+		if !project.used.CompareAndSwap(false, true) {
+			return errors.New("automatic project backend start already consumed")
+		}
+		h.projectBackend.Store(true)
 	}
 
 	var cmd *exec.Cmd
@@ -317,6 +338,9 @@ func (h *StdioHost) start(ctx context.Context, prepared bool) (retErr error) {
 		}
 		if err := h.prepared.validateFor(h); err != nil {
 			return err
+		}
+		if projectBackendStartFrom(h.prepared.context.ctx) != nil {
+			return errProjectBackendStartUnavailable
 		}
 		if !h.prepared.consumed.CompareAndSwap(false, true) {
 			return &StdioLaunchPreparationError{cause: ErrStdioLaunchConsumed, partial: h.prepared}
@@ -336,6 +360,9 @@ func (h *StdioHost) start(ctx context.Context, prepared bool) (retErr error) {
 	if selected, err := h.startOriginal(ctx, cmd); selected {
 		originalAcquired = true
 		return err
+	}
+	if project != nil {
+		return errProjectBackendStartUnavailable
 	}
 	if h.private != nil {
 		return ErrIsolatedStdioUnavailable
@@ -928,6 +955,31 @@ func (r *rotatingFileWriter) disableLocked(cause error) {
 func (h *StdioHost) writeStdin(line []byte) error {
 	h.stdinMu.Lock()
 	defer h.stdinMu.Unlock()
+	return h.writeStdinLocked(line)
+}
+
+func (h *StdioHost) writeRPCStdin(ctx context.Context, methodJSON json.RawMessage, line []byte) error {
+	project := h.projectBackend.Load()
+	guards := projectOperationGuardsFrom(ctx)
+	if !project && guards == nil {
+		return h.writeStdin(line)
+	}
+	var method string
+	_ = json.Unmarshal(methodJSON, &method)
+	if method != "tools/call" {
+		return h.writeStdin(line)
+	}
+	if !project || guards == nil {
+		return errProjectOperationRefused
+	}
+	h.stdinMu.Lock()
+	defer h.stdinMu.Unlock()
+	if failure := h.stdoutFailure.Load(); failure != nil {
+		return failure
+	}
+	if err := guards.admit(ctx); err != nil {
+		return err
+	}
 	return h.writeStdinLocked(line)
 }
 

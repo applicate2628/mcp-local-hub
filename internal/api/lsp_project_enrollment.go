@@ -33,7 +33,10 @@ type projectDemandEnrollment struct {
 	key, alias, backend      string
 	pool                     config.PortPool
 	owner                    ProjectEnrollmentOwner
+	readIntent               projectEnrollmentIntentReader
 }
+
+type projectEnrollmentIntentReader func(context.Context, string) (*SupervisorIntentFile, error)
 
 type projectDemandEnrollmentDraft struct {
 	entry    WorkspaceEntry
@@ -44,8 +47,12 @@ type projectDemandEnrollmentDraft struct {
 // EnrollProjectDemand activates one first-use registration for a trusted,
 // located Route tools call. The returned function releases the exact hold.
 // On error the operation settles the hold or reports uncertain custody.
-func EnrollProjectDemand(ctx context.Context, root, selector, language string, owner ProjectEnrollmentOwner) (release func(context.Context) error, err error) {
-	if ctx == nil || owner.Verify == nil || owner.Activate == nil || !filepath.IsAbs(owner.Executable) || filepath.Clean(owner.Executable) != owner.Executable {
+func EnrollProjectDemand(ctx context.Context, root, selector, language string, owner ProjectEnrollmentOwner) (func(context.Context) error, error) {
+	return enrollProjectDemand(ctx, root, selector, language, owner, ReadSupervisorIntentIfPresentObserved)
+}
+
+func enrollProjectDemand(ctx context.Context, root, selector, language string, owner ProjectEnrollmentOwner, readIntent projectEnrollmentIntentReader) (release func(context.Context) error, err error) {
+	if ctx == nil || readIntent == nil || owner.Verify == nil || owner.Activate == nil || !filepath.IsAbs(owner.Executable) || filepath.Clean(owner.Executable) != owner.Executable {
 		return nil, errors.New("project enrollment requires a context and the local Supervisor owner")
 	}
 	if !validProjectDemandLanguage(language) {
@@ -70,7 +77,7 @@ func EnrollProjectDemand(ctx context.Context, root, selector, language string, o
 	startup := EffectiveStartupBindDeadlineSeconds(BuildSupervisorDaemonForLSP(WorkspaceEntry{}, owner.Executable))
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(startup)*time.Second+DefaultReconcileTimeout)
 	defer cancel()
-	e := projectDemandEnrollment{root: canonical, selector: selector, language: language, key: WorkspaceKey(canonical), owner: owner}
+	e := projectDemandEnrollment{root: canonical, selector: selector, language: language, key: WorkspaceKey(canonical), owner: owner, readIntent: readIntent}
 	if err := e.verify(ctx); err != nil {
 		return nil, err
 	}
@@ -278,7 +285,7 @@ func (e projectDemandEnrollment) checkOrphans(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	intent, err := ReadSupervisorIntentIfPresentObserved(ctx, path)
+	intent, err := e.readIntent(ctx, path)
 	if err != nil {
 		return err
 	}
@@ -379,7 +386,7 @@ func (e projectDemandEnrollment) descriptor(ctx context.Context, row WorkspaceEn
 }
 
 func (e projectDemandEnrollment) descriptorAtPath(ctx context.Context, path string, row WorkspaceEntry) (SupervisorDaemon, error) {
-	intent, err := ReadSupervisorIntentIfPresentObserved(ctx, path)
+	intent, err := e.readIntent(ctx, path)
 	if err != nil {
 		return SupervisorDaemon{}, err
 	}
