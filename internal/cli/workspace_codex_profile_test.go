@@ -68,6 +68,17 @@ func runWorkspaceRead(t *testing.T, status func(context.Context) ([]api.DaemonSt
 }
 func assertCodexProfileURLs(t *testing.T, contents []byte, project, language string, routePort, buildPort int) {
 	t.Helper()
+	selector, err := api.ProjectBindingSelector(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	langURL := fmt.Sprintf("http://127.0.0.1:%d/lsp/%s/mcp/project/%s", routePort, language, selector)
+	buildURL := fmt.Sprintf("http://127.0.0.1:%d/mcp/project/%s", buildPort, selector)
+	assertCodexProfileEndpoints(t, contents, []workspace.Endpoint{{Name: "mcp-language-server-" + language, URL: langURL}, {Name: "mcp-cbuild", URL: buildURL}})
+}
+
+func assertCodexProfileEndpoints(t *testing.T, contents []byte, want []workspace.Endpoint) {
+	t.Helper()
 	var parsed struct {
 		Servers map[string]struct {
 			URL     string `toml:"url"`
@@ -77,15 +88,13 @@ func assertCodexProfileURLs(t *testing.T, contents []byte, project, language str
 	if err := toml.Unmarshal(contents, &parsed); err != nil {
 		t.Fatalf("parse Codex profile: %v\n%s", err, contents)
 	}
-	selector, err := api.ProjectBindingSelector(project)
-	if err != nil {
-		t.Fatal(err)
+	if len(parsed.Servers) != len(want) {
+		t.Fatalf("got %d endpoints, want %d", len(parsed.Servers), len(want))
 	}
-	langURL := fmt.Sprintf("http://127.0.0.1:%d/lsp/%s/mcp/project/%s", routePort, language, selector)
-	buildURL := fmt.Sprintf("http://127.0.0.1:%d/mcp/project/%s", buildPort, selector)
-	lsp, build := parsed.Servers["mcp-language-server-"+language], parsed.Servers["mcp-cbuild"]
-	if len(parsed.Servers) != 2 || lsp.URL != langURL || build.URL != buildURL || !lsp.Enabled || !build.Enabled {
-		t.Fatalf("unexpected profile %s", contents)
+	for _, ep := range want {
+		if got := parsed.Servers[ep.Name]; !got.Enabled || got.URL != ep.URL {
+			t.Errorf("profile differs for %s", ep.Name)
+		}
 	}
 }
 
@@ -168,7 +177,12 @@ func TestWorkspaceCodexProfilePrefersNearestProjectBoundary(t *testing.T) {
 	t.Run("nearest root has another registered language", func(t *testing.T) {
 		codexProfileRegistry(t, outerRow, codexProfileRegisteredRow(t, inner, "go"))
 		t.Chdir(child)
-		if _, err := runCodexProfile(t, append(args, "--apply")...); err == nil || !strings.Contains(err.Error(), "no registered project") {
+		profile, err := runCodexProfile(t, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertCodexProfileURLs(t, profile, inner, "go", 18137, 18143)
+		if _, err := runCodexProfile(t, append(args, "--language", "clangd", "--apply")...); err == nil || !strings.Contains(err.Error(), "no registered project") {
 			t.Fatalf("unexpected wrong language outcome: %v", err)
 		}
 		assertCodexProfilePathAbsent(t, filepath.Join(outer, ".codex"))

@@ -61,10 +61,10 @@ Access denial and an unavailable snapshot leave scheduler task presence unknown.
 | Command | What it does |
 |---|---|
 | `mcphub workspace endpoints [--project-root <path>] [--language <name>]...` | Print ready project-scoped URLs as JSON. Repeat `--language` to select multiple languages. Omit it to include all physically verified language registrations for the project. |
-| `mcphub workspace codex-profile [--project-root <path>] [--language <name>] [--route-port <port>] [--cbuild-port <port>] [--apply]` | Print Codex TOML for CBuild and one language, defaulting to `clangd`. Use `--apply` to create the project's `.codex/config.toml` when absent. |
+| `mcphub workspace codex-profile [--project-root <path>] [--language <name>]... [--route-port <port>] [--cbuild-port <port>] [--apply]` | Print Codex TOML for CBuild and all verified language registrations in this project. Repeat `--language` to select a subset. For the former single-language default, pass `--language clangd`. Use `--apply` to create the project's `.codex/config.toml` when absent. |
 
 With no `--project-root`, discovery walks up from the current directory to
-the nearest registered workspace or project marker. A boundary without a
+the nearest registered workspace or project marker, regardless of language filters. A boundary without a
 matching registration produces an error. Use `--project-root` to select the
 exact registered directory from elsewhere.
 

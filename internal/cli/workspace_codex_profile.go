@@ -15,13 +15,13 @@ import (
 )
 
 func newWorkspaceCodexProfileCmd(profile func() WorkspaceProfileReads) *cobra.Command {
-	var projectRoot, language string
+	var query workspace.Query
 	var routePort, buildPort int
 	var apply bool
 	cmd := &cobra.Command{
 		Use:   "codex-profile",
 		Short: "Generate a Codex MCP profile for a registered project",
-		Long: "Print project-scoped LSP and build endpoints as Codex TOML. With --apply, " +
+		Long: "Print build and all registered language endpoints for the nearest project as Codex TOML. With --apply, " +
 			"create the project's .codex/config.toml if absent. Codex loads project " +
 			"configuration after you trust the project in Codex.",
 		Args: cobra.NoArgs,
@@ -34,11 +34,8 @@ func newWorkspaceCodexProfileCmd(profile func() WorkspaceProfileReads) *cobra.Co
 					}
 				}
 			}
-			if !workspace.ValidLanguage(language) {
-				return fmt.Errorf("invalid --language %q", language)
-			}
-			if cmd.Flags().Changed("project-root") && projectRoot == "" {
-				return errors.New("--project-root must name the registered project directory")
+			if err := validateWorkspaceSelection(cmd, query); err != nil {
+				return err
 			}
 			var hub WorkspaceProfileReads
 			if profile != nil {
@@ -47,7 +44,6 @@ func newWorkspaceCodexProfileCmd(profile func() WorkspaceProfileReads) *cobra.Co
 			if hub == nil {
 				return errors.New("Codex profile read service is not configured")
 			}
-			query := workspace.Query{ProjectRoot: projectRoot, Languages: []string{language}}
 			endpoints, err := hub.PlanCodexEndpoints(cmd.Context(), query, routePort, buildPort)
 			if err != nil {
 				return err
@@ -63,8 +59,7 @@ func newWorkspaceCodexProfileCmd(profile func() WorkspaceProfileReads) *cobra.Co
 			return applyCodexProjectProfile(cmd.Context(), endpoints.ProjectRoot, endpoints.Selector, profile)
 		},
 	}
-	cmd.Flags().StringVar(&projectRoot, "project-root", "", "Registered project root (default: discover from the current directory)")
-	cmd.Flags().StringVar(&language, "language", "clangd", "Registered language server")
+	bindWorkspaceSelection(cmd, &query)
 	cmd.Flags().IntVar(&routePort, "route-port", 0, "Override the Hub route port")
 	cmd.Flags().IntVar(&buildPort, "cbuild-port", 0, "Override the mcp-cbuild daemon port")
 	cmd.Flags().BoolVar(&apply, "apply", false, "Create the project .codex/config.toml when absent")

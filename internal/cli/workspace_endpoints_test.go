@@ -40,7 +40,7 @@ func TestWorkspaceEndpointsDiscoversRegisteredProjectWithoutClientConfig(t *test
 		t.Fatal(err)
 	}
 	t.Chdir(cwd)
-	codexProfileRegistry(t, codexProfileRegisteredRow(t, root, "go"), codexProfileRegisteredRow(t, root, "clangd"))
+	codexProfileRegistry(t, codexProfileRegisteredRow(t, root, "go"), codexProfileRegisteredRow(t, root, "clangd"), codexProfileRegisteredRow(t, root, "python"))
 	codexHome := t.TempDir()
 	t.Setenv("CODEX_HOME", codexHome)
 	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(t.TempDir(), "absent"))
@@ -75,16 +75,31 @@ func TestWorkspaceEndpointsDiscoversRegisteredProjectWithoutClientConfig(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []workspace.Endpoint{
-		{Name: "mcp-cbuild", URL: fmt.Sprintf("http://127.0.0.1:38143/mcp/project/%s", selector)},
-		{Name: "mcp-language-server-clangd", Language: "clangd", URL: fmt.Sprintf("http://127.0.0.1:38137/lsp/clangd/mcp/project/%s", selector)},
-		{Name: "mcp-language-server-go", Language: "go", URL: fmt.Sprintf("http://127.0.0.1:38137/lsp/go/mcp/project/%s", selector)},
-	}
+	build := workspace.Endpoint{Name: "mcp-cbuild", URL: fmt.Sprintf("http://127.0.0.1:38143/mcp/project/%s", selector)}
+	clangd := workspace.Endpoint{Name: "mcp-language-server-clangd", Language: "clangd", URL: fmt.Sprintf("http://127.0.0.1:38137/lsp/clangd/mcp/project/%s", selector)}
+	goServer := workspace.Endpoint{Name: "mcp-language-server-go", Language: "go", URL: fmt.Sprintf("http://127.0.0.1:38137/lsp/go/mcp/project/%s", selector)}
+	python := workspace.Endpoint{Name: "mcp-language-server-python", Language: "python", URL: fmt.Sprintf("http://127.0.0.1:38137/lsp/python/mcp/project/%s", selector)}
+	want := []workspace.Endpoint{build, clangd, goServer, python}
 	if got.ProjectRoot != wantRoot || !reflect.DeepEqual(got.Endpoints, want) || got.Selector != "" {
 		t.Fatalf("unexpected JSON endpoints: %s", output)
 	}
+	for _, tc := range []struct {
+		filter    []string
+		endpoints []workspace.Endpoint
+	}{
+		{nil, want},
+		{[]string{"--language", "go", "--language", "clangd"}, []workspace.Endpoint{build, clangd, goServer}},
+	} {
+		// The live fixture has a custom build daemon rather than the one
+		// selected by the Codex manifest. Pin its port for this comparison.
+		profile, err := runWorkspaceRead(t, status, "codex-profile", append(tc.filter, "--cbuild-port=38143")...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertCodexProfileEndpoints(t, profile, tc.endpoints)
+	}
 	first := string(output)
-	output, err = runWorkspaceRead(t, status, "endpoints", "--project-root", root, "--language", "go", "--language", "clangd")
+	output, err = runWorkspaceRead(t, status, "endpoints", "--project-root", root, "--language", "go", "--language", "clangd", "--language", "python")
 	if err != nil || string(output) != first {
 		t.Fatalf("explicit selection differs: %q (%v), expected %q", output, err, first)
 	}
@@ -92,16 +107,14 @@ func TestWorkspaceEndpointsDiscoversRegisteredProjectWithoutClientConfig(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(output, &got); err != nil || !reflect.DeepEqual(got.Endpoints, []workspace.Endpoint{want[0], want[2]}) {
+	if err := json.Unmarshal(output, &got); err != nil || !reflect.DeepEqual(got.Endpoints, []workspace.Endpoint{build, goServer}) {
 		t.Fatalf("unexpected filtered endpoints: %s (%v)", output, err)
 	}
 	preview, err := runCodexProfile(t, "--project-root", root, "--language", "go", "--route-port=38137", "--cbuild-port=38143")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(preview), want[0].URL) || !strings.Contains(string(preview), want[2].URL) {
-		t.Fatalf("Codex preview differs from endpoint URLs: %s", preview)
-	}
+	assertCodexProfileEndpoints(t, preview, []workspace.Endpoint{build, goServer})
 	assertCodexProfilePathAbsent(t, filepath.Join(root, ".codex"))
 	if entries, err := os.ReadDir(codexHome); err != nil || len(entries) != 0 {
 		t.Fatalf("workspace lookup changed Codex home: %v, %v", entries, err)
@@ -204,7 +217,13 @@ func TestWorkspaceEndpointsFilterDoesNotCrossNestedProjectMarker(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no registered project") || len(out) != 0 {
 		t.Fatalf("language filter crossed another project's marker: %q, err=%v", out, err)
 	}
-	profile, err := runCodexProfile(t, "--language", "go", "--route-port=38137", "--cbuild-port=38143")
+	profile, err := runWorkspaceRead(t, unreachable, "codex-profile", "--language", "go", "--apply")
+	if err == nil || !strings.Contains(err.Error(), "no registered project") || len(profile) != 0 {
+		t.Fatalf("profile crossed another project's marker: %q, err=%v", profile, err)
+	}
+	assertCodexProfilePathAbsent(t, filepath.Join(root, ".codex"))
+	assertCodexProfilePathAbsent(t, filepath.Join(project, ".codex"))
+	profile, err = runCodexProfile(t, "--project-root", root, "--language", "go", "--route-port=38137", "--cbuild-port=38143")
 	if err != nil {
 		t.Fatal(err)
 	}
