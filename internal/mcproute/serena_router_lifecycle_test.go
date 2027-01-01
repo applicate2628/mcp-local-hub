@@ -9,6 +9,7 @@
 package mcproute
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -1305,7 +1306,12 @@ func TestSerenaRouter_ToolsList_CursorBypassesCache(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		if strings.Contains(string(b), `"cursor"`) {
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"page2_tool"}]}}`))
+			var req struct{ ID json.RawMessage }
+			if err := json.Unmarshal(b, &req); err != nil {
+				t.Error(err)
+				return
+			}
+			fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"page2_tool"}]}}`, req.ID)
 			return
 		}
 		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"page1_tool"}],"nextCursor":"c1"}}`))
@@ -1326,36 +1332,36 @@ func TestSerenaRouter_ToolsList_CursorBypassesCache(t *testing.T) {
 	sid := mintRouterSession(t, s, "2025-11-25")
 	hdr := map[string]string{"Mcp-Session-Id": sid}
 
-	// Page 1 (cursorless) -> fetches + caches.
+	// Cursorless discovery fetches and caches the complete catalog.
 	rr1 := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{}), hdr)
 	if rr1.Code != http.StatusOK {
 		t.Fatalf("page1 status = %d; body=%s", rr1.Code, rr1.Body.String())
 	}
-	assertToolsListNames(t, rr1.Body.Bytes(), []string{"page1_tool"})
-	if got := toolHits(); got != 1 {
-		t.Fatalf("daemon tool hits after page1 = %d, want 1", got)
+	assertToolsListNames(t, rr1.Body.Bytes(), []string{"page1_tool", "page2_tool"})
+	if got := toolHits(); got != 2 {
+		t.Fatalf("daemon tool hits after page1 = %d, want 2", got)
 	}
 
 	// Cursor request -> MUST bypass the cache and reach the daemon again,
-	// returning page 2 (not the cached page 1).
+	// returning only the requested suffix.
 	rrCursor := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{"cursor": "c1"}), hdr)
 	if rrCursor.Code != http.StatusOK {
 		t.Fatalf("cursor status = %d; body=%s", rrCursor.Code, rrCursor.Body.String())
 	}
 	assertToolsListNames(t, rrCursor.Body.Bytes(), []string{"page2_tool"})
-	if got := toolHits(); got != 2 {
-		t.Fatalf("daemon tool hits after cursor request = %d, want 2 (cursor must bypass cache)", got)
+	if got := toolHits(); got != 3 {
+		t.Fatalf("daemon tool hits after cursor request = %d, want 3 (cursor must bypass cache)", got)
 	}
 
-	// A subsequent cursorless page-1 request still hits the ORIGINAL
+	// A subsequent cursorless request still hits the ORIGINAL
 	// cache (the cursor request must NOT have overwritten it with page 2).
 	rr3 := postSerena(t, s, buildLifecycleBody(t, "tools/list", map[string]any{}), hdr)
 	if rr3.Code != http.StatusOK {
 		t.Fatalf("page1-again status = %d; body=%s", rr3.Code, rr3.Body.String())
 	}
-	assertToolsListNames(t, rr3.Body.Bytes(), []string{"page1_tool"})
-	if got := toolHits(); got != 2 {
-		t.Fatalf("daemon tool hits after cached page1 = %d, want 2 (cache hit; cursor page must not poison the cache)", got)
+	assertToolsListNames(t, rr3.Body.Bytes(), []string{"page1_tool", "page2_tool"})
+	if got := toolHits(); got != 3 {
+		t.Fatalf("daemon tool hits after cached page1 = %d, want 3 (cache hit; cursor page must not poison the cache)", got)
 	}
 }
 
@@ -2584,7 +2590,7 @@ func TestDaemonSessionStore_BackendLossDuringSlowWorkspaceSwitchKeepsReservation
 	go func() {
 		dsid, _, _, err := s.serenaDaemonSessions.resolveDaemonSession(context.Background(), upstream.Client(), upstream.URL, sid, wsB, "2025-11-25", time.Second, func() bool {
 			return s.serenaRouterSessions.known(sid)
-		})
+		}, nil)
 		resolved <- result{dsid: dsid, err: err}
 	}()
 	select {
@@ -3604,5 +3610,366 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDZeroTearsDownBoundSess
 	}
 	if got := deps.Sessions.LookupSession(sid); got != nil {
 		t.Errorf("sticky sessionRouter STILL resolves sid after first PID=0 stopped tick; want it unbound. got %+v", got)
+	}
+}
+
+type lateLossTransport func(*http.Request) (*http.Response, error)
+
+func (f lateLossTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestSerenaRouter_BackendLoss_LateFailurePreservesRebind(t *testing.T) {
+	for _, tc := range []struct {
+		name, target, replacement string
+	}{
+		{"workspace switch", "beta", "new"},
+		{"same workspace", "alpha", "new"},
+		{"reused upstream ID", "alpha", "old"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := tc.target
+			a := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+			b := &api.WorkspaceEntry{WorkspaceKey: target, WorkspacePath: "/proj/" + target, Port: 9202}
+			deps := &serenaRouterDeps{
+				Resolver:      &stubResolver{entries: []*api.WorkspaceEntry{a}},
+				Sessions:      NewInMemorySessionRouter(),
+				UpstreamURLFn: func(*api.WorkspaceEntry) string { return "http://daemon.invalid" },
+				AuditFn:       func(string, string, map[string]any) error { return nil },
+			}
+			s := newSerenaTestServer(t, deps)
+			sid := mintRouterSession(t, s, "2025-11-25")
+			bind := func(ws *api.WorkspaceEntry, id string) {
+				if !s.serenaDaemonSessions.store(sid, ws.WorkspaceKey, id, "2025-11-25") {
+					t.Fatal("store failed")
+				}
+				s.serenaRouterSessions.bindWorkspace(sid, ws.WorkspaceKey)
+				deps.Sessions.BindSession(sid, ws)
+			}
+			bind(a, "old")
+			deps.HTTPClient = &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+				if req.Header.Get("Mcp-Session-Id") != "old" {
+					t.Fatalf("unexpected upstream session %q", req.Header.Get("Mcp-Session-Id"))
+				}
+				bind(b, tc.replacement)
+				return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+			})}
+			body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/alpha/main.go"})
+			rr := postSerena(t, s, body, map[string]string{"Mcp-Session-Id": sid})
+			if rr.Code != http.StatusBadGateway {
+				t.Fatalf("late failure status %d: %s", rr.Code, rr.Body.String())
+			}
+			if !s.serenaRouterSessions.known(sid) || !reflect.DeepEqual(s.serenaRouterSessions.sessionsForWorkspace(target), []string{sid}) {
+				t.Error("late failure removed current router binding")
+			}
+			if key, id, _, ok := s.serenaDaemonSessions.bindingFor(sid); !ok || key != target || id != tc.replacement {
+				t.Errorf("late failure lost daemon binding: %q %q", key, id)
+			}
+			if got := deps.Sessions.LookupSession(sid); !reflect.DeepEqual(got, b) {
+				t.Errorf("late failure lost sticky binding: %+v", got)
+			}
+		})
+	}
+}
+
+func TestSerenaRouter_BackendLoss_HandshakeSnapshotProtectsReplacedDaemonBeforeIndex(t *testing.T) {
+	deps := &serenaRouterDeps{Sessions: NewInMemorySessionRouter()}
+	s := newSerenaTestServer(t, deps)
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+	sid, peer := "rebound", "current"
+	for _, id := range []string{sid, peer} {
+		s.serenaRouterSessions.store(id, "2025-11-25")
+		s.serenaRouterSessions.bindWorkspace(id, ws.WorkspaceKey)
+		deps.Sessions.BindSession(id, ws)
+	}
+	attempt := s.backendLossSnapshot()
+	// A new handshake has published its binding while the index still names alpha.
+	if !s.serenaDaemonSessions.store(sid, ws.WorkspaceKey, "replacement", "2025-11-25") {
+		t.Fatal("replacement handshake failed")
+	}
+	s.handleSerenaBackendLossOnForwardFailure(ws.WorkspaceKey, sid, attempt, errors.New("lost"), nil)
+	if !s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) == nil {
+		t.Fatal("lost current binding during handshake publication")
+	}
+	if _, id, _, ok := s.serenaDaemonSessions.bindingFor(sid); !ok || id != "replacement" {
+		t.Fatal("lost replacement daemon binding")
+	}
+	if s.serenaRouterSessions.known(peer) || deps.Sessions.LookupSession(peer) != nil {
+		t.Fatal("current peer survived workspace loss")
+	}
+}
+
+func TestSerenaRouter_BackendLoss_ForwardUsesActualBindingAndOriginalPeerCutoff(t *testing.T) {
+	for _, cached := range []bool{true, false} {
+		t.Run(fmt.Sprintf("cached=%t", cached), func(t *testing.T) {
+			deps := &serenaRouterDeps{Sessions: NewInMemorySessionRouter()}
+			s := newSerenaTestServer(t, deps)
+			ws := &api.WorkspaceEntry{WorkspaceKey: "alpha"}
+			const sid, peer = "forwarded", "new-peer"
+			for _, id := range []string{sid, peer} {
+				s.serenaRouterSessions.store(id, "2025-11-25")
+			}
+			attempt := s.backendLossSnapshot()
+			// A different client joined during the handshake. Its generation
+			// predates the binding we actually forward on, but not the request.
+			if !s.serenaDaemonSessions.store(peer, "alpha", "peer", "2025-11-25") {
+				t.Fatal("peer publication failed")
+			}
+			s.serenaRouterSessions.bindWorkspace(peer, "alpha")
+			deps.Sessions.BindSession(peer, ws)
+			if cached {
+				if !s.serenaDaemonSessions.store(sid, "alpha", "actual", "2025-11-25") {
+					t.Fatal("binding publication failed")
+				}
+				s.serenaRouterSessions.bindWorkspace(sid, "alpha")
+				id, _, hit, err := s.serenaDaemonSessions.resolveDaemonSession(context.Background(), nil, "", sid, ws, "2025-11-25", time.Second, nil, &attempt)
+				if err != nil || !hit || id != "actual" {
+					t.Fatalf("cache hit = %v, session = %q, error = %v", hit, id, err)
+				}
+			} else if !s.serenaDaemonSessions.storeForAttempt(sid, "alpha", "actual", "2025-11-25", &attempt) {
+				t.Fatal("fresh handshake failed")
+			}
+			attempt.routeGeneration = s.serenaRouterSessions.recordWorkspace(sid, "alpha", cached)
+			deps.Sessions.BindSession(sid, ws)
+			s.handleSerenaBackendLossOnForwardFailure("alpha", sid, attempt, errors.New("lost"), nil)
+			if _, _, _, ok := s.serenaDaemonSessions.bindingFor(sid); ok || s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) != nil {
+				t.Error("failed forward left its actual binding live")
+			}
+			if _, id, _, ok := s.serenaDaemonSessions.bindingFor(peer); !ok || id != "peer" || !s.serenaRouterSessions.known(peer) || deps.Sessions.LookupSession(peer) == nil {
+				t.Error("failed forward removed a newer peer")
+			}
+		})
+	}
+}
+
+func TestSerenaRouter_BackendLoss_StatefulToSessionlessSwitch(t *testing.T) {
+	a := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 9201}
+	b := &api.WorkspaceEntry{WorkspaceKey: "beta", WorkspacePath: "/proj/beta", Port: 9202}
+	deps := &serenaRouterDeps{
+		Resolver:      &stubResolver{entries: []*api.WorkspaceEntry{a, b}},
+		Sessions:      NewInMemorySessionRouter(),
+		UpstreamURLFn: func(*api.WorkspaceEntry) string { return "http://daemon.invalid" },
+		AuditFn:       func(string, string, map[string]any) error { return nil },
+	}
+	s := newSerenaTestServer(t, deps)
+	sid := mintRouterSession(t, s, "2025-11-25")
+	if !s.serenaDaemonSessions.store(sid, "alpha", "old", "2025-11-25") {
+		t.Fatal("initial binding failed")
+	}
+	s.serenaRouterSessions.bindWorkspace(sid, "alpha")
+	deps.Sessions.BindSession(sid, a)
+	old := s.backendLossSnapshot()
+	calls := 0
+	deps.HTTPClient = &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+				Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{}}`))}, nil
+		}
+		if calls != 2 || req.Header.Get("Mcp-Session-Id") != "" {
+			t.Fatal("expected sessionless forward")
+		}
+		s.handleSerenaBackendLossOnForwardFailure("alpha", sid, old, errors.New("late alpha loss"), nil)
+		if !s.serenaRouterSessions.known(sid) || !reflect.DeepEqual(s.serenaRouterSessions.sessionsForWorkspace("beta"), []string{sid}) {
+			t.Fatal("old failure removed beta")
+		}
+		if _, _, _, ok := s.serenaDaemonSessions.bindingFor(sid); ok {
+			t.Error("sessionless switch retained alpha's daemon mapping")
+		}
+		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	})}
+	body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/beta/main.go"})
+	rr := postSerena(t, s, body, map[string]string{"Mcp-Session-Id": sid})
+	if rr.Code != http.StatusBadGateway || calls != 2 {
+		t.Fatalf("status = %d, requests = %d, body = %s", rr.Code, calls, rr.Body.String())
+	}
+	if s.serenaRouterSessions.known(sid) || deps.Sessions.LookupSession(sid) != nil {
+		t.Error("current sessionless failure left client binding live")
+	}
+}
+
+func TestSerenaRouterCancellationUsesInFlightWorkspace(t *testing.T) {
+	alpha := newFakeSerenaDaemon("alpha")
+	alpha.negotiatedVersionOverride = "2025-06-18"
+	beta := newFakeSerenaDaemon("beta")
+	alphaEntered, betaEntered := make(chan struct{}), make(chan struct{})
+	alphaCancelled := make(chan struct{})
+	release := make(chan struct{})
+	var calls sync.WaitGroup
+	var cancelled sync.Once
+	defer func() {
+		close(release)
+		calls.Wait()
+	}()
+	const alphaURL = "http://127.0.0.1:19001"
+	const betaURL = "http://127.0.0.1:19002"
+	type cancelForward struct{ url, session, version, body string }
+	forwards := make(chan cancelForward, 4)
+	client := &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		if req.Method == http.MethodDelete {
+			t.Errorf("workspace switch issued an early DELETE to %s", req.URL)
+			r := httptest.NewRecorder()
+			r.WriteHeader(http.StatusNoContent)
+			return r.Result(), nil
+		}
+		body, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		req.Body = io.NopCloser(bytes.NewReader(body))
+		url := req.URL.String()
+		rec := httptest.NewRecorder()
+		if bytes.Contains(body, []byte(`"notifications/cancelled"`)) {
+			forwards <- cancelForward{url, req.Header.Get("Mcp-Session-Id"), req.Header.Get("MCP-Protocol-Version"), string(body)}
+			if url == alphaURL {
+				cancelled.Do(func() { close(alphaCancelled) })
+			}
+			rec.WriteHeader(http.StatusAccepted)
+			return rec.Result(), nil
+		}
+		daemon, entered, settle := beta, betaEntered, release
+		if url == alphaURL {
+			daemon, entered, settle = alpha, alphaEntered, alphaCancelled
+		}
+		if bytes.Contains(body, []byte(`"tools/call"`)) {
+			close(entered)
+			select {
+			case <-settle:
+			case <-release:
+			case <-req.Context().Done():
+				return nil, req.Context().Err()
+			}
+		}
+		daemon.handler().ServeHTTP(rec, req)
+		return rec.Result(), nil
+	})}
+	entries := []*api.WorkspaceEntry{
+		{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 19001},
+		{WorkspaceKey: "beta", WorkspacePath: "/proj/beta", Port: 19002},
+	}
+	deps := &serenaRouterDeps{
+		Resolver: &stubResolver{entries: entries}, Sessions: NewInMemorySessionRouter(), HTTPClient: client,
+		UpstreamURLFn: func(ws *api.WorkspaceEntry) string {
+			if ws.WorkspaceKey == "alpha" {
+				return alphaURL
+			}
+			return betaURL
+		},
+	}
+	s := newSerenaTestServer(t, deps)
+	const sid = "switch-cancel"
+	headers := map[string]string{"Mcp-Session-Id": sid, "MCP-Protocol-Version": "2025-03-26"}
+	alphaDone := make(chan *httptest.ResponseRecorder, 1)
+	calls.Add(1)
+	go func() {
+		defer calls.Done()
+		alphaDone <- postSerena(t, s, []byte(`{"jsonrpc":"2.0","id":"31","method":"tools/call","params":{"name":"find_symbol","arguments":{"relative_path":"/proj/alpha/x"}}}`), headers)
+	}()
+	select {
+	case <-alphaEntered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("alpha call never reached its backend")
+	}
+	alphaSID, ok, _ := bindingDaemonSession(s, sid)
+	if !ok {
+		t.Fatal("alpha did not establish a daemon session")
+	}
+	betaDone := make(chan *httptest.ResponseRecorder, 1)
+	calls.Add(1)
+	go func() {
+		defer calls.Done()
+		betaDone <- postSerena(t, s, buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/beta/x"}), headers)
+	}()
+	select {
+	case <-betaEntered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("beta call never reached its backend")
+	}
+	body := []byte(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"31"}}`)
+	const wantBody = `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"31"}}`
+	if res := postSerena(t, s, body, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("cancel status = %d", res.Code)
+	}
+	select {
+	case got := <-forwards:
+		if got.url != alphaURL || got.session != alphaSID || got.version != "2025-06-18" || got.body != wantBody {
+			t.Fatalf("cancel reached %+v, want alpha %s with original ID and protocol", got, alphaSID)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("active alpha request did not receive cancellation")
+	}
+	select {
+	case res := <-alphaDone:
+		if res.Code != http.StatusOK {
+			t.Fatalf("alpha call did not settle: %d %s", res.Code, res.Body.String())
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("alpha call did not finish after cancellation")
+	}
+	if res := postSerena(t, s, body, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("late cancel status = %d", res.Code)
+	}
+	select {
+	case got := <-forwards:
+		t.Fatalf("late cancel leaked to %+v", got)
+	case res := <-betaDone:
+		t.Fatalf("alpha cancellation settled beta early: %d %s", res.Code, res.Body.String())
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+func TestSerenaRouterDoesNotForwardAmbiguousSessionlessCancellation(t *testing.T) {
+	const endpoint = "http://127.0.0.1:19001"
+	entered := make(chan struct{})
+	done := make(chan *httptest.ResponseRecorder, 1)
+	cancelForwarded := make(chan struct{}, 1)
+	ctx, stop := context.WithCancel(t.Context())
+	workspace := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: "/proj/alpha", Port: 19001}
+	client := &http.Client{Transport: lateLossTransport(func(req *http.Request) (*http.Response, error) {
+		var message toolBody
+		if err := json.NewDecoder(req.Body).Decode(&message); err != nil {
+			return nil, err
+		}
+		_ = req.Body.Close()
+		switch message.Method {
+		case "initialize":
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+				Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26"}}`))}, nil
+		case "tools/call":
+			close(entered)
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		case "notifications/cancelled":
+			cancelForwarded <- struct{}{}
+			return &http.Response{StatusCode: http.StatusAccepted, Body: http.NoBody}, nil
+		default:
+			return nil, fmt.Errorf("unexpected method %q", message.Method)
+		}
+	})}
+	deps := &serenaRouterDeps{
+		Resolver: &stubResolver{entries: []*api.WorkspaceEntry{workspace}}, Sessions: NewInMemorySessionRouter(),
+		HTTPClient: client, UpstreamURLFn: func(*api.WorkspaceEntry) string { return endpoint },
+	}
+	s := newSerenaTestServer(t, deps)
+	headers := map[string]string{"Mcp-Session-Id": mintRouterSession(t, s, "2025-03-26")}
+	body := buildToolCallBody(t, "find_symbol", map[string]any{"relative_path": "/proj/alpha/x"})
+	go func() { done <- postSerenaCtx(t, s, ctx, body, headers) }()
+	defer func() {
+		stop()
+		<-done
+	}()
+	select {
+	case <-entered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("tool call never reached sessionless backend")
+	}
+	cancelBody := []byte(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}`)
+	if res := postSerena(t, s, cancelBody, headers); res.Code != http.StatusAccepted {
+		t.Fatalf("cancellation status = %d", res.Code)
+	}
+	select {
+	case <-cancelForwarded:
+		t.Fatal("sessionless backend received ambiguous client request ID")
+	case <-time.After(100 * time.Millisecond):
 	}
 }

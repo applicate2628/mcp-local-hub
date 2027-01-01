@@ -212,6 +212,92 @@ func TestNewReceivingReadinessPort_RequiresReaderClockWaiterDeadline(t *testing.
 	}
 }
 
+func TestReceivingReadiness_WaitsForAllFrozenTasksToAppear(t *testing.T) {
+	const first, second = "first-daemon", "second-daemon"
+	reader := &receivingReadinessReaderFake{results: []receivingReadinessReadResultFake{
+		{rows: []DaemonStatus{readyReceivingRow(first)}},
+		{rows: []DaemonStatus{readyReceivingRow(first), readyReceivingRow(second)}},
+	}}
+	waiter := &receivingReadinessWaiterFake{}
+	port, err := NewReceivingReadinessPort(ReceivingReadinessDepsV1{
+		Reader: reader, Clock: receivingReadinessClockFake{}, Waiter: waiter,
+		Deadline: receivingReadinessDeadlineFake{begin: func(ctx context.Context) (context.Context, context.CancelFunc) {
+			return ctx, func() {}
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settlement, err := port.Await(context.Background(), ReceivingReadinessRequestV1{
+		Operation: CommandOperationInstall, ExpectedTasks: []string{first, second},
+	})
+	if err != nil || !settlement.Snapshot.Settled || reader.calls != 2 || waiter.calls != 1 {
+		t.Fatalf("settlement=%+v err=%v reads=%d waits=%d", settlement, err, reader.calls, waiter.calls)
+	}
+}
+
+type directBindingReadinessFixture struct {
+	t     *testing.T
+	entry *clients.MCPEntry
+	calls int
+}
+
+func (f *directBindingReadinessFixture) Read(context.Context, []bindingExpectationV1) ([]DaemonStatus, []BindingObservationV1, error) {
+	f.t.Fatal("daemon-free install queried supervisor status")
+	return nil, nil, nil
+}
+
+func (f *directBindingReadinessFixture) readBindings(_ context.Context, expectations []bindingExpectationV1) ([]BindingObservationV1, error) {
+	f.calls++
+	binding, err := readBindingExpectationV1(expectations[0], bindingReaderFake{entry: f.entry})
+	return []BindingObservationV1{binding}, err
+}
+
+func TestReceivingReadiness_RemoteHTTPChecksExactDirectBindingWithoutSupervisor(t *testing.T) {
+	const url = "https://example.invalid/mcp"
+	expected := clients.MCPEntry{Name: "remote", URL: url}
+	for _, tc := range []struct {
+		name      string
+		entry     *clients.MCPEntry
+		failureID string
+	}{
+		{"exact", &expected, ""},
+		{"missing", nil, "client_binding_missing"},
+		{"changed", &clients.MCPEntry{Name: "remote", URL: url + "/changed"}, "client_binding_mismatch"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader := &directBindingReadinessFixture{t: t, entry: tc.entry}
+			port, err := NewReceivingReadinessPort(ReceivingReadinessDepsV1{
+				Reader: reader, Clock: receivingReadinessClockFake{},
+				Waiter: &receivingReadinessWaiterFake{wait: func(context.Context) error { return context.DeadlineExceeded }},
+				Deadline: receivingReadinessDeadlineFake{begin: func(ctx context.Context) (context.Context, context.CancelFunc) {
+					return ctx, func() {}
+				}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := port.Await(context.Background(), ReceivingReadinessRequestV1{
+				Operation: CommandOperationInstall, directBindingsOnly: true,
+				BindingExpectations: []bindingExpectationV1{{Client: "codex-cli", Expected: expected}},
+			})
+			if reader.calls != 1 {
+				t.Fatalf("binding reads = %d, want 1", reader.calls)
+			}
+			if tc.failureID == "" {
+				if err != nil || !result.Snapshot.Settled || result.CommitState != "settled" {
+					t.Fatalf("exact direct binding did not settle: %+v err=%v", result, err)
+				}
+				return
+			}
+			var failure *ReadinessErrorV1
+			if !errors.As(err, &failure) || failure.FailureID != tc.failureID || result.CommitState != "committed_unverified" {
+				t.Fatalf("unsafe verdict for direct binding: %+v err=%v", result, err)
+			}
+		})
+	}
+}
+
 func TestReceivingReadiness_RereadsBindingsAgainstFrozenPlanIdentity(t *testing.T) {
 	const task = `\mcp-local-hub-memory-default`
 	expectation := bindingExpectationV1{

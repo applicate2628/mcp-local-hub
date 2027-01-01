@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// rootProbePaths returns the ordered list of candidate oneAPI install-root
+// RootProbePaths returns the ordered list of candidate oneAPI install-root
 // directories for Windows (see DetectRoot doc for the probe order):
 //
 //  1. ONEAPI_ROOT (if set) → "<ONEAPI_ROOT>"
@@ -16,7 +16,7 @@ import (
 //
 // Empty / unset env candidates are returned as "" so DetectRoot skips
 // them; the real host's oneAPI lives under ProgramFiles(x86).
-func rootProbePaths() []string {
+func RootProbePaths() []string {
 	var out []string
 	if root := os.Getenv("ONEAPI_ROOT"); root != "" {
 		out = append(out, root)

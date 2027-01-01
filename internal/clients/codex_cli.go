@@ -800,6 +800,16 @@ func (c *codexCLI) RelocateHTTPEntry(req CodexHTTPRelocation) (CodexHTTPRelocati
 
 // These are transport-owned keys, not a whitelist of valid entry settings.
 // Every other existing key, including unknown policy, remains unchanged.
+func codexHTTPTransportField(key string) bool {
+	switch key {
+	case "bearer_token_env_var", "env_http_headers", "http_headers_helper":
+		return true
+	default:
+		return codexTransportField(key)
+	}
+}
+
+// Shared stdio and older HTTP inverse proofs use this original field set.
 func codexTransportField(key string) bool {
 	switch key {
 	case "command", "args", "env", "cwd", "env_vars", "url", "http_headers":
@@ -818,16 +828,20 @@ func codexHTTPTransportFields(entry MCPEntry) map[string]any {
 }
 
 func codexHTTPReplacement(source map[string]any, entry MCPEntry) map[string]any {
+	return codexReplacedTransport(source, codexHTTPTransportFields(entry), codexHTTPTransportField)
+}
+
+func codexReplacedTransport(source, transport map[string]any, ownsField func(string) bool) map[string]any {
 	fields := cloneCodexRawEntry(source)
 	if fields == nil {
 		fields = map[string]any{}
 	}
 	for key := range fields {
-		if codexTransportField(key) {
+		if ownsField(key) {
 			delete(fields, key)
 		}
 	}
-	for key, value := range codexHTTPTransportFields(entry) {
+	for key, value := range transport {
 		fields[key] = value
 	}
 	return fields
@@ -1002,6 +1016,24 @@ func (c *codexCLI) RestoreRelocatedHTTPEntryFromProvenance(req CodexHTTPInverseR
 	expectedToken, expectedPresent, err := extractTOMLEntryPhysicalTokenWithOwnedFooter(applied, "mcp_servers", req.TargetEntryName, true)
 	if err != nil || !expectedPresent {
 		return result, fmt.Errorf("%w: rendered provenance target is invalid", ErrCodexLayerCollisionUnowned)
+	}
+	if !entryPhysicalTokensEqual(currentToken, expectedToken) {
+		// Only sources with newly isolated fields could have a different
+		// pre-isolation alias. Render it solely as an inverse byte proof.
+		for key := range source {
+			if !codexHTTPTransportField(key) || codexTransportField(key) {
+				continue
+			}
+			applied, err = renderCodexTransportBytes(original, req.SourceEntryName, req.TargetEntryName, req.Target, codexPreIsolationHTTPProof)
+			if err != nil {
+				return result, err
+			}
+			expectedToken, expectedPresent, err = extractTOMLEntryPhysicalTokenWithOwnedFooter(applied, "mcp_servers", req.TargetEntryName, true)
+			if err != nil || !expectedPresent {
+				return result, fmt.Errorf("%w: rendered pre-isolation target is invalid", ErrCodexLayerCollisionUnowned)
+			}
+			break
+		}
 	}
 	if !entryPhysicalTokensEqual(currentToken, expectedToken) {
 		// Only a validated provenance call admits the canonical new-entry shape

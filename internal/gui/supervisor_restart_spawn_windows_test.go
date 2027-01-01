@@ -21,7 +21,11 @@ import (
 // common dev-host path: build()+Start() succeeds, the started cmd is returned,
 // and no error surfaces.
 func TestStartDetachedSupervisorTolerant_SuccessReturnsStarted(t *testing.T) {
-	build := func() *exec.Cmd { return exec.Command("cmd", "/c", "exit", "0") }
+	build := func() *exec.Cmd {
+		cmd := exec.Command("cmd", "/d", "/c", "exit", "0")
+		processowner.NoConsole(cmd)
+		return cmd
+	}
 	started, err := startDetachedSupervisorTolerant(build, processowner.BreakawayOptional)
 	if err != nil {
 		t.Fatalf("start: %v", err)

@@ -48,7 +48,7 @@ func (s *testStateStore) SetMaintenanceFiredAt(kind, rfc3339nanoUTC string) erro
 // use a separate state store (transientTestState) that exercises
 // these methods.
 func (s *testStateStore) AddTransientPID(_ api.TransientPID) error { return nil }
-func (s *testStateStore) RemoveTransientPID(_ int)                 {}
+func (s *testStateStore) RemoveTransientPID(_ api.TransientPID)    {}
 func (s *testStateStore) RemoveTransientClaim(_, _ string)         {}
 
 // failingStateStore is a StateStore stub that returns a fixed error
@@ -76,7 +76,7 @@ func (s *failingStateStore) SetMaintenanceFiredAt(_, _ string) error {
 	return s.failErr
 }
 func (s *failingStateStore) AddTransientPID(_ api.TransientPID) error { return nil }
-func (s *failingStateStore) RemoveTransientPID(_ int)                 {}
+func (s *failingStateStore) RemoveTransientPID(_ api.TransientPID)    {}
 func (s *failingStateStore) RemoveTransientClaim(_, _ string)         {}
 
 // TestMaintenance_FiresOnSunday03Local — verbatim from plan §2324-2341.
@@ -524,7 +524,7 @@ func (s *flakyStateStore) SetMaintenanceFiredAt(kind, v string) error {
 	return nil
 }
 func (s *flakyStateStore) AddTransientPID(_ api.TransientPID) error { return nil }
-func (s *flakyStateStore) RemoveTransientPID(_ int)                 {}
+func (s *flakyStateStore) RemoveTransientPID(_ api.TransientPID)    {}
 func (s *flakyStateStore) RemoveTransientClaim(_, _ string)         {}
 
 // TestMaintenance_CacheClearedAfterPersistRecovers covers PR #243 bot

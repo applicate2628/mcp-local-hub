@@ -31,9 +31,15 @@
 
 ### Style
 
-- Go: `gofmt -d ./...` (or `goimports`) clean and `go vet ./...` clean. `staticcheck ./...` is encouraged when available but not strictly required to pass — install via `go install honnef.co/go/tools/cmd/staticcheck@latest`. (`go vet` does NOT run `staticcheck`; treat them as two separate tools.) No new linter rules added without discussion.
+- Go: Run `gofmt -d` (or `goimports` in diff mode) on tracked `.go` paths present in the PR head that differ from its exact recorded base, including additions and rename destinations and excluding deletions. Any formatter error or nonempty diff fails. Report known formatting issues in unchanged files separately. `go vet ./...` must be clean. `staticcheck ./...` is encouraged when available but not strictly required to pass — install via `go install honnef.co/go/tools/cmd/staticcheck@latest`. (`go vet` does NOT run `staticcheck`; treat them as two separate tools.) No new linter rules added without discussion.
 - Frontend: `cd internal/gui/frontend && npm run typecheck && npm test -- --run` must pass. The embedded bundle (`internal/gui/assets/{index.html,app.js,style.css}`) must be regenerated via `go generate ./internal/gui/...` before commit if frontend source changed.
 - Commits: one focused commit per logical change, message starts with a conventional-commits prefix (`fix:`, `feat:`, `chore:`, `docs:`, `security:`, `refactor:`, `test:`).
+
+## Dependency compatibility
+
+- Declare the lowest supported version that satisfies the required behavior, using a compatible range where the ecosystem supports it. Do not exclude compatible minor or patch releases without a documented and tested reason. Use Go require directives as minimum constraints under MVS; the resolved version can be higher. Keep the tested Go directive no lower than the selected dependency graph requires. Do not raise a floor or switch a major solely because it is newer.
+- Keep exact resolver locks, checksums, and version-matched release artifacts reproducible. These identify what was built and tested, not a promise that newer compatible versions are unsupported. Preserve the identity and local changes of vendored and replaced modules until a separately verified migration.
+- Check upstream release metadata, runtime and peer constraints, and relevant platform behavior. Update compatible dependencies in coherent groups. For a justified new floor or major, record the reason and verify the oldest supported and current selected versions on relevant platforms. Keep unrelated fixes and historical acceptance inputs out of the update.
 
 ## Local development
 

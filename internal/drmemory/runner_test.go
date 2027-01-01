@@ -1,6 +1,7 @@
 package drmemory
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -83,7 +84,10 @@ func TestReadResultsTxt_FindsPerRunSubdir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	path, body := readResultsTxt(logdir)
+	path, body, readErr := readResultsTxt(logdir)
+	if readErr != nil {
+		t.Fatalf("readResultsTxt error = %v", readErr)
+	}
 	if body != want {
 		t.Errorf("body = %q, want %q", body, want)
 	}
@@ -96,7 +100,10 @@ func TestReadResultsTxt_FindsPerRunSubdir(t *testing.T) {
 // produced no results.txt (e.g. it failed before writing one).
 func TestReadResultsTxt_EmptyLogdir(t *testing.T) {
 	logdir := t.TempDir()
-	path, body := readResultsTxt(logdir)
+	path, body, readErr := readResultsTxt(logdir)
+	if readErr != nil {
+		t.Fatalf("readResultsTxt error = %v", readErr)
+	}
 	if path != "" || body != "" {
 		t.Errorf("expected empty path/body for empty logdir, got path=%q body=%q", path, body)
 	}
@@ -127,7 +134,10 @@ func TestReadResultsTxt_PicksNewestSubdir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, body := readResultsTxt(logdir)
+	_, body, readErr := readResultsTxt(logdir)
+	if readErr != nil {
+		t.Fatalf("readResultsTxt error = %v", readErr)
+	}
 	if body != "NEW" {
 		t.Errorf("body = %q, want NEW (newest subdir's results.txt)", body)
 	}
@@ -143,7 +153,10 @@ func TestReadResultsTxtTruncatesBytes(t *testing.T) {
 	if err := os.WriteFile(path, []byte(prefix+"\xa9 tail"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	gotPath, got := readResultsTxt(dir)
+	gotPath, got, readErr := readResultsTxt(dir)
+	if readErr != nil {
+		t.Fatalf("readResultsTxt error = %v", readErr)
+	}
 	if gotPath != path || got != prefix+"\n…[truncated]" {
 		t.Fatalf("readResultsTxt returned path %q and %d bytes, want %q and the exact truncated body", gotPath, len(got), path)
 	}
@@ -155,7 +168,10 @@ func TestReadResultsTxtUnreadableCandidateRetainsPath(t *testing.T) {
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	gotPath, got := readResultsTxt(dir)
+	gotPath, got, readErr := readResultsTxt(dir)
+	if readErr == nil {
+		t.Fatalf("readResultsTxt error = %v", readErr)
+	}
 	if gotPath != path || got != "" {
 		t.Fatalf("readResultsTxt = (%q, %q), want (%q, empty)", gotPath, got, path)
 	}
@@ -192,4 +208,23 @@ func TestTruncate(t *testing.T) {
 	if len(got) <= 10 || !strings.Contains(got, "[truncated]") {
 		t.Errorf("truncate did not mark clipped output: %q", got)
 	}
+}
+
+const reportFixtureTarget = "drmemory-report-fixture-target"
+
+func TestMain(m *testing.M) {
+	if len(os.Args) > 2 && os.Args[1] == "-batch" && os.Args[len(os.Args)-1] == reportFixtureTarget {
+		for i, arg := range os.Args[:len(os.Args)-1] {
+			if arg == "-logdir" {
+				if err := os.MkdirAll(filepath.Join(os.Args[i+1], "run", "results.txt"), 0700); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(3)
+				}
+				fmt.Fprintln(os.Stderr, "report fixture ran")
+				os.Exit(0)
+			}
+		}
+		os.Exit(3)
+	}
+	os.Exit(m.Run())
 }

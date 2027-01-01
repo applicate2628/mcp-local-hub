@@ -128,3 +128,23 @@ func TestAcquireNoManagedBackendConsumersRetainsReadCloseFailure(t *testing.T) {
 		t.Errorf("consumer changed its fixture root: read error=%v dir error=%v entries=%v", readErr, dirErr, entries)
 	}
 }
+
+func TestManagedBackendIncompleteReadCannotAuthorizeInverse(t *testing.T) {
+	root := t.TempDir()
+	ref := &ManagedBackendInstallReceiptV1{reference: "backend-fixture.json", digest: projectClientHash([]byte("original"))}
+	leaf := ref.reference + ".inverse.json"
+	_, miss := ReadClientConfigBackupBeneathRootNoFollow(t.Context(), root, []string{leaf}, "")
+	if !errors.Is(miss, os.ErrNotExist) {
+		t.Fatal("native open did not report missing")
+	}
+	closeErr := errors.New("parent release unconfirmed")
+	incomplete := errors.Join(miss, closeErr)
+	read := func(context.Context, string, []string, string) ([]byte, error) { return nil, incomplete }
+	_, terminal, err := prepareOwnedBackendCompensation(t.Context(), root, ref, projectClientHash([]byte("target")), read)
+	if terminal || !errors.Is(err, closeErr) {
+		t.Errorf("lost incomplete read: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(root, leaf)); !os.IsNotExist(err) {
+		t.Error("published on incomplete absence")
+	}
+}

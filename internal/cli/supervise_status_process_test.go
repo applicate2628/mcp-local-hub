@@ -66,6 +66,11 @@ func TestSupervisorStatusPIDObservationProjectsResults(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			stateDir, tracker, d, startedAt := seedStatusPIDObservation(t)
+			seeded, ok := tracker.Get(d.TaskName)
+			if !ok {
+				t.Fatal("missing seeded tracker entry")
+			}
+			generation := seeded.PIDGeneration
 			var observed int
 			restore := setSupervisorLivenessProbeForTest(supervisorLivenessProbe{
 				PIDAlive: func(int) bool {
@@ -109,7 +114,7 @@ func TestSupervisorStatusPIDObservationProjectsResults(t *testing.T) {
 				"task_name": d.TaskName, "server": d.Server, "daemon": d.Daemon,
 				"command": d.Command, "args": d.Args, "workspace": d.Workspace,
 				"port": d.Port, "state": tt.wantState, "current_pid": statusObservationPID,
-				"started_at": daemonRuntimeStartedAt(startedAt), "is_maintenance": false, "crashes_in_window": 0,
+				"started_at": daemonRuntimeStartedAt(startedAt), "pid_generation": generation, "is_maintenance": false, "crashes_in_window": 0,
 			}
 			if tt.wantState == "Restarting" {
 				want["current_pid"] = 0
@@ -125,7 +130,7 @@ func TestSupervisorStatusPIDObservationProjectsResults(t *testing.T) {
 				t.Fatalf("process observations = %d, want one for the row", observed)
 			}
 			entry, _ := tracker.Get(d.TaskName)
-			if entry.CurrentPID != statusObservationPID || !entry.StartedAt.Equal(startedAt) {
+			if entry.CurrentPID != statusObservationPID || entry.PIDGeneration != generation || !entry.StartedAt.Equal(startedAt) {
 				t.Fatalf("read-only status changed tracker identity: %+v", entry)
 			}
 		})

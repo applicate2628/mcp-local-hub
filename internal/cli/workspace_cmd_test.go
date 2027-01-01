@@ -241,7 +241,7 @@ func makeWorkspaceDir(t *testing.T, root string, seedLanguages []string) string 
 // returns combined stdout+stderr plus any error.
 func runWorkspaceCmd(t *testing.T, args ...string) (string, error) {
 	t.Helper()
-	c := newWorkspaceCmd()
+	c := newWorkspaceCmd(nil)
 	buf := &bytes.Buffer{}
 	c.SetOut(buf)
 	c.SetErr(buf)

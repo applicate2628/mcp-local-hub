@@ -126,10 +126,10 @@ func serenaPortPool(m *config.ServerManifest) (config.PortPool, error) {
 // newWorkspaceCmd builds the `mcphub workspace` parent command. The
 // subcommands wire B.1 registry primitives (`PutSerena` / `SerenaEntries`
 // / `RemoveByBackend` / `AllocateSerenaPort`) into the operator surface.
-func newWorkspaceCmd() *cobra.Command {
+func newWorkspaceCmd(profile func() WorkspaceProfileReads) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "workspace",
-		Short: "Manage serena dynamic-pool workspaces (one daemon per workspace)",
+		Short: "Manage workspaces and discover project endpoints",
 		Long: `Group of subcommands for the serena dynamic-pool architecture (Phase B
 of the v0.5.x serena-supervisor unified plan). Each registered workspace
 gets its own long-lived serena daemon bootstrapped on --project <abs-path>
@@ -137,7 +137,8 @@ with languages snapshotted from .serena/project.yml at register time.
 
 Distinct from the existing ` + "`mcphub workspaces`" + ` (plural) command, which
 enumerates every (workspace, language) tuple across all backends. The
-singular ` + "`mcphub workspace`" + ` group manages only the serena rows.
+singular ` + "`mcphub workspace`" + ` group manages Serena rows and generates
+Codex profiles and endpoint lists for registered LSP workspaces.
 
 Subcommands:
   bootstrap     Initialize .serena/project.yml from a directory survey
@@ -146,6 +147,8 @@ Subcommands:
   list          List registered serena workspaces
   set-default   Mark a workspace as default for no-path-args routing
   prune         Bulk-remove registry rows for orphaned (dead) workspaces
+  endpoints     Print ready project-scoped MCP endpoints as JSON
+  codex-profile Generate project-scoped Codex MCP configuration
 `,
 	}
 	c.AddCommand(newWorkspaceRegisterCmd())
@@ -154,6 +157,8 @@ Subcommands:
 	c.AddCommand(newWorkspaceSetDefaultCmd())
 	c.AddCommand(newWorkspaceBootstrapCmd())
 	c.AddCommand(newWorkspacePruneCmd())
+	c.AddCommand(newWorkspaceCodexProfileCmd(profile))
+	c.AddCommand(newWorkspaceEndpointsCmd(profile))
 	return c
 }
 

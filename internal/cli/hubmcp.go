@@ -51,7 +51,7 @@ Subcommands:
 }
 
 func newHubMcpStatusCmd(input windowsCanonicalEntryCommandInput) *cobra.Command {
-	var live bool
+	var live, verifyRouteOwner bool
 	c := &cobra.Command{
 		Use:   "status",
 		Short: "Show hub-mcp endpoint state (presence-only, no token bytes)",
@@ -60,11 +60,21 @@ func newHubMcpStatusCmd(input windowsCanonicalEntryCommandInput) *cobra.Command 
 Use --live to query the running route through the supervisor. A
 route-not-owner result leaves the current GUI aggregate state unknown.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if verifyRouteOwner && !live {
+				return errors.New("--verify-route-owner requires --live")
+			}
 			if live {
 				if err := cobra.NoArgs(cmd, args); err != nil {
 					return err
 				}
-				status, err := queryInstalledAggregateStatus(cmd.Context(), input)
+				if verifyRouteOwner {
+					status, err := queryInstalledAggregateStatus(cmd.Context(), input, api.QuerySupervisorRouteOwnerStatus)
+					if err != nil {
+						return err
+					}
+					return json.NewEncoder(cmd.OutOrStdout()).Encode(status)
+				}
+				status, err := queryInstalledAggregateStatus(cmd.Context(), input, api.QuerySupervisorAggregateStatus)
 				if err != nil {
 					return err
 				}
@@ -131,6 +141,7 @@ route-not-owner result leaves the current GUI aggregate state unknown.`,
 		},
 	}
 	c.Flags().BoolVar(&live, "live", false, "query the running route through the supervisor")
+	c.Flags().BoolVar(&verifyRouteOwner, "verify-route-owner", false, "observe listener ownership for the supervised route (requires --live)")
 	return c
 }
 

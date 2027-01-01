@@ -5,7 +5,7 @@ transport: stdio-bridge
 command: npx
 base_args:
   - "-y"
-  - "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+  - "@modelcontextprotocol/server-sequential-thinking@2.2.2"
 
 daemons:
   - name: default

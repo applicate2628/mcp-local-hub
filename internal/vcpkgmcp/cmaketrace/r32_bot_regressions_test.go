@@ -6,6 +6,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/vcpkgmcp/evidence"
 )
 
 func TestR32TraceRequiresPresentNonNullArgsArray(t *testing.T) {
@@ -32,12 +34,16 @@ var errR32ReadAfterCancel = errors.New("reader called after cancellation")
 type r32CancelAfterChunkReader struct {
 	cancel context.CancelFunc
 	reads  int
+	short  bool
 }
 
 func (r *r32CancelAfterChunkReader) Read(p []byte) (int, error) {
 	r.reads++
 	if r.reads > 1 {
 		return 0, errR32ReadAfterCancel
+	}
+	if r.short {
+		p = p[:min(len(p), 2)]
 	}
 	for i := range p {
 		p[i] = 'x'
@@ -57,6 +63,18 @@ func TestR32OversizedLineDrainStopsOnCancellation(t *testing.T) {
 	}
 	if errors.Is(err, errR32ReadAfterCancel) || reader.reads != 1 {
 		t.Fatalf("reads=%d err=%v, parser read again after cancellation", reader.reads, err)
+	}
+}
+
+func TestTraceCancellationBeforeNextSourceRead(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	// A short successful read without a newline lets one ReadSlice refill
+	// again before the parser can check the context at the line boundary.
+	reader := &r32CancelAfterChunkReader{cancel: cancel, short: true}
+	got := Trace(ctx, Args{TracePath: unusedTracePath(t)}, Deps{FS: fsReturning(io.NopCloser(reader))})
+	if reader.reads != 1 || got.Status != evidence.StatusUnknown || got.Reason != ReasonCanceled {
+		t.Fatalf("source reads=%d status=%v reason=%v, want one read and unknown/canceled", reader.reads, got.Status, got.Reason)
 	}
 }
 

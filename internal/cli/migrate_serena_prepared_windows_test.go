@@ -8,6 +8,7 @@ import (
 	"io"
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/config"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,7 +18,9 @@ import (
 // The real spec-bearing intent write needs the Windows prepared-state owner.
 // Keep this test in ordinary Windows coverage as well as applicable tagged runs.
 func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
-	intentPath := setupMigrateSerenaSupervisorRestartTest(t)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
+	intentPath := setupMigrateSerenaSupervisorRestartScenario(t, stateDir, migrateSerenaPreparedWorkspace(t, stateDir))
 
 	t.Run("reap fires BEFORE the intent write; start fires AFTER", func(t *testing.T) {
 		// Reset any intent from a prior subtest run.
@@ -50,7 +53,7 @@ func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
 		defer restoreStart()
 
 		var buf bytes.Buffer
-		if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+		if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 			t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 		}
 		if !reapCalled || !startCalled {
@@ -85,10 +88,10 @@ func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
 // runtime check, leaving the legacy clients/supervisor in place with no way to
 // run the cutover.)
 func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
 	// CATALOG is ALREADY dynamic-pool shape (daemon_template present, no
 	// daemons[]) → detectSerenaSourceState classifies it serenaSourceAlreadyMigrated.
-	seedSerenaManifest(t, manifestDir, alreadyMigratedManifestYAML)
+	seedPreparedSerenaManifestForTest(t, manifestDir, alreadyMigratedManifestYAML)
 	// RUNTIME intent is MISSING (no supervisor-intent.json seeded) → the cutover
 	// has NOT happened on this host.
 
@@ -96,7 +99,7 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 	// dir) so the install fan-out materializes a spec-bearing row and the cutover
 	// reap-first sequence (reap → install → start) fires — the strongest proof the
 	// migrate PROCEEDED rather than no-op'd.
-	ws := t.TempDir()
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, ws)
 	// Model a RUNNING supervisor (finding #3): a cutover with a live supervisor
 	// reaps it before the spec-bearing write. The no-supervisor cutover is its own
@@ -129,7 +132,7 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("catalog-dynamic-pool + runtime-missing must PROCEED with the migration; got error: %v", err)
 	}
 
@@ -161,8 +164,14 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t, migrateSerenaTestEnvOptions{canonicalRuntimeFixture: true})
-	manifestPath := seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	// Keep the exact shipped bytes in the isolated legacy catalog so a
+	// fresh daemon can verify the original hash without a test override.
+	catalog, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestPath := seedSerenaManifest(t, manifestDir, catalog)
 	before, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read seeded manifest: %v", err)
@@ -170,8 +179,11 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 
 	// Register one serena workspace so the install fans out a real
 	// runtime_spec row (proving the install path ran end-to-end).
-	ws := t.TempDir()
-	seedSerenaWorkspace(t, ws)
+	canonical, err := api.CanonicalWorkspacePath(migrateSerenaPreparedWorkspace(t, stateDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSerenaWorkspaceNoPort(t, canonical)
 	// Model a running supervisor so the cutover reaps it (finding #3).
 	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
 	// Start-support TRUE so the install/reap/start path runs on non-Windows CI too
@@ -203,7 +215,12 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	// This publisher is still alive. Reuse its actual preparation owner,
+	// but require a fresh observation of the committed launch from disk.
+	deps := defaultMigrateSerenaRunDeps()
+	installer := deps.newInstallAPI()
+	deps.newInstallAPI = func() *api.API { return installer }
+	if err := runMigrateSerenaDynamicPoolWithDeps(ctx, &buf, deps); err != nil {
 		t.Fatalf("migrate must succeed; got error: %v (out=%s)", err, buf.String())
 	}
 
@@ -233,6 +250,10 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	if !startInvoked {
 		t.Errorf("a spec-bearing migrate must start the successor supervisor after the intent write")
 	}
+	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", "")
+	if err := exercisePreparedMigrationConsumer(ctx, installer, canonical, stateDir); err != nil {
+		t.Fatalf("post-migration workspace consumer: %v", err)
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -243,10 +264,10 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
-	ws := t.TempDir()
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, ws)
 	// Model a running supervisor so the cutover reaps it (finding #3).
 	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
@@ -296,7 +317,7 @@ func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 
@@ -337,9 +358,9 @@ func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
-	ws := t.TempDir()
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, ws)
 	// Start-support TRUE so the install/reap/start path runs on non-Windows CI too
 	// (default false off Windows — finding #3). Supervisor liveness comes from the
@@ -384,7 +405,7 @@ func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T)
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("reap-first migrate must succeed (the reap clears the gate before the write); got error: %v (out=%s)", err, buf.String())
 	}
 	if !reapFiredBeforeWrite {
@@ -410,12 +431,12 @@ func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T)
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// Seed a serena workspace WITHOUT a port so the driver allocates one; after
 	// the committed install the registry must RETAIN that allocation.
-	ws := t.TempDir()
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspaceNoPort(t, ws)
 	// Model a running supervisor so the cutover reaps it (finding #3).
 	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
@@ -442,7 +463,7 @@ func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *
 	})()
 
 	var buf bytes.Buffer
-	err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+	err = runMigrateSerenaDynamicPool(ctx, &buf)
 	if err == nil {
 		t.Fatal("a post-commit start failure must surface as a migrate error")
 	}
@@ -482,10 +503,10 @@ func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *
 // to a warning and return nil (exit 0) — NOT the scary exit-1 a hard start
 // failure produces.
 func TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
-	ws := t.TempDir()
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspaceNoPort(t, ws)
 	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
 	defer stubStartSupported(t, func() bool { return true })()
@@ -513,7 +534,7 @@ func TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning(t *t
 	})()
 
 	var buf bytes.Buffer
-	err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+	err = runMigrateSerenaDynamicPool(ctx, &buf)
 	if err != nil {
 		t.Fatalf("a post-commit reconcile-ready TIMEOUT must NOT fail the migrate (it is committed); got err=%v", err)
 	}
@@ -570,10 +591,10 @@ func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir, manifestDir := migrateSerenaTestEnv(t)
-			seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+			ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+			seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
-			ws := t.TempDir()
+			ws := migrateSerenaPreparedWorkspace(t, stateDir)
 			seedSerenaWorkspaceNoPort(t, ws)
 			// The SAME probe serves the pre-reap willReap decision and the
 			// downgrade gate. (false, nil) models the no-supervisor cutover
@@ -607,7 +628,7 @@ func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.
 			})()
 
 			var buf bytes.Buffer
-			err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+			err = runMigrateSerenaDynamicPool(ctx, &buf)
 			if err == nil {
 				t.Fatal("a post-commit reconcile-ready timeout with a NOT-demonstrably-alive supervisor must fail loud, not exit 0")
 			}
@@ -653,11 +674,11 @@ func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.
 // the intent IS written (the gate passes — no supervisor), and a supervisor IS
 // started afterward (still needed to bring the dynamic-pool intent live).
 func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 	// One registered serena workspace (rooted at an existing dir, with a port) so
 	// the install fans out a spec-bearing row — hasWorkspaces is true.
-	ws := t.TempDir()
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, ws)
 	// NO supervisor running: the liveness probe reports not-running, and we do NOT
 	// hold the supervisor.lock, so the REAL install's §7.1 gate also sees no
@@ -677,7 +698,7 @@ func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("a no-supervisor cutover must succeed (write + start, no reap); got error: %v (out=%s)", err, buf.String())
 	}
 	// THE finding #3 guard: the reap is NOT called (no supervisor to reap)…
@@ -715,11 +736,11 @@ func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.
 // over the current rows), so the concurrently-registered workspace appears in the
 // committed intent's daemon rows.
 func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// One workspace registered BEFORE the migrate (the pre-window row).
-	wsBefore := t.TempDir()
+	wsBefore := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, wsBefore)
 	// Model a running supervisor so the cutover reaps it (the reap stub is where we
 	// simulate the concurrent register landing in the released-lock window).
@@ -731,7 +752,7 @@ func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *te
 	// The workspace that gets registered DURING the released-lock window. It is
 	// rooted at an existing dir so the install fan-out does not prune it as stale,
 	// and registered WITHOUT a port so the finding-#2 re-allocation must assign one.
-	wsConcurrent := t.TempDir()
+	wsConcurrent := migrateSerenaPreparedWorkspace(t, stateDir)
 
 	defer stubReconcile(t, func(ctx context.Context, w io.Writer) (*api.MigrateReport, error) {
 		return &api.MigrateReport{}, nil
@@ -748,7 +769,7 @@ func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *te
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 
@@ -800,8 +821,8 @@ func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *te
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// FIRST snapshot is EMPTY: no serena workspace registered up front → the driver
 	// computes hasWorkspaces=false, willStart=false, and (hasWorkspaces=false) never
@@ -813,7 +834,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_Recomputes
 	// RECONCILE stub (it fires after the first snapshot, before the finding-#2
 	// re-read). Rooted at an existing dir + registered without a port so the re-read
 	// re-allocation assigns one and the install fan-out does not prune it as stale.
-	wsConcurrent := t.TempDir()
+	wsConcurrent := migrateSerenaPreparedWorkspace(t, stateDir)
 	// Start-support TRUE so the post-re-read recompute + start path runs on
 	// non-Windows CI too (default false off Windows — finding #3).
 	defer stubStartSupported(t, func() bool { return true })()
@@ -833,7 +854,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_Recomputes
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 	if !reconcileInvoked {
@@ -857,13 +878,13 @@ func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_Recomputes
 }
 
 func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
 	// CATALOG is still legacy — only the runtime intent says dynamic-pool.
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// Two serena workspaces in the CURRENT registry, both rooted at existing dirs.
-	wsCovered := t.TempDir()
-	wsDrifted := t.TempDir()
+	wsCovered := migrateSerenaPreparedWorkspace(t, stateDir)
+	wsDrifted := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, wsCovered)
 	seedSerenaWorkspace(t, wsDrifted)
 
@@ -893,7 +914,7 @@ func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("drift re-fanout must succeed; got error: %v (out=%s)", err, buf.String())
 	}
 	// THE finding #2 guard: drift drives a re-fanout (install runs), NOT a no-op.
@@ -951,8 +972,8 @@ func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// FIRST snapshot is EMPTY: no serena workspace registered up front → the driver
 	// computes hasWorkspaces=false, so it never probes supervisor liveness at step 5
@@ -987,7 +1008,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t
 	// window-injection point (it runs after the first snapshot, before the re-read).
 	// Rooted at an existing dir + port-less so the re-read re-allocation assigns one
 	// and the install fan-out does not prune it.
-	wsConcurrent := t.TempDir()
+	wsConcurrent := migrateSerenaPreparedWorkspace(t, stateDir)
 	defer stubReconcile(t, func(ctx context.Context, w io.Writer) (*api.MigrateReport, error) {
 		seedSerenaWorkspaceNoPort(t, wsConcurrent)
 		return &api.MigrateReport{}, nil
@@ -1017,7 +1038,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("the late-reap cutover must succeed (the §7.1 gate must pass after the late reap); got error: %v (out=%s)", err, buf.String())
 	}
 
@@ -1060,9 +1081,9 @@ func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t
 // spec-bearing write still commits (the typed bypass token passes the §7.1 gate
 // because the held lock is the migrate's own handle).
 func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *testing.T) {
-	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
-	ws := t.TempDir()
+	ctx, stateDir, manifestDir := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifestDir, legacy2DaemonManifestYAML)
+	ws := migrateSerenaPreparedWorkspace(t, stateDir)
 	seedSerenaWorkspace(t, ws)
 	defer stubStartSupported(t, func() bool { return true })()
 	// No supervisor running → no reap; the interlock is still acquired (gated on
@@ -1094,7 +1115,7 @@ func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *test
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaDynamicPool(ctx, &buf); err != nil {
 		t.Fatalf("migrate must succeed (the bypass token clears the §7.1 gate under the caller's own lock); got error: %v (out=%s)", err, buf.String())
 	}
 	if !concurrentProbed {
@@ -1115,5 +1136,69 @@ func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *test
 	// The audit log records the verified bypass.
 	if log := readInterlockEventsLog(t, stateDir); !strings.Contains(log, "spec-bearing-write-allowed-under-caller-lock") {
 		t.Errorf("expected the verified-bypass audit event; log=%s", log)
+	}
+}
+
+func TestMigrateSerena_MaintenancePreflightRefusesWithoutStateAccess(t *testing.T) {
+	ctx := context.Background()
+	// Stop at the liveness boundary, before any Known Folder or registry use.
+	for _, test := range []struct {
+		name      string
+		running   bool
+		probeErr  error
+		errorText string
+	}{
+		{"live", true, nil, "requires a stopped supervisor"},
+		{"unknown", false, errors.New("synthetic liveness failure"), "establish a stopped supervisor"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			defer stubSupervisorRunning(t, func() (bool, error) { return test.running, test.probeErr })()
+			deps := migrateSerenaRunDeps{newInstallAPI: func() *api.API {
+				t.Fatal("refused maintenance reached prepared installation")
+				return nil
+			}}
+			cmd := newMigrateSerenaDynamicPoolCmd(deps)
+			cmd.SetArgs([]string{"--no-client-config"})
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+			if err := cmd.ExecuteContext(ctx); err == nil || !strings.Contains(err.Error(), test.errorText) {
+				t.Fatalf("liveness preflight: %v", err)
+			}
+		})
+	}
+	listener, err := api.NewListenerWithSOExclusiveContext(ctx, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := verifySerenaMaintenancePort(ctx, port); err == nil || !strings.Contains(err.Error(), "requires released port") {
+		t.Fatalf("owned occupied port was accepted: %v", err)
+	}
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifySerenaMaintenancePort(ctx, port); err != nil {
+		t.Fatalf("released port refused: %v", err)
+	}
+}
+
+func TestMigrateSerena_MaintenancePublicationClassification(t *testing.T) {
+	writerFailure := errors.New("fixture publication failed")
+	for _, scenario := range []struct {
+		name, path, accepts string
+		cause               error
+		forbids             string
+	}{
+		{"known applied", "supervisor-intent.json", "committed while the supervisor was stopped", writerFailure, "rolled back"},
+		{"pending", "", "publication outcome pending; verify current intent", errors.Join(api.ErrSerenaMaintenancePublicationPending, writerFailure), "committed"},
+		{"preflight refusal", "", "verify or publish", writerFailure, "committed"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			err := serenaMaintenancePublicationError(scenario.path, scenario.cause)
+			if !errors.Is(err, writerFailure) || !strings.Contains(err.Error(), scenario.accepts) || strings.Contains(err.Error(), scenario.forbids) {
+				t.Fatalf("wrong publication outcome: %v", err)
+			}
+		})
 	}
 }

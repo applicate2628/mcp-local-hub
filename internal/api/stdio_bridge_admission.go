@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/config"
-	"mcp-local-hub/internal/mcpcompat/readinesswire"
 	"mcp-local-hub/internal/process"
 )
 
@@ -374,7 +373,7 @@ func (a *API) admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenS
 	if existing {
 		probeCtx, cancel := context.WithTimeout(ctx, request.StartDeadline)
 		defer cancel()
-		return probeFrozenStdioBridgePort(probeCtx, request)
+		return probeFrozenStdioBridgePort(probeCtx, request, ProbeMCPReadinessContext)
 	}
 
 	probeCtx, cancel := context.WithTimeout(ctx, request.StartDeadline)
@@ -431,7 +430,7 @@ func (a *API) admitFrozenStdioBridgeRequest(ctx context.Context, request FrozenS
 	if err := waitFrozenStdioBridgePort(probeCtx, request.Port); err != nil {
 		return fmt.Errorf("stdio bridge admission: provisional %s/%s did not bind port %d: %w", request.ManifestName, request.DaemonName, request.Port, err)
 	}
-	return probeFrozenStdioBridgePort(probeCtx, request)
+	return probeFrozenStdioBridgePort(probeCtx, request, ProbeMCPStartupReadinessContext)
 }
 
 func validateFrozenStdioBridgeAdmissionRequest(request FrozenStdioBridgeAdmissionRequest) error {
@@ -498,22 +497,16 @@ func waitFrozenStdioBridgePort(ctx context.Context, port int) error {
 	}
 }
 
-func probeFrozenStdioBridgePort(ctx context.Context, request FrozenStdioBridgeAdmissionRequest) error {
+func probeFrozenStdioBridgePort(ctx context.Context, request FrozenStdioBridgeAdmissionRequest, probe func(context.Context, int) MCPReadinessResult) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	probe := singleHealthProbeContext(ctx, request.Port)
+	result := probe(ctx, request.Port)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if probe != nil && probe.OK && probe.Readiness.State == MCPReadinessReady {
+	if result.State == MCPReadinessReady {
 		return nil
 	}
-	if probe != nil && probe.Readiness.FailureID != "" {
-		return &MCPReadinessError{Result: probe.Readiness}
-	}
-	return &MCPReadinessError{Result: MCPReadinessResult{
-		SchemaVersion: "mcp-readiness-v1", State: MCPReadinessUnready, Stage: MCPReadinessStageHost,
-		FailureID: readinesswire.FailureReadinessHostUnavailable,
-	}}
+	return &MCPReadinessError{Result: result}
 }

@@ -50,6 +50,39 @@ func TestBroadcaster_UnsubscribeOnContextCancel(t *testing.T) {
 	}
 }
 
+func TestNewServer_BindsOwnAPIForEventPersistence(t *testing.T) {
+	restore := api.SetDaemonStateRootForTest(t.TempDir())
+	t.Cleanup(restore)
+	first := NewServer(Config{})
+	second := NewServer(Config{})
+	for _, server := range []*Server{first, second} {
+		t.Cleanup(server.cancelEventStreams)
+		t.Cleanup(server.events.Close)
+	}
+	if first.api == nil || second.api == nil || first.api == second.api {
+		t.Fatal("expected each server to own a separate API")
+	}
+	for i, server := range []*Server{first, second} {
+		if server.events.api != server.api {
+			t.Errorf("server %d broadcaster is missing its server API", i)
+		}
+		server.events.Publish(Event{Type: "daemon-state"})
+		server.events.Publish(Event{Type: "bulk-action"})
+		server.events.Close()
+	}
+
+	tail := first.api.ReadGUIEventLogTail(10)
+	wantTypes := []string{"daemon-state", "bulk-action", "daemon-state", "bulk-action"}
+	if len(tail) != len(wantTypes) {
+		t.Fatalf("event log length = %d, want %d", len(tail), len(wantTypes))
+	}
+	for i, want := range wantTypes {
+		if tail[i].Type != want {
+			t.Errorf("event %d type = %q, want %q", i, tail[i].Type, want)
+		}
+	}
+}
+
 // TestBroadcaster_Publish_PersistsToGUIEventLog covers G9: every
 // Publish writes a structured envelope to gui-events.log via
 // AppendGUIEventLog. The classifyEvent helper assigns source +

@@ -208,12 +208,10 @@ func (f *Flock) setFh(flag int) error {
 	return nil
 }
 
-// resetFh resets file handle:
-// - tries to close the file (ignore errors)
-// - sets fh to nil.
-func (f *Flock) resetFh() {
+// resetFh clears the handle after one close attempt and returns its error.
+func (f *Flock) resetFh() error {
 	if f.fh == nil {
-		return
+		return nil
 	}
 
 	file := f.fh
@@ -236,6 +234,7 @@ func (f *Flock) resetFh() {
 	}
 
 	f.fh = nil
+	return closeErr
 }
 
 // ensure the file handle is closed if no lock is held.
@@ -247,9 +246,9 @@ func (f *Flock) ensureFhState() {
 	f.resetFh()
 }
 
-func (f *Flock) reset() {
+func (f *Flock) reset() error {
 	f.l = false
 	f.r = false
 
-	f.resetFh()
+	return f.resetFh()
 }

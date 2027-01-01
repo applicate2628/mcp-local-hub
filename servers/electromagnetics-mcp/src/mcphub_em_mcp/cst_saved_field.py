@@ -7,6 +7,7 @@ from typing import Annotated, Literal, TypeAlias
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
 from .cst_saved_field_port import (
+    CST_PHASOR_CONVENTIONS,
     AcquisitionSettlement,
     FieldFrameCandidate,
     OwnedSessionAcquisitionError,
@@ -302,6 +303,13 @@ def _validate_batch(
             "sample_batch",
             "the activated field metadata does not match the selected frame",
         )
+    expected_field_unit = "V/m" if frame.field == "E" else "A/m"
+    if frame.field_unit != expected_field_unit or frame.time_dependence not in CST_PHASOR_CONVENTIONS:
+        raise _failure(
+            "cst_saved_field.metadata_unavailable",
+            "sample_batch",
+            "the activated field unit or time convention is unsupported",
+        )
     if (
         batch.activation_type != frame.activation_type
         or not batch.generated_header
@@ -320,6 +328,7 @@ def _success_payload(
     source: PreparedSavedFieldSource,
     frame: FieldFrameCandidate,
     batch: VendorSampleBatch,
+    transform: UnitTransform,
     product_version: str,
 ) -> dict[str, object]:
     points = [
@@ -328,6 +337,22 @@ def _success_payload(
     ]
     return {
         "schema": "mcphub.cst.saved_field_sample.v1",
+        "value_kind": "sampled_field_vector",
+        "fem_basis_coefficients": False,
+        "field": frame.field,
+        "coordinate": {
+            "input_unit": transform.input_unit,
+            "project_unit": transform.project_unit,
+            "input_to_project_scale": transform.scale,
+        },
+        "field_metadata": {
+            "field_unit": batch.metadata["field_unit"],
+            "complex_encoding": "real_imag",
+            "value_transform": "none",
+            "phasor_reference": "CST_native",
+            "time_dependence": batch.metadata["time_dependence"],
+            "time_dependence_status": batch.metadata["time_dependence_status"],
+        },
         "solver": {"product": "CST Studio Suite", "version": product_version},
         "frame": {
             "field": frame.field,
@@ -411,7 +436,7 @@ def sample_saved_field(
         )
         _validate_batch(batch, frame, len(request.points))
         result = _success_payload(
-            request, source, frame, batch, _safe_product_version(port.product_version(owned))
+            request, source, frame, batch, transform, _safe_product_version(port.product_version(owned))
         )
     except Exception as exc:
         if isinstance(exc, OwnedSessionAcquisitionError):

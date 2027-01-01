@@ -48,7 +48,7 @@ func readStateFileInodeAnchoredWithOptions(path string, requiresStrict func() bo
 	return readStateFileInodeAnchoredWithObservation(path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, parentFallbacksObserved, nil, nil)
 }
 
-func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, parentFallbacksObserved func(string, []stateReadParentFallbackObservation), ctx context.Context, b *stateFileReadBuilder) ([]byte, error) {
+func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, parentFallbacksObserved func(string, []stateReadParentFallbackObservation), ctx context.Context, b *stateFileReadBuilder, qualifyOriginal ...func(unix.Stat_t) error) ([]byte, error) {
 	if err := observedStateReadBoundary(ctx, b, "parent-open"); err != nil {
 		return nil, err
 	}
@@ -146,7 +146,7 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 	if auditFallbacks && parentFallbacksObserved != nil {
 		parentFallbacksObserved(path, parentFallbacks)
 	}
-	return readStateFileLeafFromAdmittedParentPOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b)
+	return readStateFileLeafFromAdmittedParentPOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b, qualifyOriginal...)
 }
 
 // openExistingStateReadLeafAtPOSIX opens relative to the caller's admitted
@@ -223,8 +223,8 @@ func qualifyOpenedStateReadLeafPOSIX(ctx context.Context, b *stateFileReadBuilde
 
 // readStateFileLeafFromAdmittedParentPOSIX owns only the relative leaf. The
 // caller keeps the admitted descriptor for filepath.Dir(path) open throughout.
-func readStateFileLeafFromAdmittedParentPOSIX(pfd int, path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, ctx context.Context, b *stateFileReadBuilder) ([]byte, error) {
-	return readStateFileLeafFromAdmittedParentModePOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b, false)
+func readStateFileLeafFromAdmittedParentPOSIX(pfd int, path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, ctx context.Context, b *stateFileReadBuilder, qualifyOriginal ...func(unix.Stat_t) error) ([]byte, error) {
+	return readStateFileLeafFromAdmittedParentModePOSIX(pfd, path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, ctx, b, false, qualifyOriginal...)
 }
 
 // An exact-size request compares the final byte count with fstat on this same

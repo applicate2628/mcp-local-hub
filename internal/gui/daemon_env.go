@@ -42,7 +42,6 @@ import (
 	"time"
 
 	"mcp-local-hub/internal/api"
-	"mcp-local-hub/internal/api/binary_discovery"
 	"mcp-local-hub/internal/api/daemon_env_overlay"
 	"mcp-local-hub/internal/config"
 )
@@ -368,7 +367,7 @@ func (s *Server) discoveryRefreshHandler(w http.ResponseWriter, r *http.Request)
 
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	if err := seedOverlayFromDiscoveryViaGUI(ctx, manifests, overlayPath); err != nil {
+	if err := daemon_env_overlay.SeedFromDiscovery(ctx, manifests, overlayPath, nil, ""); err != nil {
 		// The discovery seed wraps an *os.PathError embedding the absolute
 		// overlay-file path; log server-side + return a stable opaque
 		// message (G16 P2).
@@ -564,156 +563,4 @@ func (s *Server) loadAllManifestsForOverlay() ([]*config.ServerManifest, error) 
 		manifests = append(manifests, m)
 	}
 	return manifests, nil
-}
-
-// seedOverlayFromDiscoveryViaGUI mirrors the install-time seeder logic
-// (cli/install_overlay_seed.go) for the GUI's refresh path. It would be
-// ideal to share one implementation, but the install-side helper lives
-// in package cli and depending on cli from gui would create a cycle. The
-// duplication is intentional + small.
-//
-// Error-handling divergence from the CLI sibling (deliberate, P3
-// deep-review finding): cli.seedOverlayFromDiscovery is a best-effort
-// POST-install hook — a Discover failure there degrades to "no rows
-// written" rather than aborting the install the operator already
-// committed to. This GUI path backs an explicit operator-triggered
-// "refresh" action (/api/discovery/refresh); silently reporting success
-// on a partial scan (e.g. the 30s handler timeout firing mid-walk and
-// cancelling ctx) would mask the failure from the very operator who
-// asked for it. So a Discover error here is surfaced as a returned
-// error — same shape the handler's existing writeAPIErrorRedacted path
-// already expects for DISCOVERY_FAILED.
-func seedOverlayFromDiscoveryViaGUI(ctx context.Context, manifests []*config.ServerManifest, overlayPath string) error {
-	binaryToServers := map[string][]string{}
-	for _, m := range manifests {
-		if m == nil {
-			continue
-		}
-		for _, b := range m.RequiredBinaries {
-			binaryToServers[b] = append(binaryToServers[b], m.Name)
-		}
-		for _, lang := range m.Languages {
-			for _, b := range lang.RequiredBinaries {
-				binaryToServers[b] = append(binaryToServers[b], m.Name)
-			}
-		}
-	}
-	if len(binaryToServers) == 0 {
-		return nil
-	}
-	allBinaries := make([]string, 0, len(binaryToServers))
-	for b := range binaryToServers {
-		allBinaries = append(allBinaries, b)
-	}
-	sort.Strings(allBinaries)
-
-	start := time.Now()
-	found, discoverErr := binary_discovery.Discover(ctx, allBinaries, binary_discovery.DefaultHints())
-	if discoverErr != nil {
-		// Surface the error/cancellation rather than silently reporting
-		// success on a partial PATH overlay (P3 deep-review finding —
-		// failure-transparency: a partial/failed discovery must be visible
-		// to the operator who triggered this refresh, not masked as
-		// success). Log server-side first so the audit trail records the
-		// scan duration + partial hit count even though the caller aborts.
-		_ = api.LogHubMcpEvent("warn", "binary-discovery-failed", map[string]any{
-			"error":            discoverErr.Error(),
-			"scan_duration_ms": time.Since(start).Milliseconds(),
-			"manifest_count":   len(manifests),
-			"binary_count":     len(allBinaries),
-			"trigger":          "gui-refresh",
-		})
-		return fmt.Errorf("binary discovery scan: %w", discoverErr)
-	}
-	_ = api.LogHubMcpEvent("info", "binary-discovery-ran", map[string]any{
-		"scan_duration_ms": time.Since(start).Milliseconds(),
-		"manifest_count":   len(manifests),
-		"binary_count":     len(allBinaries),
-		"trigger":          "gui-refresh",
-	})
-
-	type assignment struct {
-		taskName, binDir, binary, server string
-	}
-	var assignments []assignment
-	for _, m := range manifests {
-		if m == nil {
-			continue
-		}
-		dnames := manifestDaemonNamesForGUI(m)
-		for _, b := range m.RequiredBinaries {
-			abs := found[b]
-			if abs == "" {
-				continue
-			}
-			binDir := filepath.Dir(abs)
-			for _, dn := range dnames {
-				assignments = append(assignments, assignment{
-					taskName: fmt.Sprintf(`\mcp-local-hub-%s-%s`, m.Name, dn),
-					binDir:   binDir,
-					binary:   b,
-					server:   m.Name,
-				})
-			}
-		}
-	}
-	if len(assignments) == 0 {
-		return nil
-	}
-	return daemon_env_overlay.WriteOverlay(overlayPath, func(o *daemon_env_overlay.Overlay) error {
-		now := time.Now().UTC().Format(time.RFC3339Nano)
-		for _, a := range assignments {
-			key := daemon_env_overlay.NormalizeOverlayKey(a.taskName)
-			existing, present := o.Daemons[key]
-			if present && existing.Source == "operator" {
-				_ = api.LogHubMcpEvent("info", "daemon-env-overlay-skipped-operator-override", map[string]any{
-					"task_name": key,
-					"binary":    a.binary,
-					"server":    a.server,
-					"trigger":   "gui-refresh",
-				})
-				continue
-			}
-			env := map[string]string{}
-			if existing.Env != nil {
-				for k, v := range existing.Env {
-					env[k] = v
-				}
-			}
-			// Uppercase "PATH" — see install_overlay_seed.go for the
-			// case-sensitivity rationale. POSIX merges by exact case;
-			// `Path` would not override the inherited `PATH` and the
-			// discovered bin directory would not reach the daemon's env.
-			env["PATH"] = a.binDir + string(os.PathListSeparator) + "${parent_path}"
-			o.Daemons[key] = daemon_env_overlay.DaemonRow{
-				Env:          env,
-				Source:       "auto-discovery",
-				DiscoveredAt: now,
-			}
-		}
-		return nil
-	})
-}
-
-func manifestDaemonNamesForGUI(m *config.ServerManifest) []string {
-	if m == nil {
-		return nil
-	}
-	if len(m.Daemons) == 0 {
-		return []string{"default"}
-	}
-	out := make([]string, 0, len(m.Daemons))
-	seen := map[string]struct{}{}
-	for _, d := range m.Daemons {
-		name := d.Name
-		if name == "" {
-			name = "default"
-		}
-		if _, dup := seen[name]; dup {
-			continue
-		}
-		seen[name] = struct{}{}
-		out = append(out, name)
-	}
-	return out
 }

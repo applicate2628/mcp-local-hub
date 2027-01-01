@@ -52,7 +52,7 @@ func withExistingLockedConfigWindows(ctx context.Context, path string, maxBytes 
 		return err
 	}
 
-	exists, parent, err := secureConfigLockParentPolicyObserved(ctx, dir, false, existingWindowsLockedConfigVisitor(ctx, path, maxBytes, visit))
+	exists, parent, err := observeStrictExistingConfigParent(ctx, dir, existingWindowsLockedConfigVisitor(ctx, path, maxBytes, visit))
 	if err == nil {
 		err = parent.Validate(ctx, dir, false)
 	}

@@ -8,13 +8,29 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
 )
 
-var registerSupervisorReconcileFn = DialSupervisorIPCReconcile
+// Optional injected transport. A live supervised mutation always uses
+// the original authenticated generation. Offline work cannot adopt a
+// supervisor that appeared between validation and sending a request.
+var registerSupervisorReconcileFn func(context.Context, bool) (ReconcileResponse, error)
+
+func registrationReconcileFallback(offline bool) func(context.Context, bool) (ReconcileResponse, error) {
+	if registerSupervisorReconcileFn != nil {
+		return registerSupervisorReconcileFn
+	}
+	if offline {
+		return func(context.Context, bool) (ReconcileResponse, error) {
+			return ReconcileResponse{}, ErrSupervisorIPCUnavailable
+		}
+	}
+	return DialSupervisorIPCReconcile
+}
 
 // LSPTaskNameForWorkspaceLanguage returns the bare task identity used by
 // registry rows and legacy scheduler tasks for one workspace-scoped LSP proxy.
@@ -47,7 +63,7 @@ func normalizeSupervisorPostWriteDeps(a *API, provided supervisorPostWriteDeps) 
 	resolved := supervisorPostWriteDeps{
 		upsertIntent:       a.upsertLSPSupervisorIntent,
 		writeRunningIntent: a.writeRegisterRunningIntentForTask,
-		reconcile:          registerSupervisorReconcileFn,
+		reconcile:          registrationReconcileFallback(true),
 		readiness:          proxyReadinessFn,
 	}
 	if provided.upsertIntent != nil {
@@ -81,10 +97,11 @@ func enrollSupervisorIntentUndo(transaction *registrationTransaction, label stri
 func BuildSupervisorDaemonForLSP(entry WorkspaceEntry, mcphubBinaryPath string) SupervisorDaemon {
 	taskName := LSPIntentTaskNameForWorkspaceLanguage(entry.WorkspaceKey, entry.Language)
 	return SupervisorDaemon{
-		TaskName: taskName,
-		Server:   "mcp-language-server",
-		Daemon:   fmt.Sprintf("lsp-%s-%s", entry.WorkspaceKey, entry.Language),
-		Command:  mcphubBinaryPath,
+		LSPRegistrationID: entry.LSPRegistrationID,
+		TaskName:          taskName,
+		Server:            "mcp-language-server",
+		Daemon:            fmt.Sprintf("lsp-%s-%s", entry.WorkspaceKey, entry.Language),
+		Command:           mcphubBinaryPath,
 		Args: []string{
 			"daemon", "workspace-proxy",
 			"--port", fmt.Sprintf("%d", entry.Port),
@@ -228,16 +245,6 @@ func lspDescriptorArgValue(args []string, flag string) string {
 	return ""
 }
 
-func killObservedLiveLSPProxy(port int, taskName string, observedLive bool) error {
-	if !observedLive || port <= 0 || killByPortFn == nil {
-		return nil
-	}
-	if err := killByPortFn(port, 5*time.Second); err != nil {
-		return fmt.Errorf("kill legacy LSP proxy on port %d (task %s): %w", port, taskName, err)
-	}
-	return nil
-}
-
 func (a *API) registerOneLanguageSupervised(
 	m *config.ServerManifest,
 	spec config.LanguageSpec,
@@ -250,6 +257,9 @@ func (a *API) registerOneLanguageSupervised(
 	w io.Writer,
 	transaction *registrationTransaction,
 ) (result registeredLanguageResult, err error) {
+	if err := transaction.checkLSPMutation(); err != nil {
+		return registeredLanguageResult{}, err
+	}
 	unlock, err := reg.Lock()
 	if err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("acquire registry lock: %w", err)
@@ -259,9 +269,23 @@ func (a *API) registerOneLanguageSupervised(
 		return registeredLanguageResult{}, fmt.Errorf("load registry: %w", err)
 	}
 
+	if err := reg.checkLSPRegistrationProject(wsKey, canonical, opts.projectSelector); err != nil {
+		return registeredLanguageResult{}, err
+	}
+	if err := reg.checkLSPProjectEnrollment(wsKey, lang, opts.projectSelector); err != nil {
+		return registeredLanguageResult{}, err
+	}
 	prior, had := reg.Get(wsKey, lang)
+	selector := opts.projectSelector
 	var port int
 	if had {
+		if selector != "" {
+			if err := registrationStoredWorkspaceMatches(prior.TaskName, prior.WorkspacePath, canonical); err != nil {
+				return registeredLanguageResult{}, err
+			}
+		} else {
+			selector = prior.ProjectSelector
+		}
 		port = prior.Port
 	} else {
 		p, err := AllocatePort(reg, *m.PortPool)
@@ -280,26 +304,79 @@ func (a *API) registerOneLanguageSupervised(
 	}
 
 	var priorXML []byte
-	if xml, err := sch.ExportXML(taskName); err == nil {
+	if !had && selector != "" {
+		if err := checkNewLSPProjectRegistration(sch, wsKey, lang); err != nil {
+			return registeredLanguageResult{}, err
+		}
+	} else if xml, err := sch.ExportXML(taskName); err == nil {
 		priorXML = xml
 	} else if !errors.Is(err, scheduler.ErrTaskNotFound) {
 		return registeredLanguageResult{}, fmt.Errorf("export prior task %s: %w", taskName, err)
 	}
-	capturedTaskName := taskName
-	capturedPriorXML := priorXML
-	capturedPort := port
-	legacyTaskTouched := false
-	transaction.AddCompensation("restore supervised legacy task "+capturedTaskName, func() error {
-		if !legacyTaskTouched {
-			return nil
+	var unverifiedRollbackStop error
+	if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+		return registeredLanguageResult{}, err
+	}
+	var borrowed borrowedLSPListener
+	if had || len(priorXML) > 0 {
+		expected := BuildSupervisorDaemonForLSP(prior, canonicalExe)
+		existing, found, stopped, err := supervisorRegistrationDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang))
+		if err != nil {
+			return registeredLanguageResult{}, err
 		}
-		var joined error
-		if capturedPort > 0 {
-			if killErr := killByPortFn(capturedPort, 5*time.Second); killErr != nil {
-				joined = errors.Join(joined, fmt.Errorf("kill replacement proxy on port %d: %w", capturedPort, killErr))
+		if !found {
+			if err := transaction.checkLSPMutation(); err != nil {
+				return registeredLanguageResult{}, err
+			}
+			if err := settleLegacyRegistrationProxy(sch, taskName, canonical, lang, port); err != nil {
+				return registeredLanguageResult{}, err
+			}
+		} else {
+			if err := validateRegistrationDescriptor(existing, canonical, lang, port); err != nil {
+				return registeredLanguageResult{}, err
+			}
+			pid, occupied, probeErr := stopPortPIDProbe(port)
+			if probeErr != nil {
+				return registeredLanguageResult{}, fmt.Errorf("%w for %s: observe listener: %w", errBorrowedLSPListenerUnverified, taskName, probeErr)
+			}
+			if occupied {
+				if !had || prior.LSPRegistrationID == "" || prior.Backend != spec.Backend || stopped || supervisorIntentTargetFingerprint(&existing) != supervisorIntentTargetFingerprint(&expected) {
+					return registeredLanguageResult{}, fmt.Errorf("%w for %s: persisted registration, running intent or descriptor differs", errBorrowedLSPListenerUnverified, taskName)
+				}
+				// The supervisor status exchange must not wait under the registry lock.
+				if err := transaction.Release(lockToken); err != nil {
+					return registeredLanguageResult{}, fmt.Errorf("release supervised registry lock before listener verification: %w", err)
+				}
+				borrowed, err = observeBorrowedLSPListener(expected, pid)
+				if err != nil {
+					return registeredLanguageResult{}, err
+				}
+				unlock, err = reg.Lock()
+				if err != nil {
+					return registeredLanguageResult{}, fmt.Errorf("re-acquire registry lock after listener verification: %w", err)
+				}
+				lockToken = transaction.AddFinalizer("release supervised registry lock after listener verification for "+wsKey+"/"+lang, unlock)
+				if err := reg.Load(); err != nil {
+					return registeredLanguageResult{}, fmt.Errorf("reload registry after listener verification: %w", err)
+				}
+				if err := reg.checkLSPRegistrationContinuation(prior); err != nil {
+					return registeredLanguageResult{}, err
+				}
+				prior, err = reg.registrationRegistryRow(prior)
+				if err != nil {
+					return registeredLanguageResult{}, err
+				}
 			}
 		}
-		if len(capturedPriorXML) > 0 {
+	}
+	if borrowed.pid == 0 {
+		capturedTaskName := taskName
+		capturedPriorXML := priorXML
+		transaction.AddCompensation("restore supervised legacy task "+capturedTaskName, func() error {
+			if len(capturedPriorXML) == 0 || unverifiedRollbackStop != nil {
+				return nil
+			}
+			var joined error
 			if importErr := sch.ImportXML(capturedTaskName, capturedPriorXML); importErr != nil {
 				joined = errors.Join(joined, fmt.Errorf("restore prior task %s: %w", capturedTaskName, importErr))
 			}
@@ -309,21 +386,11 @@ func (a *API) registerOneLanguageSupervised(
 			if joined == nil {
 				fmt.Fprintf(w, "  rollback: restored + restarted scheduler task %s\n", capturedTaskName)
 			}
+			return joined
+		})
+		if err := sch.Delete(taskName); err != nil && !errors.Is(err, scheduler.ErrTaskNotFound) {
+			return registeredLanguageResult{}, fmt.Errorf("delete legacy task %s before supervised promote: %w", taskName, err)
 		}
-		return joined
-	})
-	if (had || len(priorXML) > 0) && port > 0 {
-		legacyTaskTouched = true
-		legacyPortReady := proxyReadinessFn(port, lspExistingProxyProbeTimeout) == nil
-		if err := killObservedLiveLSPProxy(port, taskName, legacyPortReady); err != nil {
-			return registeredLanguageResult{}, err
-		}
-	}
-	if len(priorXML) > 0 {
-		legacyTaskTouched = true
-	}
-	if err := sch.Delete(taskName); err != nil && !errors.Is(err, scheduler.ErrTaskNotFound) {
-		return registeredLanguageResult{}, fmt.Errorf("delete legacy task %s before supervised promote: %w", taskName, err)
 	}
 
 	entryNameByClient := map[string]string{}
@@ -346,34 +413,49 @@ func (a *API) registerOneLanguageSupervised(
 	if had {
 		weeklyRefresh = prior.WeeklyRefresh
 	}
-	composedEntry := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      lang,
-		Backend:       spec.Backend,
-		Port:          port,
-		TaskName:      taskName,
-		ClientEntries: entryNameByClient,
-		WeeklyRefresh: weeklyRefresh,
-		Lifecycle:     LifecycleConfigured,
+	if err := reg.checkLSPRegistrationProject(wsKey, canonical, selector); err != nil {
+		return registeredLanguageResult{}, err
 	}
-	capturedRegKey := wsKey
-	capturedRegLang := lang
-	capturedHad := had
-	capturedPrior := prior
-	transaction.AddCompensation("restore supervised registry row "+capturedRegKey+"/"+capturedRegLang, func() error {
+	composedEntry := WorkspaceEntry{
+		WorkspaceKey:    wsKey,
+		WorkspacePath:   canonical,
+		ProjectSelector: prior.ProjectSelector,
+		Language:        lang,
+		Backend:         spec.Backend,
+		Port:            port,
+		TaskName:        taskName,
+		ClientEntries:   entryNameByClient,
+		WeeklyRefresh:   weeklyRefresh,
+		Lifecycle:       LifecycleConfigured,
+	}
+	var registryChange registrationRegistryRowChange
+	if borrowed.pid != 0 {
+		// Client entries change, but the listener and its registration incarnation remain the same.
+		composedEntry = prior
+		composedEntry.ClientEntries = entryNameByClient
+		registryChange = registrationRegistryRowChange{prior: cloneRegistryRow(prior), hadPrior: true}
+	} else {
+		registryChange = beginRegistrationRegistryRowChange(&composedEntry, prior, had)
+	}
+	transaction.AddCompensation("restore supervised registry row "+wsKey+"/"+lang, func() error {
+		if unverifiedRollbackStop != nil {
+			return nil
+		}
 		// The client-update phase can hold a second registry lock when it fails.
 		// This rollback re-enters the registry through TryLock, so release that
 		// owned lock first while leaving the transaction's unrelated finalizers
 		// and compensations in their existing order.
 		releaseErr := transaction.Release(lockToken)
-		restoreErr := restoreRegistryRowForRollback(reg.path, capturedRegKey, capturedRegLang, capturedPrior, capturedHad)
+		restoreErr := registryChange.rollback(NewRegistry(reg.path))
 		return errors.Join(releaseErr, restoreErr)
 	})
 	if err := reg.PutLSP(composedEntry); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("register: composed LSP-row write rejected: %w", err)
 	}
-	if err := reg.Save(); err != nil {
+	if err := transaction.checkLSPMutation(); err != nil {
+		return registeredLanguageResult{}, err
+	}
+	if err := registryChange.save(reg, composedEntry); err != nil {
 		return registeredLanguageResult{}, fmt.Errorf("persist registry: %w", err)
 	}
 	if err := transaction.Release(lockToken); err != nil {
@@ -442,18 +524,22 @@ func (a *API) registerOneLanguageSupervised(
 		)
 		return result, finishErr
 	}
-	if _, ok := reg.Get(wsKey, lang); !ok {
-		result, finishErr, _ := finishSupervisedPhase3(
-			fmt.Errorf("registry entry disappeared before client updates for %s/%s", wsKey, lang), nil,
-			registryOnlyCommitted, registryOnlyPending,
-		)
+	if err := reg.checkRegistrationRegistryContinuation(composedEntry); err != nil {
+		result, finishErr, _ := finishSupervisedPhase3(err, nil, registryOnlyCommitted, registryOnlyPending)
+		return result, finishErr
+	}
+	if err := transaction.checkLSPMutation(); err != nil {
+		result, finishErr, _ := finishSupervisedPhase3(err, nil, registryOnlyCommitted, registryOnlyPending)
 		return result, finishErr
 	}
 	provisionalReceipts, err := writeRegisteredClientEntries(bindings, allClients, entryNameByClient, port, lang, w, transaction)
 	var forwardErr *RegisterForwardCommittedError
 	if err != nil {
 		isForward := errors.As(err, &forwardErr)
-		persistedCandidate, persistErr := persistRegistrationForwardReceipts(reg, composedEntry, prior, had, provisionalReceipts)
+		persistedCandidate, persistErr := composedEntry, transaction.checkLSPMutation()
+		if persistErr == nil {
+			persistedCandidate, persistErr = persistRegistrationForwardReceipts(reg, composedEntry, &registryChange, provisionalReceipts)
+		}
 		if persistErr == nil {
 			lastPersistedEntry = persistedCandidate
 		}
@@ -502,66 +588,103 @@ func (a *API) registerOneLanguageSupervised(
 		return forwardResult("normalize supervised post-write dependencies", errors.New("supervised register post-write dependencies were not normalized"))
 	}
 
-	restoreIntent, err := postWrite.upsertIntent(composedEntry, canonicalExe)
-	enrollSupervisorIntentUndo(
-		transaction,
-		"restore supervised intent "+LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
-		restoreIntent,
-	)
-	if err != nil {
-		if isAppliedLockReleaseUnconfirmed(err) {
-			return newRegisterForwardReleaseError(
-				"supervisor-intent", "descriptor-release",
-				registeredLanguageResult{Entry: composedEntry, Receipts: provisionalReceipts},
-				[]string{"registry-row", "client-write-prefix", "supervisor-intent"},
-				[]string{"running-intent-clear", "reconcile", "readiness", "direct-cleanup"}, forwardPrimary(), err,
-			)
-		}
-		return forwardResult("upsert supervisor intent", err)
+	if err := verifyProjectBindingRoot(canonical, selector); err != nil {
+		return forwardResult("verify project binding before supervisor intent", err)
 	}
-	if canonicalTaskName, err := postWrite.writeRunningIntent(
-		taskName,
-		transaction.AddCompensation,
-	); err != nil {
-		intentErr := fmt.Errorf("clear register stop for %s before supervisor reconcile: %w", canonicalTaskName, err)
-		if isAppliedLockReleaseUnconfirmed(intentErr) {
-			return newRegisterForwardReleaseError(
-				"supervisor-intent", "running-intent-release",
-				registeredLanguageResult{Entry: composedEntry, Receipts: provisionalReceipts},
-				[]string{"registry-row", "client-write-prefix", "supervisor-intent", "running-intent-clear"},
-				[]string{"reconcile", "readiness", "direct-cleanup"}, forwardPrimary(), intentErr,
-			)
+	if borrowed.pid == 0 {
+		if err := transaction.checkLSPMutation(); err != nil {
+			return forwardResult("verify supervisor generation", err)
 		}
-		return forwardResult("write running intent", intentErr)
-	}
-	// The reconcile may spawn the replacement and then return an error. Arm the
-	// no-op-safe kill before invoking it, after the running-intent restoration
-	// participant, so rollback first stops the possible replacement and then
-	// restores the exact prior stop state.
-	transaction.AddCompensation("kill possible supervised proxy "+taskName, func() error {
-		if port > 0 {
-			if killErr := killByPortFn(port, 5*time.Second); killErr != nil {
-				return fmt.Errorf("kill possible supervised proxy on port %d: %w", port, killErr)
+		restoreIntent, err := postWrite.upsertIntent(composedEntry, canonicalExe)
+		enrollSupervisorIntentUndo(
+			transaction,
+			"restore supervised intent "+LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
+			retainRegistrationOnUnverifiedStop(restoreIntent, &unverifiedRollbackStop),
+		)
+		if err != nil {
+			if isAppliedLockReleaseUnconfirmed(err) {
+				return newRegisterForwardReleaseError(
+					"supervisor-intent", "descriptor-release",
+					registeredLanguageResult{Entry: composedEntry, Receipts: provisionalReceipts},
+					[]string{"registry-row", "client-write-prefix", "supervisor-intent"},
+					[]string{"running-intent-clear", "reconcile", "readiness", "direct-cleanup"}, forwardPrimary(), err,
+				)
 			}
+			return forwardResult("upsert supervisor intent", err)
 		}
-		return nil
-	})
-	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
-	defer cancel()
-	// Stop is cleared (above) — the daemon is now spawn-desired. From here the
-	// reconcile can bind the port, so the rollback must own a port kill.
-	if _, err := postWrite.reconcile(ctx, true); err != nil {
-		return forwardResult("reconcile supervisor", fmt.Errorf("supervisor reconcile after LSP intent write: %w", err))
+		if err := transaction.checkLSPMutation(); err != nil {
+			return forwardResult("verify supervisor generation", err)
+		}
+		if canonicalTaskName, err := postWrite.writeRunningIntent(
+			taskName,
+			func(label string, undo compensation) {
+				transaction.AddCompensation(label, retainRegistrationOnUnverifiedStop(undo, &unverifiedRollbackStop))
+			},
+		); err != nil {
+			intentErr := fmt.Errorf("clear register stop for %s before supervisor reconcile: %w", canonicalTaskName, err)
+			if isAppliedLockReleaseUnconfirmed(intentErr) {
+				return newRegisterForwardReleaseError(
+					"supervisor-intent", "running-intent-release",
+					registeredLanguageResult{Entry: composedEntry, Receipts: provisionalReceipts},
+					[]string{"registry-row", "client-write-prefix", "supervisor-intent", "running-intent-clear"},
+					[]string{"reconcile", "readiness", "direct-cleanup"}, forwardPrimary(), intentErr,
+				)
+			}
+			return forwardResult("write running intent", intentErr)
+		}
+		// The reconcile may have launched the descriptor even when returning an
+		// error. Rollback may settle only that exact descriptor through its owner.
+		if err := transaction.checkLSPMutation(); err != nil {
+			return forwardResult("verify supervisor generation", err)
+		}
+		launched := BuildSupervisorDaemonForLSP(composedEntry, canonicalExe)
+		transaction.AddCompensation("settle possible supervised proxy "+taskName, func() error {
+			unverifiedRollbackStop = settleOptionalRegistrationDescriptor(launched, transaction.lspOwner)
+			return unverifiedRollbackStop
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
+		defer cancel()
+		if _, err := transaction.lspOwner.reconcile(ctx, postWrite.reconcile); err != nil {
+			return forwardResult("reconcile supervisor", fmt.Errorf("supervisor reconcile after LSP intent write: %w", err))
+		}
 	}
 	if err := postWrite.readiness(port, 10*time.Second); err != nil {
 		return forwardResult("verify proxy readiness", fmt.Errorf("proxy readiness on port %d: %w", port, err))
 	}
-	transaction.AddSuccessOutput(
-		"supervised proxy started "+LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
-		w,
-		"✓ Supervisor-managed LSP proxy started: %s\n",
-		LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
-	)
+	if borrowed.pid != 0 {
+		if current, err := observeBorrowedLSPListener(BuildSupervisorDaemonForLSP(composedEntry, canonicalExe), borrowed.pid); err != nil || current != borrowed {
+			if err == nil {
+				err = fmt.Errorf("%w for %s: listener changed during registration", errBorrowedLSPListenerUnverified, taskName)
+			}
+			return forwardResult("verify existing supervised listener after readiness", err)
+		}
+	}
+	if err := transaction.checkLSPMutation(); err != nil {
+		return forwardResult("verify supervisor generation", err)
+	}
+	boundEntry, err := publishLSPProjectBindingAfterReadiness(reg.path, composedEntry, selector, &registryChange)
+	if err != nil {
+		if IsAppliedLockReleaseUnconfirmed(err) {
+			return newRegisterForwardReleaseError(
+				"workspace-registry", "project-binding-release",
+				registeredLanguageResult{Entry: boundEntry, Receipts: provisionalReceipts},
+				[]string{"registry-row", "client-writes", "supervisor-intent", "running-intent-clear", "reconcile", "readiness", "project-binding"},
+				[]string{"direct-cleanup"}, forwardPrimary(), err,
+			)
+		}
+		return forwardResult("publish project binding", err)
+	}
+	composedEntry = boundEntry
+	if borrowed.pid != 0 {
+		transaction.AddSuccessOutput("supervised proxy reused "+taskName, w, "✓ Reused running supervisor-managed LSP proxy: %s\n", LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang))
+	} else {
+		transaction.AddSuccessOutput(
+			"supervised proxy started "+LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
+			w,
+			"✓ Supervisor-managed LSP proxy started: %s\n",
+			LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang),
+		)
+	}
 	if forwardErr != nil {
 		return registeredLanguageResult{Entry: composedEntry, Receipts: provisionalReceipts}, forwardErr
 	}
@@ -628,11 +751,11 @@ func (a *API) upsertLSPSupervisorIntent(entry WorkspaceEntry, mcphubBinaryPath s
 	priorArtifacts := supervisorStopArtifactsForTask(desired, descriptor.TaskName)
 	if replaced {
 		undo = func() error {
-			return upsertSupervisorIntentDescriptorAndStop(intentPath, priorDescriptor, priorArtifacts)
+			return upsertSupervisorIntentDescriptorAndStop(intentPath, priorDescriptor, priorArtifacts, requireRegistrationDescriptorMatch(descriptor))
 		}
 	} else {
 		undo = func() error {
-			return removeSupervisorIntentDescriptorAndStop(intentPath, descriptor.TaskName, !existed, priorArtifacts)
+			return removeSupervisorIntentDescriptorAndStop(intentPath, descriptor.TaskName, !existed, priorArtifacts, requireRegistrationDescriptorMatch(descriptor))
 		}
 	}
 	if err := writeSupervisorIntentLockHeld(intentPath, desired); err != nil {
@@ -673,135 +796,398 @@ func lspSupervisorIntentDescriptorExists(wsKey, lang string) (exists bool, err e
 	return false, nil
 }
 
-func (a *API) removeLSPSupervisorIntent(wsKey, lang string) (compensation, bool, error) {
-	return a.removeSupervisorIntentDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(wsKey, lang))
+var errRegistrationProxyUnsettled = errors.New("registration proxy stop is unverified")
+
+func requireRegistrationPortVacant(task string, port int) error {
+	if err := requireVacantStopPort(port); err != nil {
+		return fmt.Errorf("%w for %s: %w", errRegistrationProxyUnsettled, task, err)
+	}
+	return nil
 }
 
-// RemoveSerenaSupervisorIntentForWorkspace removes the supervisor-owned Serena
-// per-workspace descriptor that pairs with a removed Serena registry row and
-// nudges a running supervisor to reconcile immediately. A live-supervisor
-// reconcile failure restores the descriptor and any matching stop tombstone so
-// the failed unregister is reversible.
+func registrationStoredWorkspaceMatches(task, stored, requested string) error {
+	path, err := CanonicalWorkspacePathForCleanup(stored)
+	if err != nil || path != requested {
+		return fmt.Errorf("%w for %s: stored registration workspace differs from the requested workspace", errRegistrationProxyUnsettled, task)
+	}
+	return nil
+}
+
+func settleLegacyRegistrationProxy(sch any, task, workspace, lang string, port int) error {
+	if port == 0 {
+		return nil
+	}
+	pid, occupied, err := stopPortPIDProbe(port)
+	if err != nil {
+		return fmt.Errorf("%w for %s: observe port %d: %w", errRegistrationProxyUnsettled, task, port, err)
+	}
+	if !occupied {
+		return nil
+	}
+	owner, available := sch.(scheduler.OwnedWorkspaceTaskStopper)
+	if !available {
+		return fmt.Errorf("%w for %s: port %d has listener PID %d and the scheduler owner is unavailable", errRegistrationProxyUnsettled, task, port, pid)
+	}
+	executable, err := canonicalMcphubPath()
+	if err != nil {
+		return fmt.Errorf("%w for %s: resolve registered executable: %w", errRegistrationProxyUnsettled, task, err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
+	defer cancel()
+	expected := scheduler.TaskSpec{
+		Name:       task,
+		Command:    executable,
+		WorkingDir: workspace,
+		Args:       []string{"daemon", "workspace-proxy", "--port", fmt.Sprint(port), "--workspace", workspace, "--language", lang},
+	}
+	if err := owner.StopOwnedWorkspaceTask(ctx, expected); err != nil {
+		return fmt.Errorf("%w for %s: scheduler owner: %w", errRegistrationProxyUnsettled, task, err)
+	}
+	return requireRegistrationPortVacant(task, port)
+}
+
+// RemoveSerenaSupervisorIntentForWorkspace settles and removes only the
+// descriptor bound to the workspace. The caller owns the registry deletion.
 func (a *API) RemoveSerenaSupervisorIntentForWorkspace(workspacePath string) (bool, error) {
 	taskName := SerenaTaskNameForWorkspace(workspacePath)
-	descriptor, found, err := supervisorIntentDescriptorForTask(taskName)
-	if err != nil || !found {
-		return false, err
-	}
-	// Resolve the EFFECTIVE port through the owner, not the raw descriptor.Port: a
-	// legacy Port=0 serena-proxy row still binds the `--port` from its argv (F5 no
-	// longer persists it into the field), so keying the pre-removal force-kill on the
-	// raw field would skip the kill for exactly that row — the descriptor is removed
-	// but the live child keeps squatting its port → the lost-own-child class this PR
-	// closes elsewhere (bot PR #505 r5 completeness sweep; mirrors daemon_recover.go).
-	if port, ok := EffectiveDaemonPort(descriptor); ok && port != 0 && forceKillByPortFn != nil {
-		outcome, killErr := forceKillByPortFn(port, 5*time.Second)
-		if killErr != nil && outcome != portKillNoListener && outcome != portKillIdentityMismatch {
-			return false, fmt.Errorf("kill live serena proxy on port %d before removing %s: %w", port, taskName, killErr)
-		}
-	}
-	restoreSupervisorIntent, removed, err := a.removeSupervisorIntentDescriptorForTask(taskName)
+	restore, removed, err := a.removeSupervisorIntentDescriptorForTask(taskName, workspacePath, SerenaLanguageSentinel, 0)
 	if err != nil || !removed {
 		return removed, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
-	_, err = registerSupervisorReconcileFn(ctx, true)
-	cancel()
-	if err != nil {
-		if !errors.Is(err, ErrSupervisorIPCUnavailable) {
-			restoreErr := error(nil)
-			if restoreSupervisorIntent != nil {
-				restoreErr = restoreSupervisorIntent()
-			}
-			return true, errors.Join(
-				fmt.Errorf("supervisor reconcile after removing %s failed while supervisor is alive; retry unregister: %w", taskName, err),
-				labeledTransactionError("compensation", "restore supervisor intent "+taskName, restoreErr),
-			)
-		}
-		// ErrSupervisorIPCUnavailable does NOT by itself mean the teardown is
-		// durable. The error fires for BOTH "no supervisor at all" (benign — the
-		// on-disk descriptor removal is final, nothing respawns the daemon) AND
-		// "a supervisor holds supervisor.lock but its IPC listener is wedged"
-		// (dangerous — that live supervisor still has the now-removed descriptor
-		// in memory, so its reaper keeps or respawns the orphaned Serena daemon,
-		// while the caller proceeds to delete the registry row; on retry there is
-		// no row left to drive the paired teardown). Probe the flock-authoritative
-		// lock owner to tell the two apart — the SAME live-owner probe seam
-		// demoteIPCUnavailableWhenOwnerAlive uses on the removed-target kill path.
-		// Unlike the install nudge we do NOT start the autostart owner here: this
-		// is a teardown, not a bring-up, so there is no owner to start.
-		if alive, pid, probeErr := serenaSupervisorOwnerAliveOnIPCUnavailable(); probeErr != nil || alive {
-			restoreErr := error(nil)
-			if restoreSupervisorIntent != nil {
-				restoreErr = restoreSupervisorIntent()
-			}
-			if probeErr != nil {
-				// Cannot resolve / probe the lock owner → unknown liveness. A live
-				// wedged supervisor is the dangerous case, so fail closed: restore
-				// the descriptor and make the caller retry rather than orphan a daemon.
-				return true, errors.Join(
-					fmt.Errorf("supervisor reconcile after removing %s reported IPC unavailable and the lock-owner probe failed (%v); resolve the supervisor state then retry unregister: %w", taskName, probeErr, err),
-					labeledTransactionError("compensation", "restore supervisor intent "+taskName, restoreErr),
-				)
-			}
-			return true, errors.Join(
-				fmt.Errorf("supervisor reconcile after removing %s reported IPC unavailable but supervisor lock owner pid=%d is alive (IPC wedged); the live supervisor still tracks the daemon; run `mcphub restart` or kill the wedged process, then retry unregister: %w", taskName, pid, err),
-				labeledTransactionError("compensation", "restore supervisor intent "+taskName, restoreErr),
-			)
-		}
-		// No live lock owner: IPC really is unavailable because no supervisor is
-		// running. The on-disk removal is durable and nothing will respawn the
-		// daemon, so the teardown succeeded.
-	}
-	return true, nil
+	return removed, reconcileRegistrationDescriptorRemoval(taskName, restore, nil)
 }
 
-// serenaSupervisorOwnerAliveOnIPCUnavailable probes the flock-authoritative
-// supervisor lock owner so RemoveSerenaSupervisorIntentForWorkspace can demote a
-// reconcile ErrSupervisorIPCUnavailable into a failed teardown when a live but
-// wedged supervisor still owns the removed descriptor in memory. It reuses the
-// SAME installSupervisorRunningProbeFn + DaemonStateDir() seam as
-// demoteIPCUnavailableWhenOwnerAlive (install_parsed_manifest.go). A non-nil
-// probeErr means the owner liveness is unknown; callers MUST fail closed
-// (treat as alive) on probeErr.
-func serenaSupervisorOwnerAliveOnIPCUnavailable() (alive bool, pid int, probeErr error) {
+func reconcileRegistrationDescriptorRemoval(task string, restore compensation, owner *lspMutationOwner) error {
+	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
+	defer cancel()
+	_, err := owner.reconcile(ctx, registrationReconcileFallback(owner != nil))
+	if errors.Is(err, ErrSupervisorIPCUnavailable) {
+		alive, pid, probeErr := registrationSupervisorOwner()
+		if !alive && probeErr == nil {
+			return nil
+		}
+		if probeErr != nil {
+			err = fmt.Errorf("IPC unavailable and the lock-owner probe failed (%v): %w", probeErr, err)
+		} else {
+			err = fmt.Errorf("IPC unavailable but supervisor lock owner pid=%d is alive (IPC wedged): %w", pid, err)
+		}
+	}
+	if err != nil {
+		return errors.Join(
+			fmt.Errorf("supervisor reconcile after removing %s failed; retry unregister: %w", task, err),
+			labeledTransactionError("compensation", "restore supervisor intent "+task, restore()),
+		)
+	}
+	return nil
+}
+
+func registrationSupervisorOwner() (alive bool, pid int, err error) {
 	stateDir, err := DaemonStateDir()
 	if err != nil {
-		return false, 0, fmt.Errorf("resolve state dir before serena-teardown owner probe: %w", err)
+		return false, 0, fmt.Errorf("resolve state dir before registration teardown: %w", err)
 	}
-	running, ownerPID, err := installSupervisorRunningProbeFn(stateDir)
-	if err != nil {
-		return false, 0, fmt.Errorf("probe supervisor before serena teardown: %w", err)
-	}
-	return running, ownerPID, nil
+	return installSupervisorRunningProbeFn(stateDir)
 }
 
-func supervisorIntentDescriptorForTask(taskName string) (descriptor SupervisorDaemon, found bool, err error) {
+// Every explicit workspace argument must agree with the selected registration.
+func registrationArgumentValues(args []string, flag string) []string {
+	var values []string
+	for i, arg := range args {
+		if arg == "--" {
+			break
+		}
+		if arg == flag {
+			value := ""
+			if i+1 < len(args) {
+				value = args[i+1]
+			}
+			values = append(values, value)
+		} else if value, ok := strings.CutPrefix(arg, flag+"="); ok {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
+func validateRegistrationDescriptor(d SupervisorDaemon, workspace, lang string, expectedPort int) error {
+	workspace, err := CanonicalWorkspacePathForCleanup(workspace)
+	if err != nil {
+		return fmt.Errorf("%w for %s: resolve workspace: %w", errRegistrationProxyUnsettled, d.TaskName, err)
+	}
+	paths := registrationArgumentValues(d.Args, "--workspace")
+	if d.Workspace != "" {
+		paths = append(paths, d.Workspace)
+	}
+	if len(paths) == 0 {
+		return fmt.Errorf("%w for %s: descriptor workspace is missing", errRegistrationProxyUnsettled, d.TaskName)
+	}
+	for _, path := range paths {
+		descriptorPath, err := CanonicalWorkspacePathForCleanup(path)
+		if err != nil || descriptorPath != workspace {
+			return fmt.Errorf("%w for %s: descriptor is for a different or unverified workspace", errRegistrationProxyUnsettled, d.TaskName)
+		}
+	}
+	server := "mcp-language-server"
+	if lang == SerenaLanguageSentinel {
+		server = "serena"
+	} else {
+		for _, lspLang := range registrationArgumentValues(d.Args, "--language") {
+			if lspLang != lang {
+				return fmt.Errorf("%w for %s: descriptor language changed", errRegistrationProxyUnsettled, d.TaskName)
+			}
+		}
+	}
+	if d.Server != "" && d.Server != server {
+		return fmt.Errorf("%w for %s: descriptor server changed", errRegistrationProxyUnsettled, d.TaskName)
+	}
+	if port, ok := EffectiveDaemonPort(d); expectedPort > 0 && (!ok || port != expectedPort) {
+		return fmt.Errorf("%w for %s: descriptor port changed", errRegistrationProxyUnsettled, d.TaskName)
+	}
+	return nil
+}
+
+// settleRegistrationDescriptorLocked keeps other intent writers serialized
+// until an exact existing stop_batch reaches terminal settlement. The
+// controller binds the stop to its tracked attempt and retains the held
+// process identity across verification and termination.
+func settleRegistrationDescriptorLocked(path string, prior *SupervisorIntentFile, d SupervisorDaemon, owner *lspMutationOwner) (_ *SupervisorIntentFile, err error) {
+	if err := owner.verify(); err != nil {
+		return nil, err
+	}
+	port, ok := EffectiveDaemonPort(d)
+	alive, _, err := registrationSupervisorOwner()
+	if err != nil {
+		return nil, fmt.Errorf("%w for %s: observe supervisor owner: %w", errRegistrationProxyUnsettled, d.TaskName, err)
+	}
+	if !alive {
+		if !ok && d.Port != 0 {
+			return nil, fmt.Errorf("%w for %s: invalid descriptor port", errRegistrationProxyUnsettled, d.TaskName)
+		}
+		return prior, requireRegistrationPortVacant(d.TaskName, port)
+	}
+	if !ok || port <= 0 {
+		return nil, fmt.Errorf("%w for %s: effective descriptor port unavailable", errRegistrationProxyUnsettled, d.TaskName)
+	}
+	if _, _, err := stopPortPIDProbe(port); err != nil && !errors.Is(err, errPortOwnerUnsupported) {
+		return nil, fmt.Errorf("%w for %s: observe port %d: %w", errRegistrationProxyUnsettled, d.TaskName, port, err)
+	}
+
+	stopping := cloneSupervisorIntentFile(prior)
+	task := canonicalIntentTaskKey(d.TaskName)
+	now := time.Now().UTC()
+	stop, active := stopping.Stops[task]
+	isStopped, _ := stop.IsActiveStop(now)
+	if !active || !isStopped {
+		if stopping.Stops == nil {
+			stopping.Stops = make(map[string]DaemonIntent)
+		}
+		stopping.Stops[task] = DaemonIntent{Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: now}
+		delete(stopping.LegacyStopWatermarks, task)
+		stopping.UpdatedAt = now.Format(time.RFC3339Nano)
+		if err := writeSupervisorIntentLockHeld(path, stopping); err != nil {
+			return nil, fmt.Errorf("%w for %s: publish stopped intent: %w", errRegistrationProxyUnsettled, task, err)
+		}
+		// A refused or unverified settlement leaves the descriptor retryable and
+		// restores the original desired intent with an advancing generation.
+		defer func() {
+			if err != nil {
+				if drift := owner.verify(); drift != nil {
+					err = errors.Join(err, drift)
+					return
+				}
+				restore := cloneSupervisorIntentFile(prior)
+				restore.IntentGeneration = stopping.IntentGeneration
+				err = errors.Join(err, labeledTransactionError("compensation", "restore stopped intent "+task, writeSupervisorIntentLockHeld(path, restore)))
+			}
+		}()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
+	defer cancel()
+	cmd := StopBatchCommandV1{
+		ProtocolVersion:  1,
+		BatchID:          fmt.Sprintf("unregister-stop-%d", now.UnixNano()),
+		Targets:          []StopBatchTargetV1{{TaskName: task, ExpectedPort: port}},
+		IntentGeneration: stopping.IntentGeneration,
+		SupervisorIntent: stopping,
+		UnifiedStops:     stopping.StopsAsDaemonIntentFile(),
+	}
+	if err := owner.verify(); err != nil {
+		return nil, err
+	}
+	var batch StopBatchResultV1
+	if owner != nil && owner.expected != nil {
+		batch, err = DialSupervisorIPCStopBatchExpected(ctx, cmd, *owner.expected)
+	} else {
+		batch, err = supervisorStopBatchFn(ctx, cmd)
+	}
+	if err == nil {
+		err = validateStopBatchEcho(cmd, &batch)
+	}
+	if err == nil {
+		if row := stoppedSettlementResult(task, batch, 0); row.Err != "" {
+			err = errors.New(row.Err)
+		}
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w for %s: %w", errRegistrationProxyUnsettled, task, err)
+	}
+	return stopping, requireRegistrationPortVacant(task, port)
+}
+
+// A failed stop compensation reports its cause. Dependent compensations
+// preserve the descriptor and registry entry that identify the unsettled proxy.
+func retainRegistrationOnUnverifiedStop(undo compensation, stopErr *error) compensation {
+	if undo == nil {
+		return nil
+	}
+	return func() error {
+		if *stopErr != nil {
+			return nil
+		}
+		return undo()
+	}
+}
+
+func settleOptionalRegistrationDescriptor(expected SupervisorDaemon, owner *lspMutationOwner) (err error) {
+	path, err := DefaultSupervisorIntentPath()
+	if err != nil {
+		return err
+	}
+	release, err := lockSupervisorIntent(path)
+	if err != nil {
+		return err
+	}
+	defer ReleaseAndJoin(&err, release, "release supervisor-intent after registration stop")
+	current, _, err := readSupervisorIntentForMerge(path)
+	if err != nil {
+		return err
+	}
+	d := current.FindSupervisorDaemonByTaskName(expected.TaskName)
+	if d == nil {
+		port, _ := EffectiveDaemonPort(expected)
+		return requireRegistrationPortVacant(expected.TaskName, port)
+	}
+	if supervisorIntentTargetFingerprint(d) != supervisorIntentTargetFingerprint(&expected) {
+		return fmt.Errorf("%w for %s: descriptor replaced during registration", errRegistrationProxyUnsettled, expected.TaskName)
+	}
+	stopping, err := settleRegistrationDescriptorLocked(path, current, *d, owner)
+	if err != nil || stopping == current || stopping.IntentGeneration == current.IntentGeneration {
+		return err
+	}
+	if err := owner.verify(); err != nil {
+		return err
+	}
+	current.IntentGeneration = stopping.IntentGeneration
+	return writeSupervisorIntentLockHeld(path, current)
+}
+
+// A missing registry row does not authorize claiming an existing scheduler
+// task or supervisor descriptor. Their path arguments do not prove what the
+// prior process opened. Fresh registrations must own a new launch.
+func checkNewLSPProjectRegistration(sch testScheduler, workspaceKey, language string) error {
+	_, exists, err := supervisorIntentDescriptorForTask(LSPIntentTaskNameForWorkspaceLanguage(workspaceKey, language))
+	if err != nil {
+		return err
+	}
+	if exists {
+		return errOrphanProjectRegistration
+	}
+	_, err = sch.ExportXML(LSPTaskNameForWorkspaceLanguage(workspaceKey, language))
+	if errors.Is(err, scheduler.ErrTaskNotFound) || schedulerUnavailableError(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("export scheduler task for new project registration: %w", err)
+	}
+	return errOrphanProjectRegistration
+}
+
+func supervisorIntentDescriptorForTask(taskName string) (SupervisorDaemon, bool, error) {
+	descriptor, found, _, err := supervisorRegistrationDescriptorForTask(taskName)
+	return descriptor, found, err
+}
+
+func supervisorRegistrationDescriptorForTask(taskName string) (descriptor SupervisorDaemon, found, stopped bool, err error) {
 	intentPath, err := DefaultSupervisorIntentPath()
 	if err != nil {
-		return SupervisorDaemon{}, false, fmt.Errorf("resolve supervisor-intent path: %w", err)
+		return SupervisorDaemon{}, false, false, fmt.Errorf("resolve supervisor-intent path: %w", err)
 	}
 	release, lockErr := lockSupervisorIntent(intentPath)
 	if lockErr != nil {
-		return SupervisorDaemon{}, false, fmt.Errorf("supervisor-intent flock %s: %w", supervisorIntentLockPath(intentPath), lockErr)
+		return SupervisorDaemon{}, false, false, fmt.Errorf("supervisor-intent flock %s: %w", supervisorIntentLockPath(intentPath), lockErr)
 	}
 	defer func() { ReleaseAndJoin(&err, release, "release supervisor-intent flock") }()
 	current, existed, err := readSupervisorIntentForMerge(intentPath)
 	if err != nil {
-		return SupervisorDaemon{}, false, err
+		return SupervisorDaemon{}, false, false, err
 	}
 	if !existed || current == nil {
-		return SupervisorDaemon{}, false, nil
+		return SupervisorDaemon{}, false, false, nil
 	}
 	for _, daemon := range current.Daemons {
 		if daemon.TaskName == taskName {
-			return daemon, true, nil
+			stop := supervisorStopArtifactsForTask(current, taskName).stop
+			stopped, _ := stop.IsActiveStop(time.Now().UTC())
+			return daemon, true, stopped, nil
 		}
 	}
-	return SupervisorDaemon{}, false, nil
+	return SupervisorDaemon{}, false, false, nil
 }
 
-func (a *API) removeSupervisorIntentDescriptorForTask(taskName string) (undo compensation, removed bool, err error) {
+var errBorrowedLSPListenerUnverified = errors.New("registration listener ownership is unverified")
+
+type borrowedLSPListener struct {
+	pid       int
+	startedAt time.Time
+}
+
+// The port observation selects no process authority. Join it to the exact
+// running descriptor reported by the existing authenticated supervisor owner.
+func observeBorrowedLSPListener(expected SupervisorDaemon, listenerPID int) (borrowedLSPListener, error) {
+	unverified := func(cause error) (borrowedLSPListener, error) {
+		return borrowedLSPListener{}, fmt.Errorf("%w for %s: %w", errBorrowedLSPListenerUnverified, expected.TaskName, cause)
+	}
+	if listenerPID <= 0 {
+		return unverified(errors.New("listener process identity is missing"))
+	}
+	current, found, stopped, err := supervisorRegistrationDescriptorForTask(expected.TaskName)
+	if err != nil {
+		return unverified(err)
+	}
+	if !found || stopped || supervisorIntentTargetFingerprint(&current) != supervisorIntentTargetFingerprint(&expected) {
+		return unverified(errors.New("running descriptor changed"))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), DefaultReconcileTimeout)
+	defer cancel()
+	rows, err := supervisorIPCStatusFn(ctx)
+	if err != nil {
+		return unverified(err)
+	}
+	var observed borrowedLSPListener
+	for _, row := range rows {
+		if canonicalIntentTaskKey(row.TaskName) != expected.TaskName {
+			continue
+		}
+		started, err := time.Parse(time.RFC3339Nano, row.StartedAtInternal)
+		if observed.pid != 0 || err != nil || started.IsZero() || row.PID != listenerPID || row.Port != expected.Port || row.Server != expected.Server || row.Daemon != expected.Daemon || (row.State != "Running" && row.State != "Ready") || row.CommandInternal != expected.Command || !slices.Equal(row.ArgsInternal, expected.Args) {
+			return unverified(errors.New("supervisor status did not identify the expected running listener"))
+		}
+		observed = borrowedLSPListener{pid: row.PID, startedAt: started.UTC()}
+	}
+	pid, occupied, err := stopPortPIDProbe(expected.Port)
+	if err != nil {
+		return unverified(err)
+	}
+	if !occupied || observed.pid == 0 || pid != observed.pid {
+		return unverified(errors.New("supervisor did not confirm the current listener"))
+	}
+	return observed, nil
+}
+
+func (a *API) removeSupervisorIntentDescriptorForTask(taskName, workspace, lang string, expectedPort int) (compensation, bool, error) {
+	return a.removeRegistrationDescriptor(taskName, workspace, lang, expectedPort, nil)
+}
+func (a *API) removeRegistrationDescriptor(taskName, workspace, lang string, expectedPort int, owner *lspMutationOwner) (undo compensation, removed bool, err error) {
 	intentPath, err := DefaultSupervisorIntentPath()
 	if err != nil {
 		return nil, false, fmt.Errorf("resolve supervisor-intent path: %w", err)
@@ -824,7 +1210,10 @@ func (a *API) removeSupervisorIntentDescriptorForTask(taskName string) (undo com
 	removed = false
 	var removedDescriptor SupervisorDaemon
 	for _, daemon := range desired.Daemons {
-		if daemon.TaskName == taskName {
+		if canonicalIntentTaskKey(daemon.TaskName) == taskName {
+			if removed {
+				return nil, false, fmt.Errorf("%w for %s: ambiguous supervisor descriptor", errRegistrationProxyUnsettled, taskName)
+			}
 			removed = true
 			removedDescriptor = daemon
 			continue
@@ -833,6 +1222,9 @@ func (a *API) removeSupervisorIntentDescriptorForTask(taskName string) (undo com
 	}
 	if !removed {
 		return func() error { return nil }, false, nil
+	}
+	if err := validateRegistrationDescriptor(removedDescriptor, workspace, lang, expectedPort); err != nil {
+		return nil, false, err
 	}
 	priorArtifacts := supervisorStopArtifactsForTask(desired, taskName)
 	desired.Daemons = kept
@@ -845,11 +1237,19 @@ func (a *API) removeSupervisorIntentDescriptorForTask(taskName string) (undo com
 	desired.Stops = pruneStopsForRemovedSupervisorTargets(desired.Stops, removedDescriptors)
 	desired.LegacyStopWatermarks = pruneLegacyStopWatermarksForRemovedSupervisorTargets(desired.LegacyStopWatermarks, removedDescriptors)
 	undo = func() error {
-		return upsertSupervisorIntentDescriptorAndStop(intentPath, removedDescriptor, priorArtifacts)
+		return upsertSupervisorIntentDescriptorAndStop(intentPath, removedDescriptor, priorArtifacts, requireRegistrationDescriptorAbsent)
 	}
 	if err := normalizePreparedSupervisorIntentMerge(prior, desired); err != nil {
 		return undo, false, err
 	}
+	stopping, err := settleRegistrationDescriptorLocked(intentPath, prior, removedDescriptor, owner)
+	if err != nil {
+		return undo, false, err
+	}
+	if err := owner.verify(); err != nil {
+		return undo, false, err
+	}
+	desired.IntentGeneration = stopping.IntentGeneration
 	desired.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	if err := writeSupervisorIntentLockHeld(intentPath, desired); err != nil {
 		return undo, false, fmt.Errorf("write supervisor-intent without LSP row %s: %w", taskName, err)
@@ -911,7 +1311,24 @@ func restoreSupervisorStopArtifacts(desired *SupervisorIntentFile, taskName stri
 	}
 }
 
-func upsertSupervisorIntentDescriptorAndStop(path string, descriptor SupervisorDaemon, artifacts supervisorStopArtifacts) (err error) {
+func requireRegistrationDescriptorAbsent(current *SupervisorIntentFile, task string) error {
+	if current.FindSupervisorDaemonByTaskName(task) != nil || supervisorStopArtifactsForTask(current, task).hasAny() {
+		return fmt.Errorf("%w for %s: newer supervisor state exists", errRegistrationProxyUnsettled, task)
+	}
+	return nil
+}
+
+func requireRegistrationDescriptorMatch(expected SupervisorDaemon) func(*SupervisorIntentFile, string) error {
+	return func(current *SupervisorIntentFile, task string) error {
+		row := current.FindSupervisorDaemonByTaskName(task)
+		if row != nil && supervisorIntentTargetFingerprint(row) != supervisorIntentTargetFingerprint(&expected) {
+			return fmt.Errorf("%w for %s: descriptor replaced during registration", errRegistrationProxyUnsettled, task)
+		}
+		return nil
+	}
+}
+
+func upsertSupervisorIntentDescriptorAndStop(path string, descriptor SupervisorDaemon, artifacts supervisorStopArtifacts, guard func(*SupervisorIntentFile, string) error) (err error) {
 	release, lockErr := lockSupervisorIntent(path)
 	if lockErr != nil {
 		return fmt.Errorf("supervisor-intent rollback flock %s: %w", supervisorIntentLockPath(path), lockErr)
@@ -922,6 +1339,9 @@ func upsertSupervisorIntentDescriptorAndStop(path string, descriptor SupervisorD
 	}()
 	current, _, err := readSupervisorIntentForMerge(path)
 	if err != nil {
+		return err
+	}
+	if err := guard(current, descriptor.TaskName); err != nil {
 		return err
 	}
 	desired := cloneSupervisorIntentFile(current)
@@ -944,7 +1364,7 @@ func upsertSupervisorIntentDescriptorAndStop(path string, descriptor SupervisorD
 	return nil
 }
 
-func removeSupervisorIntentDescriptorAndStop(path, taskName string, removeFileIfEmpty bool, artifacts supervisorStopArtifacts) (err error) {
+func removeSupervisorIntentDescriptorAndStop(path, taskName string, removeFileIfEmpty bool, artifacts supervisorStopArtifacts, guards ...func(*SupervisorIntentFile, string) error) (err error) {
 	release, lockErr := lockSupervisorIntent(path)
 	if lockErr != nil {
 		return fmt.Errorf("supervisor-intent rollback flock %s: %w", supervisorIntentLockPath(path), lockErr)
@@ -956,6 +1376,11 @@ func removeSupervisorIntentDescriptorAndStop(path, taskName string, removeFileIf
 	current, existed, err := readSupervisorIntentForMerge(path)
 	if err != nil || !existed {
 		return err
+	}
+	for _, guard := range guards {
+		if err := guard(current, taskName); err != nil {
+			return err
+		}
 	}
 	desired := cloneSupervisorIntentFile(current)
 	kept := desired.Daemons[:0]
@@ -983,12 +1408,12 @@ func removeSupervisorIntentDescriptorAndStop(path, taskName string, removeFileIf
 // Observed inputs are original invocation-local owner objects, never capsule
 // fields or a serialized fence that constructs mutation/retirement authority.
 type scopedSupervisorIntentPublication struct {
-	ctx context.Context
-	prior *SupervisorIntentFile
-	invocation *PreparedSerenaConsumerInvocation
-	lease *StateFileObservedLease
-	beforeSHA string
-	freshCommit *SupervisorFileMutationObservation
+	ctx            context.Context
+	prior          *SupervisorIntentFile
+	invocation     *PreparedSerenaConsumerInvocation
+	lease          *StateFileObservedLease
+	beforeSHA      string
+	freshCommit    *SupervisorFileMutationObservation
 	freshCommitSHA string
 }
 
@@ -1017,12 +1442,18 @@ func prepareScopedSupervisorIntentRemoval(prior, desired *SupervisorIntentFile, 
 	observed := remove && (prior.Version == 2 || proposal.Version == 2)
 	before := make(map[string]SupervisorDaemon, len(prior.Daemons))
 	after := make(map[string]SupervisorDaemon, len(proposal.Daemons))
-	for _, row := range prior.Daemons { before[row.TaskName] = row }
-	for _, row := range proposal.Daemons { after[row.TaskName] = row }
+	for _, row := range prior.Daemons {
+		before[row.TaskName] = row
+	}
+	for _, row := range proposal.Daemons {
+		after[row.TaskName] = row
+	}
 	for _, rows := range []map[string]SupervisorDaemon{before, after} {
 		for task, row := range rows {
 			binding, err := preparedSerenaDescriptorBinding(row)
-			if err != nil { return nil, false, false, err }
+			if err != nil {
+				return nil, false, false, err
+			}
 			if binding != nil && !reflect.DeepEqual(before[task], after[task]) {
 				observed = true
 			}
@@ -1036,15 +1467,21 @@ func publishScopedSupervisorIntentRemovalLockHeld(path string, desired *Supervis
 		return errors.New("SERENA_PARSED_REPLACEMENT_INPUT_MISSING")
 	}
 	var input scopedSupervisorIntentPublication
-	if len(received) == 1 { input = received[0] }
+	if len(received) == 1 {
+		input = received[0]
+	}
 	prior := input.prior
 	if prior == nil {
 		var err error
 		prior, _, err = readSupervisorIntentForMerge(path)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 	}
 	proposal, remove, needsObserved, err := prepareScopedSupervisorIntentRemoval(prior, desired, removeFileIfEmpty)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	if needsObserved || input.invocation != nil {
 		if input.ctx == nil || input.invocation == nil || input.lease == nil || input.invocation.io.IntentPath != path || !preparedSerenaDigest(input.beforeSHA) {
 			return errors.New("SERENA_PARSED_REPLACEMENT_INPUT_MISSING")
@@ -1063,7 +1500,9 @@ func publishScopedSupervisorIntentRemovalLockHeld(path string, desired *Supervis
 		if prior.Version != 1 || proposal.Version != 1 || proposal.SerenaPreparedConsumers != nil {
 			return errors.New("SERENA_PARSED_RESTORATION_OWNER_MISSING")
 		}
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) { return err }
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 		return nil
 	}
 	proposal.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)

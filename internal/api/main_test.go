@@ -15,6 +15,10 @@ import (
 
 const apiTestChildTempParentEnv = "MCPHUB_API_TEST_CHILD_TEMP_PARENT"
 
+// apiTestMainRoot owns immutable fixtures shared by tests only while m.Run is
+// active. Their lifetime ends with the existing package-root cleanup below.
+var apiTestMainRoot string
+
 // Keep an abrupt helper's TestMain sandbox in scratch owned and cleaned by its
 // parent. The fixture's separate state namespace is unchanged.
 func newAPITestChildTempParent() (string, error) {
@@ -201,12 +205,14 @@ func TestMain(m *testing.M) {
 	prevSerenaWakeReconcile := serenaWakeReconcileFn
 	prevAutoRegisterReconcile := autoRegisterReconcileFn
 	prevLoopbackPortOwner := loopbackPortOwnerFn
+	prevStopPortPIDProbe := stopPortPIDProbe
 	prevAutostartOwnerStart := installAutostartOwnerStartFn
 	prevAutostartBackendFactory := installAutostartBackendFactoryFn
 	prevProxyReadiness := proxyReadinessFn
 	prevAutoRegisterReadiness := autoRegisterReadinessFn
 	prevTaskkillTree := taskkillProcessTreeByPIDFn
 	prevStopForceKillPID := stopForceKillPIDFn
+	prevSupervisorForceStopOwner := supervisorForceStopOwnerFn
 	prevSnapshotProcesses := snapshotProcessesFn
 	prevFrozenStdioBridgeAdmission := frozenStdioBridgeAdmissionFn
 	serenaWakeReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
@@ -216,6 +222,10 @@ func TestMain(m *testing.M) {
 		return ReconcileResponse{}, ErrSupervisorIPCUnavailable
 	}
 	loopbackPortOwnerFn = func(int) (int, bool, error) { return 0, false, nil }
+	stopPortPIDProbe = func(int) (int, bool, error) { return 0, false, nil }
+	supervisorForceStopOwnerFn = func(context.Context, SupervisorDaemon) (ForceStopResultV1, error) {
+		return ForceStopResultV1{}, ErrSupervisorIPCUnavailable
+	}
 	installAutostartOwnerStartFn = func() error {
 		return errors.New("autostart owner start sealed by TestMain default-stub")
 	}
@@ -266,7 +276,9 @@ func TestMain(m *testing.M) {
 	// internal/clients/config_path_sandbox_audit.go.
 	auditRestore := clients.EnforceSandboxedConfigPaths(tmp)
 
+	apiTestMainRoot = tmp
 	code := m.Run()
+	apiTestMainRoot = ""
 	// Keep the package sandbox and cleanup for every returning helper.
 	// For a non-returning fixture the parent owns its private temp root.
 	if dispatch.runSelectedTest && dispatch.mustExit && code == 0 {
@@ -297,12 +309,14 @@ func TestMain(m *testing.M) {
 	serenaWakeReconcileFn = prevSerenaWakeReconcile
 	autoRegisterReconcileFn = prevAutoRegisterReconcile
 	loopbackPortOwnerFn = prevLoopbackPortOwner
+	stopPortPIDProbe = prevStopPortPIDProbe
 	installAutostartOwnerStartFn = prevAutostartOwnerStart
 	installAutostartBackendFactoryFn = prevAutostartBackendFactory
 	proxyReadinessFn = prevProxyReadiness
 	autoRegisterReadinessFn = prevAutoRegisterReadiness
 	taskkillProcessTreeByPIDFn = prevTaskkillTree
 	stopForceKillPIDFn = prevStopForceKillPID
+	supervisorForceStopOwnerFn = prevSupervisorForceStopOwner
 	snapshotProcessesFn = prevSnapshotProcesses
 	frozenStdioBridgeAdmissionFn = prevFrozenStdioBridgeAdmission
 	if cleanupErr := apitest.RemoveTestMainRoot(tmp); cleanupErr != nil {

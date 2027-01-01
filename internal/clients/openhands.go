@@ -132,6 +132,10 @@ func (o *openHands) readTOML() (map[string]any, error) {
 }
 
 func (o *openHands) writeTOML(m map[string]any) error {
+	return o.writeTOMLWithWriter(m, nil)
+}
+
+func (o *openHands) writeTOMLWithWriter(m map[string]any, writer WriteConfigFileFunc) error {
 	out, err := toml.Marshal(m)
 	if err != nil {
 		return err
@@ -139,7 +143,7 @@ func (o *openHands) writeTOML(m map[string]any) error {
 	// Route through WriteConfigFile so production gets the
 	// SecureWriteClientConfig pipeline (handle-relative + DACL-bound) for
 	// token-bearing rewrites; tests get the os.WriteFile fallback.
-	return WriteConfigFile(o.path, out)
+	return writeConfigFileWith(writer, o.path, out)
 }
 
 // mcpSection returns the `[mcp]` table from the parsed config (a fresh empty
@@ -246,6 +250,10 @@ func (o *openHands) AddEntry(entry MCPEntry) error {
 // stdio_servers (idempotent — absence is a no-op). Bare-string shttp members
 // (no `name`) and entries owned by other operators are left untouched.
 func (o *openHands) RemoveEntry(name string) error {
+	return o.removeEntryWithWriter(name, nil)
+}
+
+func (o *openHands) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
 	m, err := o.readTOML()
 	if err != nil {
 		return err
@@ -288,7 +296,7 @@ func (o *openHands) RemoveEntry(name string) error {
 		return nil
 	}
 	m["mcp"] = sec
-	return o.writeTOML(m)
+	return o.writeTOMLWithWriter(m, writer)
 }
 
 // setOrDeleteArray writes `kept` to sec[key], or deletes the key entirely when

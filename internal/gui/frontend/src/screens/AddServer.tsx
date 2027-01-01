@@ -10,18 +10,23 @@ import {
   postManifestEdit,
   postManifestValidate,
   checkDraftReadiness,
+  ManifestCreateCommittedError,
+  ManifestCreateOutcomeUnknownError,
   ManifestHashMismatchError,
   CatalogManifestNotFoundError,
   type ReadinessReport,
 } from "../api";
 import { generateUUID } from "../lib/uuid";
+import { pendingManifestCreation, trackManifestCreation } from "../lib/manifest-creation";
+import { ManifestCreationRecovery } from "../components/ManifestCreationRecovery";
+import { InstallAttemptRecovery, useInstallAttempt } from "../components/InstallAttemptRecovery";
 import type { BindingFormEntry, DaemonFormEntry, LanguageFormEntry, ManifestFormState } from "../types";
 import { useSecretsSnapshot } from "../lib/use-secrets-snapshot";
 import { AddSecretModal } from "../components/AddSecretModal";
 import { SecretPicker } from "../components/SecretPicker";
 import { BrokenRefsSummary } from "../components/BrokenRefsSummary";
 import { ReadinessPanel } from "../components/ReadinessPanel";
-import { addSecret, getSecrets, secretsInit } from "../lib/secrets-api";
+import { addSecret, getSecrets, secretsInit, secretsInitWarningMessage } from "../lib/secrets-api";
 import { inlineSecretsToWrite, secretRefKeys } from "../lib/inline-secrets";
 import { hasSecretKey, isSecretRef } from "../lib/secret-ref";
 import { ALL_CLIENTS, CORE_CLIENTS, NON_CORE_CLIENTS } from "../lib/routing";
@@ -110,7 +115,13 @@ export function AddServerScreen(props: {
   // successful Save. Critically NOT updated on Paste YAML import (Q8
   // anti-silent-data-loss: paste must not move the baseline).
   const [initialSnapshot, setInitialSnapshot] = useState<ManifestFormState>(BLANK_FORM);
-  const [committedCreate, setCommittedCreate] = useState<{ name: string; hash: string } | null>(null);
+  const [committedCreateName, setCommittedCreateName] = useState("");
+  // Hold uncertain creates by submitted name across banners or other drafts.
+  // The operator can inspect the manifest on disk in a separate edit view.
+  const [unconfirmedCreates, setUnconfirmedCreates] = useState(() => new Map<string, string>());
+  const draftName = formState.name.trim();
+  const createScope = `form:${draftName}`;
+  const pendingCreate = mode === "create" ? pendingManifestCreation(createScope, draftName) : undefined;
   // catalogShipped (D2 r3, FINDING 2): the SHIPPED server name that the
   // catalog-match Re-add prefill dropped into this CREATE form. Set ONLY in the
   // 200-success prefill branch (a shipped/embedded server, no local manifest);
@@ -132,7 +143,7 @@ export function AddServerScreen(props: {
     const params = new URLSearchParams(props.route?.query ?? "");
     return params.get("name") ?? "";
   }, [props.mode, props.route?.query]);
-  const readinessEditName = mode === "edit" ? editName : committedCreate?.name ?? "";
+  const readinessEditName = mode === "edit" ? editName : committedCreateName;
   const debouncedState = useDebouncedValue(formState, 150);
   const yamlPreview = toYAML(debouncedState);
 
@@ -278,7 +289,9 @@ export function AddServerScreen(props: {
     // A fresh profile has no vault yet — initialize it before the first write, or
     // addSecret fails on the uninitialized vault (Codex #378 r2).
     if (vaultState !== "ok") {
-      await secretsInit();
+      const { warning } = await secretsInit();
+      const message = secretsInitWarningMessage(warning);
+      if (message) pushToast("warning", message, { timeoutMs: 0 });
     }
     for (const [key, value] of entries) {
       if (confirmedPresentKeys.has(key)) {
@@ -483,7 +496,9 @@ export function AddServerScreen(props: {
     };
   }, []);
 
-  const staleRecoveryName = editName || committedCreate?.name || "";
+  const staleRecoveryName = editName || committedCreateName;
+  const installName = mode === "edit" ? editName : MANIFEST_NAME_REGEX.test(draftName) ? draftName : "";
+  const installAttempt = useInstallAttempt(installName, mode === "edit" || debouncedState.name.trim() === installName);
 
   // Mount effect for edit mode: reset per-manifest state BEFORE the new load
   // (R3 invariant) then fetch, apply hash, and detect nested-unknown fields.
@@ -498,7 +513,7 @@ export function AddServerScreen(props: {
     setReadOnlyReason(null);
     setFormState(BLANK_FORM);
     setInitialSnapshot(BLANK_FORM);
-    setCommittedCreate(null);
+    setCommittedCreateName("");
     // The shipped-server edit-shadow notice is a CREATE-mode (Re-add) flag;
     // clear it on an edit-mode mount so it can never bleed across modes.
     setCatalogShipped(null);
@@ -769,7 +784,18 @@ export function AddServerScreen(props: {
     }
   }
 
+  function showMissingRevisionRecovery(restartHub?: boolean) {
+    setBanner({
+      kind: "error",
+      text: "The saved manifest revision is unavailable. Reload from disk to continue.",
+      staleReload: true,
+      restartHub,
+    });
+  }
+
   async function runSave(opts: { install: boolean }) {
+    if (pendingCreate !== undefined || (opts.install && installAttempt.blocked)) return;
+    const name = mode === "edit" ? editName : draftName;
     const version = ++submissionCounter.current;
     setBusy(opts.install ? "install" : "save");
     setBanner(null);
@@ -781,11 +807,12 @@ export function AddServerScreen(props: {
       // with expected_hash="" (no stale protection). editName comes from the
       // URL and is fixed per edit session; initialSnapshot.loadedHash is set
       // on Load/Save and is NOT touched by Paste.
-      const name = mode === "edit" ? editName : formState.name.trim();
       if (!name) {
         setBanner({ kind: "error", text: "Name is required." });
         return;
       }
+      const generation = opts.install ? await installAttempt.admit() : undefined;
+      if (opts.install && (generation === undefined || version !== submissionCounter.current)) return;
       // In edit mode, toYAML must serialize against the original identity.
       // If a Paste slipped through (it shouldn't — Paste is disabled in
       // edit mode — but defense in depth), force the target name back into
@@ -802,99 +829,51 @@ export function AddServerScreen(props: {
         });
         return;
       }
-      // R4-2: captures the gate-ON in-place republish-failure signal from the
-      // create/edit response so the success banner can prompt a hub restart.
-      let restartHub = false;
-      const createManifestFromDraft = async (): Promise<boolean> => {
-        const { restartRequired } = await postManifestCreate(name, payload);
-        if (version !== submissionCounter.current) return false;
-        restartHub = restartRequired;
-        let hash = "";
-        try {
-          ({ hash } = await getManifest(name));
-        } catch {
-          // The create already committed; an empty hash tells the follow-up
-          // edit path to re-read before saving instead of attempting create.
-          hash = "";
+      let committed;
+      if (mode === "edit" || committedCreateName === name) {
+        const expectedHash = initialSnapshot.loadedHash;
+        if (!expectedHash) {
+          showMissingRevisionRecovery();
+          return;
         }
-        if (version !== submissionCounter.current) return false;
-        setCommittedCreate({ name, hash });
-        const postSave: ManifestFormState = { ...payloadState, loadedHash: hash };
-        setFormState(postSave);
-        setInitialSnapshot(postSave);
-        return true;
-      };
-      if (mode === "edit") {
         try {
-          const expectedHash = initialSnapshot.loadedHash;
-          const { hash: newHash, restartRequired } = await postManifestEdit(name, payload, expectedHash);
-          if (version !== submissionCounter.current) return;
-          restartHub = restartRequired;
-          // Atomic snapshot update: build one post-save object carrying the
-          // fresh hash AND the user's just-persisted form state; set both
-          // formState and initialSnapshot from the same reference so dirty
-          // is false (P1-2 fix: no separate getManifest refresh, no ordering race).
-          const postSave: ManifestFormState = { ...payloadState, loadedHash: newHash };
-          setFormState(postSave);
-          setInitialSnapshot(postSave);
+          committed = await postManifestEdit(name, payload, expectedHash);
         } catch (err) {
           if (version !== submissionCounter.current) return;
-          if (err instanceof ManifestHashMismatchError) {
-            showStaleHashRecovery();
-            return;
-          }
-          throw err;
+          if (mode !== "create" || !isManifestNotFoundError(err)) throw err;
+          setCommittedCreateName("");
+          committed = await trackManifestCreation(createScope, name, () => postManifestCreate(name, payload));
         }
       } else {
-        if (committedCreate?.name === name) {
-          try {
-            let expectedHash = committedCreate.hash;
-            if (!expectedHash) {
-              const fresh = await getManifest(name);
-              if (version !== submissionCounter.current) return;
-              if (!fresh.hash) {
-                throw new Error("/api/manifest/get: success response missing hash field");
-              }
-              expectedHash = fresh.hash;
-            }
-            const { hash: newHash, restartRequired } = await postManifestEdit(name, payload, expectedHash);
-            if (version !== submissionCounter.current) return;
-            restartHub = restartRequired;
-            setCommittedCreate({ name, hash: newHash });
-            const postSave: ManifestFormState = { ...payloadState, loadedHash: newHash };
-            setFormState(postSave);
-            setInitialSnapshot(postSave);
-          } catch (err) {
-            if (version !== submissionCounter.current) return;
-            if (err instanceof ManifestHashMismatchError) {
-              showStaleHashRecovery();
-              return;
-            }
-            if (isManifestNotFoundError(err)) {
-              setCommittedCreate(null);
-              if (!(await createManifestFromDraft())) return;
-            } else {
-              throw err;
-            }
-          }
-        } else {
-          if (!(await createManifestFromDraft())) return;
-        }
+        committed = await trackManifestCreation(createScope, name, () => postManifestCreate(name, payload));
       }
+      if (version !== submissionCounter.current) return;
+
+      const { hash = "", restartRequired: restartHub } = committed;
+      const postSave: ManifestFormState = { ...payloadState, loadedHash: hash };
+      setFormState(postSave);
+      setInitialSnapshot(postSave);
+      if (mode === "create") setCommittedCreateName(name);
       setWarnings(null);
-      if (!opts.install) {
+      if (!hash) {
+        showMissingRevisionRecovery(restartHub);
+        return;
+      }
+      if (generation === undefined) {
         setBanner({
           kind: "success",
-          text: mode === "edit"
-            ? `Saved. Daemon still running old config.`
-            : `Saved servers/${name}/manifest.yaml. Click Reinstall to install it now.`,
+          text: installAttempt.blocked
+            ? `Saved servers/${name}/manifest.yaml.`
+            : mode === "edit"
+              ? "Saved. Daemon still running old config."
+              : `Saved servers/${name}/manifest.yaml. Click Reinstall to install it now.`,
           // Show the Reinstall (persist-pending-secrets + install) path after a
           // plain Save in BOTH modes. In create mode a plain Save otherwise left
           // any inline secret stuck: there was no install path, and the next
           // Save & Install hit "already exists" for the just-created name before
           // reaching the persist step (Codex #378 r6). Reinstall → retryInstall
           // installs the saved manifest with the pending secret.
-          reinstall: true,
+          reinstall: !installAttempt.blocked,
           restartHub,
         });
         // Flowbite success toast mirroring the inline save banner.
@@ -910,9 +889,11 @@ export function AddServerScreen(props: {
       // outer catch is left to handle only manifest-COMMIT failures (manifest not
       // saved → plain error, correctly no Retry).
       try {
+        const beforeVault = await installAttempt.admit(generation);
+        if (beforeVault === undefined || version !== submissionCounter.current) return;
         await persistInlineSecrets(payloadState);
         if (version !== submissionCounter.current) return;
-        await runInstallNow(name, version);
+        await runInstallNow(name, hash, version, beforeVault);
       } catch (installErr) {
         if (version === submissionCounter.current) {
           setBanner({
@@ -924,7 +905,13 @@ export function AddServerScreen(props: {
       }
     } catch (err) {
       if (version !== submissionCounter.current) return;
-      setBanner({ kind: "error", text: (err as Error).message });
+      if (err instanceof ManifestHashMismatchError) {
+        showStaleHashRecovery();
+      } else if (err instanceof ManifestCreateCommittedError || err instanceof ManifestCreateOutcomeUnknownError) {
+        setUnconfirmedCreates((previous) => new Map(previous).set(name, err.message));
+      } else {
+        setBanner({ kind: "error", text: (err as Error).message });
+      }
     } finally {
       if (version === submissionCounter.current) setBusy("");
     }
@@ -939,6 +926,10 @@ export function AddServerScreen(props: {
     try {
       const { yaml, hash } = await getManifest(name);
       if (version !== submissionCounter.current) return;
+      if (!hash) {
+        showMissingRevisionRecovery();
+        return;
+      }
       // Codex R1 correction: re-run hasNestedUnknown on the reloaded YAML.
       // The external write that caused the stale-hash mismatch may have
       // introduced unsupported nested fields (e.g. a new daemons[].extra_*
@@ -950,9 +941,6 @@ export function AddServerScreen(props: {
       parsed.loadedHash = hash;
       setFormState(parsed);
       setInitialSnapshot(parsed);
-      if (committedCreate?.name === name) {
-        setCommittedCreate({ name, hash });
-      }
       // Reload replaces the draft from disk → drop inline secrets typed for the
       // REJECTED local draft so a value entered for the old version cannot linger
       // and later reappear/be written if the reloaded manifest references the same
@@ -989,6 +977,10 @@ export function AddServerScreen(props: {
       // 1. Re-read disk to get fresh hash + fresh _preservedRaw.
       const fresh = await getManifest(name);
       if (version !== submissionCounter.current) return;
+      if (!fresh.hash) {
+        showMissingRevisionRecovery();
+        return;
+      }
       const freshParsed = parseYAMLToForm(fresh.yaml);
       // 2. Merge: user's known-field edits win; fresh disk _preservedRaw wins.
       // Force the target name back into the merged payload so serialization
@@ -1019,9 +1011,6 @@ export function AddServerScreen(props: {
       const postSave: ManifestFormState = { ...merged, loadedHash: newHash };
       setFormState(postSave);
       setInitialSnapshot(postSave);
-      if (committedCreate?.name === name) {
-        setCommittedCreate({ name, hash: newHash });
-      }
       const preservedKeys = Object.keys(freshParsed._preservedRaw);
       setBanner({
         kind: "success",
@@ -1049,6 +1038,12 @@ export function AddServerScreen(props: {
   // failure (or before a plain Save) would stay only in component state and the
   // install would run without it (Codex #378 r4/r6).
   async function retryInstall(name: string) {
+    if (name !== staleRecoveryName || manifestDirty || installAttempt.blocked) return;
+    const hash = initialSnapshot.loadedHash;
+    if (!hash) {
+      showMissingRevisionRecovery();
+      return;
+    }
     const version = ++submissionCounter.current;
     // Set busy so the readiness inline inputs + Save/Install buttons (all gated on
     // busy !== "") are disabled WHILE the retry persists + installs. Without it the
@@ -1057,14 +1052,16 @@ export function AddServerScreen(props: {
     // (Codex #378 r6).
     setBusy("install");
     try {
+      const generation = await installAttempt.admit();
+      if (generation === undefined || version !== submissionCounter.current) return;
       await persistInlineSecrets(formState);
       if (version !== submissionCounter.current) return;
-      await runInstallNow(name, version);
+      await runInstallNow(name, hash, version, generation);
     } catch (err) {
       if (version === submissionCounter.current) {
         // The manifest is already saved at this point, so a persist/install
-        // failure (transient vault init/write, connection reset) must stay
-        // RETRYABLE — a dead-end error would strand the saved manifest, and a
+        // failure before dispatch (such as a transient vault write) must stay
+        // retryable — a dead-end error would strand the saved manifest, and a
         // fresh Save & Install would hit "already exists" (Codex #378 r6).
         setBanner({
           kind: "error",
@@ -1077,54 +1074,34 @@ export function AddServerScreen(props: {
     }
   }
 
-  async function runInstallNow(name: string, version: number) {
-    try {
-      const resp = await fetch(`/api/install?name=${encodeURIComponent(name)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
+  async function runInstallNow(name: string, hash: string, version: number, generation: string) {
+    const outcome = await installAttempt.submit(generation, hash, (warning) => {
       if (version !== submissionCounter.current) return;
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        const err = (body as { error?: string }).error ?? resp.statusText;
-        setBanner({
-          kind: "error",
-          text: `Saved servers/${name}/manifest.yaml, but install failed: ${err}`,
-          retryName: name,
-        });
-        pushToast("danger", `Install failed for ${name}: ${err}`);
-        return;
-      }
-      // A 200 body carries a pre-existing embed-vs-disk collision warning (a
-      // shadowing disk manifest the shipped install ignored); a 204 is the
-      // common no-warning success. Surface the warning so the operator is not
-      // left believing their edited disk copy was installed (bot PR #494 P2).
-      let installWarning = "";
-      if (resp.status === 200) {
-        const body = (await resp.json().catch(() => ({}))) as { warning?: string };
-        installWarning = (body.warning ?? "").trim();
-      }
-      if (installWarning) {
-        setWarnings([installWarning]);
-        setBanner({ kind: "info", text: `Installed the shipped ${name}. ${installWarning}` });
+      if (warning) {
+        setWarnings([warning]);
+        setBanner({ kind: "info", text: `Installed the shipped ${name}. ${warning}` });
         pushToast("warning", `Installed shipped ${name}; a disk copy was ignored.`);
-        return;
+      } else {
+        setWarnings(null);
+        setBanner({ kind: "success", text: `Installed ${name}.` });
+        pushToast("success", `Installed ${name}.`);
       }
-      setWarnings(null);
-      setBanner({ kind: "success", text: `Installed ${name}.` });
-      pushToast("success", `Installed ${name}.`);
-    } catch (err) {
-      if (version !== submissionCounter.current) return;
+    });
+    if (version !== submissionCounter.current || outcome.kind !== "refused") return;
+    if (outcome.code === "MANIFEST_HASH_MISMATCH") {
       setBanner({
         kind: "error",
-        text: `Saved servers/${name}/manifest.yaml, but install threw: ${(err as Error).message}`,
-        // Route through retryInstall (not runInstallNow) so a Retry persists any
-        // inline secret the operator enters/edits while fixing the failure before
-        // re-installing the saved manifest (Codex #378 r6).
-        retryName: name,
+        text: "Manifest changed on disk before install. Reload to review the current version.",
+        staleReload: true,
       });
-      pushToast("danger", `Install failed for ${name}: ${(err as Error).message}`);
+      return;
     }
+    setBanner({
+      kind: "error",
+      text: `Saved servers/${name}/manifest.yaml, but install failed: ${outcome.message}`,
+      retryName: name,
+    });
+    pushToast("danger", `Install failed for ${name}: ${outcome.message}`);
   }
 
   async function handlePasteYAML() {
@@ -1221,7 +1198,7 @@ export function AddServerScreen(props: {
         <button
           type="button"
           onClick={() => runSave({ install: false })}
-          disabled={readOnly || busy !== "" || (mode !== "edit" && !!nameError)}
+          disabled={readOnly || busy !== "" || pendingCreate !== undefined || (mode !== "edit" && !!nameError)}
           data-action="save"
         >
           {busy === "save" ? "Saving…" : "Save"}
@@ -1230,7 +1207,8 @@ export function AddServerScreen(props: {
           type="button"
           class="primary"
           onClick={() => runSave({ install: true })}
-          disabled={readOnly || busy !== "" || (mode !== "edit" && !!nameError)}
+          disabled={readOnly || busy !== "" || pendingCreate !== undefined ||
+            installAttempt.blocked || (mode !== "edit" && !!nameError)}
           data-action="save-and-install"
         >
           {busy === "install" ? "Installing…" : "Save & Install"}
@@ -1253,6 +1231,19 @@ export function AddServerScreen(props: {
           Copy YAML
         </button>
       </div>
+      {pendingCreate && busy === "" && (
+        <ManifestCreationRecovery
+          key={pendingCreate.key}
+          pending={pendingCreate}
+          message={unconfirmedCreates.get(draftName)}
+          onCleared={() => setUnconfirmedCreates((previous) => {
+            const next = new Map(previous);
+            next.delete(draftName);
+            return next;
+          })}
+        />
+      )}
+      <InstallAttemptRecovery attempt={installAttempt} name={installName} serverLink busy={busy === "install"} />
       {banner && (
         <div class={`banner ${banner.kind}`} data-testid="banner">
           <p>{banner.text}</p>
@@ -1261,7 +1252,7 @@ export function AddServerScreen(props: {
               The aggregated hub is running but could not refresh its routing in place — restart the hub (Settings → Expose a single aggregated hub URL, toggle off and on) to apply this change to /clients and /g endpoints.
             </p>
           )}
-          {banner.retryName && (
+          {banner.retryName && !installAttempt.blocked && (
             <button
               type="button"
               // Retry re-installs the LAST SAVED manifest, and retryInstall persists
@@ -1280,7 +1271,7 @@ export function AddServerScreen(props: {
               Retry Install
             </button>
           )}
-          {banner.reinstall && (
+          {banner.reinstall && !installAttempt.blocked && (
             <button
               type="button"
               // Reinstall installs the LAST SAVED manifest via retryInstall (which

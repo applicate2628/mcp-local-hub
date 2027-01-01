@@ -5,6 +5,7 @@ package cli
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,52 @@ import (
 	"mcp-local-hub/internal/gui"
 	"mcp-local-hub/internal/process"
 )
+
+func TestObserveCreatedSupervisorOutsideJob(t *testing.T) {
+	queryErr := errors.New("synthetic Job query failure")
+	closeErr := errors.New("synthetic Job close failure")
+	started := time.Date(2026, 9, 11, 0, 0, 1, 0, time.UTC)
+	proof := &supervisorControlProof{
+		owner:           api.SupervisorLockOwner{PID: 42, StartedAt: started.Format(time.RFC3339Nano)},
+		expected:        SupervisorControlExpectation{ProductPath: filepath.Join(t.TempDir(), "mcphub.exe")},
+		originalOutcome: func() (bool, error) { return false, nil },
+	}
+	for _, tc := range []struct {
+		name               string
+		member, stale      bool
+		queryErr, closeErr error
+	}{
+		{name: "outside Job"},
+		{name: "member", member: true},
+		{name: "query and close fail", queryErr: queryErr, closeErr: closeErr},
+		{name: "close fails", closeErr: closeErr},
+		{name: "different generation", stale: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			held := &upgradeGUIAuthorityJobHold{
+				identity: process.PIDHandleIdentity{PID: 42, StartedAt: started},
+				member:   tc.member, queryErr: tc.queryErr, closeErr: tc.closeErr,
+			}
+			if tc.stale {
+				held.identity.StartedAt = started.Add(time.Second)
+			}
+			err := observeCreatedSupervisorOutsideJob(context.Background(), proof, func(pid int) (process.HeldPIDJobObservation, error) {
+				if pid != proof.owner.PID {
+					t.Fatalf("held PID %d differs from bound creator %d", pid, proof.owner.PID)
+				}
+				return held, nil
+			})
+			wantError := tc.member || tc.stale || tc.queryErr != nil || tc.closeErr != nil
+			if (err != nil) != wantError ||
+				(tc.queryErr != nil && !errors.Is(err, tc.queryErr)) ||
+				(tc.closeErr != nil && !errors.Is(err, tc.closeErr)) ||
+				(tc.stale && (!errors.Is(err, process.ErrProcessIdentityMismatch) || held.queries != 0)) ||
+				(!tc.stale && held.queries != 1) || held.closed != 1 {
+				t.Fatalf("Job observation err=%v query calls=%d close calls=%d", err, held.queries, held.closed)
+			}
+		})
+	}
+}
 
 func TestSupervisorLaunchCommittedStartupFailureKeepsForwardPending(t *testing.T) {
 	f := newProductRecoveryV3Fixture(t, WindowsProductRecoveryCommitDecided)
@@ -205,11 +252,16 @@ func TestSupervisorLaunchProductPhaseReceiving(t *testing.T) {
 	}
 }
 
+const supervisorLaunchFixtureReady = "supervisor launch child ready\n"
+
 func TestSupervisorLaunchChildFixture(t *testing.T) {
-	if os.Getenv("MCPHUB_TEST_OWNED_PRECONTROL_CHILD") != "1" {
+	if os.Getenv(cliPrecontrolHelperEnv) != "1" {
 		return
 	}
-	// A deliberate pre-owner/IPC stall. Only its original creator can stop it.
+	// Signal from the selected test immediately before the deliberate pre-owner stall.
+	if _, err := os.Stdout.WriteString(supervisorLaunchFixtureReady); err != nil {
+		t.Fatal(err)
+	}
 	time.Sleep(time.Hour)
 }
 
@@ -383,12 +435,6 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	build := func() *exec.Cmd {
-		cmd := exec.Command(exe, "-test.run=^TestSupervisorLaunchChildFixture$")
-		cmd.Env = append(os.Environ(), "MCPHUB_TEST_OWNED_PRECONTROL_CHILD=1")
-		process.NoConsole(cmd)
-		return cmd
-	}
 	// Creator mechanics are contained by QA's existing Job; breakaway policy is
 	// independently covered by the unchanged producer/native Product oracle.
 	for _, scenario := range []string{"complete-dependencies", "missing-captured-reader"} {
@@ -401,7 +447,24 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 			if scenario == "missing-captured-reader" {
 				deps.readOwner = nil
 			}
-			cmd := build()
+			childTemp := t.TempDir()
+			checkChildTemp := func(phase string) {
+				entries, err := os.ReadDir(childTemp)
+				if err != nil {
+					t.Errorf("%s: read isolated child temp: %v", phase, err)
+				} else if len(entries) != 0 {
+					t.Errorf("%s: stateless child created temp entries: %v", phase, entries)
+				}
+			}
+			cmd := exec.Command(exe, cliPrecontrolHelperRunArg)
+			cmd.Env = append(withoutCLITestHelperEnvironment(os.Environ()),
+				cliPrecontrolHelperEnv+"=1", "TEMP="+childTemp, "TMP="+childTemp)
+			process.NoConsole(cmd)
+			stdout, err := cmd.StdoutPipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stdout.Close()
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
 			}
@@ -435,6 +498,24 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 			if scenario == "complete-dependencies" && err != nil {
 				t.Fatal(err)
 			}
+			ready := make(chan error, 1)
+			go func() {
+				marker := make([]byte, len(supervisorLaunchFixtureReady))
+				_, err := io.ReadFull(stdout, marker)
+				if err == nil && string(marker) != supervisorLaunchFixtureReady {
+					err = errors.New("unexpected launch fixture readiness marker")
+				}
+				ready <- err
+			}()
+			select {
+			case err := <-ready:
+				if err != nil {
+					t.Fatalf("read launch fixture readiness: %v", err)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatal("launch fixture did not signal readiness")
+			}
+			checkChildTemp("while fixture is stalled")
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 			defer cancel()
 			if _, err := launch.BindControl(ctx, supervisorExpectation(stateDir, exe, strings.Repeat("a", 64))); err == nil {
@@ -461,6 +542,7 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 			if cmd.ProcessState == nil || !cmd.ProcessState.Exited() {
 				t.Fatalf("original creator was not reaped: %v", cmd.ProcessState)
 			}
+			checkChildTemp("after reaping the fixture")
 			owner, err := api.ReadSupervisorLockOwner(filepath.Join(stateDir, "supervisor.lock"))
 			if err != nil || owner != foreign {
 				t.Fatalf("foreign sidecar changed: %+v %v", owner, err)

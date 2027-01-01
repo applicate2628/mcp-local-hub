@@ -3,6 +3,7 @@ package gui
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -15,6 +16,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/gofrs/flock"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
@@ -49,19 +52,30 @@ func (o *phaseGOrder) snapshot() []string {
 	return append([]string(nil), o.steps...)
 }
 
+func unexpectedPhaseGReleaseFailure(t *testing.T) func(error) error {
+	return func(err error) error {
+		t.Errorf("unexpected parent lease release failure: %v", err)
+		return nil
+	}
+}
+
 type phaseGLease struct {
 	order      *phaseGOrder
 	releaseCnt int
 	reacquires int
 	onRelease  func()
+	releaseErr error
 }
 
-func (l *phaseGLease) Release() {
+func (l *phaseGLease) Release() { _ = l.ReleaseErr() }
+
+func (l *phaseGLease) ReleaseErr() error {
 	l.releaseCnt++
 	l.order.add("flock-release")
 	if l.onRelease != nil {
 		l.onRelease()
 	}
+	return l.releaseErr
 }
 
 type phaseGChildHandle struct {
@@ -70,6 +84,7 @@ type phaseGChildHandle struct {
 	terminated   int
 	detached     int
 	terminateErr error
+	detachErr    error
 	onTerminate  func()
 }
 
@@ -87,12 +102,13 @@ func (c *phaseGChildHandle) TerminateBeforeRelease(context.Context) error {
 func (c *phaseGChildHandle) DetachAtRelease() error {
 	c.detached++
 	c.order.add("child-detach")
-	return nil
+	return c.detachErr
 }
 
 type phaseGListener struct {
 	order           *phaseGOrder
 	enterGraceErr   error
+	grace           *restartGraceHandler
 	closeErr        error
 	bindErr         error
 	restoreErr      error
@@ -102,7 +118,8 @@ type phaseGListener struct {
 	bindForRecovery func(context.Context, int) (net.Listener, error)
 }
 
-func (l *phaseGListener) EnterGrace(context.Context, http.Handler) error {
+func (l *phaseGListener) EnterGrace(_ context.Context, handler http.Handler) error {
+	l.grace, _ = handler.(*restartGraceHandler)
 	l.order.add("enter-grace")
 	return l.enterGraceErr
 }
@@ -136,14 +153,17 @@ func (l *phaseGListener) RestoreFull(http.Handler) error {
 }
 
 type phaseGMarkerStore struct {
-	record       *HandoffMarkerRecord
-	reserveErr   error
-	interruptErr error
-	clearErr     error
-	clears       int
-	interrupts   int
-	onReserve    func()
+	record              *HandoffMarkerRecord
+	reserveErr          error
+	interruptErr        error
+	interruptAppliedErr error
+	clearErr            error
+	clears              int
+	interrupts          int
+	onReserve           func()
 }
+
+func (s *phaseGMarkerStore) CheckRestartAdmission() error { return nil }
 
 func (s *phaseGMarkerStore) Begin(begin HandoffBegin) (*HandoffMarkerRecord, error) {
 	s.record = &HandoffMarkerRecord{
@@ -197,19 +217,19 @@ func (s *phaseGMarkerStore) Interrupt(generation, reasonCode, operatorAction str
 	s.record.OperatorAction = operatorAction
 	s.record.Sequence++
 	copy := *s.record
-	return &copy, nil
+	return &copy, s.interruptAppliedErr
 }
 
-func (s *phaseGMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) error {
+func (s *phaseGMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) (bool, error) {
 	if s.clearErr != nil {
-		return s.clearErr
+		return false, s.clearErr
 	}
 	if s.record == nil || s.record.Generation != generation || s.record.Phase != HandoffPhaseInProgress {
-		return ErrHandoffMarkerStateMismatch
+		return false, ErrHandoffMarkerStateMismatch
 	}
 	s.clears++
 	s.record = nil
-	return nil
+	return true, nil
 }
 
 type phaseGNetListener struct{}
@@ -468,9 +488,11 @@ func TestRestartV3_ConfirmRetriesConnectionRefusedUntilChildBinds(t *testing.T) 
 			}
 			return nil
 		},
-		CloseHub:  func(context.Context) {},
-		WaitGrace: func(context.Context, time.Duration) error { return nil },
-		Exit:      func() {},
+		CloseHub:             func(context.Context) {},
+		WaitGrace:            func(context.Context, time.Duration) error { return nil },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -515,8 +537,10 @@ func TestRestartV3_SamePort_EnterGraceFailureRestoresLiveListenerWithoutRebind(t
 			confirmCalls++
 			return nil
 		},
-		CloseHub: func(context.Context) {},
-		Exit:     func() { exits++ },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() { exits++ },
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -569,8 +593,10 @@ func TestRestartV3_SamePort_CloseTimeoutAfterPhysicalCloseRebindsForRollback(t *
 		Confirm: func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error {
 			return errors.New("confirm must not run after close timeout")
 		},
-		CloseHub: func(context.Context) {},
-		Exit:     func() { exits++ },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() { exits++ },
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -610,9 +636,11 @@ func TestRestartV3_NoncePathIsGenerationBoundAndStaleGenerationCannotConsumeNext
 			handoffs = append(handoffs, handoff)
 			return nil, errors.New("synthetic spawn failure")
 		},
-		Confirm:  func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub: func(context.Context) {},
-		Exit:     func() {},
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -679,9 +707,11 @@ func TestRestartV3_BeginSweepsStaleGenerationNonceAndLock(t *testing.T) {
 		Spawn: func(SelfRestartHandoff) (RestartParentChild, error) {
 			return nil, errors.New("synthetic spawn failure after sweep")
 		},
-		Confirm:  func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub: func(context.Context) {},
-		Exit:     func() {},
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -699,25 +729,28 @@ func TestRestartV3_BeginSweepsStaleGenerationNonceAndLock(t *testing.T) {
 func TestRestartV3_PostBeginCleanupFailureTerminalizesMarkerBeforeRunReset(t *testing.T) {
 	now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
 	order := &phaseGOrder{}
-	marker := &phaseGMarkerStore{clearErr: errors.New("synthetic marker removal failure")}
+	clearErr := errors.New("synthetic marker removal failure")
+	marker := &phaseGMarkerStore{clearErr: clearErr}
 	ids := []string{"handoff-cleanup", "generation-cleanup"}
 	coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
 		Context: context.Background(), StateDir: apitest.HardenedTempDir(t),
 		OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil }, ParentPID: 1111,
 		Lease: &phaseGLease{order: order}, Listener: &phaseGListener{order: order}, FullHandler: http.NotFoundHandler(), MarkerStore: marker,
-		Deadlines: phaseGDeadlines(&now),
-		NewID:     func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
-		NewNonce:  func() ([]byte, error) { return nil, errors.New("synthetic nonce creation failure") },
-		Spawn:     func(SelfRestartHandoff) (RestartParentChild, error) { return nil, errors.New("spawn must not run") },
-		Confirm:   func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub:  func(context.Context) {},
-		Exit:      func() {},
+		Deadlines:            phaseGDeadlines(&now),
+		NewID:                func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
+		NewNonce:             func() ([]byte, error) { return nil, errors.New("synthetic nonce creation failure") },
+		Spawn:                func(SelfRestartHandoff) (RestartParentChild, error) { return nil, errors.New("spawn must not run") },
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
 	}
 
-	if _, err := coordinator.Start(); err == nil || !strings.Contains(err.Error(), "synthetic marker removal failure") {
+	if _, err := coordinator.Start(); !errors.Is(err, clearErr) {
 		t.Fatalf("Start error = %v, want surfaced marker cleanup failure", err)
 	}
 	if marker.record == nil || marker.record.Generation != "generation-cleanup" || marker.record.Phase != HandoffPhaseInterrupted || marker.record.Phase.nonterminal() {
@@ -748,9 +781,11 @@ func TestRestartV3_PostBeginMarkerClearWithNonceCleanupFailureDoesNotWedgeRun(t 
 		Spawn: func(SelfRestartHandoff) (RestartParentChild, error) {
 			return nil, errors.New("synthetic spawn failure")
 		},
-		Confirm:  func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-		CloseHub: func(context.Context) {},
-		Exit:     func() {},
+		Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -763,6 +798,328 @@ func TestRestartV3_PostBeginMarkerClearWithNonceCleanupFailureDoesNotWedgeRun(t 
 	}
 	if _, err := coordinator.Start(); errors.Is(err, ErrRestartAlreadyInProgress) {
 		t.Fatalf("second Start remained permanently wedged: %v", err)
+	}
+}
+
+type phaseGClearSettlementStore struct {
+	*HandoffMarkerStore
+	interrupts int
+}
+
+func (s *phaseGClearSettlementStore) Interrupt(generation, reason, action string) (*HandoffMarkerRecord, error) {
+	s.interrupts++
+	return s.HandoffMarkerStore.Interrupt(generation, reason, action)
+}
+
+func TestRestartV3_ClearReleaseFailureKeepsRestoredIncumbent(t *testing.T) {
+	for _, preAccept := range []bool{false, true} {
+		t.Run(fmt.Sprintf("preAccept=%t", preAccept), func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+			stateDir := apitest.HardenedTempDir(t)
+			deadlines := restartTestDeadlines(&now)
+			store := &phaseGClearSettlementStore{HandoffMarkerStore: NewHandoffMarkerStore(stateDir, deadlines)}
+			unlockErr := errors.New("injected record release error after marker removal")
+			rollbackErr := errors.New("synthetic pre-release failure")
+			nonceErr := errors.New("synthetic nonce cleanup failure")
+			detachErr := errors.New("synthetic retained-handle cleanup failure")
+			unlocks := 0
+			store.unlockRecordLock = func(lock *flock.Flock) error {
+				unlocks++
+				if err := lock.Unlock(); err != nil {
+					return err
+				}
+				if unlocks == 2 {
+					return unlockErr
+				}
+				return nil
+			}
+			order := &phaseGOrder{}
+			listener := &phaseGListener{order: order}
+			lease := &phaseGLease{order: order}
+			child := &phaseGChildHandle{order: order, pid: 4242, detachErr: detachErr}
+			events := &phaseFEvents{}
+			exits := 0
+			coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
+				Context: context.Background(), StateDir: stateDir,
+				OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil },
+				ParentPID: 1111, Lease: lease, Listener: listener, FullHandler: http.NotFoundHandler(), MarkerStore: store,
+				Deadlines: phaseGDeadlines(&now), Events: events,
+				NewNonce: func() ([]byte, error) { return bytes.Repeat([]byte{0x74}, authenticatedReadinessNonceBytes), nil },
+				RemoveNonce: func(path string) error {
+					if err := os.Remove(path); err != nil {
+						return err
+					}
+					if preAccept {
+						return nonceErr
+					}
+					return nil
+				},
+				Spawn: func(SelfRestartHandoff) (RestartParentChild, error) {
+					if preAccept {
+						return child, rollbackErr
+					}
+					return child, nil
+				},
+				Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return rollbackErr },
+				CloseHub:             func(context.Context) { order.add("hub-close") },
+				ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+				ExitReleaseFailure:   func() {},
+				Exit:                 func() { exits++ },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			start, fault := coordinator.Start()
+			if !preAccept {
+				if fault != nil {
+					t.Fatal(fault)
+				}
+				start.AcknowledgeResponseFlushed()
+				result := <-start.Done
+				fault = result.Err
+				if result.ParentLeaseReleased || listener.restoredFull != 1 || child.terminated != 1 || child.detached != 0 {
+					t.Errorf("ordinary rollback result=%+v operations=%v", result, order.snapshot())
+				}
+			}
+			if !errors.Is(fault, rollbackErr) || !errors.Is(fault, unlockErr) || store.interrupts != 0 || lease.releaseCnt != 0 || exits != 0 {
+				t.Errorf("clear release fault=%v interrupts=%d unlocks=%d lease releases=%d exits=%d", fault, store.interrupts, unlocks, lease.releaseCnt, exits)
+			}
+			if preAccept && (!errors.Is(fault, nonceErr) || !errors.Is(fault, detachErr)) {
+				t.Errorf("pre-accept clear lost earlier cleanup failures: %v", fault)
+			}
+			marker, readErr := NewHandoffMarkerStore(stateDir, deadlines).Read()
+			if marker != nil || readErr != nil {
+				t.Errorf("independent read after removal=%+v, %v", marker, readErr)
+			}
+			retry, retryErr := coordinator.Start()
+			if retry.HandoffID != "" || !errors.Is(retryErr, unlockErr) {
+				t.Errorf("later start=%+v error=%v", retry, retryErr)
+			}
+			if got := strings.Join(events.types(), ","); !strings.Contains(got, "gui-restart-marker-settlement-failed") {
+				t.Errorf("no clear-settlement diagnostic: %s", got)
+			}
+			for _, event := range events.snapshot() {
+				if event.Body["phase"] == HandoffPhaseInterrupted {
+					t.Errorf("unconfirmed clear published unsupported interrupted progress: %+v", event)
+				}
+			}
+		})
+	}
+}
+
+func TestRestartV3_ParentLeaseReleaseFaultDoesNotClaimRelease(t *testing.T) {
+	for _, failedRollback := range []bool{false, true} {
+		t.Run(fmt.Sprintf("failedRollback=%t", failedRollback), func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+			stateDir := apitest.HardenedTempDir(t)
+			store := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now))
+			releaseErr := errors.New("injected owner lease release fault")
+			order := &phaseGOrder{}
+			lease := &phaseGLease{order: order, releaseErr: releaseErr}
+			listener := &phaseGListener{order: order}
+			detachErr := errors.New("synthetic retained-child detach failure")
+			child := &phaseGChildHandle{order: order, pid: 4242, detachErr: detachErr}
+			restoreErr := errors.New("synthetic incumbent restore failure")
+			if failedRollback {
+				listener.restoreErr = restoreErr
+			}
+			graces, exits := 0, 0
+			var reported error
+			diagnosticErr := errors.New("synthetic failure to persist release diagnostic")
+			coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
+				Context: context.Background(), StateDir: stateDir,
+				OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil },
+				ParentPID: 1111, Lease: lease, Listener: listener, FullHandler: http.NotFoundHandler(), MarkerStore: store,
+				Deadlines: phaseGDeadlines(&now),
+				NewNonce:  func() ([]byte, error) { return bytes.Repeat([]byte{0x74}, authenticatedReadinessNonceBytes), nil },
+				Spawn:     func(SelfRestartHandoff) (RestartParentChild, error) { return child, nil },
+				Confirm: func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error {
+					if failedRollback {
+						return errors.New("synthetic child proof failure")
+					}
+					return nil
+				},
+				WaitGrace: func(context.Context, time.Duration) error { graces++; return nil },
+				CloseHub:  func(context.Context) { order.add("hub-close") },
+				Exit:      func() { exits++ },
+				ReportReleaseFailure: func(cause error) error {
+					reported = cause
+					order.add("release-failure-report")
+					return diagnosticErr
+				},
+				ExitReleaseFailure: func() {
+					order.add("release-failure-exit")
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			start, err := coordinator.Start()
+			if err != nil {
+				t.Fatal(err)
+			}
+			start.AcknowledgeResponseFlushed()
+			result := <-start.Done
+			if result.ParentLeaseReleased || !errors.Is(result.Err, releaseErr) || !errors.Is(result.Err, diagnosticErr) ||
+				!errors.Is(reported, releaseErr) || !errors.Is(reported, detachErr) || lease.releaseCnt != 1 ||
+				child.detached != 1 || graces != 0 || exits != 0 {
+				t.Errorf("lease failure result=%+v operations=%v grace waits=%d clean exits=%d", result, order.snapshot(), graces, exits)
+			}
+			if operations := strings.Join(order.snapshot(), ","); !strings.HasSuffix(operations, "release-failure-report,release-failure-exit") {
+				t.Errorf("failure report must complete before exit: %s", operations)
+			}
+			if failedRollback {
+				if child.terminated != 1 || !errors.Is(result.Err, restoreErr) {
+					t.Errorf("failed rollback did not retain earlier outcomes: result=%+v operations=%v", result, order.snapshot())
+				}
+			} else {
+				if child.terminated != 0 || listener.grace == nil || listener.grace.released.Load() {
+					t.Errorf("uncertain release advertised grace or touched candidate: operations=%v", order.snapshot())
+				}
+				marker, err := store.Read()
+				if err != nil || marker == nil || marker.Phase != HandoffPhaseReserved || marker.Generation != start.Generation {
+					t.Errorf("recovery reservation=%+v error=%v", marker, err)
+				}
+			}
+		})
+	}
+}
+
+func TestRestartV3_ParentChecksInheritedSettlementBeforeRestartPreparation(t *testing.T) {
+	now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+	stateDir := apitest.HardenedTempDir(t)
+	store := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now))
+	settled := store.DeferBeginUntilChildSettled()
+	defer settled()
+	order := &phaseGOrder{}
+	preparations := 0
+	coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
+		Context: context.Background(), StateDir: stateDir,
+		OldPort:    func() int { return 9125 },
+		TargetPort: func(int) (int, error) { preparations++; return 19125, nil },
+		ParentPID:  1111, Lease: &phaseGLease{order: order}, Listener: &phaseGListener{order: order},
+		FullHandler: http.NotFoundHandler(), MarkerStore: store, Deadlines: phaseGDeadlines(&now),
+		Spawn: func(SelfRestartHandoff) (RestartParentChild, error) {
+			return nil, errors.New("unexpected spawn during inherited settlement")
+		},
+		Confirm:  func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub: func(context.Context) {}, Exit: func() {}, ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t), ExitReleaseFailure: func() {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, err := coordinator.Start()
+	if err == nil || start.HandoffID != "" || preparations != 0 {
+		t.Fatalf("restart while inherited handoff settles: start=%+v error=%v preparations=%d", start, err, preparations)
+	}
+}
+
+func TestRestartV3_ParentKeepsServingWhenMarkerReleaseFails(t *testing.T) {
+	releaseErr := errors.New("injected record lock release failure")
+	reapErr := errors.New("injected retained child reap failure")
+	restoreErr := errors.New("injected incumbent restoration failure")
+	for _, tc := range []struct {
+		name         string
+		failUnlock   int
+		target       int
+		failRecovery bool
+	}{
+		{name: "begin", failUnlock: 1, target: 19125},
+		{name: "reserve same port rebind", failUnlock: 2, target: 9125},
+		{name: "reserve changed port restore", failUnlock: 2, target: 19125},
+		{name: "reserve still reports cleanup and listener errors", failUnlock: 2, target: 19125, failRecovery: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+			stateDir := apitest.HardenedTempDir(t)
+			store := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now))
+			unlocks := 0
+			store.unlockRecordLock = func(lock *flock.Flock) error {
+				unlocks++
+				if err := lock.Unlock(); err != nil {
+					return err
+				}
+				if unlocks == tc.failUnlock {
+					return releaseErr
+				}
+				return nil
+			}
+			order := &phaseGOrder{}
+			lease := &phaseGLease{order: order}
+			listener := &phaseGListener{order: order}
+			child := &phaseGChildHandle{order: order, pid: 4242}
+			if tc.failRecovery {
+				child.terminateErr = reapErr
+				listener.restoreErr = restoreErr
+			}
+			ids, spawns, exits := 0, 0, 0
+			coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
+				Context: context.Background(), StateDir: stateDir,
+				OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return tc.target, nil },
+				ParentPID: 1111, Lease: lease, Listener: listener, FullHandler: http.NotFoundHandler(),
+				MarkerStore: store, OwnerLifecycle: &GUIOwnerLifecycle{}, Deadlines: phaseGDeadlines(&now),
+				NewID:                func() (string, error) { ids++; return fmt.Sprintf("synthetic-%d", ids), nil },
+				NewNonce:             func() ([]byte, error) { return bytes.Repeat([]byte{0x74}, authenticatedReadinessNonceBytes), nil },
+				Spawn:                func(SelfRestartHandoff) (RestartParentChild, error) { spawns++; return child, nil },
+				Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+				CloseHub:             func(context.Context) { order.add("hub-close") },
+				ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+				ExitReleaseFailure:   func() {},
+				Exit:                 func() { exits++ },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			start, err := coordinator.Start()
+			wantPhase := HandoffPhaseInProgress
+			if tc.failUnlock == 1 {
+				if !errors.Is(err, releaseErr) || start.HandoffID != "" || spawns != 0 {
+					t.Fatalf("begin fault: start=%+v error=%v spawns=%d", start, err, spawns)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("start reservation scenario: %v", err)
+				}
+				start.AcknowledgeResponseFlushed()
+				result := <-start.Done
+				if !errors.Is(result.Err, releaseErr) || result.ParentLeaseReleased {
+					t.Errorf("reservation fault: result=%+v", result)
+				}
+				if child.terminated != 1 || child.detached != 0 ||
+					(tc.target == 9125 && listener.servedFull != 1) ||
+					(tc.target != 9125 && listener.restoredFull != 1) {
+					t.Errorf("termination/restoration calls=%v", order.snapshot())
+				}
+				if tc.failRecovery && (!errors.Is(result.Err, reapErr) || !errors.Is(result.Err, restoreErr)) {
+					t.Errorf("result did not retain cleanup and restore failures: %v", result.Err)
+				}
+				wantPhase = HandoffPhaseReserved
+			}
+			observed, readErr := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now)).Read()
+			if readErr != nil || observed == nil || observed.Phase != wantPhase {
+				t.Errorf("readback=%+v error=%v, want %s", observed, readErr, wantPhase)
+			}
+			second, secondErr := coordinator.Start()
+			if secondErr == nil && second.Done != nil {
+				second.AcknowledgeResponseFlushed()
+				<-second.Done
+			}
+			if second.HandoffID != "" || !errors.Is(secondErr, releaseErr) {
+				t.Errorf("later start=%+v error=%v, want held admission with original cause", second, secondErr)
+			}
+			server := NewServer(Config{Port: 9125, RestartV3Enabled: true})
+			defer server.Broadcaster().Close()
+			server.restartCoordinator = coordinator
+			response := httptest.NewRecorder()
+			server.guiRestartV3Handler(response)
+			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "gui-restart-marker-release-unconfirmed") ||
+				strings.Contains(response.Body.String(), `"handoff_id"`) {
+				t.Errorf("restart API advertised a held handoff: status=%d body=%s", response.Code, response.Body)
+			}
+			if lease.releaseCnt != 0 || exits != 0 || unlocks != tc.failUnlock {
+				t.Errorf("release/exit/mutation after fault: lease=%d exits=%d record unlocks=%d", lease.releaseCnt, exits, unlocks)
+			}
+		})
 	}
 }
 
@@ -818,7 +1175,9 @@ func TestRestartV3_PortChange_ParentClosesHubBeforeFlockReleaseThenChildActivate
 			order.add("grace-finished")
 			return nil
 		},
-		Exit: func() { order.add("process-exit") },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() { order.add("process-exit") },
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -868,8 +1227,10 @@ func TestRestartV3_SamePort_PreReleaseRollbackRetainsLeaseAndRebindsWithoutReacq
 			order.add("confirm-authenticated-standby")
 			return nil
 		},
-		CloseHub: func(context.Context) { order.add("hub-close") },
-		Exit:     func() { exits++ },
+		CloseHub:             func(context.Context) { order.add("hub-close") },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() { exits++ },
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -926,8 +1287,10 @@ func TestRestartV3_SamePort_TerminalConfirmFailureTerminatesUnauthenticatedChild
 		Confirm: func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error {
 			return errors.New("terminal proof wire mismatch")
 		},
-		CloseHub: func(context.Context) {},
-		Exit:     func() { exits++ },
+		CloseHub:             func(context.Context) {},
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() { exits++ },
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -956,7 +1319,7 @@ func TestRestartV3_PreReleaseRollbackFailureInterruptsReleasesLeaseAndExits(t *t
 		wantInterrupt int
 	}{
 		{name: "interrupted marker written", wantReason: "gui-restart-pre-release-rollback-failed", wantInterrupt: 1},
-		{name: "interrupted marker write fails", interruptErr: errors.New("marker write failed"), wantReason: "gui-restart-interrupted-marker-write-failed", wantInterrupt: 1},
+		{name: "interrupted marker write fails", interruptErr: errors.New("marker write failed"), wantReason: "gui-restart-marker-write-failed", wantInterrupt: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
@@ -972,14 +1335,16 @@ func TestRestartV3_PreReleaseRollbackFailureInterruptsReleasesLeaseAndExits(t *t
 				Context: context.Background(), StateDir: apitest.HardenedTempDir(t),
 				OldPort: func() int { return 9125 }, TargetPort: func(int) (int, error) { return 19125, nil }, ParentPID: 1111,
 				Lease: lease, Listener: listener, FullHandler: http.NotFoundHandler(), MarkerStore: marker,
-				Deadlines: phaseGDeadlines(&now),
-				NewID:     func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
-				NewNonce:  func() ([]byte, error) { return bytes.Repeat([]byte{0x73}, 32), nil },
-				Spawn:     func(SelfRestartHandoff) (RestartParentChild, error) { order.add("spawn"); return child, nil },
-				Confirm:   func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
-				Events:    events,
-				CloseHub:  func(context.Context) { order.add("hub-close") },
-				Exit:      func() { exits++ },
+				Deadlines:            phaseGDeadlines(&now),
+				NewID:                func() (string, error) { id := ids[0]; ids = ids[1:]; return id, nil },
+				NewNonce:             func() ([]byte, error) { return bytes.Repeat([]byte{0x73}, 32), nil },
+				Spawn:                func(SelfRestartHandoff) (RestartParentChild, error) { order.add("spawn"); return child, nil },
+				Confirm:              func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+				Events:               events,
+				CloseHub:             func(context.Context) { order.add("hub-close") },
+				ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+				ExitReleaseFailure:   func() {},
+				Exit:                 func() { exits++ },
 			})
 			if err != nil {
 				t.Fatalf("NewRestartCoordinator: %v", err)
@@ -1005,7 +1370,7 @@ func TestRestartV3_PreReleaseRollbackFailureInterruptsReleasesLeaseAndExits(t *t
 			foundReason := false
 			var terminalEvent Event
 			for _, event := range events.snapshot() {
-				if event.Body["reason_code"] == tc.wantReason {
+				if event.Body["reason_code"] == tc.wantReason || event.Body["failure_id"] == tc.wantReason {
 					foundReason = true
 					terminalEvent = event
 				}
@@ -1013,7 +1378,12 @@ func TestRestartV3_PreReleaseRollbackFailureInterruptsReleasesLeaseAndExits(t *t
 			if !foundReason {
 				t.Fatalf("events = %+v, want reason %q", events.snapshot(), tc.wantReason)
 			}
-			if terminalEvent.Type != "gui-restart-progress" || terminalEvent.Body["phase"] != HandoffPhaseInterrupted {
+			if tc.interruptErr != nil {
+				if !errors.Is(result.Err, tc.interruptErr) || terminalEvent.Type != "gui-restart-marker-settlement-failed" ||
+					terminalEvent.Body["phase"] != nil || terminalEvent.Body["outcome"] != "not-applied" {
+					t.Fatalf("unapplied interrupt result=%v diagnostic=%+v", result.Err, terminalEvent)
+				}
+			} else if terminalEvent.Type != "gui-restart-progress" || terminalEvent.Body["phase"] != HandoffPhaseInterrupted {
 				t.Fatalf("terminal event = %#v, want gui-restart-progress/interrupted with body reason_code", terminalEvent)
 			}
 		})
@@ -1055,9 +1425,11 @@ func TestRestartV3_ParentPerformsNoProtocolWriteWaitTerminateOrReclaimAfterRelea
 			}
 			return nil
 		},
-		CloseHub:  func(context.Context) {},
-		WaitGrace: func(context.Context, time.Duration) error { return nil },
-		Exit:      func() {},
+		CloseHub:             func(context.Context) {},
+		WaitGrace:            func(context.Context, time.Duration) error { return nil },
+		ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t),
+		ExitReleaseFailure:   func() {},
+		Exit:                 func() {},
 	})
 	if err != nil {
 		t.Fatalf("NewRestartCoordinator: %v", err)
@@ -1092,6 +1464,10 @@ func (s *phaseGPostReleaseMarkerStore) count() {
 	}
 }
 
+func (s *phaseGPostReleaseMarkerStore) CheckRestartAdmission() error {
+	return s.inner.CheckRestartAdmission()
+}
+
 func (s *phaseGPostReleaseMarkerStore) Begin(begin HandoffBegin) (*HandoffMarkerRecord, error) {
 	s.count()
 	return s.inner.Begin(begin)
@@ -1107,7 +1483,7 @@ func (s *phaseGPostReleaseMarkerStore) Interrupt(generation, reason, action stri
 	return s.inner.Interrupt(generation, reason, action)
 }
 
-func (s *phaseGPostReleaseMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) error {
+func (s *phaseGPostReleaseMarkerStore) ClearAfterProvedPreReleaseRollback(generation string) (bool, error) {
 	s.count()
 	return s.inner.ClearAfterProvedPreReleaseRollback(generation)
 }
@@ -1603,13 +1979,13 @@ func TestRestartV3_ChildStandbyHasNoMutableSideEffectsBeforeFlockAcquisition(t *
 		}
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		mutable.hub++
 		mutable.tray++
 		mutable.browser++
 		mutable.poller++
 		mutable.mutator++
-		return nil
+		return true, nil
 	}
 
 	result, err := child.Run(context.Background(), deps)
@@ -1625,6 +2001,45 @@ func TestRestartV3_ChildStandbyHasNoMutableSideEffectsBeforeFlockAcquisition(t *
 	lease.Release()
 }
 
+func TestRestartV3_FailedActivationSettlesOnlyProtocolOwnedLease(t *testing.T) {
+	activationErr := errors.New("injected activation failure")
+	for _, tc := range []struct {
+		name             string
+		runtimeOwnsLease bool
+		activationErr    error
+		wantReleases     int
+	}{
+		{name: "failure before transfer", activationErr: activationErr, wantReleases: 1},
+		{name: "failure after transfer", runtimeOwnsLease: true, activationErr: activationErr},
+		{name: "invalid success without transfer", wantReleases: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
+			marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
+			lease := &phaseFLease{}
+			standby := &phaseFStandby{}
+			deps := phaseFDependencies(&now, marker, lease, standby, &phaseFEvents{})
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
+				return tc.runtimeOwnsLease, tc.activationErr
+			}
+
+			result, err := phaseFChild(t.TempDir()).Run(t.Context(), deps)
+			if err == nil || result.Activated || (tc.activationErr != nil && !errors.Is(err, tc.activationErr)) {
+				t.Fatalf("Run result=%+v error=%v, want activation failure", result, err)
+			}
+			if releases := lease.releaseCount(); releases != tc.wantReleases {
+				t.Errorf("protocol releases = %d; want %d", releases, tc.wantReleases)
+			}
+			if closes := standby.closeCount(); closes != 1 {
+				t.Errorf("standby closes = %d; want 1", closes)
+			}
+			if _, commits, interrupts := marker.snapshot(); commits != 0 || interrupts != 0 {
+				t.Errorf("marker writes during failed activation = %d commits, %d interrupts; want none", commits, interrupts)
+			}
+		})
+	}
+}
+
 func TestRestartV3_ChildActivatesImmediatelyOnFlockAcquisition(t *testing.T) {
 	now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
 	child := phaseFChild(t.TempDir())
@@ -1638,9 +2053,9 @@ func TestRestartV3_ChildActivatesImmediatelyOnFlockAcquisition(t *testing.T) {
 		order = append(order, "flock")
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		order = append(order, "activate")
-		return nil
+		return true, nil
 	}
 
 	result, err := child.Run(context.Background(), deps)
@@ -1675,7 +2090,7 @@ func TestRestartV3_CommitRetriesThenPublishesCommitted(t *testing.T) {
 	lease := &phaseFLease{}
 	events := &phaseFEvents{}
 	deps := phaseFDependencies(&now, marker, lease, &phaseFStandby{}, events)
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err != nil {
@@ -1691,6 +2106,202 @@ func TestRestartV3_CommitRetriesThenPublishesCommitted(t *testing.T) {
 	lease.Release()
 }
 
+func TestRestartV3_CommitSettlementWithRecordStore(t *testing.T) {
+	writeErr := errors.New("injected marker writer error")
+	releaseErr := errors.New("injected record unlock failure")
+	for _, tc := range []struct {
+		name          string
+		writeOutcome  string
+		releaseFails  bool
+		wantCommitted bool
+		wantRetry     bool
+		wantUncertain bool
+	}{
+		{name: "release failure after successful write", releaseFails: true, wantCommitted: true},
+		{name: "writer error after exact publication", writeOutcome: "applied", wantCommitted: true},
+		{name: "exact publication with writer and release errors", writeOutcome: "applied", releaseFails: true, wantCommitted: true},
+		{name: "intact preimage and clean release permit retry", writeOutcome: "preimage", wantCommitted: true, wantRetry: true},
+		{name: "intact preimage and failed release prohibit retry", writeOutcome: "preimage", releaseFails: true},
+		{name: "different validated record has no proved outcome", writeOutcome: "different", wantUncertain: true},
+		{name: "invalid reread retains write, read and release failures", writeOutcome: "invalid", releaseFails: true, wantUncertain: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
+			stateDir := apitest.HardenedTempDir(t)
+			child := phaseFChild(stateDir)
+			store := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now))
+			begin, err := store.Begin(HandoffBegin{Generation: child.Handoff.Generation, Route: HandoffRoutePortChange,
+				OldPort: child.Handoff.OldPort, NewPort: child.Handoff.TargetPort, OldPID: child.Handoff.ParentPID})
+			if err != nil {
+				t.Fatalf("Begin: %v", err)
+			}
+			before, err := store.Reserve(begin.Generation, begin.Sequence, now.Add(25*time.Millisecond),
+				phaseFReservedRecord(now).DesignatedChildHash, child.PID)
+			if err != nil {
+				t.Fatalf("Reserve: %v", err)
+			}
+			writes, unlocks := 0, 0
+			store.writeStateFileLockHeld = func(path string, raw []byte) error {
+				writes++
+				if writes > 1 || tc.writeOutcome == "" {
+					return api.WriteStateFileBytesLockHeld(path, raw)
+				}
+				switch tc.writeOutcome {
+				case "preimage":
+					return writeErr
+				case "different":
+					// Change a different field in the writer's own buffer while
+					// preserving the expected phase, generation and sequence.
+					original := []byte(`"old_pid": 1111`)
+					position := bytes.Index(raw, original)
+					if position < 0 {
+						return errors.New("test did not find the marker's old PID")
+					}
+					copy(raw[position:], []byte(`"old_pid": 1121`))
+				case "invalid":
+					raw = []byte(`{"version":`)
+				}
+				if err := api.WriteStateFileBytesLockHeld(path, raw); err != nil {
+					return fmt.Errorf("fixture write: %w", err)
+				}
+				return writeErr
+			}
+			store.unlockRecordLock = func(lock *flock.Flock) error {
+				unlocks++
+				if err := lock.Unlock(); err != nil {
+					return fmt.Errorf("fixture unlock: %w", err)
+				}
+				if unlocks == 2 && tc.releaseFails { // Read releases first, then Commit.
+					return releaseErr
+				}
+				return nil
+			}
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			events := NewBroadcaster()
+			events.DisableGUIEventLog = true
+			defer events.Close()
+			received := events.Subscribe(ctx)
+			lease := &phaseFLease{}
+			defer lease.Release()
+			deps := phaseFDependencies(&now, nil, lease, &phaseFStandby{}, nil)
+			deps.MarkerStore = store
+			deps.Events = events
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
+			waits := 0
+			wait := deps.Wait
+			deps.Wait = func(ctx context.Context, duration time.Duration) error {
+				waits++
+				return wait(ctx, duration)
+			}
+
+			result, outerErr := child.Run(ctx, deps)
+			wantWrites, wantWaits := 1, 0
+			if tc.wantRetry {
+				wantWrites, wantWaits = 2, 1
+			}
+			if !result.Activated || writes != wantWrites || waits != wantWaits || unlocks != wantWrites+1 || lease.releaseCount() != 0 {
+				t.Fatalf("Run result=%+v outer error=%v, writes=%d waits=%d unlocks=%d lease releases=%d", result, outerErr, writes, waits, unlocks, lease.releaseCount())
+			}
+			if outerErr != nil {
+				t.Errorf("healthy activated runtime received a terminal error: %v", outerErr)
+			}
+			wantWriterCause := tc.writeOutcome != "" && !tc.wantRetry
+			if errors.Is(result.CommitErr, writeErr) != wantWriterCause ||
+				errors.Is(result.CommitErr, releaseErr) != tc.releaseFails ||
+				errors.Is(result.CommitErr, errHandoffMarkerWriteUncertain) != tc.wantUncertain {
+				t.Fatalf("returned commit causes=%v", result.CommitErr)
+			}
+			if outerErr != nil && !errors.Is(outerErr, result.CommitErr) {
+				t.Fatalf("outer error=%v, want commit cause %v", outerErr, result.CommitErr)
+			}
+
+			admissionErr := store.CheckRestartAdmission()
+			wantHold := tc.releaseFails || tc.wantUncertain
+			if (admissionErr != nil) != wantHold {
+				t.Fatalf("shared store admission=%v, want held=%t", admissionErr, wantHold)
+			}
+			if wantHold {
+				later, laterErr := store.Begin(HandoffBegin{Generation: "later-handoff", Route: before.Route,
+					OldPort: before.OldPort, NewPort: before.NewPort, OldPID: before.OldPID})
+				if later != nil || laterErr == nil || writes != wantWrites || unlocks != wantWrites+1 {
+					t.Fatalf("held store allowed a subsequent write: record=%+v error=%v writes=%d unlocks=%d", later, laterErr, writes, unlocks)
+				}
+			}
+
+			persisted, readErr := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now)).Read()
+			if tc.writeOutcome == "invalid" {
+				if readErr == nil || !strings.Contains(result.CommitErr.Error(), "decode v3.1 marker") {
+					t.Fatalf("independent read=%+v, %v, commit error=%v", persisted, readErr, result.CommitErr)
+				}
+			} else {
+				want := *before
+				if tc.wantCommitted || tc.writeOutcome == "different" {
+					want.Phase = HandoffPhaseCommitted
+					want.Sequence++
+					want.UpdatedAt = now
+				}
+				if tc.writeOutcome == "different" {
+					want.OldPID = 1121
+				}
+				if readErr != nil || persisted == nil || *persisted != want {
+					t.Fatalf("independent read=%+v, %v, want %+v", persisted, readErr, want)
+				}
+			}
+			wantTypes := []string{"gui-restart-lock-acquired"}
+			if tc.wantCommitted {
+				wantTypes = append(wantTypes, "gui-restart-progress")
+			}
+			if result.CommitErr != nil {
+				wantTypes = append(wantTypes, "gui-restart-commit-settlement-failed")
+			}
+			for _, wantType := range wantTypes {
+				select {
+				case event := <-received:
+					if event.Type != wantType {
+						t.Fatalf("received event=%+v, want %s", event, wantType)
+					}
+					switch wantType {
+					case "gui-restart-progress":
+						if event.Body["phase"] != HandoffPhaseCommitted || event.Body["sequence"] != persisted.Sequence {
+							t.Fatalf("progress=%+v, persisted=%+v", event, persisted)
+						}
+					case "gui-restart-commit-settlement-failed":
+						if source, severity := classifyEvent(event.Type); source != "gui" || severity != api.GUIEventSeverityError {
+							t.Fatalf("diagnostic classification=%s/%s, want gui/error", source, severity)
+						}
+						wantOutcome := "not-applied"
+						if tc.wantCommitted {
+							wantOutcome = "applied"
+						} else if tc.wantUncertain {
+							wantOutcome = "unconfirmed"
+						}
+						if event.Body["outcome"] != wantOutcome || event.Body["operation"] != "commit" ||
+							strings.Contains(fmt.Sprint(event.Body["error"]), "gui-restart.json") {
+							t.Fatalf("diagnostic did not project a safe commit outcome: %+v", event.Body)
+						}
+						if tc.wantCommitted {
+							if event.Body["phase"] != HandoffPhaseCommitted || event.Body["sequence"] != persisted.Sequence {
+								t.Fatalf("diagnostic=%+v, persisted=%+v", event, persisted)
+							}
+						} else if event.Body["phase"] != nil || event.Body["sequence"] != nil {
+							t.Fatalf("diagnostic claims an unproved phase or sequence: %+v", event)
+						}
+					}
+				default:
+					t.Fatalf("missing receiver event %s", wantType)
+				}
+			}
+			select {
+			case event := <-received:
+				t.Fatalf("unexpected extra event: %+v", event)
+			default:
+			}
+		})
+	}
+}
+
 func TestRestartV3_CommitFailureIsBoundedAndPublishesFailure(t *testing.T) {
 	now := time.Date(2026, 7, 18, 10, 0, 0, 0, time.UTC)
 	record := phaseFReservedRecord(now)
@@ -1701,7 +2312,7 @@ func TestRestartV3_CommitFailureIsBoundedAndPublishesFailure(t *testing.T) {
 	lease := &phaseFLease{}
 	events := &phaseFEvents{}
 	deps := phaseFDependencies(&now, marker, lease, &phaseFStandby{}, events)
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err != nil {
@@ -1735,7 +2346,7 @@ func TestRestartV3_CommitDoesNotRunAfterRuntimeStops(t *testing.T) {
 	marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
 	deps.Runtime.Stop(errors.New("runtime stopped"))
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err == nil || !strings.Contains(err.Error(), "runtime stopped") {
@@ -1752,9 +2363,9 @@ func TestRestartV3_CommitDoesNotRunAfterContextCancellation(t *testing.T) {
 	marker := &phaseFMarkerStore{record: phaseFReservedRecord(now)}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
 	ctx, cancel := context.WithCancel(context.Background())
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		cancel()
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(ctx, deps)
@@ -1779,7 +2390,7 @@ func TestRestartV3_CommitPublicationSerializesWithRuntimeStop(t *testing.T) {
 		},
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	runDone := make(chan error, 1)
 	go func() {
@@ -1824,7 +2435,7 @@ func TestRestartV3_CommitStaleGenerationStopsWithoutTerminalOverwrite(t *testing
 		commitErrs: []error{ErrHandoffMarkerCASMismatch},
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if !errors.Is(err, ErrHandoffMarkerCASMismatch) || !errors.Is(result.CommitErr, ErrHandoffMarkerCASMismatch) {
@@ -1846,7 +2457,7 @@ func TestRestartV3_CommitFailureTerminalizationFailureStopsRuntime(t *testing.T)
 		interruptErr: errors.New("terminal write failed"),
 	}
 	deps := phaseFDependencies(&now, marker, &phaseFLease{}, &phaseFStandby{}, &phaseFEvents{})
-	deps.Activate = func(context.Context, SingleInstanceLease) error { return nil }
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) { return true, nil }
 
 	result, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
 	if err == nil || !strings.Contains(err.Error(), "terminal write failed") {
@@ -1873,9 +2484,9 @@ func TestRestartV3_ParentDeathWithoutReservationClosesStandbyAndExits(t *testing
 		lease.Release()
 		return nil, ErrHandoffReserved
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated without a matching reservation")
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
@@ -1966,9 +2577,9 @@ func TestRestartV3_ParentDeathFinalAcquireConvergesAllEdges(t *testing.T) {
 			acquireCalls := 0
 			waitCalls := 0
 			activated := 0
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 			tc.configure(cancel, parentDeath, &deps, &acquireCalls, &waitCalls, lease)
 
@@ -2005,9 +2616,9 @@ func TestRestartV3_CallerCancellationWinsAtAllParentDeathEdges(t *testing.T) {
 			t.Cleanup(cancel)
 			acquireCalls := 0
 			activated := 0
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 
 			switch edge {
@@ -2095,9 +2706,9 @@ func TestRestartV3_ParentDeathFinalAcquireFailuresStayFailClosed(t *testing.T) {
 				<-waitCtx.Done()
 				return waitCtx.Err()
 			}
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				t.Fatal("fail-closed final acquire activated the child")
-				return nil
+				return true, nil
 			}
 
 			_, err := child.Run(context.Background(), deps)
@@ -2166,9 +2777,9 @@ func TestRestartV3_ParentDeathFinalAcquireUsesSharedMarkerRevalidation(t *testin
 				<-waitCtx.Done()
 				return waitCtx.Err()
 			}
-			deps.Activate = func(context.Context, SingleInstanceLease) error {
+			deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 				activated++
-				return nil
+				return true, nil
 			}
 
 			_, err := child.Run(context.Background(), deps)
@@ -2203,9 +2814,9 @@ func TestRestartV3_ParentDeathWithoutMatchingReservationStaysFailClosed(t *testi
 	}
 	deps.Wait = waitRestartChild
 	deps.RetryInterval = time.Minute
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated after exact parent death")
-		return nil
+		return true, nil
 	}
 
 	done := make(chan error, 1)
@@ -2242,9 +2853,9 @@ func TestRestartV3_StandbyDeadlineExpiryClosesAndExits(t *testing.T) {
 		acquireCalls++
 		return nil, ErrSingleInstanceBusy
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		t.Fatal("child activated after standby deadline")
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
@@ -2300,9 +2911,9 @@ func TestRestartV3_LateStandbyChildRejectsChangedMarkerAndReleases(t *testing.T)
 		marker.setRecord(changed)
 		return lease, nil
 	}
-	deps.Activate = func(context.Context, SingleInstanceLease) error {
+	deps.Activate = func(context.Context, SingleInstanceLease) (bool, error) {
 		activated++
-		return nil
+		return true, nil
 	}
 
 	_, err := phaseFChild(t.TempDir()).Run(context.Background(), deps)
@@ -2311,5 +2922,154 @@ func TestRestartV3_LateStandbyChildRejectsChangedMarkerAndReleases(t *testing.T)
 	}
 	if lease.releaseCount() != 1 || standby.closeCount() != 1 || activated != 0 {
 		t.Fatalf("release=%d standbyClose=%d activated=%d, want 1/1/0", lease.releaseCount(), standby.closeCount(), activated)
+	}
+}
+
+type restartDiagnosticSSERecorder struct {
+	*httptest.ResponseRecorder
+	ready  chan struct{}
+	cancel context.CancelFunc
+}
+
+func (w *restartDiagnosticSSERecorder) Flush() {
+	w.ResponseRecorder.Flush()
+	select {
+	case <-w.ready:
+	default:
+		close(w.ready)
+	}
+	if strings.Contains(w.Body.String(), "event: gui-restart-marker-settlement-failed") {
+		w.cancel()
+	}
+}
+
+func TestRestartV3_ClearFaultDoesNotLeakLocalPathToHTTPStreamOrLogs(t *testing.T) {
+	stateDir := apitest.HardenedTempDir(t)
+	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
+	now := time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
+	store := NewHandoffMarkerStore(stateDir, restartTestDeadlines(&now))
+	const privateLeaf = "synthetic-private-record.lock"
+	cause := fmt.Errorf("unlock R:\\synthetic-root\\%s: %w", privateLeaf, os.ErrPermission)
+	unlocks := 0
+	store.unlockRecordLock = func(lock *flock.Flock) error {
+		unlocks++
+		if err := lock.Unlock(); err != nil {
+			return err
+		}
+		if unlocks == 2 {
+			return cause
+		}
+		return nil
+	}
+	server := NewServer(Config{Port: 9125, RestartV3Enabled: true})
+	t.Cleanup(server.Broadcaster().Close)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	order := &phaseGOrder{}
+	coordinator, err := NewRestartCoordinator(RestartCoordinatorDependencies{
+		Context: ctx, StateDir: stateDir, OldPort: func() int { return 9125 },
+		TargetPort: func(int) (int, error) { return 9125, nil }, ParentPID: 1111,
+		Lease: &phaseGLease{order: order}, Listener: &phaseGListener{order: order},
+		FullHandler: http.NotFoundHandler(), MarkerStore: store, Deadlines: phaseGDeadlines(&now),
+		Events: server.Broadcaster(), NewNonce: func() ([]byte, error) { return nil, errors.New("synthetic rollback") },
+		Spawn:    func(SelfRestartHandoff) (RestartParentChild, error) { return nil, errors.New("unexpected spawn") },
+		Confirm:  func(context.Context, int, []byte, AuthenticatedReadinessIdentity) error { return nil },
+		CloseHub: func(context.Context) {}, Exit: func() {}, ReportReleaseFailure: unexpectedPhaseGReleaseFailure(t), ExitReleaseFailure: func() {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.restartCoordinator = coordinator
+	streamCtx, endStream := context.WithCancel(ctx)
+	defer endStream()
+	stream := &restartDiagnosticSSERecorder{ResponseRecorder: httptest.NewRecorder(), ready: make(chan struct{}), cancel: endStream}
+	req := httptest.NewRequest(http.MethodGet, "/api/events", nil).WithContext(streamCtx)
+	req.Header.Set("Accept", "text/event-stream")
+	sseDone := make(chan struct{})
+	go func() {
+		server.mux.ServeHTTP(stream, req)
+		close(sseDone)
+	}()
+	select {
+	case <-stream.ready:
+	case <-ctx.Done():
+		t.Fatal("event stream did not subscribe")
+	}
+	_, fault := coordinator.Start()
+	if !errors.Is(fault, cause) || !errors.Is(fault, os.ErrPermission) {
+		t.Fatalf("internal cause was lost: %v", fault)
+	}
+	response := httptest.NewRecorder()
+	server.guiRestartV3Handler(response)
+	select {
+	case <-sseDone:
+	case <-ctx.Done():
+		t.Fatal("event stream did not finish")
+	}
+	server.Broadcaster().Close()
+	hubLog, err := os.ReadFile(filepath.Join(stateDir, "hub-mcp.log"))
+	if err != nil {
+		t.Fatalf("read actual hub audit log: %v", err)
+	}
+	eventLog, err := json.Marshal(api.NewAPI().ReadGUIEventLogTail(10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != http.StatusOK {
+		t.Fatalf("HTTP status=%d, want legacy failure status 200", response.Code)
+	}
+	for _, sink := range []struct{ name, content, outcome string }{
+		{"HTTP", response.Body.String(), "outcome applied)"},
+		{"SSE", stream.Body.String(), `"outcome":"applied"`},
+		{"hub log", string(hubLog), `"outcome":"applied"`},
+		{"GUI event log", string(eventLog), `"outcome":"applied"`},
+	} {
+		if strings.Contains(sink.content, privateLeaf) || !strings.Contains(sink.content, "gui-restart-marker-release-unconfirmed") ||
+			!strings.Contains(sink.content, "clear") || !strings.Contains(sink.content, sink.outcome) {
+			t.Errorf("%s response did not project the safe confirmed removal: %s", sink.name, sink.content)
+		}
+	}
+}
+
+func TestRestartV3_RollbackInterruptReportsProvedRecordWithReleaseFailure(t *testing.T) {
+	private := errors.New("synthetic lock failure at R:\\private\\synthetic-interrupt.lock")
+	releaseErr := errors.Join(errHandoffMarkerRecordRelease, private)
+	store := &phaseGMarkerStore{
+		record:              &HandoffMarkerRecord{Generation: "synthetic-generation", Phase: HandoffPhaseReserved, Sequence: 2},
+		interruptAppliedErr: releaseErr,
+	}
+	events := &phaseFEvents{}
+	coordinator := &RestartCoordinator{deps: RestartCoordinatorDependencies{MarkerStore: store, Events: events}}
+	cause := errors.New("synthetic listener restoration failure")
+	fault := coordinator.interruptRollbackFailure(RestartCoordinatorStart{HandoffID: "synthetic-handoff", Generation: store.record.Generation}, cause)
+	later, laterErr := coordinator.Start()
+	if later.HandoffID != "" || !errors.Is(laterErr, private) {
+		t.Errorf("unconfirmed interrupt release advertised a new or stale handoff: %+v, %v", later, laterErr)
+	}
+	if !errors.Is(fault, private) || !errors.Is(fault, cause) || store.record.Phase != HandoffPhaseInterrupted || store.interrupts != 1 {
+		t.Fatalf("interrupt record=%+v failure=%v calls=%d", store.record, fault, store.interrupts)
+	}
+	published := events.snapshot()
+	if len(published) != 2 ||
+		published[0].Body["reason_code"] != "gui-restart-pre-release-rollback-failed" ||
+		published[1].Body["failure_id"] != "gui-restart-marker-release-unconfirmed" ||
+		published[1].Body["outcome"] != "applied" || published[1].Body["operation"] != "interrupt" ||
+		published[1].Body["sequence"] != store.record.Sequence ||
+		strings.Contains(fmt.Sprint(published), "synthetic-interrupt.lock") {
+		t.Fatalf("published=%+v", published)
+	}
+}
+
+func TestRestartV3_ChildCASConflictWithUnconfirmedReleaseKeepsPrivateCause(t *testing.T) {
+	private := errors.New("synthetic release problem at R:\\private\\synthetic-child-lock")
+	cause := &HandoffMarkerError{
+		Operation: "commit", FailureID: HandoffMarkerFailureCAS,
+		Cause: errors.Join(ErrHandoffMarkerCASMismatch, errHandoffMarkerRecordRelease, private),
+	}
+	err := restartChildErrorAlongsideMarkerFault(t.Context(), NewRestartChildRuntimeSettlement(), cause)
+	if !errors.Is(err, private) || !errors.Is(err, ErrHandoffMarkerCASMismatch) ||
+		strings.Contains(err.Error(), "synthetic-child-lock") ||
+		!strings.Contains(err.Error(), "gui-restart-marker-release-unconfirmed") {
+		t.Fatalf("terminal output did not retain private cause and provide the safe fault: %v", err)
 	}
 }

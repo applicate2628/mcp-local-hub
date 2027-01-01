@@ -21,6 +21,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -655,8 +656,8 @@ func TestInstallPlanCore_GlobalFreshInstall_NoSupervisor_StartsAutostartOwnerNow
 		t.Fatalf("autostart owner start calls = %d, want 1", startCalls)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "supervisor autostart owner started") {
-		t.Fatalf("install output missing started-owner confirmation; got:\n%s", out)
+	if !strings.Contains(out, "supervisor autostart owner start requested; startup/readiness unverified") || strings.Contains(out, "owner started") {
+		t.Fatalf("install output must describe a request with unverified readiness; got:\n%s", out)
 	}
 	if strings.Contains(out, "will start on the next `mcphub supervise`") {
 		t.Fatalf("install output kept the stale pending-daemon note after a successful owner start; got:\n%s", out)
@@ -776,6 +777,7 @@ func TestInstallPlanCore_GlobalInstallDeletesThisServersLegacyTasks(t *testing.T
 // stays 0.
 func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {
 	stateDir := phaseFStateDir(t)
+	preparePreflightBinaryChecks(t)
 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
 	seed := &SupervisorIntentFile{
 		Version: 1,
@@ -855,7 +857,7 @@ func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *
 // no scheduler task) instead of recording the audit and killing nothing.
 // ---------------------------------------------------------------------------
 
-// TestStopForce_TerminatesSupervisorOwnedDaemon asserts the F3 fix: a forced
+// TestStopForce_VacantDescriptorDoesNotKillByPort asserts the F3 fix: a forced
 // stop of a v0.6 GLOBAL server (descriptor in supervisor-intent.json, NO
 // scheduler task) kills the daemon by its descriptor port. Pre-fix the force
 // branch only called stopKillCore (scheduler-task targets) and killed NOTHING.
@@ -863,7 +865,7 @@ func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *
 // Negative-control: revert StopWithOpts' Force branch to
 // `return a.stopKillCore(opts.Server, opts.DaemonFilter, nil)` and the kill
 // counter stays 0 → this test fails.
-func TestStopForce_TerminatesSupervisorOwnedDaemon(t *testing.T) {
+func TestStopForce_VacantDescriptorDoesNotKillByPort(t *testing.T) {
 	stateDir := phaseFStateDir(t)
 	installRecordingAudit(t, &recordingAuditWriter{})
 	// Seed a supervisor-intent with a single GLOBAL descriptor for "time"
@@ -900,9 +902,9 @@ func TestStopForce_TerminatesSupervisorOwnedDaemon(t *testing.T) {
 		t.Fatalf("StopWithOpts(force): %v", err)
 	}
 
-	// The supervisor-owned daemon was killed by its descriptor port.
-	if len(killedPorts) != 1 || killedPorts[0] != 9128 {
-		t.Fatalf("force stop killed ports %v, want exactly [9128] (the supervisor-owned descriptor port)", killedPorts)
+	// A vacant descriptor port is already settled without a kill.
+	if len(killedPorts) != 0 {
+		t.Fatalf("force stop killed ports %v, want no port-based kill", killedPorts)
 	}
 	// A result row exists for the supervisor-owned task.
 	var sawTask bool
@@ -919,10 +921,13 @@ func TestStopForce_TerminatesSupervisorOwnedDaemon(t *testing.T) {
 	}
 }
 
-// TestStopForceKillSupervisorOwned_PortlessFallsBackToPID asserts the
+// TestStopForcePOSIX_PortlessFallsBackToPID asserts the
 // descriptor-port-less fallback: when a supervisor-owned descriptor has no
 // port, the force path resolves a live PID from the IPC status and kills it.
-func TestStopForceKillSupervisorOwned_PortlessFallsBackToPID(t *testing.T) {
+func TestStopForcePOSIX_PortlessFallsBackToPID(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows routes through its original creator, covered separately")
+	}
 	pinOwnerSIDMatch(t) // SEC-F3: same-user owner; this test asserts the portless PID fallback.
 	stateDir := phaseFStateDir(t)
 	intent := &SupervisorIntentFile{
@@ -1033,32 +1038,35 @@ func TestStopForceKillSupervisorOwned_PortlessNoPIDReturnsError(t *testing.T) {
 	}
 }
 
-// TestForceKillOneSupervisorTarget_LegacyPortZeroEngagesResolvedPortKill is the
+// TestForceKillOneSupervisorTarget_LegacyPortZeroObservesEffectivePort is the
 // bot PR #505 positive guard: a legacy Port=0 row resolves its manifest port
 // (memory → 9123) through the owner, so the by-port kill fallback engages on the
 // RESOLVED port instead of skipping the descriptor as portless — catching a
 // surviving child that still holds the manifest port after F5's deletion.
-func TestForceKillOneSupervisorTarget_LegacyPortZeroEngagesResolvedPortKill(t *testing.T) {
-	orig := forceKillByPortFn
-	t.Cleanup(func() { forceKillByPortFn = orig })
+func TestForceKillOneSupervisorTarget_LegacyPortZeroObservesEffectivePort(t *testing.T) {
+	orig := stopPortPIDProbe
+	t.Cleanup(func() { stopPortPIDProbe = orig })
 	var killedPort int
-	forceKillByPortFn = func(port int, _ time.Duration) (portKillOutcome, error) {
+	stopPortPIDProbe = func(port int) (int, bool, error) {
 		killedPort = port
-		return portKillKilled, nil
+		return 0, false, nil
 	}
 	d := SupervisorDaemon{TaskName: `\mcp-local-hub-memory-default`, Server: "memory", Daemon: "default", Port: 0,
 		Args: []string{"daemon", "--server", "memory", "--daemon", "default"}}
 	// No PID in the map → skip the PID arm → the resolved-port kill fallback runs.
 	result := forceKillOneSupervisorTarget(d, map[string]int{})
 	if killedPort != 9123 {
-		t.Fatalf("forceKillByPortFn port = %d, want 9123 (resolved from the memory manifest, not the raw Port=0)", killedPort)
+		t.Fatalf("stopPortPIDProbe port = %d, want 9123 (resolved from the memory manifest, not the raw Port=0)", killedPort)
 	}
 	if result.Err != "" {
 		t.Fatalf("portKillKilled outcome should be a success row; got Err=%q", result.Err)
 	}
 }
 
-func TestStopForceKillSupervisorOwned_PIDSuccessWithPortWaitsForRelease(t *testing.T) {
+func TestStopForcePOSIX_PIDSuccessWithPortWaitsForRelease(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows routes through its original creator, covered separately")
+	}
 	pinOwnerSIDMatch(t) // SEC-F3: same-user owner; this test asserts PID-kill-then-port-release.
 	stateDir := phaseFStateDir(t)
 	intent := &SupervisorIntentFile{
@@ -1078,14 +1086,14 @@ func TestStopForceKillSupervisorOwned_PIDSuccessWithPortWaitsForRelease(t *testi
 	origStatus := supervisorIPCStatusFn
 	origPID := stopForceKillPIDFn
 	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
+	origLookup := stopPortPIDProbe
 	origTaskkill := taskkillProcessTreeByPIDFn
 	t.Cleanup(func() {
 		processIdentityByPID = origIdentity
 		supervisorIPCStatusFn = origStatus
 		stopForceKillPIDFn = origPID
 		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
+		stopPortPIDProbe = origLookup
 		taskkillProcessTreeByPIDFn = origTaskkill
 	})
 
@@ -1107,15 +1115,15 @@ func TestStopForceKillSupervisorOwned_PIDSuccessWithPortWaitsForRelease(t *testi
 		return nil
 	}
 	var portLookups int
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stopPortPIDProbe = func(port int) (int, bool, error) {
 		portLookups++
 		if port != 33105 {
-			t.Fatalf("lookupProcess port = %d, want 33105", port)
+			t.Fatalf("stopPortPIDProbe port = %d, want 33105", port)
 		}
 		if portLookups <= 2 {
-			return supervisorPID, 0, 0, true
+			return supervisorPID, true, nil
 		}
-		return 0, 0, 0, false
+		return 0, false, nil
 	}
 	var taskkillPIDs []int
 	taskkillProcessTreeByPIDFn = func(pid int) error {
@@ -1141,7 +1149,7 @@ func TestStopForceKillSupervisorOwned_PIDSuccessWithPortWaitsForRelease(t *testi
 		t.Fatalf("PID kills = %v, want [%d]", killedPIDs, supervisorPID)
 	}
 	if portLookups < 3 {
-		t.Fatalf("port release wait consulted lookupProcess %d times, want initial lookup plus release polling", portLookups)
+		t.Fatalf("port release wait consulted stopPortPIDProbe %d times, want initial lookup plus release polling", portLookups)
 	}
 	if len(taskkillPIDs) != 0 {
 		t.Fatalf("taskkill PIDs = %v, want none for wait-only release", taskkillPIDs)
@@ -1157,12 +1165,12 @@ func TestWaitPortReleasedAfterPIDKill_ForeignPortReuseSucceedsWithoutKill(t *tes
 
 	origIdentity := processIdentityByPID
 	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
+	origLookup := stopPortPIDProbe
 	origTaskkill := taskkillProcessTreeByPIDFn
 	t.Cleanup(func() {
 		processIdentityByPID = origIdentity
 		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
+		stopPortPIDProbe = origLookup
 		taskkillProcessTreeByPIDFn = origTaskkill
 	})
 
@@ -1177,11 +1185,11 @@ func TestWaitPortReleasedAfterPIDKill_ForeignPortReuseSucceedsWithoutKill(t *tes
 			return "", "", false
 		}
 	}
-	lookupProcess = func(gotPort int) (int, uint64, int64, bool) {
+	stopPortPIDProbe = func(gotPort int) (int, bool, error) {
 		if gotPort != port {
-			t.Fatalf("lookupProcess port = %d, want %d", gotPort, port)
+			t.Fatalf("stopPortPIDProbe port = %d, want %d", gotPort, port)
 		}
-		return foreignPID, 0, 0, true
+		return foreignPID, true, nil
 	}
 	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
 		t.Fatalf("forceKillByPortFn called for reused foreign port %d", port)
@@ -1198,89 +1206,6 @@ func TestWaitPortReleasedAfterPIDKill_ForeignPortReuseSucceedsWithoutKill(t *tes
 	}
 	if warnContext == "" || !strings.Contains(warnContext, "foreign process") || !strings.Contains(warnContext, "node.exe") {
 		t.Fatalf("warning context = %q, want foreign process node.exe context", warnContext)
-	}
-}
-
-// TestStopForceKillSupervisorOwned_UnsupportedPortKillReportsSuccessWithUnverifiedPortWarning
-// covers the POSIX supervisor-owned force path: descriptor ports exist, but the
-// Windows-only port lookup hook is structurally absent (lookupProcess == nil on
-// non-Windows). A SUCCESSFUL trusted PID/tree kill IS the proof the daemon is
-// gone, so the force-stop goal is achieved: the per-target row must be SUCCESS
-// (empty Err) carrying a warning that notes the port-release proof was
-// unavailable on this platform but the trusted kill succeeded (bot PR #288
-// r35-1, site 1). The pre-fix code demanded a port-release proof it could not
-// supply and turned the success into a FAILED stop — this test inverts that
-// entrenching assertion.
-//
-// Negative-control (now matched by the assertions): keep returning success after
-// the PID kill and this test observes an empty per-target Err despite no
-// port-release proof.
-func TestStopForceKillSupervisorOwned_UnsupportedPortKillReportsSuccessWithUnverifiedPortWarning(t *testing.T) {
-	pinOwnerSIDMatch(t) // SEC-F3: same-user owner; this test asserts the unsupported-port-kill warning path.
-	stateDir := phaseFStateDir(t)
-	intent := &SupervisorIntentFile{
-		Version: 1,
-		Daemons: []SupervisorDaemon{
-			{TaskName: `\mcp-local-hub-time-default`, Server: "time", Daemon: "default", Port: 9315},
-		},
-	}
-	if err := WriteSupervisorIntent(filepath.Join(stateDir, supervisorIntentFileLeaf), intent); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-
-	origKill := killByPortFn
-	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
-	killByPortFn = killDaemonByPort
-	forceKillByPortFn = killDaemonByPortOutcome
-	lookupProcess = nil
-	t.Cleanup(func() {
-		killByPortFn = origKill
-		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
-	})
-
-	var killedPIDs []int
-	origPID := stopForceKillPIDFn
-	stopForceKillPIDFn = func(pid int) error { killedPIDs = append(killedPIDs, pid); return nil }
-	t.Cleanup(func() { stopForceKillPIDFn = origPID })
-
-	origIdentity := processIdentityByPID
-	processIdentityByPID = func(pid int) (string, string, bool) {
-		if pid == 4243 {
-			return "mcphub.exe", "svchost.exe", true
-		}
-		return "", "", false
-	}
-	t.Cleanup(func() { processIdentityByPID = origIdentity })
-
-	origStatus := supervisorIPCStatusFn
-	supervisorIPCStatusFn = func(ctx context.Context) ([]DaemonStatus, error) {
-		return []DaemonStatus{{TaskName: `\mcp-local-hub-time-default`, PID: 4243, State: "Running"}}, nil
-	}
-	t.Cleanup(func() { supervisorIPCStatusFn = origStatus })
-
-	results, handled, err := stopForceKillSupervisorOwned(context.Background(), "time", "")
-	if err != nil {
-		t.Fatalf("stopForceKillSupervisorOwned: %v", err)
-	}
-	if !handled {
-		t.Fatal("handled=false, want true (a supervisor-owned target was in scope)")
-	}
-	if len(killedPIDs) != 1 || killedPIDs[0] != 4243 {
-		t.Fatalf("PID-fallback kills = %v, want exactly [4243]", killedPIDs)
-	}
-	if len(results) != 1 {
-		t.Fatalf("unexpected results: %+v", results)
-	}
-	if results[0].Err != "" {
-		t.Fatalf("results[0].Err = %q, want empty — a successful trusted PID kill IS the proof on a host with no port-owner lookup", results[0].Err)
-	}
-	if results[0].Warning == "" {
-		t.Fatalf("results[0].Warning = %q, want a non-empty warning noting the trusted kill succeeded without a port-release proof", results[0].Warning)
-	}
-	if !strings.Contains(results[0].Warning, "trusted PID/tree kill succeeded") {
-		t.Fatalf("results[0].Warning = %q, want it to note the trusted PID/tree kill succeeded", results[0].Warning)
 	}
 }
 

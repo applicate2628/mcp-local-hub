@@ -18,7 +18,28 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
+
+func readStateFileBeneathRootWithCustody(
+	ctx context.Context,
+	root string,
+	relativeComponents []string,
+	policy stateReadBeneathRootPolicy,
+	step stateReadBeneathRootStepFunc,
+	custody *stateReadHandleCustody,
+	beforeClose stateReadBeforeCloseFunc,
+	statFinal func(windows.Handle, *windows.ByHandleFileInformation) error,
+) (result []byte, retErr error) {
+	// Relative-chain tests count only the operations after the root is held.
+	owned := stateReadHandles{custody: custody, beforeClose: func(h *serenaTreeHandle, operation, component string) {
+		if operation != "close-root" && beforeClose != nil {
+			beforeClose(h, operation, component)
+		}
+	}}
+	return owned.read(ctx, root, relativeComponents, policy, step, winvolume.NeedsLocalDriveRoot(), statFinal)
+}
 
 // HANDLE_FLAG_PROTECT_FROM_CLOSE is bit 0x2 in Win32 SetHandleInformation.
 // x/sys v0.47.0 has SetHandleInformation but no GetHandleInformation wrapper
@@ -48,6 +69,11 @@ func stateReadCustodyTestRoot(t *testing.T) string {
 	}
 	if !filepath.IsAbs(base) {
 		t.Fatal("MCPHUB_READER_CUSTODY_FIXTURES must be absolute")
+	}
+	// Explicit native acceptance must exercise the drive walk. Reject an
+	// unsupported volume before creating anything or allowing a test skip.
+	if _, err := winvolume.ResolveLocalDriveRoot(filepath.VolumeName(base)); err != nil {
+		t.Fatalf("MCPHUB_READER_CUSTODY_FIXTURES requires an attested local drive: %v", err)
 	}
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		t.Fatal(err)
@@ -374,7 +400,7 @@ func TestStateReadCustodyIntermediateFailure(t *testing.T) {
 
 func TestStateReadCustodyClearsSuccessfulBytes(t *testing.T) {
 	root := stateReadCustodyTestRoot(t)
-	h, err := ntOpenStateReadRoot(root)
+	h, err := ntOpenStateReadRootMode(root, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -512,11 +538,9 @@ func TestStateReadCustodyConcurrentAdmission(t *testing.T) {
 	defer func() {
 		unblock()
 		cancel()
-		select {
-		case <-joined:
-		case <-time.After(5 * time.Second):
-			t.Error("Reader join timed out; external process closure is required")
-		}
+		// Do not let testing remove the fixture while the reader still owns it.
+		// The test process timeout remains the outer failure boundary.
+		<-joined
 	}()
 	select {
 	case <-entered:

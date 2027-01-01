@@ -19,6 +19,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/api/serena_routing"
+	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/gui"
 	"mcp-local-hub/internal/process"
@@ -63,6 +64,7 @@ type restartV3ChildRuntimeStarter func(
 	*gui.GUIListenerOwner,
 	net.Listener,
 	gui.SingleInstanceLease,
+	*gui.HandoffMarkerStore,
 ) error
 
 type restartV3ChildStartupConfig struct {
@@ -125,18 +127,28 @@ func ownerLifecycleFromLease(lease gui.SingleInstanceLease) *gui.GUIOwnerLifecyc
 }
 
 type restartV3ParentRuntime struct {
-	SettingsGet func(string) (string, error)
-	Spawn       func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error)
-	Confirm     func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error
-	Exit        func()
+	SettingsGet          func(string) (string, error)
+	Spawn                func([]string, gui.SelfRestartHandoff) (gui.RestartParentChild, error)
+	Confirm              func(context.Context, int, []byte, gui.AuthenticatedReadinessIdentity) error
+	Exit                 func()
+	ReportReleaseFailure func(error) error
+	ExitReleaseFailure   func()
+	markerStore          *gui.HandoffMarkerStore
 }
 
-func defaultRestartV3ParentRuntime(exitRequested *atomic.Bool) restartV3ParentRuntime {
+func defaultRestartV3ParentRuntime(exitRequested *atomic.Bool, releaseDiagnosticFallback io.Writer) restartV3ParentRuntime {
 	return restartV3ParentRuntime{
 		SettingsGet: func(key string) (string, error) { return api.NewAPI().SettingsGet(key) },
 		Spawn:       gui.SpawnRestartV3GUI,
 		Confirm:     gui.ConfirmAuthenticatedStandby,
 		Exit:        selfRestartProcessExitBoundary(exitRequested, gui.RequestSelfRestartExit),
+		ReportReleaseFailure: func(error) error {
+			if exitRequested != nil {
+				exitRequested.Store(true)
+			}
+			return gui.ReportRestartParentLeaseReleaseFailure(releaseDiagnosticFallback)
+		},
+		ExitReleaseFailure: gui.RequestSelfRestartReleaseFailureExit,
 	}
 }
 
@@ -173,7 +185,7 @@ func stopSupervisorManagerUnlessSelfRestart(ctx context.Context, manager guiSupe
 func buildRestartV3ParentDependencies(
 	ctx context.Context,
 	cmd *cobra.Command,
-	lease gui.SingleInstanceLease,
+	lease *releaseOnceLease,
 	pidportPath string,
 	oldPort func() int,
 	argv []string,
@@ -182,7 +194,10 @@ func buildRestartV3ParentDependencies(
 	if ctx == nil || cmd == nil || lease == nil || strings.TrimSpace(pidportPath) == "" || oldPort == nil {
 		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent composition is incomplete")
 	}
-	if runtime.SettingsGet == nil || runtime.Spawn == nil || runtime.Confirm == nil || runtime.Exit == nil {
+	if _, observed := lease.lease.(gui.OwnedSingleInstanceLease); !observed {
+		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent lease release cannot be observed")
+	}
+	if runtime.SettingsGet == nil || runtime.Spawn == nil || runtime.Confirm == nil || runtime.Exit == nil || runtime.ReportReleaseFailure == nil || runtime.ExitReleaseFailure == nil {
 		return gui.RestartCoordinatorDependencies{}, errors.New("restart v3 parent runtime seams are incomplete")
 	}
 	// A real GUI lease carries the lifecycle created at acquire time. Synthetic
@@ -248,11 +263,16 @@ func buildRestartV3ParentDependencies(
 		return runtime.Spawn(rebuilt, handoff)
 	}
 	deadlines := gui.DefaultRestartDeadlines()
+	store := runtime.markerStore
+	if store == nil {
+		store = gui.NewHandoffMarkerStore(filepath.Dir(pidportPath), deadlines)
+	}
 	return gui.RestartCoordinatorDependencies{
 		Context: ctx, StateDir: filepath.Dir(pidportPath), OldPort: oldPort, TargetPort: targetPort,
-		ParentPID: os.Getpid(), Lease: lease, MarkerStore: gui.NewHandoffMarkerStore(filepath.Dir(pidportPath), deadlines),
+		ParentPID: os.Getpid(), Lease: lease, MarkerStore: store,
 		OwnerLifecycle: ownerLifecycle,
 		Deadlines:      deadlines, Spawn: spawn, Confirm: runtime.Confirm, Exit: runtime.Exit,
+		ReportReleaseFailure: runtime.ReportReleaseFailure, ExitReleaseFailure: runtime.ExitReleaseFailure,
 	}, nil
 }
 
@@ -260,6 +280,26 @@ func buildRestartV3ParentDependencies(
 // only consumes the one-shot nonce file and binds the challenged standby
 // listener. The injected runtime owns every mutable GUI side effect and is not
 // invoked until SpawnedGUIChild has acquired and revalidated the reservation.
+func awaitRestartGUIActivation(ctx context.Context, activated <-chan struct{}, completion *guiRunCompletion) error {
+	select {
+	case <-activated:
+		return nil
+	case <-completion.done:
+	case <-ctx.Done():
+	}
+
+	// The coordinator can release the lease on failed activation. Leave
+	// it with the runtime until the original launch actually returns.
+	runtimeErr := completion.wait()
+	if err := ctx.Err(); err != nil && !errors.Is(runtimeErr, err) {
+		return errors.Join(err, runtimeErr)
+	}
+	if runtimeErr != nil {
+		return runtimeErr
+	}
+	return errors.New("restart child runtime stopped before listener activation")
+}
+
 func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConfig) error {
 	if ctx == nil {
 		return errors.New("restart child context is nil")
@@ -300,6 +340,7 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 	}
 
 	store := gui.NewHandoffMarkerStore(stateDir, cfg.Deadlines)
+	finishChildMarkerSettlement := store.DeferBeginUntilChildSettled()
 	deps := gui.DefaultRestartChildDependencies(cfg.Deadlines)
 	deps.MarkerStore = store
 	deps.Standby = owner
@@ -314,42 +355,56 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 		return &releaseOnceLease{lease: lease}, nil
 	}
 
-	deps.Activate = func(activateCtx context.Context, lease gui.SingleInstanceLease) error {
-		go func() {
-			runtime.Stop(cfg.StartRuntime(activateCtx, server, owner, bound, lease))
-		}()
+	var launched *guiRunCompletion
+	var cancelRuntime context.CancelFunc
+	deps.Activate = func(activateCtx context.Context, lease gui.SingleInstanceLease) (bool, error) {
+		runtimeCtx, cancel := context.WithCancel(activateCtx)
+		cancelRuntime = cancel
+		launched = launchGUIRun(func() error {
+			err := cfg.StartRuntime(runtimeCtx, server, owner, bound, lease, store)
+			runtime.Stop(err)
+			return err
+		})
 		go func() {
 			select {
-			case <-activateCtx.Done():
-				runtime.Stop(activateCtx.Err())
+			case <-runtimeCtx.Done():
+				runtime.Stop(runtimeCtx.Err())
 			case <-runtime.Done():
 			}
 		}()
-		select {
-		case <-owner.Activated():
-			return nil
-		case <-runtime.Done():
-			runtimeErr := runtime.Err()
-			if runtimeErr == nil {
-				runtimeErr = errors.New("restart child runtime stopped before listener activation")
-			}
-			return runtimeErr
-		case <-activateCtx.Done():
-			return activateCtx.Err()
-		}
+		// The runtime acquired release responsibility at launch. Its terminal
+		// record settlement still governs release if activation fails.
+		return true, awaitRestartGUIActivation(activateCtx, owner.Activated(), launched)
 	}
 
 	result, err := child.Run(ctx, deps)
+	if result.Activated && err == nil {
+		finishChildMarkerSettlement()
+	}
+	return receiveRestartV3ChildRuntime(ctx, result, err, cancelRuntime, launched)
+}
+
+func receiveRestartV3ChildRuntime(ctx context.Context, result gui.RestartChildResult, err error, cancelRuntime context.CancelFunc, launched *guiRunCompletion) error {
+	if cancelRuntime != nil {
+		defer cancelRuntime()
+	}
 	if err != nil {
+		if result.Activated {
+			// The lease already transferred to the local runtime. Cancel it
+			// and receive the outcome before the command closes its resources.
+			cancelRuntime()
+			if runtimeErr := launched.wait(); runtimeErr != nil && !errors.Is(err, runtimeErr) {
+				err = errors.Join(err, runtimeErr)
+			}
+		}
 		return err
 	}
 	if !result.Activated {
 		return errors.New("restart child completed without an activated runtime")
 	}
 
-	<-runtime.Done()
-	runtimeErr := runtime.Err()
-	if errors.Is(runtimeErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled) {
+	runtimeErr := launched.wait()
+	if runtimeErr == context.Canceled && ctx.Err() == context.Canceled {
 		return nil
 	}
 	return runtimeErr
@@ -935,6 +990,7 @@ type guiServerStartup struct {
 	server        *gui.Server
 	listenerOwner *gui.GUIListenerOwner
 	bound         net.Listener
+	markerStore   *gui.HandoffMarkerStore
 }
 
 func composeGuiServerRestartV3(
@@ -954,7 +1010,7 @@ func composeGuiServerRestartV3(
 			SerenaPreparation:               newSerenaPreparationAssembly(),
 			ProjectServiceLaunchPreparation: newProjectServiceLaunchPreparationReader(),
 			Port:                            port,
-			Version:                         versionString(),
+			Version:                         guiBuildVersion(),
 			RestartV3Enabled:                restartV3Enabled,
 		})
 	} else {
@@ -962,6 +1018,7 @@ func composeGuiServerRestartV3(
 		if s == nil {
 			return nil, errors.New("restart child startup server is nil")
 		}
+		runtime.markerStore = startup.markerStore
 	}
 	if !restartV3Enabled {
 		return s, nil
@@ -997,7 +1054,7 @@ func startRestartV3GUIChild(
 		PID:         os.Getpid(),
 		PidportPath: pidportPath,
 		Port:        port,
-		Version:     versionString(),
+		Version:     guiBuildVersion(),
 		Deadlines:   deadlines,
 		StartRuntime: func(
 			runtimeCtx context.Context,
@@ -1005,6 +1062,7 @@ func startRestartV3GUIChild(
 			owner *gui.GUIListenerOwner,
 			bound net.Listener,
 			lease gui.SingleInstanceLease,
+			store *gui.HandoffMarkerStore,
 		) error {
 			return startGuiServerWithStartup(
 				cmd,
@@ -1017,7 +1075,7 @@ func startRestartV3GUIChild(
 				strictMode,
 				releaseConsole,
 				pidportPath,
-				&guiServerStartup{server: server, listenerOwner: owner, bound: bound},
+				&guiServerStartup{server: server, listenerOwner: owner, bound: bound, markerStore: store},
 			)
 		},
 	})
@@ -1109,6 +1167,41 @@ func trayLifecycleGUIEvent(report tray.LifecycleReport) gui.Event {
 	return gui.Event{Type: report.Type, Body: body}
 }
 
+// guiRunCompletion publishes one terminal error to every waiter. The close
+// makes the cached result visible without consuming it during startup.
+type guiRunCompletion struct {
+	done chan struct{}
+	err  error
+}
+
+func launchGUIRun(run func() error) *guiRunCompletion {
+	completion := &guiRunCompletion{done: make(chan struct{})}
+	go func() {
+		completion.err = run()
+		close(completion.done)
+	}()
+	return completion
+}
+
+func (completion *guiRunCompletion) wait() error {
+	<-completion.done
+	return completion.err
+}
+
+// presentActivatedGUI consumes the listener owner's existing activation gate.
+// A bound socket (and its published owner record) is not yet a listening GUI.
+func presentActivatedGUI(ctx context.Context, activated, serveDone <-chan struct{}, out io.Writer, port int) (bool, error) {
+	select {
+	case <-activated:
+		fmt.Fprintf(out, "GUI listening on http://127.0.0.1:%d\n", port)
+		return true, nil
+	case <-serveDone:
+		return false, nil // The launch owner joins the terminal error once.
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+}
+
 func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop context.CancelFunc,
 	lock gui.SingleInstanceLease, port int, noBrowser, noTray, strictMode, releaseConsole bool, pidportPath string,
 	startup *guiServerStartup) (resultErr error) {
@@ -1153,11 +1246,12 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	// writer once SetOut is installed here, so an OutOrStderr() diagnostic
 	// would land on STDOUT. See gui_diagnostic_sink.go. The `--force` /
 	// `--reset-port` paths run BEFORE this call and are unaffected either way.
+	releaseDiagnosticFallback := cmd.ErrOrStderr()
 	installGUIRuntimeSinks(cmd)
 
 	// Phase B: start the HTTP server. Server.Start binds 127.0.0.1
-	// on the configured port (0 = OS-assigned) and signals ready
-	// once the listener is live.
+	// on the configured port (0 = OS-assigned), then signals the bound
+	// port separately from full listener activation.
 	api.SupervisorIPCStatusFn = api.DialSupervisorIPCStatus
 	// §3 fail-loud (backend-loss reconcile FALLBACK signal): wire the serena
 	// router's IPC status reader so a serena daemon restart/death is reconciled
@@ -1204,7 +1298,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		pidportPath,
 		startup,
 		os.Args[1:],
-		defaultRestartV3ParentRuntime(&selfRestartExitRequested),
+		defaultRestartV3ParentRuntime(&selfRestartExitRequested, releaseDiagnosticFallback),
 	)
 	if err != nil {
 		return err
@@ -1228,10 +1322,6 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			resultErr = errors.Join(resultErr, fmt.Errorf("supervisor shutdown: %w", err))
 		}
 	}()
-	// Registered after manager cleanup, so every early return starts shutdown
-	// before that same manager/tray/terminal/lease settlement chain.
-	defer stop()
-
 	quitOperation := &guiQuitOperation{
 		lifecycle: ownerLifecycle, stop: stop,
 		persist: guiAPI.RecordGUIStop, emit: gui.EmitExitReasonEventObserved,
@@ -1239,6 +1329,16 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	}
 	s.SetGUIQuitHandler(quitOperation.request)
 	defer func() { resultErr = errors.Join(resultErr, quitOperation.outcomeError()) }()
+	// Cancel and join the same Server.Start or ContinueWithGUIListener on
+	// every exit after launch. Only then may the command settle its owner
+	// record and release the lease. The Server retains API and HTTP draining.
+	var serverRun *guiRunCompletion
+	defer func() {
+		stop()
+		if serverRun != nil {
+			resultErr = errors.Join(resultErr, serverRun.wait())
+		}
+	}()
 
 	// Phase C.2 wiring (v0.5.x plan §C.2): construct the serena routing
 	// dependencies and hand them to the GUI server. The /serena/mcp
@@ -1339,15 +1439,13 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		gui.HeadlessSession,
 	)
 
-	ready := make(chan struct{})
-	errCh := make(chan error, 1)
-	if startup == nil {
-		go func() { errCh <- s.Start(ctx, ready) }()
-	} else {
-		go func() {
-			errCh <- s.ContinueWithGUIListener(ctx, ready, startup.listenerOwner, startup.bound)
-		}()
-	}
+	listenerBound := make(chan struct{})
+	serverRun = launchGUIRun(func() error {
+		if startup == nil {
+			return s.Start(ctx, listenerBound)
+		}
+		return s.ContinueWithGUIListener(ctx, listenerBound, startup.listenerOwner, startup.bound)
+	})
 
 	// Poll daemon status every 5s and push daemon-state events onto /api/events.
 	//
@@ -1384,8 +1482,9 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	pollerErrCh := make(chan error, 1)
 	poller.SetSnapshotChannel(snapshotCh)
 	poller.SetErrorChannel(pollerErrCh)
+	var actualPort int
 	select {
-	case <-ready:
+	case <-listenerBound:
 		// Now we know the actual bound port. Unconditionally rewrite
 		// the pidport with our PID + the bound port. The flock on
 		// *.lock still gates ownership; the pidport file is
@@ -1401,7 +1500,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		// acquire path (pidport already has our PID + the requested
 		// port from AcquireSingleInstanceAt) and corrective on the
 		// takeover path.
-		actualPort := s.Port()
+		actualPort = s.Port()
 		if err := ownerLifecycle.UpdatePort(actualPort); err != nil {
 			// A bound listener without a matching durable active record must not
 			// remain reachable: a later client reconcile could discover stale
@@ -1410,21 +1509,15 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			closeErr := s.GUIListenerOwner().CloseListener(closeCtx)
 			cancel()
-			stop()
 			return errors.Join(fmt.Errorf("publish bound GUI owner record: %w", err), closeErr)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "GUI listening on http://127.0.0.1:%d\n", actualPort)
-	case err := <-errCh:
-		return err
+	case <-serverRun.done:
+		return nil
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	select {
-	case <-s.Activated():
-	case err := <-errCh:
+	if active, err := presentActivatedGUI(ctx, s.Activated(), serverRun.done, cmd.OutOrStdout(), actualPort); !active {
 		return err
-	case <-ctx.Done():
-		return ctx.Err()
 	}
 	go aggregateTrayState(ctx, snapshotCh, pollerErrCh, trayStateCh)
 	go poller.Run(ctx)
@@ -1459,7 +1552,8 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		if err := manager.initialize(nil, ""); err != nil {
 			return err
 		}
-		return <-errCh
+		<-serverRun.done
+		return nil
 	}
 	var supervisor *supervisorOwner
 	if supervisorBin != "" {
@@ -1659,7 +1753,8 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	// MCPHUB_DISABLE_AUTO_CLEANUP=1 disables it.
 	go runAutoCleanupTicker(ctx, int(s.Port()))
 
-	return <-errCh
+	<-serverRun.done
+	return nil
 }
 
 // sessionCleanupInterval is the cadence of every MCP session-expiry sweep in
@@ -2204,11 +2299,8 @@ func forceExit(code int) error {
 	return &forceExitError{code: code}
 }
 
-// versionString returns the linker-baked version. Ephemeral placeholder
-// for MVP; Phase 3B-II wires build-time ldflags through here.
-func versionString() string {
-	if v := os.Getenv("MCPHUB_VERSION"); v != "" {
-		return v
-	}
-	return "dev"
+// guiBuildVersion uses the same build identity as /api/version for both GUI startup paths.
+func guiBuildVersion() string {
+	version, _, _ := buildinfo.Get()
+	return version
 }

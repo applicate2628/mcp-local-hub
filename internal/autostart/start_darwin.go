@@ -2,7 +2,12 @@
 
 package autostart
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+
+	"mcp-local-hub/internal/scheduler"
+)
 
 // StartOwner starts the installed LaunchAgent autostart owner immediately.
 func StartOwner() error {
@@ -11,4 +16,9 @@ func StartOwner() error {
 		return fmt.Errorf("autostart owner start: launchctl kickstart -k %s: %w", target, err)
 	}
 	return nil
+}
+
+// RequestOwnerForExpectedOptions is the Windows scheduled-task recovery path.
+func RequestOwnerForExpectedOptions(context.Context, string, Options, ...OwnerStartRequestOption) error {
+	return scheduler.ErrNotImplemented
 }

@@ -109,3 +109,55 @@ func TestOrdinaryUpgradePreflightHonorsCallerCancellation(t *testing.T) {
 		}
 	})
 }
+
+func TestOrdinaryUpgradePreflightChecksInstalledGUIImages(t *testing.T) {
+	resetUpgradeSeams(t)
+	dir := filepath.Join(t.TempDir(), "Local Hub")
+	target := filepath.Join(dir, "mcphub.exe")
+	product := filepath.Join(dir, "mcphub-product", "mcphub.exe")
+	foreignProduct := filepath.Join(t.TempDir(), "mcphub-product", "mcphub.exe")
+	upgradeExecutableFn = func() (string, error) { return filepath.Join(dir, "candidate.exe"), nil }
+	upgradeTargetPathFn = func() (string, error) { return target, nil }
+
+	priorDispatch := v5UpgradeWithWindowsCanonicalEntryInputFn
+	t.Cleanup(func() { v5UpgradeWithWindowsCanonicalEntryInputFn = priorDispatch })
+
+	for _, tc := range []struct {
+		name   string
+		image  string
+		args   string
+		refuse bool
+	}{
+		{name: "installed Product GUI", image: product, args: "gui --resume", refuse: true},
+		{name: "legacy canonical GUI", image: target, args: "gui", refuse: true},
+		{name: "unrelated Product GUI", image: foreignProduct, args: "gui --resume"},
+		{name: "installed Product daemon", image: product, args: "daemon --server memory"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			row := api.ProcessInfo{PID: 4321, Cmdline: `"` + tc.image + `" ` + tc.args}
+			findRunningGUIsOnTargetFn = func(image string) ([]api.ProcessInfo, error) {
+				if cmdlineIsGUIOnTarget(row.Cmdline, image) {
+					return []api.ProcessInfo{row}, nil
+				}
+				return nil, nil
+			}
+			dispatches := 0
+			v5UpgradeWithWindowsCanonicalEntryInputFn = func(*cobra.Command, windowsCanonicalEntryCommandInput) error {
+				dispatches++
+				return nil
+			}
+			cmd := newUpgradeCmdReal()
+			cmd.SetContext(t.Context())
+			err := runV5UpgradeRealWithWindowsCanonicalEntryInput(cmd, windowsCanonicalEntryCommandInput{})
+			if tc.refuse {
+				if err == nil || !strings.Contains(err.Error(), "running mcphub GUI") || !strings.Contains(err.Error(), "4321") || dispatches != 0 {
+					t.Fatalf("ordinary upgrade error=%v, transaction dispatches=%d; want GUI refusal before dispatch", err, dispatches)
+				}
+				return
+			}
+			if err != nil || dispatches != 1 {
+				t.Fatalf("ordinary upgrade error=%v, transaction dispatches=%d; want one dispatch", err, dispatches)
+			}
+		})
+	}
+}

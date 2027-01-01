@@ -4,17 +4,7 @@ package api
 
 import (
 	"context"
-	"fmt"
 )
-
-// errPortOwnerUnsupported is the fail-closed sentinel returned on POSIX
-// platforms without an OS-level socket-owner implementation. Linux has a
-// /proc-backed implementation; this fallback is for other non-Windows targets.
-// Rather than silently fall back to the FORGEABLE self-reported HTTP-PID check
-// (the exact weakness PR #252's P1 rejected), unsupported platforms refuse: a
-// platform that cannot prove socket ownership must NOT trust a stale-port
-// listener.
-var errPortOwnerUnsupported = fmt.Errorf("OS-level port-owner verification not implemented on this platform (serena reconcile is Windows-GA; refusing to trust a self-reported PID)")
 
 // loopbackPortOwnerPID is the unsupported-POSIX fail-closed stub. It never
 // resolves an owner and never falls through to an HTTP self-report — it returns

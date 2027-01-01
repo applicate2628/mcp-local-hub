@@ -366,7 +366,7 @@ func TestServerStartContinuesAfterHubBindFailure(t *testing.T) {
 }
 
 func TestHubListenerOrdinaryAggregateLifecycle(t *testing.T) {
-	state := apitest.HardenedTempDir(t)
+	state := apitest.ShortHardenedTempDir(t)
 	t.Cleanup(api.SetDaemonStateRootForTest(state))
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", state)
 	resetResolverSnapshot(t)

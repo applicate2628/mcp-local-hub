@@ -371,34 +371,8 @@ func runVTunePhase(ctx context.Context, exePath string, args []string, cwd strin
 	})
 }
 
-// vtuneEnv returns the environment VTune (and the profiled target) runs
-// under, so an icx-built target loads the oneAPI runtime DLLs it links
-// instead of dying with 0xC0000135 (DLL not found) before profiling.
-//
-// It prefers the COMPLETE setvars.bat environment — the SAME env the
-// oneapi-run command runner and drmemory's instrumented-target spawn use —
-// so the target's PATH covers EVERY oneAPI component dir setvars adds
-// (compiler redist, clang runtime, mpi, …), not just the
-// "<component>\latest\bin" dirs the fast DLLDirs enumeration covers. That
-// matters for a heavier target whose linked DLLs live outside those bin
-// dirs. When setvars can't be captured (no oneAPI install, or a non-Windows
-// host) it falls back to os.Environ() + the hand-enumerated DLLDirs on PATH
-// (runtime PATH only — VTune profiles a PREBUILT exe, so it never needs LIB
-// or INCLUDE), and to a plain os.Environ() when there is no oneAPI at all.
-// Mirrors drmemory/runner.go's oneAPIRuntimeEnv.
 func vtuneEnv() []string {
-	// RuntimeEnv is the full setvars PATH MINUS build-only keys (INCLUDE/LIB/…):
-	// VTune profiles a PREBUILT exe, so the target needs the runtime DLLs on PATH
-	// but never the build toolchain's search paths (least privilege for the
-	// arbitrary profiled target — it no longer sees the host's INCLUDE/LIB layout).
-	if env := oneapi.RuntimeEnv(); env != nil {
-		return env
-	}
-	root, ok := oneapi.DetectRoot()
-	if !ok {
-		return os.Environ()
-	}
-	return oneapi.PrependEnvList(os.Environ(), oneapi.PathKey, oneapi.DLLDirs(root))
+	return oneapi.RuntimeEnvOrFallback()
 }
 
 // buildCollectArgs assembles the vtune.exe collect-phase argv. Kept separate

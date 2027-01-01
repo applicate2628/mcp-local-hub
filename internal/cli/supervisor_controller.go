@@ -44,10 +44,12 @@ import (
 
 // supervisorController is the long-lived runtime owner.
 type supervisorController struct {
-	intentCache *IntentCache
-	eventLoop   *api.EventLoop
-	tracker     *DaemonRuntimeTracker
-	smStates    sync.Map // taskName -> api.SMState
+	routeIntake    *mcpFrontRouteIntake
+	daemonCreators *daemonCreatorRecords
+	intentCache    *IntentCache
+	eventLoop      *api.EventLoop
+	tracker        *DaemonRuntimeTracker
+	smStates       sync.Map // taskName -> api.SMState
 	// respawnArmEpoch is a single controller-wide, monotonic, never-reset backoff-arm
 	// epoch. respawnArmGen maps each task -> the LATEST epoch it armed at, for the
 	// fire-time compare. armRespawnBackoffTimer takes the next epoch
@@ -90,6 +92,9 @@ type supervisorController struct {
 	// into SMContext.QueuedAction and writes it back based on the SM's
 	// side-effect string (which encodes set/clear queued_action directives).
 	queuedActions sync.Map // taskName -> string
+	// The loop keeps the exact target of an uncommitted termination failure
+	// until another attempt or the end of the Exiting episode.
+	failedTerminationTargets map[string]terminationExpectedTuple
 	// ownSpawned records every task whose `spawn` closure this controller
 	// fired SUCCESSFULLY during the CURRENT supervisor process lifetime.
 	// It is the discriminator between own-spawned children (which have a
@@ -373,7 +378,11 @@ type supervisorController struct {
 	// portGateInFlight): at most one reallocation is queued/processing per task
 	// at a time, so the armed fallback timer + a re-firing bind-refused exit
 	// cannot pile up duplicate reallocations.
-	reallocInFlight sync.Map // canonical taskName -> struct{}
+	reallocInFlight    sync.Map // canonical task -> unique ticket (legacy tasks use struct{})
+	reallocPending     sync.Map // task -> latest unconfirmed LSP move
+	reallocWake        chan struct{}
+	reallocReadCurrent func(api.SupervisorDaemon) (*api.SupervisorIntentFile, *api.LSPRegistrationLease, error)
+	reallocHeldFn      func(api.SupervisorDaemon, func() bool) (int, *api.LSPRegistrationLease, error)
 	// reallocFn performs the OFF-LOOP atomic port move for one descriptor:
 	// resolve the pool PER descriptor, then under the registry flock
 	// AllocatePort → write the registry row (new port) → write the
@@ -447,10 +456,14 @@ type supervisorController struct {
 	// schema change), resets on cold restart by design.
 	quarantineParole sync.Map // canonicalTaskName -> *quarantineParoleEntry
 
-	// stopSettlementRecoveryArmed bounds recovery retries to one scheduled sweep
-	// per task. The timer only invokes recoverPendingStopReceipts; it never
-	// starts a child or loops on a failed observation.
-	stopSettlementRecoveryArmed sync.Map // canonicalTaskName -> struct{}
+	// Only the controller FIFO admits observers. A worker retires only its
+	// own slot, so late evidence cannot detach a replacement attempt.
+	stopSettlementObservers sync.Map // canonicalTaskName -> *stopReceiptObservation
+	stopSettlementWorkers   sync.WaitGroup
+
+	// stopSettlementRecoveryArmed keeps one valid queued recovery per task.
+	// The ticket binds its timer and FIFO event to that receipt attempt.
+	stopSettlementRecoveryArmed sync.Map // canonicalTaskName -> *stopSettlementRecoveryRequest
 }
 
 // quarantineParoleEntry is the per-task F2 parole ladder state (in-memory only).
@@ -750,6 +763,7 @@ const (
 	// by reconcile IPC and processes its full transaction on the controller FIFO
 	// before any per-daemon intent transition can interleave.
 	evStopBatch api.SMEvent = "stop-batch"
+	evForceStop api.SMEvent = "force-stop"
 	// evStopSettlementRecovery is the controller-owned retry command. Timers and
 	// observers may only post it; resume/terminate decisions run on this FIFO.
 	evStopSettlementRecovery api.SMEvent = "stop-settlement-recovery"
@@ -799,7 +813,9 @@ const (
 	// does not treat it as default-running — #826/#829). A nil value means "preserve
 	// the prior stops cache" (the off-loop caller passed no fresh stops, e.g. an
 	// apply with a physically-absent source).
-	reapScanStopsBodyKey = "reap_scan_stops"
+	reapScanStopsBodyKey             = "reap_scan_stops"
+	reapScanRouteObservationBodyKey  = "reap_scan_route_observation"
+	reapScanWatcherRouteDeltaBodyKey = "reap_scan_watcher_route_delta"
 	// reapScanPreviousNamesBodyKey carries the task-name set the cache held at
 	// POST time (read off-loop). It is used ONLY as the universe of tasks whose
 	// FIRST-removal must be considered this scan; the authoritative next/captured
@@ -1120,49 +1136,34 @@ func (c *IntentCache) CurrentIntent() *api.SupervisorIntentFile {
 // place. The reap uses a one-tick verification window — the first scan that
 // observes a live task absent only MARKS it pendingReap; the terminate fires only
 // on the next scan / the bounded follow-up tick if it is STILL absent.
-func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile) {
+func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation, routeDelta bool) bool {
 	if c == nil || c.intentCache == nil {
-		return
+		return false
 	}
-	if updated == nil {
-		// No fresh descriptor snapshot to apply (the caller read failed and nilled
-		// it). Preserve the cache; a nil updated must NOT be interpreted as
-		// "everything removed". The off-loop callers already skip the call on a hard
-		// read error, but guard here too.
-		return
+	if updated == nil && observation == (mcpFrontRouteObservation{}) {
+		return true
 	}
-	// Capture the post-time cache name-set (read-only, off the loop) only to WIDEN the
-	// universe of tasks the on-loop diff considers; the authoritative diff is
-	// recomputed on the loop against the CURRENT cache (#614). We do NOT make a
-	// post-or-skip DECISION from a cache comparison here: the off-loop cache reflects
-	// only ALREADY-APPLIED scans, not scans still queued ahead of this one, so a
-	// "snapshot == cache → skip" optimization would silently DROP a second rapid scan
-	// (e.g. two watcher mtime bumps before the first is applied) whose cache view is
-	// stale. We always post when updated != nil; handleReapScan (which sees the true
-	// current cache on the loop) is a cheap no-op when nothing actually changed — and
-	// since evReapScan is an internal cache-apply event, not an SM event, it never
-	// disturbs the apply-mode "first SM event is EvIntentUpdate" ordering (FIFO keeps
-	// the scan ahead of the drift events) nor the "no SM event on a no-op" assertions.
-	previous := c.intentCache.TaskNames()
-
-	// POST (onto the loop): handleReapScan applies the WHOLE snapshot atomically —
-	// shadow-install BEFORE the cache swap, swap BOTH caches from the same snapshot,
-	// re-diff against the CURRENT cache at handling time, mark/resolve reaps, queue
-	// re-add respawns. When the event loop is absent (unit-test fixtures that drive
-	// the controller synchronously and never start Run) we fall back to running the
-	// scan inline so those tests keep their deterministic single-goroutine semantics.
+	scan := c.reapScanEvent(updated, stops, observation)
+	if routeDelta {
+		scan.Body[reapScanWatcherRouteDeltaBodyKey] = true
+	}
 	if c.eventLoop == nil {
-		c.handleReapScan(previous, updated, stops)
-		return
+		c.consumeReapScan(scan, c.handleLoopEvent)
+		return true
 	}
-	c.eventLoop.Post(api.LoopEvent{
+	return c.eventLoop.TryPost(scan)
+}
+
+func (c *supervisorController) reapScanEvent(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation) api.LoopEvent {
+	return api.LoopEvent{
 		Kind: evReapScan,
 		Body: map[string]any{
-			reapScanPreviousNamesBodyKey: previous,
-			reapScanIntentBodyKey:        updated,
-			reapScanStopsBodyKey:         stops,
+			reapScanPreviousNamesBodyKey:    c.intentCache.TaskNames(),
+			reapScanIntentBodyKey:           updated,
+			reapScanStopsBodyKey:            stops,
+			reapScanRouteObservationBodyKey: observation,
 		},
-	})
+	}
 }
 
 // refreshSupervisorIntentSync is the SYNCHRONOUS variant of refreshSupervisorIntent
@@ -1195,24 +1196,18 @@ func (c *supervisorController) refreshSupervisorIntent(updated *api.SupervisorIn
 //
 // Falls back to the inline synchronous run when the event loop is absent (the
 // unit-test fixtures that never start Run), where the swap is already synchronous.
-func (c *supervisorController) refreshSupervisorIntentSync(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile) {
+func (c *supervisorController) refreshSupervisorIntentSync(updated *api.SupervisorIntentFile, stops *api.DaemonIntentFile, observation mcpFrontRouteObservation) error {
+	if updated == nil && observation == (mcpFrontRouteObservation{}) {
+		return nil
+	}
 	if c == nil || c.intentCache == nil {
-		return
+		return errors.New("supervisor intent cache unavailable")
 	}
-	if updated == nil {
-		// Same nil-updated guard as the async path: a nil snapshot is a no-op
-		// (the caller read failed and nilled it); never interpreted as "everything
-		// removed".
-		return
-	}
+	scan := c.reapScanEvent(updated, stops, observation)
 	if c.eventLoop == nil {
-		// No loop to post onto: run the swap inline (already synchronous). Mirrors
-		// the async path's eventLoop==nil fallback.
-		previous := c.intentCache.TaskNames()
-		c.handleReapScan(previous, updated, stops)
-		return
+		c.consumeReapScan(scan, c.handleLoopEvent)
+		return nil
 	}
-	previous := c.intentCache.TaskNames()
 	done := make(chan struct{})
 	parent := c.ctx
 	if parent == nil {
@@ -1231,25 +1226,11 @@ func (c *supervisorController) refreshSupervisorIntentSync(updated *api.Supervis
 	// WHOLE path.
 	barrierCtx, cancel := context.WithTimeout(parent, reapScanBarrierTimeout)
 	defer cancel()
-	if err := c.eventLoop.PostCtx(barrierCtx, api.LoopEvent{
-		Kind: evReapScan,
-		Body: map[string]any{
-			reapScanPreviousNamesBodyKey: previous,
-			reapScanIntentBodyKey:        updated,
-			reapScanStopsBodyKey:         stops,
-			reapScanDoneBodyKey:          done,
-		},
-	}); err != nil {
-		// The event could NOT be enqueued within the bound: the loop's buffer was
-		// full and stayed full (wedged loop) or the supervisor is shutting down.
-		// The scan did NOT run, so the cache swap did NOT happen — strictly no
-		// worse than a torn-down/wedged loop dropping the scan; the next 60s
-		// IntentWatcher poll re-applies the snapshot. Proceed with the apply; the
-		// synchronous read guarantee is forfeited this apply. CRITICAL: returning
-		// here cannot hang the IPC handler (the whole point of the bound).
+	scan.Body[reapScanDoneBodyKey] = done
+	if err := c.eventLoop.PostCtx(barrierCtx, scan); err != nil {
 		c.emitReapEvent("warn", "reconcile-apply-cache-barrier-enqueue-timeout", "",
-			"the reconcile-apply cache-swap barrier could not be enqueued within the bound (the event loop buffer is full / the loop stopped draining); proceeding with the apply WITHOUT the on-loop swap this tick (the next intent-watcher poll re-applies the snapshot); the synchronous read guarantee is forfeited this apply")
-		return
+			fmt.Sprintf("supervisor intent scan could not be queued: %v. Dependent Route drift is withheld and sibling drift follows its existing apply path", err))
+		return err
 	}
 	select {
 	case <-done:
@@ -1267,6 +1248,8 @@ func (c *supervisorController) refreshSupervisorIntentSync(updated *api.Supervis
 		c.emitReapEvent("warn", "reconcile-apply-cache-barrier-timeout", "",
 			"the reconcile-apply cache-swap barrier did not signal within the bound; proceeding with the apply (the cache swap is queued ahead of the drift events in FIFO, so it still applies, but the synchronous read guarantee is forfeited this apply)")
 	}
+	// The FIFO owns the snapshot even when its completion signal arrived late.
+	return nil
 }
 
 // handleReapScan is the ON-LOOP atomic snapshot-applier + reap reconciler for the
@@ -1341,6 +1324,15 @@ func (c *supervisorController) applyReapSnapshot(previous map[string]struct{}, u
 		return nil
 	}
 
+	holdRoute := c.routeIntake.routeHeld()
+	if holdRoute {
+		// Read the last accepted Route on the loop, after earlier queued scans.
+		accepted, _ := c.intentCache.LookupCanonical(api.BuiltinRouteTaskName)
+		acceptedStop := c.daemonIntent.Lookup(api.BuiltinRouteTaskName)
+		updated = keepAcceptedMCPFrontRoute(updated, accepted, acceptedStop)
+		stops = keepAcceptedMCPFrontRouteStops(stops, acceptedStop)
+	}
+
 	// Step 1: re-diff against the CURRENT cache at handling time (#614). `next` is
 	// the authoritative present-set from the fresh snapshot; `current` is what the
 	// cache holds RIGHT NOW (which may already reflect a re-add a prior on-loop event
@@ -1400,7 +1392,7 @@ func (c *supervisorController) applyReapSnapshot(previous map[string]struct{}, u
 	var confirmedReaps []*api.SupervisorDaemon
 	c.pendingReap.Range(func(key, value any) bool {
 		taskName, _ := key.(string)
-		if taskName == "" {
+		if taskName == "" || (holdRoute && taskName == api.BuiltinRouteTaskName) {
 			return true
 		}
 		if _, present := next[taskName]; present {
@@ -1619,6 +1611,9 @@ func (c *supervisorController) cancelPendingReap(taskName string) {
 //
 // MUST run on the event loop (called from handleReapScan / handleReapFollowup).
 func (c *supervisorController) resolveConfirmedReap(d *api.SupervisorDaemon) {
+	if c != nil && d != nil && c.routeIntake.holdsTask(d.TaskName) {
+		return
+	}
 	if d == nil {
 		return
 	}
@@ -1707,6 +1702,10 @@ func (c *supervisorController) handleReapFollowup(taskName string, generation in
 		return
 	}
 
+	// Keep the shadow for real exit settlement without rearming a held reap.
+	if c.routeIntake.holdsTask(taskName) {
+		return
+	}
 	// Finding A: confirm absence against a FRESH on-disk read, not the cache.
 	fresh, freshOK := c.freshIntentForReap()
 	// #856: on a fresh-read FAILURE, do NOT fall back to the (already-emptied-by-the-
@@ -1843,15 +1842,20 @@ func (c *supervisorController) taskPresentInFreshIntent(taskName string, fresh *
 // pre-queued external events. MUST run on the event loop.
 func (c *supervisorController) replayDeferredBackoffTimerIfPending(taskName string) {
 	taskName = canonicalSupervisorTaskName(taskName)
-	if _, deferred := c.reapDeferredTimerDue.LoadAndDelete(taskName); !deferred {
+	value, deferred := c.reapDeferredTimerDue.LoadAndDelete(taskName)
+	if !deferred {
 		return
+	}
+	ev := api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName}
+	if generation, ok := value.(uint64); ok {
+		ev.Body = map[string]any{respawnTimerArmGenerationBodyKey: generation}
 	}
 	if c.eventLoop == nil {
 		// Synchronous test fixtures: drive it inline.
-		c.handleLoopEvent(api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName})
+		c.handleLoopEvent(ev)
 		return
 	}
-	if !c.eventLoop.PostSelf(api.LoopEvent{Kind: api.EvTimerDue, TaskName: taskName}) {
+	if !c.eventLoop.PostSelf(ev) {
 		c.emitSelfChannelSaturated(taskName, "EvTimerDue")
 	}
 	c.emitReapEvent("debug", "orphan-reap-backoff-timer-replayed", taskName,
@@ -2483,6 +2487,7 @@ func (c *supervisorController) clearRemovedTaskRuntime(taskName string) {
 	bareKey := toggleSupervisorTaskNameBackslash(taskName)
 	c.smStates.Delete(taskName)
 	c.queuedActions.Delete(taskName)
+	delete(c.failedTerminationTargets, taskName)
 	// P2-2 (Codex PR-3): a removed/de-registered task must not leave a stale F1
 	// gateCleared bypass that a same-name re-registration would consume to skip the
 	// port probe. Cheap no-op when unset.
@@ -2867,44 +2872,36 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// off-loop watcher / IPC / follow-up-timer goroutines now only DETECT + POST).
 	switch ev.Kind {
 	case evOwnedChildWaitExit, evForeignTerminationExit:
-		c.recordExactStopReceiptExit(ev)
+		if request := c.recordExactStopReceiptExit(ev); request != nil {
+			// Finish-only recovery must observe the runtime after this
+			// event's ordinary child-exit transition, not before it.
+			defer c.runStopSettlementRecoveryOnLoop(request)
+		}
 		ev.Kind = api.EvChildExit
 	case evReapScan:
-		prev, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
-		updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
-		stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
-		c.handleReapScan(prev, updated, stops)
-		// Signal the synchronous reconcile-apply barrier (finding 1), if one is
-		// attached. Closing AFTER handleReapScan returns makes the cache swap
-		// happen-before the off-loop caller's post-barrier read. A nil/absent
-		// channel (the IntentWatcher async path) is a no-op.
-		if doneCh, ok := ev.Body[reapScanDoneBodyKey].(chan struct{}); ok && doneCh != nil {
-			close(doneCh)
-		}
+		c.consumeReapScan(ev, c.handleLoopEvent)
 		return
 	case evReapFollowup:
 		generation, _ := ev.Body[reapFollowupGenerationBodyKey].(int)
 		c.handleReapFollowup(ev.TaskName, generation)
 		return
 	case evControllerBarrier:
-		if ch, ok := ev.Body[controllerBarrierResultBodyKey].(chan struct{}); ok {
-			close(ch)
-		}
+		c.handleControllerBarrier(ev)
 		return
 	case evStopBatch:
 		if request, ok := ev.Body[stopBatchRequestBodyKey].(stopBatchLoopRequest); ok {
 			c.handleStopBatchOnLoop(request)
 		}
 		return
+	case evForceStop:
+		if request, ok := ev.Body[forceStopRequestBodyKey].(forceStopLoopRequest); ok {
+			request.reply <- c.forceStopOnLoop(request.ctx, request.command)
+		}
+		return
 	case evStopSettlementRecovery:
-		c.stopSettlementRecoveryArmed.Delete(canonicalSupervisorTaskName(ev.TaskName))
-		target, ok := c.recoverStopReceiptOnLoop(ev.TaskName)
-		if ok {
-			go func() {
-				ctx, cancel := context.WithTimeout(c.ctx, api.DefaultTargetedReconcileTimeout)
-				defer cancel()
-				c.settleStopBatchTargets(ctx, []api.StopBatchTargetV1{target})
-			}()
+		if request, ok := ev.Body[stopSettlementRecoveryRequestKey].(*stopSettlementRecoveryRequest); ok &&
+			request != nil && request.receipt.TaskName == canonicalSupervisorTaskName(ev.TaskName) {
+			c.runStopSettlementRecoveryOnLoop(request)
 		}
 		return
 	case evParoleTick:
@@ -2918,6 +2915,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		// L1 self-heal: the reallocation stabilize-dwell reset shares this tick's
 		// cadence + loop goroutine (both mutate loop-owned in-memory maps only).
 		c.runReallocDwellTick(now)
+		return
+	case evLSPRefresh:
+		c.consumeLSPRefresh(ev)
 		return
 	case evReallocApplied:
 		// L1 self-heal: apply the off-loop reallocation worker's outcome ON the
@@ -2963,6 +2963,28 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// descriptor), so the canonical TaskName on the in-memory copy changes no spawn arg.
 	routeKey := canonicalSupervisorTaskName(ev.TaskName)
 	ev.TaskName = routeKey
+	routeHeld := c.routeIntake.holdsTask(routeKey)
+	if routeHeld && mcpFrontRouteLifecycleEffect(ev.Kind) {
+		completeIdleRespawnEvent(ev, errMCPFrontRouteIntakeHeld)
+		return
+	}
+	// Rearming can supersede a timer after the producer checked its epoch.
+	if ev.Kind == api.EvTimerDue {
+		if raw, tagged := ev.Body[respawnTimerArmGenerationBodyKey]; tagged {
+			generation, ok := raw.(uint64)
+			current, present := c.respawnArmGen.Load(routeKey)
+			currentGeneration, typed := current.(uint64)
+			if !ok || generation == 0 || !present || !typed || currentGeneration != generation {
+				return
+			}
+		}
+		if c.retryLSPRefreshOnTimer(routeKey) {
+			if d, ok := c.intentCache.LookupCanonical(routeKey); ok && d != nil && c.smStateIs(routeKey, api.StBackoffWaiting) {
+				c.armRespawnBackoffTimer(*d, routeKey, squatterForeignHoldDelay)
+			}
+			return
+		}
+	}
 	// P2-A / P2-ii (Codex PR-3): loop-side stop re-check for EVERY automatic-trigger
 	// EvManualRestart (F3 quarantine self-heal AND the F1 port-gate worker's reaped +
 	// unverified arms — all flagged require_running_intent). Those triggers decide to
@@ -3070,6 +3092,16 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	if ev.Kind == api.EvChildExit {
 		c.reaperOutstanding.Delete(ev.TaskName)
 	}
+	if ev.Kind == api.EvChildExit && c.routeIntake.holdsTask(ev.TaskName) {
+		// The exit still settles the accepted owner. An older restart's
+		// queued respawn cannot become a new launch.
+		currentState, _ := c.GetSMState(ev.TaskName)
+		c.recordMatchedTransition(ev.TaskName, currentState, api.StIdle, "clear queued_action")
+		if c.tracker != nil && c.statePath != "" {
+			_ = persistDaemonRuntimeTracker(c.events, c.tracker, c.statePath, ev.TaskName)
+		}
+		return
+	}
 	resolved, ok := c.lookupDescriptorWithShadow(ev.TaskName)
 	if !ok {
 		// Daemon dropped from intent OR not yet known (controller
@@ -3150,7 +3182,12 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// EvIntentUpdate(stopped) -> StIdle ("cancel timer") and clears the marker.
 	if ev.Kind == api.EvTimerDue && currentState == api.StBackoffWaiting {
 		if _, pending := c.pendingReap.Load(ev.TaskName); pending {
-			c.reapDeferredTimerDue.Store(ev.TaskName, true)
+			// Preserve the fired timer's epoch through the watcher replay.
+			var deferred any = true
+			if generation, ok := ev.Body[respawnTimerArmGenerationBodyKey].(uint64); ok {
+				deferred = generation
+			}
+			c.reapDeferredTimerDue.Store(ev.TaskName, deferred)
 			c.emitReapEvent("debug", "orphan-reap-backoff-timer-deferred", ev.TaskName,
 				"a removed StBackoffWaiting daemon's backoff timer fired during the reap window; suppressing the respawn (finding E) and remembering the timer so a replace-in-place reappear can replay it without stranding the daemon")
 			return
@@ -3301,106 +3338,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		return
 	}
 
-	// Always update in-memory smStates when transition matches, regardless
-	// of persistBefore (closes sonnet impl-r2 BLOCKER: previous code wrapped
-	// the Store inside `if persistBefore`, so persistBefore=false transitions
-	// like StSpawning + EvHealthOK → StRunning would match the SM but never
-	// update smStates. The daemon then stayed in StSpawning in-memory and
-	// subsequent EvIntentUpdate(stopped) silently dropped since StSpawning
-	// has no EvIntentUpdate case in the SM table).
-	//
-	// persistBefore semantically controls DISK-FLUSH TIMING (whether the
-	// caller must persist the new state to supervisor-state.json BEFORE
-	// performing the side effect), NOT whether the in-memory transition
-	// took effect. The SM transition matched (matched=true), so smStates
-	// reflects the new state immediately; persistence is a separate axis.
-	if currentState == api.StRunning && newState != api.StRunning {
-		// FIX-5b: a daemon leaving continuous StRunning restarts its stabilize-dwell
-		// clock HERE, on the transition — not only when a later dwell tick samples a
-		// non-Running state. This closes the leave-and-reenter-between-ticks hole that
-		// would otherwise let a flapping daemon accrue non-continuous dwell and clear
-		// its reallocation/crash windows early. A no-op unless the task has a dwell
-		// entry (i.e. it previously bind-failed).
-		c.noteReallocDwellLeftRunning(ev.TaskName)
-	}
-	c.smStates.Store(ev.TaskName, newState)
-
-	// P2-2 (Codex PR-3): drop a stale F1 gateCleared bypass. The flag is a one-shot
-	// the port-gate worker sets for its IMMEDIATE StSpawning re-entry (unverified →
-	// spawn-as-today); the ONLY consumer is the gate's LoadAndDelete on a transition
-	// TO StSpawning. If the task instead settles/stops before that re-entry — a
-	// queued stop/graceful drives StBackoffWaiting/StQuarantined → StIdle, or any
-	// other matched transition that is NOT to StSpawning — the flag would linger and
-	// the NEXT unrelated respawn would skip the port probe and spawn over whatever
-	// now owns the port. Clear it on every non-StSpawning matched transition; the
-	// legitimate StSpawning re-entry (newState==StSpawning) is left for the gate to
-	// consume, so this never races that consumption. Delete on an absent key is a
-	// cheap no-op.
-	if newState != api.StSpawning {
-		c.gateCleared.Delete(ev.TaskName)
-	}
-
-	// Apply queued_action updates encoded in the SM's `side` string per
-	// spec §"queued_action preservation". Closes bot PR#222 P1-3:
-	// without this write-back, the queuedAction field stays "" forever
-	// and the EvManualRestart → StExiting → EvChildExit → StSpawning
-	// path is unreachable.
-	//
-	// Substring matches mirror the side-string vocabulary defined in
-	// api/supervisor_state_machine.go (StRunning+EvManualRestart returns
-	// "issue terminate, queued_action=respawn"; StExiting+EvIntentUpdate
-	// returns "set queued_action=respawn" or "clear queued_action"; etc.).
-	// "queued_action=none" implies clearing; "queued_action=respawn"
-	// implies setting respawn.
-	switch {
-	case strings.Contains(side, "set queued_action=stop"):
-		// Closes bot finding B on PR #236 1c0ea09: StSpawning +
-		// EvIntentUpdate(stopped) records stop-pending so the
-		// subsequent EvHealthOK / EvChildExit transition can honor it
-		// (see api/supervisor_state_machine.go StSpawning case).
-		c.queuedActions.Store(ev.TaskName, "stop")
-	case strings.Contains(side, "queued_action=respawn"):
-		c.queuedActions.Store(ev.TaskName, "respawn")
-	case strings.Contains(side, "queued_action=none"), strings.Contains(side, "clear queued_action"):
-		c.queuedActions.Store(ev.TaskName, "")
-	}
-	// Bounded auto-clear of queued_action: ONLY clear when transitioning
-	// OUT of StExiting back to StIdle / StSpawning. The original intent
-	// of this clear (per spec §"queued_action preservation across
-	// supervisor exit") was "consumed by the StExiting handler". A
-	// self-loop StSpawning -> StSpawning from EvIntentUpdate(stopped)
-	// must preserve queued_action=stop so the next EvHealthOK /
-	// EvChildExit transition (which checks ctx.QueuedAction) sees it.
-	// Closes the queued_action self-clear bug that sonnet r3 caught in
-	// the original B1 fix-design (without the currentState check, the
-	// "set queued_action=stop" store at line above would be immediately
-	// wiped by the auto-clear when newState == StSpawning).
-	if currentState == api.StExiting && (newState == api.StIdle || newState == api.StSpawning) {
-		c.queuedActions.Store(ev.TaskName, "")
-	}
-	if strings.Contains(side, "reset failures") && c.tracker != nil {
-		c.tracker.ClearCrashes(ev.TaskName)
-		// L1 self-heal: leaving quarantine (manual recover / parole / intent
-		// re-enable) also resets the reallocation window and the terminal-event
-		// dedupe marker, so a recovered daemon starts its next ephemeral-collision
-		// episode with a fresh reallocation budget and can re-emit its L3 event.
-		c.tracker.ClearReallocations(ev.TaskName)
-		c.bindAccessDeniedTerminalEmitted.Delete(canonicalSupervisorTaskName(ev.TaskName))
-		// F2: leaving quarantine also resets the consecutive-Failed reallocation
-		// escalation counter, so a recovered daemon's next episode counts afresh.
-		c.reallocFailCount.Delete(canonicalSupervisorTaskName(ev.TaskName))
-	}
-	// Sync tracker runtime state when SM transitions to StIdle from a
-	// non-idle state. Without this, persistDaemonRuntimeTracker below
-	// would write supervisor-state.json with stale tracker fields
-	// (e.g. state="backoff-waiting" + CurrentPID=N) while the SM
-	// itself reports state="idle". The mismatch is operator-visible
-	// in mcphub status and the GUI Dashboard. Closes bot finding on
-	// PR #236 db988e0 (StBackoffWaiting + EvTimerDue intent re-check
-	// path persists tracker before tracker is synced to idle).
-	if newState == api.StIdle && currentState != api.StIdle && c.tracker != nil {
-		c.tracker.MarkExited(ev.TaskName)
-	}
+	c.recordMatchedTransition(ev.TaskName, currentState, newState, side)
 	if persistBefore {
 		// Best-effort persist - audit-log on failure but do NOT block
 		// the side effect. The tracker mirrors the SM state into
@@ -3412,7 +3350,15 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		}
 	}
 
-	sideEffectErr := c.executeSideEffect(side, newState, d, ev)
+	var sideEffectErr error
+	// Ordinary events terminate only when directed by the state machine.
+	// Stop settlement recovery dispatches a separately validated attempt.
+	if newState != api.StExiting || strings.HasPrefix(side, "issue terminate,") {
+		sideEffectErr = c.executeSideEffect(side, newState, d, ev)
+	} else if ev.Kind == api.EvManualRestart && len(ev.Body) == 0 && !gracefulInProgress {
+		// An operator restart may retry an uncommitted failure against the same child.
+		sideEffectErr = c.executeTermination(d, ev, true)
+	}
 	if idleRespawnResultChannel(ev) != nil {
 		if sideEffectErr == nil && !strings.Contains(side, "create-process") {
 			// The SM refused to spawn. When the refusal is specifically
@@ -3433,29 +3379,116 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	}
 }
 
+// consumeReapScan owns the observation, snapshot and any Route stop delta
+// as one FIFO item. It never waits on a producer to acknowledge delivery.
+func (c *supervisorController) consumeReapScan(ev api.LoopEvent, dispatch func(api.LoopEvent)) {
+	observation, _ := ev.Body[reapScanRouteObservationBodyKey].(mcpFrontRouteObservation)
+	holdRoute := c.routeIntake.acceptObservation(observation)
+	updated, _ := ev.Body[reapScanIntentBodyKey].(*api.SupervisorIntentFile)
+	if updated != nil {
+		previous, _ := ev.Body[reapScanPreviousNamesBodyKey].(map[string]struct{})
+		stops, _ := ev.Body[reapScanStopsBodyKey].(*api.DaemonIntentFile)
+		c.handleReapScan(previous, updated, stops)
+		if routeDelta, _ := ev.Body[reapScanWatcherRouteDeltaBodyKey].(bool); routeDelta && !holdRoute {
+			dispatch(api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: api.BuiltinRouteTaskName})
+		}
+	}
+	if done, _ := ev.Body[reapScanDoneBodyKey].(chan struct{}); done != nil {
+		close(done)
+	}
+}
+
+func mcpFrontRouteLifecycleEffect(kind api.SMEvent) bool {
+	switch kind {
+	case api.EvStart, api.EvIntentUpdate, api.EvManualRestart, api.EvTimerDue, api.EvSupervisorRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// recordMatchedTransition applies the in-memory part of a matched transition
+// on the controller loop. Both ordinary events and an admitted stop batch must
+// commit it before their own persistence and side-effect handling.
+func (c *supervisorController) recordMatchedTransition(taskName string, currentState, newState api.SMState, side string) {
+	// Update memory on every match, including transitions without a disk flush.
+	if currentState == api.StRunning && newState != api.StRunning {
+		// Restart the dwell clock even when the process returns to Running before the next tick.
+		c.noteReallocDwellLeftRunning(taskName)
+	}
+	c.smStates.Store(taskName, newState)
+
+	// The one-shot port bypass belongs only to the immediate spawn attempt.
+	if newState != api.StSpawning {
+		c.gateCleared.Delete(taskName)
+	}
+
+	// Mirror the action selected by api.Transition before dispatching its effects.
+	switch {
+	case strings.Contains(side, "set queued_action=stop"):
+		// A stop arriving during spawn must survive until the health or exit event.
+		c.queuedActions.Store(taskName, "stop")
+	case strings.Contains(side, "queued_action=respawn"):
+		c.queuedActions.Store(taskName, "respawn")
+	case strings.Contains(side, "queued_action=none"), strings.Contains(side, "clear queued_action"):
+		c.queuedActions.Store(taskName, "")
+	}
+	// Only leaving Exiting consumes the queued action. A Spawning self-loop must preserve it.
+	if currentState == api.StExiting && (newState == api.StIdle || newState == api.StSpawning) {
+		c.queuedActions.Store(taskName, "")
+		delete(c.failedTerminationTargets, canonicalSupervisorTaskName(taskName))
+	}
+	if strings.Contains(side, "reset failures") && c.tracker != nil {
+		c.tracker.ClearCrashes(taskName)
+		// Recovery restores the reallocation budget and permits the next terminal notification.
+		c.tracker.ClearReallocations(taskName)
+		c.bindAccessDeniedTerminalEmitted.Delete(canonicalSupervisorTaskName(taskName))
+		// Reset consecutive reallocation failures for the next episode.
+		c.reallocFailCount.Delete(canonicalSupervisorTaskName(taskName))
+	}
+	// Clear stale backoff and process identity before persisting the idle state.
+	if newState == api.StIdle && currentState != api.StIdle && c.tracker != nil {
+		c.tracker.MarkExited(taskName)
+	}
+}
+
 // recordExactStopReceiptExit advances a stop receipt only from a real cmd.Wait
 // event that echoes the receipt's full immutable identity.  Synthetic exit
 // events deliberately carry no complete tuple and can never make a requested
 // stop look terminal.
-func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) {
+func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) *stopSettlementRecoveryRequest {
 	if c == nil || c.tracker == nil || strings.TrimSpace(c.statePath) == "" || (ev.Kind != evOwnedChildWaitExit && ev.Kind != evForeignTerminationExit) || ev.Body == nil {
-		return
+		return nil
 	}
 	pid, pidOK := ev.Body["pid"].(int)
 	generation, generationOK := ev.Body["pid_generation"].(int)
 	startedAt, startedAtOK := ev.Body["started_at"].(string)
 	if !pidOK || !generationOK || !startedAtOK {
-		return
+		return nil
 	}
-	if !c.advanceExactStopReceiptExit(terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}) && c.events != nil {
-		_ = c.events.Emit(api.SupervisorEvent{
-			Severity: api.SupervisorEventSeverityError,
-			Source:   "lifecycle",
-			Event:    "stop-settlement-exit-record-failed",
-			TaskName: ev.TaskName,
-			Body:     map[string]any{"reason": "exact receipt token missing, mismatched, or persist failed"},
-		})
+	expected := terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}
+	receipt, recorded := c.advanceExactStopReceiptExit(expected)
+	if !recorded {
+		if c.events != nil {
+			_ = c.events.Emit(api.SupervisorEvent{
+				Severity: api.SupervisorEventSeverityError,
+				Source:   "lifecycle",
+				Event:    "stop-settlement-exit-record-failed",
+				TaskName: ev.TaskName,
+				Body:     map[string]any{"reason": "exact receipt token missing, mismatched, or persist failed"},
+			})
+		}
+		return nil
 	}
+	if ev.Kind == evOwnedChildWaitExit && receipt.Mode == "stop" {
+		if armed, ok := c.stopSettlementRecoveryArmed.Load(receipt.TaskName); ok {
+			request := armed.(*stopSettlementRecoveryRequest)
+			if request.finishOnly && sameStopSettlementAttempt(request.receipt, receipt) {
+				return request
+			}
+		}
+	}
+	return nil
 }
 
 // advanceExactStopReceiptExit records a terminal child-exit only when a
@@ -3463,28 +3496,25 @@ func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) {
 // exit_observed arm is idempotent for the same immutable token; a retry after
 // an IPC response loss does not fabricate a second receipt revision. Receipt
 // absence is the ordinary foreign warm-start path, so it is not an error.
-func (c *supervisorController) advanceExactStopReceiptExit(expected terminationExpectedTuple) bool {
+func (c *supervisorController) advanceExactStopReceiptExit(expected terminationExpectedTuple) (api.StopSettlementReceiptV1, bool) {
 	if c == nil || c.tracker == nil || !expected.Valid {
-		return false
+		return api.StopSettlementReceiptV1{}, false
 	}
 	receipt, pending := c.tracker.StopSettlementReceipt(expected.CanonicalTaskName)
 	if !pending {
-		return true
+		return api.StopSettlementReceiptV1{}, true
 	}
-	if strings.TrimSpace(c.statePath) == "" {
-		return false
-	}
-	if !terminationTupleMatchesReceipt(expected, receipt) {
-		return false
+	if strings.TrimSpace(c.statePath) == "" || !terminationTupleMatchesReceipt(expected, receipt) {
+		return api.StopSettlementReceiptV1{}, false
 	}
 	switch receipt.Phase {
 	case api.StopSettlementPhaseExitObserved:
-		return true
+		return receipt, true
 	case api.StopSettlementPhaseStopRequested:
-		_, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseExitObserved, "", "")
-		return err == nil
+		exited, err := c.tracker.AdvanceStopSettlement(c.statePath, receipt, api.StopSettlementPhaseExitObserved, "", "")
+		return exited, err == nil
 	default:
-		return false
+		return api.StopSettlementReceiptV1{}, false
 	}
 }
 
@@ -3781,78 +3811,7 @@ func (c *supervisorController) executeSideEffect(
 		return nil
 
 	case api.StExiting:
-		// "issue terminate, queued_action=*" - fire the terminate
-		// closure. For OWN-spawned children the terminate fn's audit
-		// rows + the cmd.Wait goroutine's real EvChildExit drive the
-		// next transition, so the SM owns retry when the child actually
-		// exits and we do nothing more here.
-		//
-		// For a FOREIGN warm-start PID (one this supervisor never
-		// spawned — typically the live-but-port-stale handoff from a
-		// previous supervisor, supervise_liveness.go:179) there is NO
-		// cmd.Wait goroutine in this process, so a successful terminate
-		// produces no follow-up EvChildExit and the SM would wedge in
-		// StExiting with queued_action=respawn never consumed. Synthesize
-		// the EvChildExit so StExiting -> consume queued respawn ->
-		// StSpawning -> single respawn completes (Codex bot #268 r11 P2).
-		terminateDescriptor := descriptorForTerminateSideEffect(d, ev)
-		expected := terminationExpectedTupleForTask(c.tracker, terminateDescriptor.TaskName)
-		var outcome terminationOutcome
-		switch {
-		case c.terminateOutcome != nil:
-			outcome = c.terminateOutcome(*terminateDescriptor, expected)
-		case c.terminate != nil:
-			outcome = terminationOutcomeFromLegacy(expected, c.terminate(*terminateDescriptor))
-		default:
-			outcome = terminationOutcome{Kind: terminationOutcomeTargetAbsent, Expected: expected, Cause: errors.New("terminate callback unavailable")}
-		}
-		termErr := outcome.legacyError()
-		// Synthesize ONLY when ALL of:
-		//   (a) the task is foreign (not own-spawned, no own cmd.Wait — else
-		//       we double-emit against the real exit event), AND
-		//   (b) no real own reaper is still outstanding for this task — a
-		//       concurrent intent re-registration can drop ownSpawned
-		//       (clearRemovedTaskRuntime) WHILE the previous own child's
-		//       reaper is still live and will post the real EvChildExit;
-		//       synthesizing here would race that real exit and double-spawn
-		//       (Codex deep-sec PR #268 Conc-F3). reaperOutstanding survives
-		//       the ownSpawned drop and is cleared only when the real exit is
-		//       observed, so it closes the re-registration window that the
-		//       ownSpawned boolean alone cannot, AND
-		//   (c) terminate returned nil — the production TerminateFunc returns
-		//       nil only on paths where the targeted PID is GONE (already-
-		//       dead, identity-mismatch/reuse, or confirmed-terminated),
-		//       never while the live daemon is still running. On a terminate
-		//       failure we leave the entry for the next liveness sweep /
-		//       retry rather than respawning over a possibly-live process.
-		// The marker lookups go through loadReapMarkerCanonical so a legacy
-		// bare-key daemon's markers (stored under the canonical key at spawn
-		// time after the r8 handleLoopEvent canonicalization, but possibly under
-		// the bare key on a pre-r8 remnant) are still seen when this guard is
-		// reached via reapRemovedDaemon's terminate, which passes the RAW
-		// captured descriptor (d.TaskName is BARE for a legacy bare-key intent
-		// row). A strict Load(d.TaskName) here would miss the canonical-stored
-		// own-spawned/reaper markers for a bare daemon, read owned=false +
-		// reaperPending=false, and synthesize a spurious EvChildExit that races
-		// the daemon's REAL cmd.Wait reaper exit — double-emit (Conc-F3). This
-		// keeps the synthesize-guard in agreement with reapRemovedDaemon's own
-		// canonical-aware owned/reaperPending check (1839-1840) on the same reap
-		// path for a bare own-spawned daemon (finding 4 sweep, pr302 r9).
-		owned := c.loadReapMarkerCanonical(&c.ownSpawned, d.TaskName)
-		reaperPending := c.loadReapMarkerCanonical(&c.reaperOutstanding, d.TaskName)
-		if outcome.AllowsSynthetic() && !owned && !reaperPending {
-			// The typed foreign-termination event carries the already-verified
-			// terminal identity.  It is the only foreign path allowed to advance
-			// a stop receipt; generic synthetic exits remain evidence-inert.
-			c.synthesizeForeignChildExit(d, ev, outcome.Expected)
-		}
-		// Propagate the terminate result. Existing callers (handleLoopEvent's
-		// operator-stop path) ignore it — the idleRespawn channel is nil there —
-		// but the orphan-reap path (reapRemovedDaemon) reads it to distinguish a
-		// CONFIRMED-dead terminate from a FAILED one so it can preserve the
-		// SM/tracker entry for retry instead of losing the supervisor handle
-		// (finding 2).
-		return termErr
+		return c.executeTermination(d, ev, false)
 
 	case api.StRunning, api.StIdle:
 		// Steady / no-op states. No side effect required.
@@ -3864,12 +3823,62 @@ func (c *supervisorController) executeSideEffect(
 	return nil
 }
 
+// executeTermination uses the same captured identity for retry admission and
+// dispatch. Stop-settlement recovery admits its own attempt from a receipt.
+func (c *supervisorController) executeTermination(d *api.SupervisorDaemon, ev api.LoopEvent, retryOnly bool) error {
+	target := descriptorForTerminateSideEffect(d, ev)
+	expected := terminationExpectedTupleForTask(c.tracker, target.TaskName)
+	taskName := expected.CanonicalTaskName
+	if retryOnly {
+		if !expected.Valid || c.failedTerminationTargets[taskName] != expected {
+			return nil
+		}
+		if _, pending := c.tracker.StopSettlementReceipt(taskName); pending {
+			return nil
+		}
+	}
+
+	var outcome terminationOutcome
+	switch {
+	case c.terminateOutcome != nil:
+		outcome = c.terminateOutcome(*target, expected)
+	case c.terminate != nil:
+		outcome = terminationOutcomeFromLegacy(expected, c.terminate(*target))
+	default:
+		outcome = terminationOutcome{Kind: terminationOutcomeTargetAbsent, Expected: expected, Cause: errors.New("terminate callback unavailable")}
+	}
+	if outcome.Kind == terminationOutcomeFailed && expected.Valid {
+		if c.failedTerminationTargets == nil {
+			c.failedTerminationTargets = make(map[string]terminationExpectedTuple)
+		}
+		c.failedTerminationTargets[taskName] = expected
+	} else {
+		delete(c.failedTerminationTargets, taskName)
+	}
+
+	// Owned children still have a reaper. The canonical lookup also sees
+	// that reaper if removal dropped ownSpawned or the descriptor has a bare key.
+	owned := c.loadReapMarkerCanonical(&c.ownSpawned, d.TaskName)
+	reaperPending := c.loadReapMarkerCanonical(&c.reaperOutstanding, d.TaskName)
+	if outcome.AllowsSynthetic() && !owned && !reaperPending {
+		// This event carries the terminal identity that may advance a stop receipt.
+		c.synthesizeForeignChildExit(d, ev, outcome.Expected)
+	}
+	return outcome.legacyError()
+}
+
 // admitCreateProcess is the universal final gate before every controller spawn
 // origin. Hydration integrity is checked first; then any durable receipt is a
 // recovery obligation, not an absence proof. Only commit-last removal after a
 // free-port observation can make this gate admit a replacement child.
 func (c *supervisorController) admitCreateProcess(taskName string) error {
-	if c == nil || c.tracker == nil {
+	if c == nil {
+		return nil
+	}
+	if c.routeIntake.holdsTask(taskName) {
+		return errMCPFrontRouteIntakeHeld
+	}
+	if c.tracker == nil {
 		return nil
 	}
 	if err := c.tracker.StopSettlementIntegrityError(); err != nil {
@@ -4083,6 +4092,8 @@ func (c *supervisorController) handleBackoffWaiting(d *api.SupervisorDaemon, ev 
 	}
 }
 
+const respawnTimerArmGenerationBodyKey = "respawn_timer_arm_generation"
+
 // nextRespawnArmGen takes the next GLOBAL monotonic arm epoch, records it as the
 // task's latest arm generation, and returns it. The epoch is controller-wide and
 // never reset/reused (respawnArmEpoch.Add), so a re-registered task's arm can never
@@ -4217,6 +4228,7 @@ func (c *supervisorController) armRespawnBackoffTimer(descriptor api.SupervisorD
 			c.eventLoop.Post(api.LoopEvent{
 				Kind:     api.EvTimerDue,
 				TaskName: taskName,
+				Body:     map[string]any{respawnTimerArmGenerationBodyKey: armGen},
 			})
 		} else {
 			// Fallback for tests that don't wire an event loop into
@@ -4283,6 +4295,7 @@ const (
 // snapshot + selfPID) so nothing mutable is shared across the loop/worker
 // boundary except this immutable value.
 type portGateReq struct {
+	ticket   *reallocTicket
 	d        api.SupervisorDaemon
 	ownerPID int
 }
@@ -4327,8 +4340,16 @@ func (c *supervisorController) preSpawnPortGateHold(d *api.SupervisorDaemon, ev 
 	// audit body records the port F1 gated on (classifyPortSquatter ignores Port).
 	dResolved := *d
 	dResolved.Port = port
-	c.tryDispatchPortGate(portGateReq{d: dResolved, ownerPID: ownerPID})
-	return c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	held := c.holdSpawnInBackoff(d, ev, squatterForeignHoldDelay, errSpawnHeldPortSquatter)
+	request := portGateReq{d: dResolved, ownerPID: ownerPID}
+	if c.reallocHeldFn != nil && api.IsWorkspaceLSPProxyDescriptor(*d) {
+		request.ticket = c.newReallocTicket(*d)
+		if request.ticket == nil {
+			return held
+		}
+	}
+	c.tryDispatchPortGate(request)
+	return held
 }
 
 // tryDispatchPortGate hands a port-gate request to the off-loop worker WITHOUT
@@ -4505,8 +4526,12 @@ func (c *supervisorController) handlePortGateReq(ctx context.Context, req portGa
 		// the reallocInFlight dedup there guards double-dispatch across the armed 30s
 		// re-probe cadence.
 		if isDynamicPoolProxyDescriptor(req.d) && c.eventLoop != nil {
+			var body map[string]any
+			if req.ticket != nil {
+				body = map[string]any{reallocResultHeldBodyKey: req.ticket}
+			}
 			_ = c.eventLoop.PostCtx(ctx, api.LoopEvent{
-				Kind:     evPreSpawnRealloc,
+				Kind: evPreSpawnRealloc, Body: body,
 				TaskName: task,
 			})
 		}

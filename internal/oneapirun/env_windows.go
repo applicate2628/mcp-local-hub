@@ -2,7 +2,10 @@
 
 package oneapirun
 
-import "strings"
+import (
+	"path/filepath"
+	"strings"
+)
 
 // defaultPathExt is the PATHEXT fallback used when the child env carries no
 // PATHEXT entry. Matches the cmd.exe default set of executable extensions.
@@ -11,9 +14,8 @@ const defaultPathExt = ".COM;.EXE;.BAT;.CMD"
 // commandExtensions returns the executable-extension probe list for a bare
 // command name on Windows, read from the CHILD env's PATHEXT (so a host that
 // customizes PATHEXT — e.g. adds .PS1 — is honored, and the value the child
-// would actually see drives resolution). The leading "" entry lets a command
-// that already carries its own extension (e.g. "icx-cl.exe") resolve as-is
-// before any PATHEXT extension is appended.
+// would actually see drives resolution). An already-suffixed command is
+// tried as-is before appending a PATHEXT extension.
 //
 // If command already ends in one of the PATHEXT extensions (case-insensitive),
 // ONLY the bare-name probe is returned so we never produce "icx-cl.exe.EXE".
@@ -40,7 +42,10 @@ func commandExtensions(command string, env []string) []string {
 		}
 	}
 
-	// Bare name first (an explicit "cmd.exe" should win), then each PATHEXT
-	// extension in order.
+	// Give os/exec an already-suffixed file so it cannot apply the parent
+	// PATHEXT to an extensionless candidate after this lookup.
+	if filepath.Ext(command) == "" {
+		return exts
+	}
 	return append([]string{""}, exts...)
 }

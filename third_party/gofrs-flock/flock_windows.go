@@ -94,12 +94,12 @@ func (f *Flock) Unlock() error {
 	return f.unlockLegacyLocked()
 }
 
-func (f *Flock) unlockLocked() error {
+func (f *Flock) unlockLocked() (unlockErr, closeErr error) {
 
 	// if we aren't locked or if the lockfile instance is nil
 	// just return a nil error because we are unlocked
 	if (!f.l && !f.r) || f.fh == nil {
-		return nil
+		return nil, nil
 	}
 
 	// mark the file as unlocked
@@ -110,12 +110,10 @@ func (f *Flock) unlockLocked() error {
 		err = windows.UnlockFileEx(windows.Handle(f.fh.Fd()), 0, 1, 0, &windows.Overlapped{})
 	}
 	if err != nil && !errors.Is(err, windows.Errno(0)) {
-		return err
+		return err, nil
 	}
 
-	f.reset()
-
-	return nil
+	return nil, f.reset()
 }
 
 // TryLock is the preferred function for taking an exclusive file lock.

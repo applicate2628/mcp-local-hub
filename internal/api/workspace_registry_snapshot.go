@@ -47,11 +47,12 @@ type RegistrySnapshotView struct{ generation *registrySnapshotGeneration }
 // RegistrySnapshotCandidate contains only value metadata needed for routing.
 // Its private identity prevents materialization against another generation.
 type RegistrySnapshotCandidate struct {
-	generation    *registrySnapshotGeneration
-	index         int
-	WorkspaceKey  string
-	WorkspacePath string
-	Language      string
+	generation      *registrySnapshotGeneration
+	index           int
+	WorkspaceKey    string
+	WorkspacePath   string
+	ProjectSelector string
+	Language        string
 }
 
 func (v RegistrySnapshotView) SerenaCount() int {
@@ -97,7 +98,7 @@ func (v RegistrySnapshotView) candidateAt(indices []int, i int) (RegistrySnapsho
 	index := indices[i]
 	row := v.generation.rows[index]
 	return RegistrySnapshotCandidate{generation: v.generation, index: index,
-		WorkspaceKey: row.WorkspaceKey, WorkspacePath: row.WorkspacePath, Language: row.Language}, true
+		WorkspaceKey: row.WorkspaceKey, WorkspacePath: row.WorkspacePath, ProjectSelector: row.ProjectSelector, Language: row.Language}, true
 }
 
 func (v RegistrySnapshotView) Materialize(candidate RegistrySnapshotCandidate) (WorkspaceEntry, bool) {

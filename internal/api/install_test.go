@@ -341,6 +341,43 @@ args = ["orig"]
 	}
 }
 
+func TestExecuteInstallToPreservesAdvertisedBackupsAfterCommit(t *testing.T) {
+	const entry = "retained-backup"
+	const initial = "[mcp_servers.retained-backup]\ncommand = \"go\"\nargs = [\"orig\"]\n"
+	codexPath, _, _ := setupAdoptTestEnv(t, entry, initial)
+	m := &config.ServerManifest{Name: entry}
+	plan := &Plan{ClientUpdates: []ClientUpdatePlan{
+		{Client: "codex-cli", URL: "http://127.0.0.1:9310/mcp"},
+		{Client: "codex-cli", URL: "http://127.0.0.1:9311/mcp"},
+	}}
+
+	var out bytes.Buffer
+	if err := executeInstallTo(&out, m, plan, 1, false, nil, true, true); err != nil {
+		t.Fatal(err)
+	}
+	var advertised []string
+	for line := range strings.SplitSeq(out.String(), "\n") {
+		if path, ok := strings.CutPrefix(line, "  backup: "); ok {
+			advertised = append(advertised, path)
+		}
+	}
+	if len(advertised) != 2 || advertised[0] == advertised[1] {
+		t.Fatalf("expected two distinct advertised backup paths: %v", advertised)
+	}
+	first, err := os.ReadFile(advertised[0])
+	if err != nil || string(first) != initial {
+		t.Fatalf("first advertised preimage lost: %v", err)
+	}
+	second, err := os.ReadFile(advertised[1])
+	if err != nil || !bytes.Contains(second, []byte("9310/mcp")) {
+		t.Fatalf("second advertised preimage lost: %v", err)
+	}
+	committed, err := os.ReadFile(codexPath)
+	if err != nil || !bytes.Contains(committed, []byte("9311/mcp")) {
+		t.Fatalf("install did not retain the final update: %v", err)
+	}
+}
+
 func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	entry := "prune-warning"
 	codexPath, _, _ := setupAdoptTestEnv(t, entry, "[mcp_servers.prune-warning]\ncommand = \"go\"\nargs = [\"orig\"]\n")
@@ -350,7 +387,7 @@ func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	fake.runHook = func(name string) { events = append(events, "run:"+name) }
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		if len(fake.createdSpecs) != 1 {
 			t.Fatalf("prune warning observed before exactly one planned task was created: %+v", fake.createdSpecs)
 		}
@@ -412,7 +449,7 @@ func TestInstallAppliedReleaseUnconfirmedForwardCommitsIntent(t *testing.T) {
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
 	pruneCalls := 0
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		pruneCalls++
 		return nil
 	}
@@ -579,6 +616,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
 }
 
 func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	m := serenaManifest()
 	wantURL := SerenaRouterClientURL(9125)
 

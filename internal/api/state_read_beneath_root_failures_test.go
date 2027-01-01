@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"testing"
 )
 
@@ -58,7 +59,7 @@ func (f *stateReadNativeFaults) reportsCause(err, cause error) bool {
 
 func stateReadMixedRetainsMissing(err error) bool {
 	if runtime.GOOS != "windows" {
-		return errors.Is(err, os.ErrNotExist)
+		return !errors.Is(err, os.ErrNotExist) && errors.Is(err, syscall.ENOENT)
 	}
 	var original *StateFileReadError
 	if errors.Is(err, os.ErrNotExist) || !errors.As(err, &original) || original == nil ||
@@ -209,6 +210,8 @@ func TestStateReadBeneathRootAbsenceRequiresOnlyMissing(t *testing.T) {
 		want bool
 	}{
 		{"original-missing", missing, true},
+		{"wrapped-native-cause", newStateFileReadError(original.Category, original.Operation, original.Component, fmt.Errorf("wrapped: %w", original.Cause)), false},
+		{"joined-native-cause", newStateFileReadError(original.Category, original.Operation, original.Component, errors.Join(original.Cause)), false},
 		{"wrapped-missing-is-not-direct", fmt.Errorf("wrapped: %w", missing), false},
 		{"joined-missing-and-close", joined, false},
 		{"joined-single-missing-is-not-direct", errors.Join(missing), false},
@@ -237,27 +240,4 @@ func TestReadStateBeneathRootMissingRetainsParentCloseFailure(t *testing.T) {
 		t.Error("failed parent close was promoted to a complete absence")
 	}
 	faults.check(t, 1, 0)
-}
-
-func TestCompleteStateReadCloseZeroesBytes(t *testing.T) {
-	primary := errors.New("primary failure")
-	closeErr := errors.New("close failure")
-	for _, test := range []struct {
-		name    string
-		primary error
-	}{
-		{"successful-read", nil},
-		{"prior-failure", primary},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			backing := []byte("private test fixture")
-			result, err := completeStateReadClose(backing, test.primary, "close-final", "file.json", closeErr)
-			if result != nil || !bytes.Equal(backing, make([]byte, len(backing))) {
-				t.Error("close failure retained readable result bytes")
-			}
-			if !errors.Is(err, closeErr) || (test.primary != nil && !errors.Is(err, primary)) {
-				t.Errorf("close finalization lost a cause: %v", err)
-			}
-		})
-	}
 }

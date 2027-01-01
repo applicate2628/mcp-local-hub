@@ -1624,6 +1624,75 @@ func crashChildExitEvent(taskName string) api.LoopEvent {
 	}
 }
 
+// TestSupervisorController_RestartWhileExitingCoalescesTermination holds the
+// exit event until the loop has processed all restart requests.
+func TestSupervisorController_RestartWhileExitingCoalescesTermination(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		firstOutcome  terminationOutcomeKind
+		replaceChild  bool
+		wantTerminate int32
+	}{
+		{name: "accepted", firstOutcome: terminationOutcomeCommitted, wantTerminate: 1},
+		{name: "uncertain commitment", firstOutcome: terminationOutcomeUncertain, wantTerminate: 1},
+		{name: "uncommitted failure can retry", firstOutcome: terminationOutcomeFailed, wantTerminate: 2},
+		{name: "failure cannot retry against replacement", firstOutcome: terminationOutcomeFailed, replaceChild: true, wantTerminate: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const taskName = "\\mcp-local-hub-test-default"
+			descriptor := api.SupervisorDaemon{TaskName: taskName, Server: "test", Daemon: "default"}
+			var spawnCalls, terminateCalls atomic.Int32
+			ctrl, loop, cancel := setupControllerForB1Test(t, descriptor, "running", func(api.SupervisorDaemon) error {
+				spawnCalls.Add(1)
+				return nil
+			})
+			defer cancel()
+			ctrl.terminateOutcome = func(_ api.SupervisorDaemon, expected terminationExpectedTuple) terminationOutcome {
+				if terminateCalls.Add(1) == 1 {
+					return terminationOutcome{Kind: tc.firstOutcome, Expected: expected, Cause: errors.New("first attempt did not observe exit")}
+				}
+				return terminationOutcome{Kind: terminationOutcomeCommitted, Expected: expected}
+			}
+			ctrl.tracker.MarkSpawned(taskName, 4812, time.Now().UTC())
+			ctrl.smStates.Store(taskName, api.StRunning)
+			ctrl.ownSpawned.Store(taskName, true)
+			ctrl.reaperOutstanding.Store(taskName, true)
+
+			restart := api.LoopEvent{Kind: api.EvManualRestart, TaskName: taskName}
+			ctx, timeout := context.WithTimeout(context.Background(), 2*time.Second)
+			defer timeout()
+			loop.Post(restart)
+			if err := ctrl.waitForControllerBarrier(ctx); err != nil {
+				t.Fatalf("wait for original termination attempt: %v", err)
+			}
+			if tc.replaceChild {
+				ctrl.tracker.MarkSpawned(taskName, 4813, time.Now().UTC())
+			}
+			loop.Post(restart)
+			loop.Post(restart)
+			if err := ctrl.waitForControllerBarrier(ctx); err != nil {
+				t.Fatalf("wait for restart requests: %v", err)
+			}
+			if got := terminateCalls.Load(); got != tc.wantTerminate {
+				t.Errorf("termination calls before exit = %d, want %d", got, tc.wantTerminate)
+			}
+			if got := spawnCalls.Load(); got != 0 {
+				t.Fatalf("spawn calls before exit = %d, want 0", got)
+			}
+			if tc.replaceChild {
+				return
+			}
+			loop.Post(cleanChildExitEvent(taskName))
+			if err := ctrl.waitForControllerBarrier(ctx); err != nil {
+				t.Fatalf("wait for the child exit: %v", err)
+			}
+			if got := spawnCalls.Load(); got != 1 {
+				t.Errorf("spawn calls after exit = %d, want 1", got)
+			}
+		})
+	}
+}
+
 // TestSupervisorController_CleanExitDuringRestart_OwnDaemon_CompletesRespawn
 // is the #268 P1 (supervisor_controller.go:893) regression guard for the
 // CLEAN own-exit case: an own-spawned daemon driven through a

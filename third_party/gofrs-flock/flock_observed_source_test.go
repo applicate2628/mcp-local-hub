@@ -16,29 +16,33 @@ import (
 func TestObservedReleaseSourceOneShot(t *testing.T) {
 	for _, name := range []string{"complete", "unlock-failed", "close-failed", "both-failed"} {
 		t.Run(name, func(t *testing.T) {
-			unlockFailure := errors.New("synthetic unlock failure")
-			closeFailure := errors.New("synthetic close failure")
+			var unlockFailure, closeFailure error
+			if name == "unlock-failed" || name == "both-failed" {
+				unlockFailure = errors.New("synthetic unlock failure")
+			}
+			if name == "close-failed" || name == "both-failed" {
+				closeFailure = errors.New("synthetic close failure")
+			}
 			unlockCalls, closeCalls := 0, 0
 			state := &observedAcquisition{generation: 1, attempted: true, returned: true, held: true, filesOpened: 1}
 			f := &Flock{fh: &os.File{}, l: true, observed: state, observedGeneration: 1}
 			f.observedUnlock = func() error {
 				unlockCalls++
-				if name == "unlock-failed" || name == "both-failed" {
-					return unlockFailure
-				}
-				return nil
+				return unlockFailure
 			}
 			f.observedCloseFile = func(*os.File) error {
 				closeCalls++
-				if name == "close-failed" || name == "both-failed" {
-					return closeFailure
-				}
-				return nil
+				return closeFailure
 			}
 			view, err := f.ReleaseObserved()
 			again, againErr := f.ReleaseObserved()
 			if unlockCalls != 1 || closeCalls != 1 || view.Complete != (name == "complete") || again.Complete != view.Complete || (err == nil) != (againErr == nil) {
 				t.Fatalf("one-shot release differs: %+v %+v %v %v", view, again, err, againErr)
+			}
+			if !errors.Is(view.UnlockError, unlockFailure) || !errors.Is(view.FileCloseError, closeFailure) ||
+				(closeFailure != nil && errors.Is(view.UnlockError, closeFailure)) ||
+				(unlockFailure != nil && errors.Is(view.FileCloseError, unlockFailure)) {
+				t.Fatalf("release mixed unlock and close outcomes: %+v", view)
 			}
 			if name != "complete" {
 				if !view.Pending || err == nil {
@@ -52,6 +56,55 @@ func TestObservedReleaseSourceOneShot(t *testing.T) {
 			}
 		})
 	}
+	t.Run("ordinary legacy", func(t *testing.T) {
+		unlockFailure := errors.New("synthetic unlock failure")
+		closeFailure := errors.New("synthetic close failure")
+		for _, tc := range []struct {
+			name                string
+			shared              bool
+			unlockErr, closeErr error
+		}{
+			{name: "released"},
+			{name: "close-failed", shared: true, closeErr: closeFailure},
+			{name: "unlock-failed", unlockErr: unlockFailure},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				original := new(os.File) // Identity only; the injected operations do no I/O.
+				f := &Flock{fh: original, l: !tc.shared, r: tc.shared}
+				unlockCalls, closeCalls := 0, 0
+				f.observedUnlock = func() error {
+					unlockCalls++
+					return tc.unlockErr
+				}
+				f.observedCloseFile = func(file *os.File) error {
+					if file != original || unlockCalls != 1 || tc.unlockErr != nil {
+						t.Fatal("close must follow the original successful unlock")
+					}
+					closeCalls++
+					return tc.closeErr
+				}
+				want := tc.unlockErr
+				if want == nil {
+					want = tc.closeErr
+				}
+				if err := f.Unlock(); !errors.Is(err, want) || unlockCalls != 1 {
+					t.Fatalf("legacy unlock = %v, want %v; native calls = %d", err, want, unlockCalls)
+				}
+				if tc.unlockErr != nil {
+					if f.fh != original || f.l != !tc.shared || f.r != tc.shared || closeCalls != 0 {
+						t.Fatal("failed native unlock lost the original lock owner")
+					}
+					return
+				}
+				if f.fh != nil || f.l || f.r || closeCalls != 1 {
+					t.Fatal("successful native unlock must attempt the original close once and clear local state")
+				}
+				if err := f.Unlock(); err != nil || unlockCalls != 1 || closeCalls != 1 {
+					t.Fatal("an ordinary no-op unlock must not retry the original unlock or close")
+				}
+			})
+		}
+	})
 }
 
 func TestObservedReleaseSourceFailedAcquireAndLegacy(t *testing.T) {

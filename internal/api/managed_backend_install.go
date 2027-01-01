@@ -21,6 +21,9 @@ import (
 // Only the materializer owns these fields. Serialization exports a private
 // protected-capsule reference, never raw intent or caller PID authority.
 type ManagedBackendInstallReceiptV1 struct{ reference, digest, stage, outcome string }
+
+var errManagedBackendOriginalReceiptRequired = errors.New("MANAGED_BACKEND_ORIGINAL_RECEIPT_RECOVERY_REQUIRED")
+
 type managedBackendReceiptWire struct {
 	CapsuleReference string `json:"capsule_reference"`
 	CapsuleSHA256    string `json:"capsule_sha256"`
@@ -237,9 +240,16 @@ func selectedBackendScope(intent *SupervisorIntentFile, server, daemon string) (
 	return s, nil
 }
 
-func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior, desired *SupervisorIntentFile, defined bool, server, daemon string) error {
+func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior, desired *SupervisorIntentFile, defined bool, server, daemon string, readBackup func(context.Context, string, []string, string) ([]byte, error)) error {
 	if op == nil || op.receipt != nil || ctx == nil || ctx.Err() != nil {
 		return clients.ErrProjectClientInvalid
+	}
+	operationID := "backend-" + op.public.PlanSHA256
+	ref := operationID + ".json"
+	// The intent lease protects the original receipt check and both creates.
+	// A pending or unreadable original requires recovery before a new backup.
+	if _, err := readBackup(ctx, op.root, []string{ref}, ""); !stateReadBeneathRootAbsent(err) {
+		return errors.Join(errManagedBackendOriginalReceiptRequired, err)
 	}
 	before, err := selectedBackendScope(prior, server, daemon)
 	if err != nil {
@@ -330,12 +340,11 @@ func (op *managedBackendInstallOperation) beginLocked(ctx context.Context, prior
 	if err != nil {
 		return err
 	}
-	op.capsule = managedBackendInstallCapsule{Schema: "managed-backend-install-v1", OperationID: "backend-" + op.public.PlanSHA256, TargetGroupSHA256: op.public.TargetGroupSHA256, ManifestSHA256: op.public.ManifestSHA256, PlanSHA256: op.public.PlanSHA256, NamespaceSHA256: projectClientHash([]byte(op.root)), PriorIntentDefined: defined, PriorIntentSHA256: projectClientHash(raw), ReceivedIntentSHA256: projectClientHash(raw), PriorScopeSHA256: priorSHA, ReceivedScopeSHA256: afterSHA, InverseBackupID: id, Ownership: ownership, Publication: "prepared", Activation: managedBackendActivation{Supervisor: control, State: "unreceived"}}
+	op.capsule = managedBackendInstallCapsule{Schema: "managed-backend-install-v1", OperationID: operationID, TargetGroupSHA256: op.public.TargetGroupSHA256, ManifestSHA256: op.public.ManifestSHA256, PlanSHA256: op.public.PlanSHA256, NamespaceSHA256: projectClientHash([]byte(op.root)), PriorIntentDefined: defined, PriorIntentSHA256: projectClientHash(raw), ReceivedIntentSHA256: projectClientHash(raw), PriorScopeSHA256: priorSHA, ReceivedScopeSHA256: afterSHA, InverseBackupID: id, Ownership: ownership, Publication: "prepared", Activation: managedBackendActivation{Supervisor: control, State: "unreceived"}}
 	b, err := json.Marshal(op.capsule)
 	if err != nil {
 		return err
 	}
-	ref := op.capsule.OperationID + ".json"
 	op.receipt = &ManagedBackendInstallReceiptV1{ref, projectClientHash(b), "prearm", "pending"}
 	if _, err := op.owner.Create(ctx, op.root, leaf, backupBytes, op.backupSHA); err != nil {
 		return err

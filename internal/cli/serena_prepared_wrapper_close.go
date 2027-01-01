@@ -3,7 +3,10 @@ package cli
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
+	"os"
+	"syscall"
 	"time"
 )
 
@@ -78,14 +81,36 @@ func (s *preparedWrapperServerScope) receive(ctx context.Context) *preparedWrapp
 	}
 	s.finalized = true
 	d, finite := ctx.Deadline()
-	err := errors.Join(s.serveError, s.shutdownError)
+	// A received Serve error is the operation result, not a failure to close.
+	err := s.shutdownError
 	if !finite || !d.Equal(s.deadline) || s.adapter == nil || s.adapter.wrapper != s ||
 		(s.serveEntered && (!s.serveReceived || !s.shutdownEntered || !s.shutdownReceived)) ||
 		(!s.serveEntered && (s.server != nil || s.shutdownEntered)) {
 		err = errors.Join(err, errors.New("SERENA_WRAPPER_SERVER_RECEIVING_INCOMPLETE"))
 	}
-	s.proof = &preparedWrapperServerCloseObservation{owner: s, deadline: d, completedInBound: ctx.Err() == nil, err: err}
+	s.proof = &preparedWrapperServerCloseObservation{owner: s, deadline: d, completedInBound: finite && ctx.Err() == nil && time.Now().Before(d), err: err}
 	return s.proof
+}
+
+// The caller first receives the original Shutdown, StopObserved and consumer
+// closure results. Keep Serve failures visible without letting other phases
+// authorize the existing bind-refused exit.
+func (s *preparedWrapperServerScope) result(cause, stopErr, receiveErr error) error {
+	serveErr := s.serveError
+	if s.shutdownError == nil && stopErr == nil && receiveErr == nil {
+		// ListenAndServe returns this direct Listen error before entering Serve.
+		// Require a direct bind/listen errno, not a socket, Accept, or
+		// wrapped error that merely matches the same platform error code.
+		if op, ok := serveErr.(*net.OpError); ok && op != nil && op.Op == "listen" {
+			if call, ok := op.Err.(*os.SyscallError); ok && call != nil &&
+				(call.Syscall == "bind" || call.Syscall == "listen") {
+				if _, directErrno := call.Err.(syscall.Errno); directErrno {
+					serveErr = bindRefusedExit(serveErr)
+				}
+			}
+		}
+	}
+	return errors.Join(cause, s.shutdownError, serveErr, stopErr, receiveErr)
 }
 
 func (o *preparedWrapperServerCloseObservation) validate(ctx context.Context, p *preparedConsumerLifecycleAdapter) error {
@@ -93,4 +118,21 @@ func (o *preparedWrapperServerCloseObservation) validate(ctx context.Context, p 
 		return errors.New("SERENA_WRAPPER_SERVER_CLOSE_UNQUALIFIED")
 	}
 	return nil
+}
+
+// Do not let a later state write make a late or incomplete close timely.
+func (s *preparedWrapperServerScope) commitTerminal(stop, settlement context.Context) error {
+	proof := s.receive(stop)
+	// receive records completion within the original stop deadline.
+	// Validate that immutable observation under the publication deadline.
+	if !proof.completedInBound || proof.err != nil || settlement.Err() != nil {
+		return errors.Join(errors.New("SERENA_WRAPPER_SERVER_CLOSE_UNQUALIFIED"), proof.err, stop.Err(), settlement.Err())
+	}
+	if s.adapter == nil || s.adapter.terminal == nil {
+		return errors.New("SERENA_PREPARED_TERMINAL_SOURCE_UNDEFINED")
+	}
+	if err := s.adapter.terminal.ValidateOriginalHost(settlement, s.adapter.host); err != nil {
+		return err
+	}
+	return s.adapter.ReceiveWrapperServerClose(settlement, proof)
 }

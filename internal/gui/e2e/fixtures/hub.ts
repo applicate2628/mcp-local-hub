@@ -1,6 +1,6 @@
 import { test as base } from "@playwright/test";
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hardenedTempHome } from "./hardened-temp";
@@ -15,6 +15,17 @@ export interface HubHandle {
   url: string;   // baseURL like "http://127.0.0.1:54321"
   port: number;
   home: string;  // per-test HOME/USERPROFILE directory
+}
+
+// Match api.CanonicalManifestDir under this process's isolated HOME/USERPROFILE.
+export function manifestPath(hub: HubHandle, name: string): string {
+  return join(hub.home, ".local", "bin", "servers", name, "manifest.yaml");
+}
+
+export function seedManifest(hub: HubHandle, name: string, yaml: string): void {
+  const file = manifestPath(hub, name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, yaml, "utf-8");
 }
 
 // hubFixture spawns a fresh mcphub gui on an OS-assigned port, pointed

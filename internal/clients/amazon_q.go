@@ -139,7 +139,11 @@ func (c *amazonQ) setMember(name string, value any) error {
 }
 
 func (c *amazonQ) deleteMember(name string) error {
-	return mutateJSONObjectMember(c.path, amazonQMCPServersKey, name, nil, true)
+	return c.removeEntryWithWriter(name, nil)
+}
+
+func (c *amazonQ) removeEntryWithWriter(name string, writer WriteConfigFileFunc) error {
+	return mutateJSONObjectMemberWithWriter(c.path, amazonQMCPServersKey, name, nil, true, writer)
 }
 
 func (c *amazonQ) AddEntry(entry MCPEntry) error {

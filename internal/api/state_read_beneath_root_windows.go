@@ -4,11 +4,14 @@ package api
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
 
 func stateReadOpenCauseIsNotExist(cause error) bool {
@@ -52,17 +55,17 @@ func readStateFileBeneathRootNoFollowWithPolicy(
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
 ) (result []byte, retErr error) {
-	return readStateFileBeneathRootWithCustody(ctx, root, relativeComponents, policy, step, &stateReadProcessCustody, nil, windows.GetFileInformationByHandle)
+	owned := stateReadHandles{custody: &stateReadProcessCustody}
+	return owned.read(ctx, root, relativeComponents, policy, step, winvolume.NeedsLocalDriveRoot(), windows.GetFileInformationByHandle)
 }
 
-func readStateFileBeneathRootWithCustody(
+func (owned *stateReadHandles) read(
 	ctx context.Context,
 	root string,
 	relativeComponents []string,
 	policy stateReadBeneathRootPolicy,
 	step stateReadBeneathRootStepFunc,
-	custody *stateReadHandleCustody,
-	beforeClose stateReadBeforeCloseFunc,
+	useLocalDriveRoot bool,
 	statFinal func(windows.Handle, *windows.ByHandleFileInformation) error,
 ) (result []byte, retErr error) {
 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
@@ -71,15 +74,15 @@ func readStateFileBeneathRootWithCustody(
 	if err := ctx.Err(); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorCanceled, "before-root-open", "", err)
 	}
-	if err := custody.admit(); err != nil {
+	if err := owned.custody.admit(); err != nil {
 		return nil, err
 	}
-	rootHandle, err := ntOpenStateReadRoot(root)
+	defer func() { result, retErr = owned.finish(result, retErr) }()
+	rootHandle, err := ntOpenStateReadRootModeWithClose(root, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, useLocalDriveRoot, owned.closeRoot)
 	if err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
-	owned := stateReadHandles{custody: custody, current: &serenaTreeHandle{handle: rootHandle}, beforeClose: beforeClose}
-	defer func() { result, retErr = owned.finish(result, retErr) }()
+	owned.current = &serenaTreeHandle{handle: rootHandle}
 	if err := refuseReparsePointHandle(rootHandle); err != nil {
 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
 	}
@@ -225,37 +228,85 @@ func ntOpenStateReadRelativeMode(parent windows.Handle, name string, desiredAcce
 	return handle, nil
 }
 
-func ntOpenStateReadRoot(root string) (windows.Handle, error) {
-	return ntOpenStateReadRootMode(root, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE)
+func ntOpenStateReadRootMode(root string, access, share uint32) (windows.Handle, error) {
+	return ntOpenStateReadRootModeWithClose(root, access, share, winvolume.NeedsLocalDriveRoot(), windows.CloseHandle)
 }
 
-func ntOpenStateReadRootMode(root string, access, share uint32) (windows.Handle, error) {
+// The bounded readers own intermediate drive-root handles as well as the
+// returned root. Other callers keep their own close policy.
+func ntOpenStateReadRootModeWithClose(root string, access, share uint32, useLocalDriveRoot bool, closeRoot func(windows.Handle) error) (windows.Handle, error) {
 	cleanRoot := filepath.Clean(root)
+	volume := filepath.VolumeName(cleanRoot)
+	if filepath.IsAbs(cleanRoot) && len(volume) == 2 && useLocalDriveRoot {
+		return ntOpenStateReadLocalRootMode(volume, cleanRoot[len(volume)+1:], access, share, closeRoot)
+	}
+
 	nativeRoot := `\??\` + cleanRoot
 	if strings.HasPrefix(cleanRoot, `\\`) {
 		nativeRoot = `\??\UNC\` + strings.TrimPrefix(cleanRoot, `\\`)
 	}
-	objectName, err := windows.NewNTUnicodeString(nativeRoot)
+	directory := true
+	return ntOpenStateReadRelativeMode(0, nativeRoot, access, &directory, windows.FILE_OPEN, share, nil)
+}
+
+// Windows 10 can reject the DOS drive alias itself under OBJ_DONT_REPARSE.
+// Open and attest the direct volume root, then keep that protection for every
+// directory in the requested root by opening one name from a retained handle.
+func ntOpenStateReadLocalRootMode(volume, relative string, access, share uint32, closeRoot func(windows.Handle) error) (_ windows.Handle, retErr error) {
+	const traverseAccess = windows.FILE_TRAVERSE | windows.FILE_READ_ATTRIBUTES
+	const traverseShare = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE | windows.FILE_SHARE_DELETE
+
+	var components []string
+	if relative != "" {
+		components = strings.Split(relative, `\`)
+		for _, component := range components {
+			if !serenaTreeName(component) {
+				return windows.InvalidHandle, errors.New("state root contains an invalid directory component")
+			}
+		}
+	}
+	drive, err := winvolume.ResolveLocalDriveRoot(volume)
 	if err != nil {
 		return windows.InvalidHandle, err
 	}
-	oa := &windows.OBJECT_ATTRIBUTES{
-		ObjectName: objectName,
-		Attributes: windows.OBJ_CASE_INSENSITIVE | windows.OBJ_DONT_REPARSE,
+	rootAccess, rootShare := access, share
+	if len(components) != 0 {
+		rootAccess, rootShare = traverseAccess, traverseShare
 	}
-	oa.Length = uint32(unsafe.Sizeof(*oa))
-	var iosb windows.IO_STATUS_BLOCK
-	var allocSize int64
-	var handle windows.Handle
-	if err := windows.NtCreateFile(
-		&handle, access|windows.SYNCHRONIZE, oa, &iosb, &allocSize,
-		windows.FILE_ATTRIBUTE_NORMAL,
-		share,
-		windows.FILE_OPEN,
-		windows.FILE_DIRECTORY_FILE|windows.FILE_SYNCHRONOUS_IO_NONALERT|windows.FILE_OPEN_REPARSE_POINT,
-		0, 0,
-	); err != nil {
+	directory := true
+	current, err := ntOpenStateReadRelativeMode(0, drive.NativePath(), rootAccess, &directory, windows.FILE_OPEN, rootShare, nil)
+	if err != nil {
 		return windows.InvalidHandle, err
 	}
-	return handle, nil
+	defer func() {
+		if retErr != nil {
+			if err := closeRoot(current); err != nil {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+	}()
+	if err := drive.VerifyHeld(current); err != nil {
+		return windows.InvalidHandle, err
+	}
+
+	for i, component := range components {
+		nextAccess, nextShare := uint32(traverseAccess), uint32(traverseShare)
+		if i == len(components)-1 {
+			nextAccess, nextShare = access, share
+		}
+		next, err := ntOpenStateReadRelativeMode(current, component, nextAccess, &directory, windows.FILE_OPEN, nextShare, nil)
+		if err != nil {
+			return windows.InvalidHandle, err
+		}
+		infoErr := refuseReparsePointHandle(next)
+		previous := current
+		current = next
+		if closeErr := closeRoot(previous); closeErr != nil {
+			return windows.InvalidHandle, errors.Join(infoErr, closeErr)
+		}
+		if infoErr != nil {
+			return windows.InvalidHandle, infoErr
+		}
+	}
+	return current, nil
 }

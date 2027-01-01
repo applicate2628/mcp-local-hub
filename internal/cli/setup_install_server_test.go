@@ -3,21 +3,15 @@ package cli
 // Tests for the `mcphub setup --server <name>` headless single-server
 // install flag (ROADMAP "setup --server headless flag").
 //
-// STATE SAFETY: these tests NEVER reach api.Install. They seed a hermetic
-// manifest catalog via MCPHUB_MANIFEST_DIR_OVERRIDE (so validateSetupServerArg
-// sees EXACTLY the seeded names), stub bootstrap/watchdog/router via the
-// existing setup seams, and intercept the install step with the
-// setupInstallServerFn seam. No binary copy, no Task Scheduler, no client
-// configs, no supervisor — the real install path is never exercised, so the
-// operator's live state files are untouched.
-//
-// NOTE TO RUNNER: do NOT run this in internal/cli on the live host without
-// the seams below being active — they are what keeps it state-safe. The file
-// is written but intentionally not executed in the worktree (state-wipe risk
-// per the lane guardrails); run it centrally on a clean host.
+// Stub setup side effects before invoking the command. Option tests intercept
+// Install; the admission failure test instead stops inside the real Install
+// at the frozen probe, before mutation. Keep both fixtures hermetic.
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -28,6 +22,8 @@ import (
 	"testing"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
+	"mcp-local-hub/internal/api/daemon_env_overlay"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/gui"
 )
@@ -57,6 +53,7 @@ func seedSetupInstallManifests(t *testing.T, names ...string) {
 // server name and the fully constructed InstallOpts passed to the seam.
 func stubSetupSideEffects(t *testing.T) (*string, *api.InstallOpts) {
 	t.Helper()
+	stubUnelevatedSetup(t)
 	origBootstrap := setupBootstrapFn
 	origRouter := setupLSPClientRouterFn
 	origWatchdog := setupWatchdogFn
@@ -90,11 +87,14 @@ func stubSetupSideEffects(t *testing.T) (*string, *api.InstallOpts) {
 // install seam (the same code path the install command uses).
 func TestSetupCommand_ServerInstallsKnownManifest(t *testing.T) {
 	seedSetupInstallManifests(t, "serena", "memory")
-	installed, _ := stubSetupSideEffects(t)
+	installed, opts := stubSetupSideEffects(t)
 
 	stdout, _, err := runSetupCmd(t, "--server", "serena")
 	if err != nil {
 		t.Fatalf("setup --server serena: %v", err)
+	}
+	if opts.SeedOverlay == nil {
+		t.Fatal("setup --server did not request overlay seeding")
 	}
 	if *installed != "serena" {
 		t.Fatalf("install seam got %q, want serena", *installed)
@@ -236,5 +236,77 @@ func TestValidateSetupServerArg(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "available:") {
 		t.Fatalf("error should list available servers; got %v", err)
+	}
+}
+
+func TestSetupInstallSeedsSelectedDaemon(t *testing.T) {
+	state := apitest.HardenedTempDir(t)
+	t.Cleanup(api.SetDaemonStateRootForTest(state))
+	path := filepath.Join(state, overlayBaseName)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	bin := filepath.Join(home, ".cargo", "bin")
+	if err := os.MkdirAll(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "fixture-tool"), []byte("fixture"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	_, opts := stubSetupSideEffects(t)
+	if err := runSetupInstallServer(io.Discard, "fixture"); err != nil {
+		t.Fatal(err)
+	}
+	m := &config.ServerManifest{Name: "fixture", RequiredBinaries: []string{"fixture-tool"}, Daemons: []config.DaemonSpec{{Name: "one"}, {Name: "two"}}}
+	if opts.SeedOverlay == nil {
+		t.Fatal("missing install hook")
+	}
+	if err := opts.SeedOverlay(context.Background(), m, "one"); err != nil {
+		t.Fatal(err)
+	}
+	ov, err := daemon_env_overlay.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ov.Daemons) != 1 || ov.Daemons[`\mcp-local-hub-fixture-one`].Env["PATH"] != bin+string(os.PathListSeparator)+"${parent_path}" {
+		t.Fatalf("seeded rows = %+v", ov.Daemons)
+	}
+}
+
+// TestSetupCommand_ServerAdmissionFailure exercises the real one-shot Install.
+// Keep the bootstrap, scheduler, and router isolated, and refuse the frozen
+// descriptor before a process, client write, or supervisor mutation is possible.
+func TestSetupCommand_ServerAdmissionFailure(t *testing.T) {
+	_, manifests := migrateSerenaTestEnv(t, migrateSerenaTestEnvOptions{canonicalRuntimeFixture: true})
+	fixture := installAdoptTestFixture(t)
+	const name = "setup-admission"
+	manifest := fmt.Sprintf(`name: %s
+kind: global
+transport: stdio-bridge
+command: go
+base_args: [version]
+daemons:
+  - name: default
+    port: %d
+client_bindings: []
+`, name, pickFreePort(t))
+	writeFile(t, filepath.Join(manifests, name, "manifest.yaml"), manifest)
+	stubSetupSideEffects(t)
+	setupInstallServerFn = nil
+	refusal := errors.New("synthetic setup admission refusal")
+	calls := 0
+	t.Cleanup(api.SetFrozenStdioBridgeAdmissionForTest(func(_ context.Context, reqs []api.FrozenStdioBridgeAdmissionRequest) error {
+		calls++
+		if len(reqs) != 1 || reqs[0].ManifestName != name || reqs[0].DaemonName != "default" {
+			t.Errorf("unexpected admission requests: %+v", reqs)
+		}
+		return refusal
+	}))
+	_, _, err := runSetupCmd(t, "--server", name)
+	if calls != 1 || !errors.Is(err, refusal) {
+		t.Fatalf("setup admission calls=%d error=%v", calls, err)
+	}
+	if fixture.scheduler.mutationCalls != 0 || fixture.startOwnerCalls != 0 || len(fixture.backend.enableCalls) > 0 {
+		t.Fatal("failed setup admission reached a scheduler or owner mutation")
 	}
 }

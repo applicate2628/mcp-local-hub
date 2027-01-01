@@ -157,6 +157,8 @@ def _write_renormalized(
         & set(maps["zref1"])
         & set(maps["zref2"])
     )
+    if not frequencies:
+        raise ValueError("CST S-parameters and reference impedances have no common frequency")
     with path.open("w", encoding="utf-8", newline="") as stream:
         fields = ["frequency", "s11_re", "s11_im", "s21_re", "s21_im", "s12_re", "s12_im", "s22_re", "s22_im"]
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")

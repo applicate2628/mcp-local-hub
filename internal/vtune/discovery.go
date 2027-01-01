@@ -1,31 +1,28 @@
 package vtune
 
 import (
-	"fmt"
+	"cmp"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"regexp"
+	"slices"
+	"strings"
+
+	"mcp-local-hub/internal/oneapi"
 )
 
 // ErrVTuneNotFound is returned by the default path probe when no vtune.exe
 // can be located via %VTUNE_PROFILER_DIR%, the known oneAPI install
 // locations, or PATH. The message names every place that was searched so
 // the operator can fix their install or set the env var.
-var ErrVTuneNotFound = fmt.Errorf(
-	"vtune not found: looked under %%VTUNE_PROFILER_DIR%%\\bin64, " +
-		`"C:\Program Files (x86)\Intel\oneAPI\vtune\latest\bin64", ` +
-		`"C:\Program Files (x86)\Intel\oneAPI\vtune\<version>\bin64", and PATH. ` +
+var ErrVTuneNotFound = errors.New(
+	"vtune not found: looked under %VTUNE_PROFILER_DIR%\\bin64, " +
+		"oneAPI roots (ONEAPI_ROOT or Intel\\oneAPI under %ProgramFiles(x86)% or %ProgramFiles%)" +
+		` with vtune\<latest or version>\bin64, and PATH. ` +
 		"Install Intel VTune Profiler (part of the Intel oneAPI Base Toolkit) or set " +
 		"VTUNE_PROFILER_DIR to its install root (the dir whose bin64 holds vtune.exe)")
-
-// vtuneOneAPIRoots are the canonical Intel oneAPI VTune install roots on
-// Windows, probed in order. Under each root, "latest\bin64\vtune.exe" is
-// preferred; if absent, every versioned "<version>\bin64\vtune.exe" sibling
-// is probed (newest version string first).
-var vtuneOneAPIRoots = []string{
-	`C:\Program Files (x86)\Intel\oneAPI\vtune`,
-}
 
 // findVTune locates vtune.exe. Probe order:
 //  1. %VTUNE_PROFILER_DIR%\bin64\vtune.exe
@@ -40,7 +37,7 @@ var vtuneOneAPIRoots = []string{
 func findVTune() (string, error) {
 	// 1. VTUNE_PROFILER_DIR explicit override. setvars.bat exports this to
 	//    the VTune install root (the dir whose bin64 holds vtune.exe).
-	if dir := os.Getenv("VTUNE_PROFILER_DIR"); dir != "" {
+	if dir := os.Getenv("VTUNE_PROFILER_DIR"); filepath.IsAbs(dir) {
 		candidate := filepath.Join(dir, "bin64", "vtune.exe")
 		if isExecutableFile(candidate) {
 			return candidate, nil
@@ -48,7 +45,11 @@ func findVTune() (string, error) {
 	}
 
 	// 2. Known oneAPI vtune roots: "latest" first, then versioned dirs.
-	for _, root := range vtuneOneAPIRoots {
+	for _, base := range oneapi.RootProbePaths() {
+		if !filepath.IsAbs(base) {
+			continue
+		}
+		root := filepath.Join(base, "vtune")
 		latest := filepath.Join(root, "latest", "bin64", "vtune.exe")
 		if isExecutableFile(latest) {
 			return latest, nil
@@ -72,26 +73,30 @@ func findVTune() (string, error) {
 	return "", ErrVTuneNotFound
 }
 
-// versionedSubdirs returns the immediate sub-directory NAMES of root, sorted
-// in reverse (so a newer "2026.2" sorts before "2025.4"), excluding the
-// "latest" symlink dir (already probed by the caller). Returns nil when root
-// cannot be read (no install) so the caller simply falls through to PATH.
+// Intel installation folders use dotted numbers (e.g. 2026.2 or 2026.2.0).
+// "latest" is handled first by the caller. Ignore unrelated sibling folders.
 func versionedSubdirs(root string) []string {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil
 	}
+	versionDir := regexp.MustCompile(`^[0-9]+([.][0-9]+)+$`)
 	var dirs []string
 	for _, e := range entries {
-		if !e.IsDir() {
-			continue
+		if e.IsDir() && versionDir.MatchString(e.Name()) {
+			dirs = append(dirs, e.Name())
 		}
-		if e.Name() == "latest" {
-			continue
-		}
-		dirs = append(dirs, e.Name())
 	}
-	sort.Sort(sort.Reverse(sort.StringSlice(dirs)))
+	// Compare digit counts before text so .10 beats .9 without integer overflow.
+	slices.SortStableFunc(dirs, func(a, b string) int {
+		return slices.CompareFunc(strings.Split(b, "."), strings.Split(a, "."), func(x, y string) int {
+			x, y = strings.TrimLeft(x, "0"), strings.TrimLeft(y, "0")
+			if n := cmp.Compare(len(x), len(y)); n != 0 {
+				return n
+			}
+			return strings.Compare(x, y)
+		})
+	})
 	return dirs
 }
 

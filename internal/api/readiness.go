@@ -302,8 +302,7 @@ func availabilityInert(m *config.ServerManifest) bool {
 }
 
 // availabilityProbePasses reports whether the D-3 install-probe is satisfied. It
-// is a pure DRY-RUN over the EXISTING readiness primitives — it neither spawns
-// the daemon nor writes any config, and adds ZERO new detection: it composes the
+// is a DRY-RUN — it neither spawns the daemon nor writes any config. It composes the
 // SINGLE OWNERS binaryAvailable (PATH/toolchain runnability), entryScriptStatus
 // (LITERAL regular-file existence), and globProbeMatches (a glob over
 // entryScriptStatus), the exact functions Preflight and CheckServerReadiness
@@ -322,6 +321,10 @@ func availabilityInert(m *config.ServerManifest) bool {
 // OPT-IN pattern path (globProbeMatches). Splitting the two fields removes the
 // ambiguity of inferring intent from one value.
 func availabilityProbePasses(p *config.AvailabilityProbe) (bool, string) {
+	return availabilityProbePassesWithGlob(p, globProbeMatches)
+}
+
+func availabilityProbePassesWithGlob(p *config.AvailabilityProbe, matchesGlob func(string) (bool, string)) (bool, string) {
 	if p == nil {
 		return false, "no install probe declared"
 	}
@@ -366,7 +369,7 @@ func availabilityProbePasses(p *config.AvailabilityProbe) (bool, string) {
 		// pattern (e.g. "…\\Live *\\…") passes if ANY match is a runnable regular file.
 		// AND-semantics across entries are preserved: a single non-matching pattern
 		// fails the whole probe.
-		if ok, reason := globProbeMatches(g); !ok {
+		if ok, reason := matchesGlob(g); !ok {
 			// DISPLAY ONLY: dual-separator basename for the same reason as the branches
 			// above — globProbeMatches globs the verbatim pattern; only the user-visible
 			// marker name is stripped (codex r6 finding 3).

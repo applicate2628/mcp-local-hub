@@ -32,6 +32,7 @@ func noClientContractManifest() *config.ServerManifest {
 }
 
 func TestDefaultInstallScopeUnchanged(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	plan, err := BuildPlanWithOpts(noClientContractManifest(), BuildPlanOpts{})
 	if err != nil {
 		t.Fatalf("BuildPlanWithOpts(default): %v", err)
@@ -106,6 +107,7 @@ func TestNoClientExecutionLeavesClientArtifactsUntouched(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "Local"))
 	t.Setenv("APPDATA", filepath.Join(home, "Roaming"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
+	t.Setenv("CODEX_HOME", "")
 
 	for _, name := range clients.DefaultInstallClientNames() {
 		path, err := clients.ConfigPathForName(name)
@@ -142,6 +144,15 @@ func TestNoClientExecutionLeavesClientArtifactsUntouched(t *testing.T) {
 	}
 	intentPath := filepath.Join(t.TempDir(), "supervisor-intent.json")
 	intermediateCalls := 0
+
+	// This client home is an owned fixture outside the narrower audit root.
+	// Constructing an adapter now trips the existing construction audit.
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("TEMP", home)
+	t.Setenv("TMP", home)
+	t.Setenv("TMPDIR", home)
+	t.Setenv(clients.SandboxAuditModeEnv, "report")
+	defer clients.EnforceSandboxedConfigPaths(home)()
 	err = executeInstallTo(&bytes.Buffer{}, m, plan, 3, false, func() (func(), error) {
 		intermediateCalls++
 		merged, _, _, err := NewAPI().buildMergedSupervisorIntent(m, testSupervisorIntentPlan(m, "alpha"), "", intentPath, nil, "alpha", &bytes.Buffer{})
@@ -153,6 +164,7 @@ func TestNoClientExecutionLeavesClientArtifactsUntouched(t *testing.T) {
 		}
 		return func() { _ = os.Remove(intentPath) }, nil
 	}, true, true)
+
 	if err != nil {
 		t.Fatalf("execute zero-client plan: %v", err)
 	}

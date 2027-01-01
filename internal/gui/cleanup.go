@@ -59,9 +59,11 @@ type cleanupRequest struct {
 // modes. Mirrors the CLI shape from `internal/cli/cleanup.go` so a
 // future operator-CLI bridge can format either output identically.
 type cleanupResponse struct {
-	Orphans []api.OrphanProcess `json:"orphans"`
-	Killed  int                 `json:"killed"`
-	Skipped int                 `json:"skipped"`
+	Orphans            []api.OrphanProcess `json:"orphans"`
+	Killed             int                 `json:"killed"`
+	Skipped            int                 `json:"skipped"`
+	Unconfirmed        *int                `json:"unconfirmed,omitempty"`
+	SettlementComplete *bool               `json:"settlement_complete,omitempty"`
 }
 
 // cleanupOrphansHandler handles POST /api/cleanup/orphans.
@@ -186,13 +188,10 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	resp := cleanupResponse{Orphans: orphans}
 	if req.Apply {
-		for _, o := range orphans {
-			if o.KillErr == "" {
-				resp.Killed++
-			} else {
-				resp.Skipped++
-			}
-		}
+		summary := api.SummarizeCleanup(orphans)
+		resp.Killed, resp.Skipped = summary.Killed, summary.Skipped
+		resp.Unconfirmed = &summary.Unconfirmed
+		resp.SettlementComplete = &summary.SettlementComplete
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

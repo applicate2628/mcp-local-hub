@@ -3,7 +3,24 @@ package lsp_routing
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"strings"
 )
+
+func lspPathArgumentNames() [4]string {
+	return [4]string{"file", "files", "filePath", "dir"}
+}
+
+func projectRequestFields(body []byte) (map[string]json.RawMessage, error) {
+	return projectJSONObject(body, "request", "jsonrpc", "method", "id", "params")
+}
+
+// ValidateProjectRequestEnvelope rejects ambiguous JSON-RPC fields before
+// dispatch on a project endpoint, including locally answered lifecycle calls.
+func ValidateProjectRequestEnvelope(body []byte) error {
+	_, err := projectRequestFields(body)
+	return err
+}
 
 // ToolCallParams parses a tools/call envelope's params into the tool name and
 // argument object needed for path-aware routing. Non-object params yield empty
@@ -56,7 +73,7 @@ func ExtractPathArgs(arguments json.RawMessage) ([]string, bool) {
 	if err := json.Unmarshal(arguments, &args); err != nil {
 		return nil, false
 	}
-	for _, key := range []string{"file", "files", "filePath", "dir"} {
+	for _, key := range lspPathArgumentNames() {
 		raw, ok := args[key]
 		if !ok {
 			continue
@@ -72,6 +89,110 @@ func ExtractPathArgs(arguments json.RawMessage) ([]string, bool) {
 		}
 	}
 	return nil, false
+}
+
+// rewriteProjectToolArguments visits every supported path field and writes
+// the validated paths into the actual forwarded payload. The legacy extractor
+// above retains its priority semantics for unscoped routes.
+func rewriteProjectToolArguments(body []byte, normalize func(string) (string, error)) ([]byte, error) {
+	request, err := projectRequestFields(body)
+	if err != nil {
+		return nil, err
+	}
+	params, err := projectJSONObject(request["params"], "params", "name", "arguments")
+	if err != nil {
+		return nil, err
+	}
+	rawArguments, present := params["arguments"]
+	if !present {
+		return body, nil
+	}
+	pathFields := lspPathArgumentNames()
+	args, err := projectJSONObject(rawArguments, "arguments", pathFields[:]...)
+	if err != nil {
+		return nil, err
+	}
+	changed := false
+	for _, key := range pathFields {
+		raw, ok := args[key]
+		if !ok {
+			continue
+		}
+		if key == "files" {
+			var paths []string
+			if err := json.Unmarshal(raw, &paths); err != nil || paths == nil {
+				return nil, fmt.Errorf("arguments.files must be an array of paths")
+			}
+			for i, path := range paths {
+				paths[i], err = normalize(path)
+				if err != nil {
+					return nil, err
+				}
+			}
+			args[key], err = json.Marshal(paths)
+		} else {
+			path, ok := stringArg(raw)
+			if !ok {
+				return nil, fmt.Errorf("arguments.%s must be a non-empty path", key)
+			}
+			path, err = normalize(path)
+			if err != nil {
+				return nil, err
+			}
+			args[key], err = json.Marshal(path)
+		}
+		if err != nil {
+			return nil, err
+		}
+		changed = true
+	}
+	if !changed {
+		return body, nil
+	}
+	params["arguments"], err = json.Marshal(args)
+	if err != nil {
+		return nil, err
+	}
+	request["params"], err = json.Marshal(params)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(request)
+}
+
+// Decode only top-level keys here and leave arbitrary extension values intact.
+// Duplicate keys and case aliases of routing fields can create different
+// interpretations between the router and the upstream decoder.
+func projectJSONObject(raw []byte, label string, routingKeys ...string) (map[string]json.RawMessage, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if open, err := dec.Token(); err != nil || open != json.Delim('{') {
+		return nil, fmt.Errorf("%s must be an object", label)
+	}
+	obj := make(map[string]json.RawMessage)
+	for dec.More() {
+		token, err := dec.Token()
+		key, ok := token.(string)
+		if err != nil || !ok {
+			return nil, fmt.Errorf("invalid key in %s", label)
+		}
+		if _, duplicate := obj[key]; duplicate {
+			return nil, fmt.Errorf("duplicate field in %s", label)
+		}
+		for _, canonical := range routingKeys {
+			if key != canonical && strings.EqualFold(key, canonical) {
+				return nil, fmt.Errorf("invalid spelling for %s.%s", label, canonical)
+			}
+		}
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, err
+		}
+		obj[key] = value
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	return obj, nil
 }
 
 func stringArg(raw json.RawMessage) (string, bool) {

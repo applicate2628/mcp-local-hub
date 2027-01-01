@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import threading
 from dataclasses import replace
 
@@ -78,7 +79,8 @@ _ACQUIRED = AcquisitionSettlement(
 
 
 class _Runtime:
-    def __init__(self) -> None:
+    def __init__(self, frame: FieldFrameCandidate | None = None) -> None:
+        self.frame = frame if frame is not None else _candidate()
         self.trace: list[str] = []
         self.events: list[tuple[str, object]] = []
         self.source_unchanged = True
@@ -89,7 +91,7 @@ class _Runtime:
         assert request.project_bundle == r"C:\approved\model.cst"
         return PreparedSavedFieldSource(
             capability=object(),
-            candidates=(_candidate(),),
+            candidates=(self.frame,),
             project_relative="model.cst",
             project_sha256="1" * 64,
             mesh_relative="model/Result/3d.slim",
@@ -104,7 +106,7 @@ class _Runtime:
     def activate_and_sample(self, owned, source, frame, points_project, tolerance):
         self.trace.append("activate")
         assert owned is not None and source.capability is not None
-        assert frame.frame_id == "frame-e1"
+        assert frame == self.frame
         assert points_project == ((1.0, 2.0, 3.0), (4.0, 5.0, 6.0))
         assert tolerance == 0.0
         return VendorSampleBatch(
@@ -113,14 +115,14 @@ class _Runtime:
                 ((0.0, 0.0, 0.0, 0.0, 0.0, 0.0), -1),
             ),
             metadata={
-                "project_unit": "mm",
-                "field_unit": "V/m",
-                "time_dependence": "exp(+jwt)",
-                "time_dependence_status": "verified",
+                "project_unit": frame.project_unit,
+                "field_unit": frame.field_unit,
+                "time_dependence": frame.time_dependence,
+                "time_dependence_status": frame.time_dependence_status,
             },
             initial_frequency_hz=3e9,
             post_registration_frequency_hz=3e9,
-            activation_type="Efield3D",
+            activation_type=frame.activation_type,
             generated_header=True,
         )
 
@@ -169,6 +171,64 @@ def test_saved_field_restart_replay() -> None:
     assert first_runtime.events[0][1]["acquisition"] == {
         field: getattr(_ACQUIRED, field) for field in _ACQUIRED.__dataclass_fields__
     }
+
+
+@pytest.mark.parametrize(("field", "field_unit"), [("E", "V/m"), ("H", "A/m")])
+def test_saved_field_wire_reports_applied_coordinates_and_verified_phasor(field: str, field_unit: str) -> None:
+    frame = replace(
+        _candidate(),
+        field=field,
+        field_unit=field_unit,
+        frame_id=f"frame-{field.lower()}1",
+        tree_path=f"2D/3D Results/{field}-Field/{field.lower()}1",
+        payload_relative=f"Result/saved/{field.lower()}1.sct",
+        activation_type=f"{field}field3D",
+    )
+    payload = _request().model_dump()
+    payload["field"] = field
+    payload["result"]["frame_selector"] = frame.frame_id
+    payload["coordinate_unit"] = "m"
+    payload["points"] = [
+        {"id": "p1", "xyz": [0.001, 0.002, 0.003]},
+        {"id": "p2", "xyz": [0.004, 0.005, 0.006]},
+    ]
+    runtime = _Runtime(frame)
+    # The existing fake asserts it receives the millimetre values, in this order.
+    value = core.sample_saved_field(core.SavedFieldRequestV1.model_validate(payload), runtime)
+
+    assert value["value_kind"] == "sampled_field_vector"
+    assert value["fem_basis_coefficients"] is False
+    assert value["field"] == field
+    assert value["coordinate"] == {
+        "input_unit": "m",
+        "project_unit": "mm",
+        "input_to_project_scale": 1000.0,
+    }
+    assert value["field_metadata"] == {
+        "field_unit": field_unit,
+        "complex_encoding": "real_imag",
+        "value_transform": "none",
+        "phasor_reference": "CST_native",
+        "time_dependence": frame.time_dependence,
+        "time_dependence_status": "verified",
+    }
+    assert value["frame"]["field_sha256"] == frame.field_sha256
+    assert value["component_order"] == list(core.COMPONENT_ORDER)
+    assert [point["xyz"] for point in value["points"]] == [point["xyz"] for point in payload["points"]]
+    assert [point["zero_ambiguous"] for point in value["points"]] == [False, True]
+
+
+@pytest.mark.parametrize(
+    ("key", "unavailable"),
+    [("field_unit", "unsupported-unit"), ("time_dependence", "unverified-vendor-value")],
+)
+def test_saved_field_refuses_unpublishable_phasor_metadata_and_settles(key: str, unavailable: str) -> None:
+    runtime = _Runtime(replace(_candidate(), **{key: unavailable}))
+    with pytest.raises(core.SavedFieldFailure) as raised:
+        core.sample_saved_field(_request(), runtime)
+    assert raised.value.failure_id == "cst_saved_field.metadata_unavailable"
+    assert unavailable not in str(raised.value)
+    assert runtime.trace[-1] == "settle"
 
 
 def test_saved_field_cleanup_all_paths() -> None:
@@ -535,6 +595,23 @@ async def test_named_daemon_broker_worker_integration_has_one_return_route() -> 
         result,
         trace,
     )
+    payload = json.loads(result.content[0].text)
+    assert payload["value_kind"] == "sampled_field_vector"
+    assert payload["fem_basis_coefficients"] is False
+    assert payload["field"] == "E"
+    assert payload["coordinate"] == {
+        "input_unit": "mm",
+        "project_unit": "mm",
+        "input_to_project_scale": 1.0,
+    }
+    assert payload["field_metadata"] == {
+        "field_unit": "V/m",
+        "complex_encoding": "real_imag",
+        "value_transform": "none",
+        "phasor_reference": "CST_native",
+        "time_dependence": "exp(+jwt)",
+        "time_dependence_status": "verified",
+    }
     assert trace == [
         "enrollment:capability-consumed",
         "broker:challenge",

@@ -60,6 +60,11 @@ func (v CodexSharedStdioSourceEvidenceV1) GoString() string { return v.String() 
 
 var ErrCodexSharedStdioReplaySourceChanged = errors.New("CODEX_SHARED_STDIO_REPLAY_SOURCE_CHANGED")
 
+var (
+	errCodexSharedStdioProjectCommandIncompatible = errors.New("CODEX_SHARED_STDIO_PROJECT_COMMAND_INCOMPATIBLE_WITH_TARGET")
+	errCodexSharedStdioProjectArgsIncompatible    = errors.New("CODEX_SHARED_STDIO_PROJECT_ARGS_INCOMPATIBLE_WITH_TARGET")
+)
+
 func (CodexConfiguredStdioLaunch) String() string     { return "configured STDIO observation (private)" }
 func (v CodexConfiguredStdioLaunch) GoString() string { return v.String() }
 
@@ -71,32 +76,32 @@ func (p *CodexConfiguredProjectProfile) ConfiguredStdioLaunch() (*CodexConfigure
 	if _, err := p.Fingerprint(); err != nil {
 		return nil, err
 	}
-	var kind string
-	if json.Unmarshal(p.configured.transport["type"], &kind) != nil || kind != "stdio" {
-		return nil, errors.New("PROJECT_CLIENT_CONFIGURED_STDIO_REQUIRED")
-	}
-	// Reuse the same decoder contract; the projection never repairs missing or
-	// null required fields and preserves the original native payload on p.
 	t := p.configured.transport
-	if !codexConfiguredKeys(t, "type", "command", "args", "env", "env_vars", "cwd") || !codexConfiguredNonemptyString(t["command"]) || !codexConfiguredStringArray(t["args"], false) || !codexConfiguredStringMap(t["env"]) || !codexConfiguredEnvVars(t["env_vars"]) || !codexConfiguredNullableString(t["cwd"]) {
-		return nil, errors.New("PROJECT_CLIENT_CONFIGURED_STDIO_INVALID")
+	if p.readKind == codexNativeConfiguredRead {
+		t = p.configured.fields
+	} else {
+		var kind string
+		if json.Unmarshal(t["type"], &kind) != nil || kind != "stdio" {
+			return nil, errors.New("PROJECT_CLIENT_CONFIGURED_STDIO_REQUIRED")
+		}
+		if !codexConfiguredKeys(t, "type", "command", "args", "env", "env_vars", "cwd") || !codexConfiguredNonemptyString(t["command"]) || !codexConfiguredStringArray(t["args"], false) || !codexConfiguredStringMap(t["env"]) || !codexConfiguredEnvVars(t["env_vars"]) || !codexConfiguredNullableString(t["cwd"]) {
+			return nil, errors.New("PROJECT_CLIENT_CONFIGURED_STDIO_INVALID")
+		}
 	}
 	view := &CodexConfiguredStdioLaunch{source: p, envNull: bytes.Equal(t["env"], []byte("null"))}
 	if err := json.Unmarshal(t["command"], &view.command); err != nil {
 		return nil, err
 	}
-	if err := json.Unmarshal(t["args"], &view.args); err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(t["env"], &view.env); err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(t["cwd"], &view.cwd); err != nil {
-		return nil, err
-	}
 	var refs []json.RawMessage
-	if err := json.Unmarshal(t["env_vars"], &refs); err != nil {
-		return nil, err
+	for _, field := range []struct {
+		key         string
+		destination any
+	}{{"args", &view.args}, {"env", &view.env}, {"cwd", &view.cwd}, {"env_vars", &refs}} {
+		if value, present := t[field.key]; present {
+			if err := json.Unmarshal(value, field.destination); err != nil {
+				return nil, err
+			}
+		}
 	}
 	view.references = make([]CodexConfiguredEnvironmentReference, 0, len(refs))
 	for _, raw := range refs {
@@ -161,6 +166,10 @@ func (p *CodexConfiguredProjectProfile) ConfiguredSourcePreimages() (global, pro
 func (p *CodexConfiguredProjectProfile) validateConfiguredSource() error {
 	if _, err := p.Fingerprint(); err != nil {
 		return err
+	}
+	// Merged declaration snapshots cannot issue legacy source or writer proof.
+	if p.readKind != codexNativeMCPGet {
+		return ErrCodexConfiguredNativeProofUnavailable
 	}
 	if len(p.before.files) == 0 || p.before.files[0].globalBinding == nil {
 		return ErrProjectClientInvalid
@@ -446,15 +455,22 @@ func (p *CodexConfiguredProjectProfile) ValidateSharedStdioContributors(shared *
 	if target.Name != p.logical || target.RelayExePath != "mcphub" || target.RelayURL == "" {
 		return ErrProjectClientInvalid
 	}
-	args := []string{"relay", "--url", target.RelayURL}
-	if raw, present := p.before.projectEntry["args"]; present {
-		contributed, err := providerStringSlice(raw)
-		if err != nil {
+	return validateCodexSharedStdioProjectTransport(p.before.projectEntry, target)
+}
+
+// A retained project field overrides the global transport. An absent field
+// inherits the global value. Source admission remains the configured reader's job.
+func validateCodexSharedStdioProjectTransport(projectEntry map[string]any, target MCPEntry) error {
+	if raw, present := projectEntry["command"]; present {
+		if command, ok := raw.(string); !ok || command != target.RelayExePath {
+			return errCodexSharedStdioProjectCommandIncompatible
+		}
+	}
+	if raw, present := projectEntry["args"]; present && !reflect.DeepEqual(raw, codexSharedStdioTransportFields(target)["args"]) {
+		if _, err := providerStringSlice(raw); err != nil {
 			return err
 		}
-		if !reflect.DeepEqual(contributed, args) {
-			return errors.New("CODEX_SHARED_STDIO_PROJECT_ARGS_INCOMPATIBLE_WITH_TARGET")
-		}
+		return errCodexSharedStdioProjectArgsIncompatible
 	}
 	return nil
 }
@@ -468,7 +484,7 @@ func (p *CodexConfiguredProjectProfile) ReadConfiguredSharedStdioTarget(ctx cont
 	if target.Name != p.logical || target.RelayExePath != "mcphub" || target.RelayURL == "" {
 		return nil, ErrProjectClientInvalid
 	}
-	received, resultErr = p.owner.ReadConfiguredProjectProfile(ctx, p.logical)
+	received, resultErr = p.owner.readConfiguredProjectProfileWithKind(ctx, p.logical, defaultCodexConfiguredReadIO(), &p.readKind)
 	if resultErr != nil {
 		var failure *codexConfiguredSourceFailure
 		if errors.As(resultErr, &failure) {

@@ -257,7 +257,7 @@ func (o *WindowsCanonicalEntrySetV2) verifyLocked() error {
 			return errors.New("unaccounted original current bundle object")
 		}
 		object := o.snapshot.BundleInventory[objectIndex]
-		id, err := canonicalEntryNativeID(windows.Handle(file.file.Fd()), object.Kind == "directory")
+		id, info, err := canonicalEntryNativeInfo(windows.Handle(file.file.Fd()), object.Kind == "directory")
 		if err != nil {
 			return err
 		}
@@ -268,22 +268,15 @@ func (o *WindowsCanonicalEntrySetV2) verifyLocked() error {
 			return errors.New("declared current bundle objects alias one original")
 		}
 		seenObjects[id] = true
-		var info windows.ByHandleFileInformation
-		if err := windows.GetFileInformationByHandle(windows.Handle(file.file.Fd()), &info); err != nil {
-			return err
-		}
 		if info.FileAttributes&7 != object.Attributes {
 			return errors.New("original current bundle attributes changed")
 		}
 		if object.Kind == "file" {
-			stat, err := file.file.Stat()
-			if err != nil {
-				return err
-			}
-			if object.Size == nil || stat.Size() != *object.Size {
+			size := canonicalEntryNativeFileSize(info)
+			if object.Size == nil || size != *object.Size {
 				return errors.New("original current bundle extent changed")
 			}
-			hash, err := canonicalEntryHashFile(o.ctx, file.file)
+			hash, err := canonicalEntryHashFileExtent(o.ctx, file.file, size)
 			if err != nil {
 				return err
 			}

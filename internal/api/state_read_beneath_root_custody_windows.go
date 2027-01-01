@@ -2,7 +2,11 @@
 
 package api
 
-import "sync"
+import (
+	"sync"
+
+	"golang.org/x/sys/windows"
+)
 
 // The two beneath-root Readers also have stateless callers that discard errors.
 // Keep failed original owners independently of those errors, until process exit.
@@ -44,6 +48,10 @@ type stateReadHandles struct {
 	otherComponent string
 	closes         []*StateFileReadError
 	beforeClose    stateReadBeforeCloseFunc
+}
+
+func (r *stateReadHandles) closeRoot(h windows.Handle) error {
+	return r.close(&serenaTreeHandle{handle: h}, "close-root", "")
 }
 
 func (r *stateReadHandles) close(h *serenaTreeHandle, operation, component string) error {

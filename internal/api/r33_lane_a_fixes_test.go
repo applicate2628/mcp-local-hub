@@ -12,6 +12,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -371,65 +372,94 @@ func TestUpsertLSPSupervisorIntent_BareKeyStop_SurvivesRollback(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// FIX 4 — registerOneLanguageSupervised's rollback kills the port once the
-// register stop has been cleared and the reconcile has been attempted, not on a
-// late post-readiness flag. A reconcile that spawns-then-errors must still leave
-// the rollback owning the port kill so restoreIntent() never orphans a daemon.
-// ---------------------------------------------------------------------------
-
-// TestRegisterSupervised_ReconcileErrorAfterStopCleared_RollbackKillsPort locks
-// FIX 4. A fresh-workspace supervised register clears the stop, then the
-// reconcile errors (spawn-then-error). proxy readiness is never reached, so the
-// pre-fix supervisorSpawnRequested flag stays false and rollback skips the port
-// kill — orphaning a daemon. Post-fix reconcileAttempted is set before the
-// reconcile, so the rollback kills the port.
-//
-// Negative-control: pre-fix the rollback gates on the late flag and SKIPS the
-// kill; asserting killByPortFn fired exactly once fails against the pre-fix code.
-func TestRegisterSupervised_ReconcileErrorAfterStopCleared_RollbackKillsPort(t *testing.T) {
+// Reconcile can launch the proxy and fail before readiness. Rollback must
+// settle that exact launch through its supervisor before undoing registration.
+func TestRegisterSupervised_ReconcileErrorAfterStopCleared_RollbackSettlesOwner(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
+	defer SetDaemonStateRootForTest(apitest.HardenedTempDir(t))()
 
-	// Reconcile spawns-then-errors: returns an error AFTER the register stop was
-	// cleared, before proxy readiness is reached.
-	origReconcile := registerSupervisorReconcileFn
-	reconcileCalls := 0
-	registerSupervisorReconcileFn = func(ctx context.Context, apply bool) (ReconcileResponse, error) {
+	workspace := mustCanonical(t, t.TempDir())
+	key := WorkspaceKey(workspace)
+	task := LSPIntentTaskNameForWorkspaceLanguage(key, "go")
+	path, err := DefaultSupervisorIntentPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	priorStop := DaemonIntent{Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)}
+	if err := WriteSupervisorIntent(path, &SupervisorIntentFile{Version: 1, Stops: map[string]DaemonIntent{task: priorStop}}); err != nil {
+		t.Fatal(err)
+	}
+
+	oldReconcile, oldOwner, oldProbe, oldKill := registerSupervisorReconcileFn, installSupervisorRunningProbeFn, stopPortPIDProbe, killByPortFn
+	defer func() {
+		registerSupervisorReconcileFn, installSupervisorRunningProbeFn, stopPortPIDProbe, killByPortFn = oldReconcile, oldOwner, oldProbe, oldKill
+	}()
+	reconcileCalls, stopCalls := 0, 0
+	var launched *SupervisorDaemon
+	running := false
+	registerSupervisorReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
 		reconcileCalls++
+		intent, err := ReadSupervisorIntent(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		launched = intent.FindSupervisorDaemonByTaskName(task)
+		if _, stillStopped := intent.Stops[task]; stillStopped || launched == nil || launched.Port <= 0 {
+			t.Fatal("reconcile did not receive the running descriptor")
+		}
+		running = true
 		return ReconcileResponse{}, context.DeadlineExceeded
 	}
-	defer func() { registerSupervisorReconcileFn = origReconcile }()
-
-	// Capture the rollback port kill. A FRESH workspace has no legacy task, so
-	// the only killByPortFn call possible is the rollback closure's.
-	origKill := killByPortFn
-	killCalls := 0
-	var killedPort int
-	killByPortFn = func(port int, _ time.Duration) error {
-		killCalls++
-		killedPort = port
+	installSupervisorRunningProbeFn = func(string) (bool, int, error) { return true, 8171, nil }
+	stopPortPIDProbe = func(port int) (int, bool, error) {
+		if launched == nil || port != launched.Port {
+			t.Fatalf("observed unrelated port %d", port)
+		}
+		if running {
+			return 8182, true, nil
+		}
+		return 0, false, nil
+	}
+	killByPortFn = func(int, time.Duration) error {
+		t.Fatal("rollback fell back to port-based termination")
 		return nil
 	}
-	defer func() { killByPortFn = origKill }()
+	defer setSupervisorStopBatchHookForTest(func(_ context.Context, cmd StopBatchCommandV1) (StopBatchResultV1, error) {
+		stopCalls++
+		intent, err := ReadSupervisorIntent(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ownerTarget := cmd.SupervisorIntent.FindSupervisorDaemonByTaskName(task)
+		if !running || len(cmd.Targets) != 1 || cmd.Targets[0] != (StopBatchTargetV1{TaskName: task, ExpectedPort: launched.Port}) ||
+			supervisorIntentTargetFingerprint(ownerTarget) != supervisorIntentTargetFingerprint(launched) ||
+			cmd.IntentGeneration != intent.IntentGeneration || intent.Stops[task].Desired != IntentDesiredStopped {
+			t.Fatal("rollback did not give the supervisor the exact persisted attempt before undo")
+		}
+		running = false
+		reply := stopBatchResultForTest(cmd, []StoppedSettlement{{TaskName: task, State: StoppedSettlementStopped, Reason: StoppedSettlementReasonStopped}})
+		reply.IntentGeneration, reply.SupervisorIntent, reply.UnifiedStops = cmd.IntentGeneration, cmd.SupervisorIntent, cmd.UnifiedStops
+		return reply, nil
+	})()
 
-	ws := t.TempDir() // fresh workspace: no seeded legacy scheduler task / proxy
-	_, err := mustNewAPI(t).registerWithManifest(nineLanguageManifest(), ws, []string{"go"}, RegisterOpts{
-		Writer:          &bytes.Buffer{},
-		SupervisedProxy: true,
-	})
-	if err == nil {
-		t.Fatal("expected supervised register to fail when the reconcile errors after the stop was cleared")
+	_, err = mustNewAPI(t).registerWithManifest(nineLanguageManifest(), workspace, []string{"go"}, RegisterOpts{Writer: &bytes.Buffer{}, SupervisedProxy: true})
+	if !errors.Is(err, context.DeadlineExceeded) || reconcileCalls != 1 || stopCalls != 1 || running {
+		t.Fatalf("error=%v reconcile=%d owner stops=%d running=%t", err, reconcileCalls, stopCalls, running)
 	}
-	if reconcileCalls != 1 {
-		t.Fatalf("reconcile calls = %d, want 1", reconcileCalls)
+	reg := NewRegistry(h.regPath)
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
 	}
-	if killCalls != 1 {
-		t.Fatalf("killByPortFn calls = %d, want 1 (the rollback must kill the port after a spawn-then-error reconcile, or restoreIntent orphans the daemon)", killCalls)
+	if _, exists := reg.Get(key, "go"); exists {
+		t.Fatal("registry row still present after confirmed stop")
 	}
-	if killedPort <= 0 {
-		t.Fatalf("rollback killed port %d, want a positive registered port", killedPort)
+	intent, err := ReadSupervisorIntent(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := intent.Stops[task]
+	if intent.FindSupervisorDaemonByTaskName(task) != nil || stop.Desired != priorStop.Desired || stop.Reason != priorStop.Reason || !stop.UpdatedAt.Equal(priorStop.UpdatedAt) {
+		t.Fatalf("rollback did not restore the prior stop and remove the descriptor: stop=%+v", stop)
 	}
 }

@@ -66,10 +66,16 @@ func queryConfigParentDirectoryIdentity(h windows.Handle) (ConfigParentDirectory
 type checkedConfigParentVisitor func(windows.Handle, ConfigParentDirectoryIdentityV1) error
 
 func SecureConfigLockParentPolicyObserved(ctx context.Context, dir string, createMissing bool) (exists bool, observation *ConfigParentPolicyObservation, retErr error) {
-	return secureConfigLockParentPolicyObserved(ctx, dir, createMissing, nil)
+	return secureConfigLockParentPolicyObserved(ctx, dir, createMissing, true, nil)
 }
 
-func secureConfigLockParentPolicyObserved(ctx context.Context, dir string, createMissing bool, visit checkedConfigParentVisitor) (exists bool, observation *ConfigParentPolicyObservation, retErr error) {
+// observeStrictExistingConfigParent only observes an existing directory. It
+// never creates components or enters the audit-writing default-relax lane.
+func observeStrictExistingConfigParent(ctx context.Context, dir string, visit checkedConfigParentVisitor) (bool, *ConfigParentPolicyObservation, error) {
+	return secureConfigLockParentPolicyObserved(ctx, dir, false, false, visit)
+}
+
+func secureConfigLockParentPolicyObserved(ctx context.Context, dir string, createMissing, allowDefaultRelax bool, visit checkedConfigParentVisitor) (exists bool, observation *ConfigParentPolicyObservation, retErr error) {
 	o := &ConfigParentPolicyObservation{issuer: &stateFileReadIssuer{marker: 1}, path: dir, createMissing: createMissing, view: ConfigParentPolicySnapshotV1{Schema: "config-parent-policy-observation-v1", Version: 1, PathSHA256: stateFileReadObservationDigest([]byte(dir)), CreateMissing: createMissing, CreatedComponents: []string{}, Resources: []StateFileReadResourceSnapshotV1{}, CleanupErrors: []StateFileReadFailureV1{}, GateDisposition: "unavailable"}}
 	observation = o
 	b := newStateFileReadBuilder(ctx, dir, 0)
@@ -132,8 +138,8 @@ func secureConfigLockParentPolicyObserved(ctx context.Context, dir string, creat
 		}
 		return
 	}
-	if visit != nil {
-		// The existing-parent visitor must never run on a relaxed retry.
+	if !allowDefaultRelax {
+		// Observation-only callers must never audit or enter a relaxed retry.
 		o.primaryErr = err
 		return
 	}

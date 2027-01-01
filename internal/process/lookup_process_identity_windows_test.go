@@ -185,7 +185,10 @@ func TestLookupProcessIdentity_CommandLineNonEmpty(t *testing.T) {
 func swapLookupBackend(t *testing.T, fn func(context.Context, int) (ProcessIdentity, error)) {
 	t.Helper()
 	original := lookupBackendFn
-	lookupBackendFn = fn
+	lookupBackendFn = func(ctx context.Context, pid int, backend identityQueryBackend) (identityQueryBackend, ProcessIdentity, error) {
+		id, err := fn(ctx, pid)
+		return backend, id, err
+	}
 	t.Cleanup(func() {
 		lookupBackendFn = original
 	})
@@ -200,31 +203,22 @@ func swapLookupBackend(t *testing.T, fn func(context.Context, int) (ProcessIdent
 // dispatch under test.
 func swapRealLookupBackendForDispatchTests(t *testing.T) {
 	t.Helper()
-	swapLookupBackend(t, realLookupBackend)
+	original := lookupBackendFn
+	lookupBackendFn = realLookupBackend
+	t.Cleanup(func() { lookupBackendFn = original })
 }
 
-// swapProbePowerShellCLM installs fn as the package-level CLM probe
-// for the duration of the test and restores the original on Cleanup.
-// Use it to drive realLookupBackend's (clmAvailable, probeErr) decision
-// matrix without shelling out to powershell.exe.
-func swapProbePowerShellCLM(t *testing.T, fn func(context.Context) (bool, error)) {
+func swapPowerShellIdentityCommand(t *testing.T, fn func(context.Context, string) ([]byte, error)) {
 	t.Helper()
-	original := probePowerShellCLMFn
-	probePowerShellCLMFn = fn
+	original := runPowerShellIdentityCommandFn
+	runPowerShellIdentityCommandFn = fn
 	t.Cleanup(func() {
-		probePowerShellCLMFn = original
+		runPowerShellIdentityCommandFn = original
 	})
 }
 
-// swapLookupViaPowerShell installs fn as the package-level PowerShell
-// terminal-path backend for the duration of the test.
-func swapLookupViaPowerShell(t *testing.T, fn func(context.Context, int) (ProcessIdentity, error)) {
-	t.Helper()
-	original := lookupViaPowerShellFn
-	lookupViaPowerShellFn = fn
-	t.Cleanup(func() {
-		lookupViaPowerShellFn = original
-	})
+func identityReadyOutput(json string) []byte {
+	return []byte(powerShellIdentityQuerying + "\r\n" + powerShellIdentityReady + "\r\n" + json)
 }
 
 // swapLookupViaWmic installs fn as the package-level wmic terminal-path
@@ -259,23 +253,20 @@ func swapWmicPathLookup(t *testing.T, fn func() error) {
 // wmic's. (codex-r2-b-p1, round-1 remains.)
 func TestLookupProcessIdentity_CLMAvailablePathStaysOnPowerShellOnTransient(t *testing.T) {
 	swapRealLookupBackendForDispatchTests(t)
-	swapProbePowerShellCLM(t, func(_ context.Context) (bool, error) {
-		return true, nil
-	})
 	psCalls := 0
 	transient := errors.New("transient: AV scanner stall")
-	swapLookupViaPowerShell(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
+	swapPowerShellIdentityCommand(t, func(_ context.Context, script string) ([]byte, error) {
 		psCalls++
-		if psCalls < 3 {
-			return ProcessIdentity{}, transient
+		if !strings.HasPrefix(script, powerShellIdentityLanguageGate) || !strings.Contains(script, "ProcessId=1234") || strings.Contains(script, "ProcessId=0") {
+			t.Fatal("scalar lookup did not qualify its own snapshot")
 		}
-		return ProcessIdentity{
-			PID:              pid,
-			Basename:         "mcphub.exe",
-			CommandLine:      "mcphub.exe daemon --server S --daemon D",
-			ExecutablePath:   `C:\tools\mcphub.exe`,
-			CreationDateUnix: time.Now().Unix(),
-		}, nil
+		if psCalls == 1 {
+			return []byte(powerShellIdentityQuerying + "\r\n"), transient
+		}
+		if psCalls == 2 {
+			return []byte(powerShellIdentityRestricted + "\r\n"), nil
+		}
+		return identityReadyOutput(`{"Name":"mcphub.exe"}`), nil
 	})
 	wmicCalls := 0
 	swapLookupViaWmic(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
@@ -312,13 +303,10 @@ func TestLookupProcessIdentity_CLMAvailablePathStaysOnPowerShellOnTransient(t *t
 // (codex-r2-b-p1, round-1 remains.)
 func TestLookupProcessIdentity_CLMLockedRoutesToWmic(t *testing.T) {
 	swapRealLookupBackendForDispatchTests(t)
-	swapProbePowerShellCLM(t, func(_ context.Context) (bool, error) {
-		return false, nil
-	})
 	psCalls := 0
-	swapLookupViaPowerShell(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
+	swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
 		psCalls++
-		return ProcessIdentity{}, errors.New("PS must not be invoked when CLM is locked")
+		return []byte(powerShellIdentityRestricted + "\r\n"), nil
 	})
 	wmicCalls := 0
 	swapLookupViaWmic(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
@@ -339,14 +327,38 @@ func TestLookupProcessIdentity_CLMLockedRoutesToWmic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("wmic terminal path: %v", err)
 	}
-	if psCalls != 0 {
-		t.Fatalf("want 0 PowerShell calls (CLM locked), got %d", psCalls)
+	if psCalls != 1 {
+		t.Fatalf("unexpected qualified command attempts: %d", psCalls)
 	}
 	if wmicCalls != 1 {
 		t.Fatalf("want 1 wmic call, got %d", wmicCalls)
 	}
 	if id.Basename != "mcphub.exe" {
 		t.Fatalf("identity not propagated from wmic: %+v", id)
+	}
+}
+
+func TestLookupProcessIdentity_RequalifiesAfterTransientWmicFailure(t *testing.T) {
+	probes, wmicCalls := 0, 0
+	swapPowerShellIdentityCommand(t, func(_ context.Context, script string) ([]byte, error) {
+		if !strings.HasPrefix(script, powerShellIdentityLanguageGate) {
+			t.Fatal("attempt did not qualify language mode")
+		}
+		probes++
+		if probes == 1 {
+			return []byte(powerShellIdentityRestricted + "\r\n"), nil
+		}
+		return identityReadyOutput(`{"Name":"synthetic.exe"}`), nil
+	})
+	swapWmicPathLookup(t, func() error { return nil })
+	swapLookupViaWmic(t, func(context.Context, int) (ProcessIdentity, error) {
+		wmicCalls++
+		return ProcessIdentity{}, errors.New("synthetic transient WMIC failure")
+	})
+
+	id, err := LookupProcessIdentityContext(context.Background(), 7)
+	if err != nil || id.Basename != "synthetic.exe" || probes != 2 || wmicCalls != 1 {
+		t.Fatalf("fresh retry did not select qualified PowerShell: id=%+v probes=%d wmic=%d err=%v", id, probes, wmicCalls, err)
 	}
 }
 
@@ -357,13 +369,10 @@ func TestLookupProcessIdentity_CLMLockedRoutesToWmic(t *testing.T) {
 // policy or install wmic. (codex-r2-b-p1, round-1 remains.)
 func TestLookupProcessIdentity_CLMLockedNoWmicReturnsError(t *testing.T) {
 	swapRealLookupBackendForDispatchTests(t)
-	swapProbePowerShellCLM(t, func(_ context.Context) (bool, error) {
-		return false, nil
-	})
 	psCalls := 0
-	swapLookupViaPowerShell(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
+	swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
 		psCalls++
-		return ProcessIdentity{}, errors.New("PS must not be invoked when CLM is locked")
+		return []byte(powerShellIdentityRestricted + "\r\n"), nil
 	})
 	wmicCalls := 0
 	swapLookupViaWmic(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
@@ -378,8 +387,8 @@ func TestLookupProcessIdentity_CLMLockedNoWmicReturnsError(t *testing.T) {
 	if err == nil {
 		t.Fatal("want error when CLM locked and wmic absent, got nil")
 	}
-	if psCalls != 0 {
-		t.Fatalf("want 0 PowerShell calls, got %d", psCalls)
+	if psCalls != 3 {
+		t.Fatalf("unexpected qualified command attempts: %d", psCalls)
 	}
 	if wmicCalls != 0 {
 		t.Fatalf("want 0 wmic calls, got %d", wmicCalls)
@@ -410,13 +419,10 @@ func TestLookupProcessIdentity_CLMLockedNoWmicReturnsError(t *testing.T) {
 func TestLookupProcessIdentity_ProbeErrorIsFatalNotFallback(t *testing.T) {
 	swapRealLookupBackendForDispatchTests(t)
 	probeErr := errors.New("transport: powershell.exe not on PATH")
-	swapProbePowerShellCLM(t, func(_ context.Context) (bool, error) {
-		return false, probeErr
-	})
 	psCalls := 0
-	swapLookupViaPowerShell(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
+	swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
 		psCalls++
-		return ProcessIdentity{}, errors.New("PS must not be invoked when probe failed")
+		return []byte(powerShellIdentityRestricted + "\r\n"), probeErr
 	})
 	wmicCalls := 0
 	swapLookupViaWmic(t, func(_ context.Context, pid int) (ProcessIdentity, error) {
@@ -434,8 +440,8 @@ func TestLookupProcessIdentity_ProbeErrorIsFatalNotFallback(t *testing.T) {
 	if err == nil {
 		t.Fatal("want probe-error propagation, got nil")
 	}
-	if psCalls != 0 {
-		t.Fatalf("want 0 PowerShell calls when probe failed, got %d", psCalls)
+	if psCalls != 3 {
+		t.Fatalf("unexpected qualified command attempts: %d", psCalls)
 	}
 	if wmicCalls != 0 {
 		t.Fatalf("want 0 wmic calls when probe failed (no silent fallback), got %d", wmicCalls)
@@ -452,6 +458,43 @@ func TestLookupProcessIdentity_ProbeErrorIsFatalNotFallback(t *testing.T) {
 	// ErrProcessNotFound.
 	if errors.Is(err, ErrProcessNotFound) {
 		t.Fatalf("probe error must not surface as ErrProcessNotFound: %v", err)
+	}
+}
+
+func TestPowerShellIdentityCollectionOutput(t *testing.T) {
+	entered := powerShellIdentityQuerying + "\r\n"
+	ready := powerShellIdentityReady + "\r\n"
+	restricted := powerShellIdentityRestricted + "\r\n"
+	exitErr := errors.New("synthetic child exit failure")
+	for _, tc := range []struct {
+		name, wire string
+		runErr     error
+		backend    identityQueryBackend
+		payload    string
+		wantErr    bool
+	}{
+		{"confirmed scalar absence", entered + ready + "null", nil, identityQueryPowerShell, "null", false},
+		{"confirmed empty set", entered + ready + "[]", nil, identityQueryPowerShell, "[]", false},
+		{"restricted before query", restricted, nil, identityQueryWMIC, "", false},
+		{"standalone ready alone", ready, nil, identityQueryUnselected, "", true},
+		{"partial query", entered + `[{"ProcessId":7}]`, exitErr, identityQueryPowerShell, "", true},
+		{"missing completion", entered + "[]", nil, identityQueryPowerShell, "", true},
+		{"missing payload", entered + ready, nil, identityQueryPowerShell, "", true},
+		{"exit failure after completion", entered + ready + "null", exitErr, identityQueryPowerShell, "", true},
+		{"restriction with payload", restricted + "null", nil, identityQueryUnselected, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			swapPowerShellIdentityCommand(t, func(context.Context, string) ([]byte, error) {
+				return []byte(tc.wire), tc.runErr
+			})
+			backend, payload, err := runQualifiedPowerShellIdentityCommand(context.Background(), "synthetic")
+			if backend != tc.backend || string(payload) != tc.payload || (err != nil) != tc.wantErr {
+				t.Fatalf("backend=%d payload=%q err=%v", backend, payload, err)
+			}
+			if tc.runErr != nil && !errors.Is(err, tc.runErr) {
+				t.Fatal("original command failure lost")
+			}
+		})
 	}
 }
 

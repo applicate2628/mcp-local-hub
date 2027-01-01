@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"mcp-local-hub/internal/process"
 )
 
 // maxRawTail bounds the raw output echoed back in every tool result so nothing
@@ -41,8 +43,7 @@ type execResult struct {
 	TimedOut        bool
 	Canceled        bool
 	OutputTruncated bool // leading command output was discarded
-	// startErr is set when the process could not be started or waited on for a
-	// reason other than a non-zero exit (e.g. binary vanished, ctx canceled).
+	// startErr carries an unexpected launch, execution, or cleanup failure.
 	startErr error
 	WallMs   int64
 }
@@ -56,6 +57,7 @@ type boundedBuffer struct {
 	mu        sync.Mutex
 	buf       []byte
 	max       int
+	next      int  // oldest byte index once full
 	truncated bool // set once any leading output was dropped
 }
 
@@ -67,23 +69,61 @@ func (b *boundedBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	n := len(p)
-	b.buf = append(b.buf, p...)
-	if len(b.buf) > b.max {
-		over := len(b.buf) - b.max
-		// Retain only the last b.max bytes; copy into a fresh slice so the old
-		// head is released to the GC rather than pinned by a re-slice.
-		trimmed := make([]byte, b.max)
-		copy(trimmed, b.buf[over:])
-		b.buf = trimmed
-		b.truncated = true
+	held := len(b.buf)
+	if n <= b.max-held {
+		b.resize(held + n)
+		copy(b.buf[held:], p)
+		return n, nil
+	}
+
+	b.truncated = true
+	if n >= b.max {
+		// This write replaces every held byte, including when max is zero.
+		b.buf = b.buf[:0]
+		b.resize(b.max)
+		copy(b.buf, p[n-b.max:])
+		b.next = 0
+		return n, nil
+	}
+
+	start := b.next
+	if held < b.max {
+		start = held
+		b.resize(b.max)
+	}
+	written := copy(b.buf[start:], p)
+	b.next = start + written
+	if b.next == b.max {
+		b.next = copy(b.buf, p[written:])
 	}
 	return n, nil
+}
+
+// resize grows lazily up to max. Callers hold b.mu and select sizes no greater
+// than max, so both the retained length and backing capacity stay bounded.
+func (b *boundedBuffer) resize(size int) {
+	current := cap(b.buf)
+	if size <= current {
+		b.buf = b.buf[:size]
+		return
+	}
+	capacity := max(size, current+min(current, b.max-current))
+	grown := make([]byte, size, capacity)
+	copy(grown, b.buf)
+	b.buf = grown
 }
 
 func (b *boundedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return string(b.buf)
+	if b.next == 0 {
+		return string(b.buf)
+	}
+	var snapshot strings.Builder
+	snapshot.Grow(len(b.buf))
+	snapshot.Write(b.buf[b.next:])
+	snapshot.Write(b.buf[:b.next])
+	return snapshot.String()
 }
 
 func (b *boundedBuffer) Truncated() bool {
@@ -118,49 +158,23 @@ func runCommand(ctx context.Context, timeout time.Duration, dir, bin string, arg
 	// past the deadline.
 	cmd.WaitDelay = waitDelay
 
-	pg := newProcGroup()
-	pg.configure(cmd)
-	defer pg.close()
-	// Replace os/exec's default single-process cancel with a whole-tree kill so
-	// ninja/msbuild/cl.exe/link.exe grandchildren are reaped, not orphaned.
-	cmd.Cancel = func() error {
-		pg.kill(cmd)
-		return nil
-	}
-
 	start := time.Now()
-	if err := cmd.Start(); err != nil {
-		return execResult{
-			Combined: out.String(),
-			WallMs:   time.Since(start).Milliseconds(),
-			startErr: err,
-			ExitCode: -1,
-		}
-	}
-	// Assign the freshly-started child to the process group / Job Object so every
-	// descendant it spawns is reaped with it.
-	pg.start(cmd)
-
-	err := cmd.Wait()
-	wall := time.Since(start).Milliseconds()
-
-	res := execResult{Combined: out.String(), WallMs: wall, OutputTruncated: out.Truncated()}
-
+	err := runBuildCommand(runCtx, cmd)
+	res := execResult{Combined: out.String(), WallMs: time.Since(start).Milliseconds(), OutputTruncated: out.Truncated()}
 	if err == nil {
-		res.ExitCode = 0
 		return res
 	}
 
-	// Distinguish a clean non-zero exit from a start/wait failure.
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		res.ExitCode = exitErr.ExitCode()
+	if code, exited := process.CommandExitCode(err); exited {
+		res.ExitCode = code
 	} else {
-		res.startErr = err
 		res.ExitCode = -1
+		if !process.CommandCanceled(err) {
+			res.startErr = err
+		}
 	}
 
-	// Attribute deadline/cancel. Parent cancellation beats the local timeout.
+	// Parent cancellation beats the local timeout.
 	if ctx.Err() != nil {
 		res.Canceled = true
 	} else if runCtx.Err() == context.DeadlineExceeded {

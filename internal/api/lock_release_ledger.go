@@ -11,11 +11,10 @@ import (
 	"mcp-local-hub/internal/clients"
 )
 
-// ErrLockReleaseUnconfirmed classifies an API lock release this process could
-// not confirm. gofrs/flock retains the handle on its release-error path, so a
-// later acquire of the same leaf must fail fast rather than deadlock or report
-// benign contention.
-var ErrLockReleaseUnconfirmed = errors.New("lock release could not be confirmed; this process still holds the lock leaf")
+// ErrLockReleaseUnconfirmed classifies an API lock release whose native unlock
+// or descriptor close could not be confirmed. Later acquires of the same leaf
+// fail fast rather than treating that uncertainty as ordinary contention.
+var ErrLockReleaseUnconfirmed = errors.New("lock release could not be confirmed; this process will not reuse the lock leaf")
 
 // ErrAppliedLockReleaseUnconfirmed is the public, path-free disposition for a
 // mutation that reached durable storage before its lock release became

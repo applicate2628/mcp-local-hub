@@ -76,23 +76,28 @@ func (r *HTTPHostStartReceipt) ExpectedEndpoint(ctx context.Context) (string, er
 	return r.owner.upstreamURL, nil
 }
 
-func (h *HTTPHost) OriginalMemberSource(ctx context.Context) (process.OriginalJobMemberSource, error) {
+func (h *HTTPHost) originalMemberCreator() (*process.AtCreateJobProcess, error) {
 	h.mu.Lock()
-	p := h.prepared
-	h.mu.Unlock()
-	if p == nil || p.original == nil {
+	defer h.mu.Unlock()
+	if h.prepared == nil || h.prepared.original == nil {
 		return nil, errors.New("HTTPHOST_ORIGINAL_MEMBER_SOURCE_UNAVAILABLE")
 	}
-	return p.original.OriginalMemberSource(ctx)
+	return h.prepared.original, nil
+}
+
+func (h *HTTPHost) OriginalMemberSource(ctx context.Context) (process.OriginalJobMemberSource, error) {
+	creator, err := h.originalMemberCreator()
+	if err != nil {
+		return nil, err
+	}
+	return creator.OriginalMemberSource(ctx)
 }
 func (h *HTTPHost) ObserveOriginalMembers(ctx context.Context) (*process.OriginalJobMemberObservation, error) {
-	h.mu.Lock()
-	p := h.prepared
-	h.mu.Unlock()
-	if p == nil || p.original == nil {
-		return nil, errors.New("HTTPHOST_ORIGINAL_MEMBER_SOURCE_UNAVAILABLE")
+	creator, err := h.originalMemberCreator()
+	if err != nil {
+		return nil, err
 	}
-	return p.original.ObserveOriginalMembers(ctx)
+	return creator.ObserveOriginalMembers(ctx)
 }
 
 func (r HTTPHostStartReceipt) OriginalCreated() bool {
@@ -253,6 +258,7 @@ type httpHostPreparedState struct {
 	endpointStart                               *HTTPHostStartReceipt
 	endpointReleaseOnce                         sync.Once
 	endpointRelease                             *HTTPHostEndpointReleaseObservation
+	startupMemberChange                         *httpHostStartupMemberChange
 	startDelivered                              bool
 	acquisitionDone                             chan struct{}
 	ticket                                      HTTPHostPreparedTicket
@@ -334,7 +340,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	p := &httpHostPreparedState{acquisitionDone: make(chan struct{}), stopDone: make(chan struct{}), endpointDone: make(chan struct{})}
 	h.prepared = p
 	h.mu.Unlock()
-	defer p.finishEndpointAcquisition()
+	defer p.finishEndpointAcquisition(h)
 	input := HTTPHostPreparedInput{Command: h.cfg.Command, Args: append([]string(nil), h.cfg.Args...), Environment: composeChildEnv(h.cfg.Env, h.cfg.UnsetEnv), WorkingDir: h.cfg.WorkingDir}
 	if h.cfg.PreparedClosedEnvironment != nil {
 		input.Environment = append([]string(nil), h.cfg.PreparedClosedEnvironment...)
@@ -342,7 +348,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	p.ticket, err = h.cfg.PreparedAdmission.BeforeCreate(ctx, input)
 	if err != nil || p.ticket == nil {
 		close(p.acquisitionDone)
-		p.finishEndpointAcquisition()
+		p.finishEndpointAcquisition(h)
 		if p.ticket != nil {
 			cleanup, cancel := context.WithDeadline(context.Background(), h.cfg.PreparedStartupCleanupDeadline)
 			terminal, cleanupErr := h.StopObserved(cleanup)
@@ -353,7 +359,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	}
 	defer func() {
 		if err != nil {
-			p.finishEndpointAcquisition()
+			p.finishEndpointAcquisition(h)
 			receipt.Error = err
 			if p.original != nil {
 				receipt.OriginalStart, _ = p.original.ObserveOriginalStart(ctx)
@@ -411,12 +417,13 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	}
 	cmd := &exec.Cmd{Path: input.Command, Args: append([]string{input.Command}, input.Args...), Env: input.Environment, Dir: input.WorkingDir}
 	receipt.StartAttempted = true
-	p.original, err = process.StartWithJobFilesOriginal(job, cmd, p.stdin.file, p.outWrite.file, p.errWrite.file)
-	if p.original == nil {
+	original, err := process.StartWithJobFilesOriginal(job, cmd, p.stdin.file, p.outWrite.file, p.errWrite.file)
+	if original == nil {
 		close(p.acquisitionDone)
 		return receipt, errors.Join(err, job.Close())
 	}
 	h.mu.Lock()
+	p.original = original
 	h.cmd = cmd
 	h.job = job
 	h.started = true
@@ -428,7 +435,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	preparedHostStream(p.outRead, stdout, &p.out)
 	preparedHostStream(p.errRead, stderr, &p.stderr)
 	if p.original.Created() {
-		go func() { p.rootWait = p.original.WaitOriginal(); close(h.childExited) }()
+		go func() { p.rootWait = p.original.WaitOriginal(); h.signalGETShutdown(h.childExited) }()
 	}
 	close(p.acquisitionDone)
 	if err != nil {
@@ -478,7 +485,7 @@ func (h *HTTPHost) StopObserved(ctx context.Context) (HTTPHostTerminalReceipt, e
 		h.mu.Lock()
 		if !h.stopped {
 			h.stopped = true
-			close(h.done)
+			h.signalGETShutdown(h.done)
 		}
 		h.mu.Unlock()
 		var native process.ContainedNativeSnapshot

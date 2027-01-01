@@ -20,19 +20,6 @@ import (
 	"mcp-local-hub/internal/scheduler"
 )
 
-func TestRegisterLSPRollbackReleaseFailureJoinsProcessCleanup(t *testing.T) {
-	killErr := errors.New("kill")
-	releaseErr := errors.New("registry release")
-	origKill := killByPortFn
-	killByPortFn = func(int, time.Duration) error { return killErr }
-	t.Cleanup(func() { killByPortFn = origKill })
-
-	err := rollbackLSPRegistration(WorkspaceEntry{Port: 32123}, true, func() error { return releaseErr })
-	if !errors.Is(err, killErr) || !errors.Is(err, releaseErr) {
-		t.Fatalf("rollback error = %v, want process-cleanup and registry-release causes", err)
-	}
-}
-
 func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -77,6 +64,8 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 		err   error
 	}
 	results := make(chan result, 2)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	start := make(chan struct{})
 	var wg sync.WaitGroup
 	for range 2 {
@@ -84,7 +73,7 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 		go func() {
 			defer wg.Done()
 			<-start
-			entry, err := NewAPI().EnsureLSPRegistered(context.Background(), wsKey, canonical, "python")
+			entry, err := NewAPI().EnsureLSPRegistered(ctx, wsKey, canonical, "python")
 			results <- result{entry: entry, err: err}
 		}()
 	}
@@ -142,8 +131,8 @@ func TestEnsureLSPRegistered_ConcurrentFirstTouchWaitsForReadyPort(t *testing.T)
 	if err := reg.Load(); err != nil {
 		t.Fatalf("load registry: %v", err)
 	}
-	if rows := reg.ListByWorkspaceLSP(wsKey); len(rows) != 1 {
-		t.Fatalf("registry rows for %s = %d, want 1: %+v", wsKey, len(rows), rows)
+	if rows := reg.ListByWorkspaceLSP(wsKey); len(rows) != 1 || rows[0].ProjectSelector != "" {
+		t.Fatalf("automatic first touch must write one unscoped row: %+v", rows)
 	}
 }
 
@@ -168,11 +157,8 @@ func TestEnsureLSPRegistered_ExistingReadySupervisorOwnedRowReturnsWithoutReconc
 	}
 	defer func() { proxyReadinessFn = origReadiness }()
 
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
+	base := t.TempDir()
+	canonical := projectBindingFixtureDir(t, filepath.Join(base, "project"))
 	wsKey := WorkspaceKey(canonical)
 	want := WorkspaceEntry{
 		WorkspaceKey:  wsKey,
@@ -210,6 +196,42 @@ func TestEnsureLSPRegistered_ExistingReadySupervisorOwnedRowReturnsWithoutReconc
 	}
 	if calls := readinessCalls.Load(); calls != 1 {
 		t.Fatalf("existing ready row readiness probes = %d, want 1", calls)
+	}
+	if got.ProjectSelector != "" {
+		t.Fatal("implicit Ensure enrolled the legacy registration")
+	}
+	if _, err := NewAPI().RegisterLSPProject(context.Background(), wsKey, canonical, "python"); !errors.Is(err, errUnverifiedProjectRegistration) {
+		t.Fatalf("explicit enrollment of an unproved ready row: %v", err)
+	}
+	if calls := readinessCalls.Load(); calls != 1 {
+		t.Fatalf("unproved row reached prior-port readiness probe; calls=%d", calls)
+	}
+	// Seed the state produced by a fresh explicit registration for the
+	// remaining same-object and replacement cases.
+	want.ProjectSelector = projectBindingFixtureSelector(t, canonical)
+	if err := reg.PutLSP(want); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got, err = NewAPI().RegisterLSPProject(context.Background(), wsKey, canonical, "python")
+	if err != nil || got.ProjectSelector != want.ProjectSelector || got.Port != want.Port {
+		t.Fatalf("same-object explicit registration: entry=%+v err=%v", got, err)
+	}
+	if err := os.Rename(canonical, filepath.Join(base, "original")); err != nil {
+		t.Fatal(err)
+	}
+	projectBindingFixtureDir(t, canonical)
+	for _, register := range []func(context.Context, string, string, string) (WorkspaceEntry, error){
+		NewAPI().EnsureLSPRegistered, NewAPI().RegisterLSPProject,
+	} {
+		if _, err := register(context.Background(), wsKey, canonical, "python"); !errors.Is(err, errRegisteredProjectChanged) {
+			t.Fatalf("replacement reused the original supervised registration: %v", err)
+		}
+	}
+	if calls := readinessCalls.Load(); calls != 2 {
+		t.Fatalf("replacement reached prior-port readiness probe; calls=%d", calls)
 	}
 }
 
@@ -377,7 +399,7 @@ func TestEnsureLSPRegistered_ExistingDeadSupervisorOwnedRowSkipsScheduler(t *tes
 	}
 }
 
-func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesThroughSupervisor(t *testing.T) {
+func TestEnsureLSPRegistered_ExistingColdUnownedRowPromotesThroughSupervisor(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
@@ -401,7 +423,9 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesThroughSupervisor(t 
 	origReadiness := proxyReadinessFn
 	var readinessCalls atomic.Int32
 	proxyReadinessFn = func(port int, timeout time.Duration) error {
-		readinessCalls.Add(1)
+		if readinessCalls.Add(1) == 1 {
+			return errors.New("no legacy listener")
+		}
 		if port != 9242 {
 			t.Fatalf("readiness port = %d, want 9242", port)
 		}
@@ -456,8 +480,8 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesThroughSupervisor(t 
 	if calls := readinessCalls.Load(); calls != 2 {
 		t.Fatalf("readiness calls = %d, want ownership probe + post-reconcile wait", calls)
 	}
-	if calls := killCalls.Load(); calls != 1 {
-		t.Fatalf("kill calls = %d, want 1 to free the unowned ready port before reconcile", calls)
+	if calls := killCalls.Load(); calls != 0 {
+		t.Fatalf("promotion requested %d unowned kills", calls)
 	}
 	if calls := reconcileCalls.Load(); calls != 1 {
 		t.Fatalf("reconcile calls = %d, want 1", calls)
@@ -479,7 +503,7 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesThroughSupervisor(t 
 	}
 }
 
-func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesWhenSchedulerNotImplemented(t *testing.T) {
+func TestEnsureLSPRegistered_ExistingColdUnownedRowPromotesWhenSchedulerNotImplemented(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
@@ -507,7 +531,9 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesWhenSchedulerNotImpl
 	origReadiness := proxyReadinessFn
 	var readinessCalls atomic.Int32
 	proxyReadinessFn = func(port int, timeout time.Duration) error {
-		readinessCalls.Add(1)
+		if readinessCalls.Add(1) == 1 {
+			return errors.New("no legacy listener")
+		}
 		if port != 9242 {
 			t.Fatalf("readiness port = %d, want 9242", port)
 		}
@@ -559,8 +585,8 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesWhenSchedulerNotImpl
 	if calls := schedulerCalls.Load(); calls != 1 {
 		t.Fatalf("scheduler constructor calls = %d, want 1", calls)
 	}
-	if calls := killCalls.Load(); calls != 1 {
-		t.Fatalf("kill calls = %d, want 1 to free the unowned ready port before reconcile", calls)
+	if calls := killCalls.Load(); calls != 0 {
+		t.Fatalf("promotion requested %d unowned kills", calls)
 	}
 	if calls := readinessCalls.Load(); calls != 2 {
 		t.Fatalf("readiness calls = %d, want ownership probe + post-reconcile wait", calls)
@@ -582,7 +608,7 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowPromotesWhenSchedulerNotImpl
 	}
 }
 
-func TestEnsureLSPRegistered_ExistingReadyUnownedRowKillFailureAbortsPromotion(t *testing.T) {
+func TestEnsureLSPRegistered_ExistingReadyUnownedPortObservationFailureAbortsPromotion(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
@@ -611,16 +637,16 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowKillFailureAbortsPromotion(t
 	}
 	defer func() { proxyReadinessFn = origReadiness }()
 
-	origKill := killByPortFn
-	var killCalls atomic.Int32
-	killByPortFn = func(port int, timeout time.Duration) error {
-		killCalls.Add(1)
+	origProbe := stopPortPIDProbe
+	var probeCalls atomic.Int32
+	stopPortPIDProbe = func(port int) (int, bool, error) {
+		probeCalls.Add(1)
 		if port != 9242 {
 			t.Fatalf("kill port = %d, want 9242", port)
 		}
-		return fmt.Errorf("access denied killing port %d", port)
+		return 0, false, fmt.Errorf("access denied observing port %d", port)
 	}
-	defer func() { killByPortFn = origKill }()
+	defer func() { stopPortPIDProbe = origProbe }()
 
 	ws := t.TempDir()
 	canonical, err := CanonicalWorkspacePath(ws)
@@ -647,19 +673,19 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowKillFailureAbortsPromotion(t
 
 	_, err = NewAPI().EnsureLSPRegistered(context.Background(), wsKey, canonical, "python")
 	if err == nil {
-		t.Fatal("EnsureLSPRegistered returned nil error after live unowned port kill failed")
+		t.Fatal("EnsureLSPRegistered returned nil error after live unowned port observation failed")
 	}
-	if !strings.Contains(err.Error(), "kill legacy LSP proxy") {
-		t.Fatalf("error = %v, want kill legacy LSP proxy context", err)
+	if !strings.Contains(err.Error(), "access denied observing port") {
+		t.Fatalf("error = %v, want access denied observing port context", err)
 	}
-	if calls := killCalls.Load(); calls != 1 {
+	if calls := probeCalls.Load(); calls != 1 {
 		t.Fatalf("kill calls = %d, want 1", calls)
 	}
 	if calls := readinessCalls.Load(); calls != 1 {
 		t.Fatalf("readiness calls = %d, want only ownership probe before abort", calls)
 	}
 	if calls := reconcileCalls.Load(); calls != 0 {
-		t.Fatalf("reconcile calls = %d, want 0 after kill failure", calls)
+		t.Fatalf("reconcile calls = %d, want 0 after port observation failure", calls)
 	}
 	intentPath, err := DefaultSupervisorIntentPath()
 	if err != nil {
@@ -672,7 +698,7 @@ func TestEnsureLSPRegistered_ExistingReadyUnownedRowKillFailureAbortsPromotion(t
 	if intent != nil {
 		taskName := LSPIntentTaskNameForWorkspaceLanguage(wsKey, "python")
 		if row := intent.FindSupervisorDaemonByTaskName(taskName); row != nil {
-			t.Fatalf("supervisor intent row %s written despite kill failure: %+v", taskName, row)
+			t.Fatalf("supervisor intent row %s written despite port observation failure: %+v", taskName, row)
 		}
 	}
 }
@@ -886,73 +912,6 @@ func TestEnsureLSPRegistered_ExistingPromotionRollbackMatrix(t *testing.T) {
 	}
 }
 
-func TestEnsureLSPRegistered_KillFailureRunsPrearmedLegacyRestore(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
-
-	origScheduler := schedulerFactoryFn
-	schedulerFactoryFn = func() (scheduler.Scheduler, error) { return h.fakeSch, nil }
-	defer func() { schedulerFactoryFn = origScheduler }()
-
-	origReconcile := registerSupervisorReconcileFn
-	registerSupervisorReconcileFn = func(ctx context.Context, apply bool) (ReconcileResponse, error) {
-		t.Fatal("EnsureLSPRegistered must fail before supervisor reconcile")
-		return ReconcileResponse{}, nil
-	}
-	defer func() { registerSupervisorReconcileFn = origReconcile }()
-
-	origReadiness := proxyReadinessFn
-	proxyReadinessFn = func(port int, timeout time.Duration) error { return nil }
-	defer func() { proxyReadinessFn = origReadiness }()
-
-	origKill := killByPortFn
-	killByPortFn = func(port int, timeout time.Duration) error {
-		return fmt.Errorf("access denied killing port %d", port)
-	}
-	defer func() { killByPortFn = origKill }()
-
-	ws := t.TempDir()
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	wsKey := WorkspaceKey(canonical)
-	prior := WorkspaceEntry{
-		WorkspaceKey:  wsKey,
-		WorkspacePath: canonical,
-		Language:      "python",
-		Backend:       "mcp-language-server",
-		Port:          9242,
-		TaskName:      LSPTaskNameForWorkspaceLanguage(wsKey, "python"),
-		Lifecycle:     LifecycleActive,
-	}
-	reg := NewRegistry(h.regPath)
-	if err := reg.PutLSP(prior); err != nil {
-		t.Fatalf("PutLSP: %v", err)
-	}
-	if err := reg.Save(); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-	h.fakeSch.tasks[prior.TaskName] = true
-	h.fakeSch.xml[prior.TaskName] = []byte(`<Task name="` + prior.TaskName + `"/>`)
-
-	_, err = NewAPI().EnsureLSPRegistered(context.Background(), wsKey, canonical, "python")
-	if err == nil {
-		t.Fatal("expected kill failure")
-	}
-	if !strings.Contains(err.Error(), "kill legacy LSP proxy") {
-		t.Fatalf("error = %v, want kill legacy LSP proxy context", err)
-	}
-	if len(h.fakeSch.deleteNames) != 0 ||
-		!slices.Contains(h.fakeSch.importNames, prior.TaskName) ||
-		!slices.Contains(h.fakeSch.runNames, prior.TaskName) {
-		t.Fatalf("prearmed legacy restore did not run after possibly-partial kill failure: delete=%v import=%v run=%v",
-			h.fakeSch.deleteNames, h.fakeSch.importNames, h.fakeSch.runNames)
-	}
-}
-
 func TestEnsureLSPRegistered_ExistingDeadRowReconcilesAndWaitsForReady(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -1036,49 +995,73 @@ func TestEnsureLSPRegistered_ExistingDeadRowReconcilesAndWaitsForReady(t *testin
 }
 
 func TestEnsureLSPRegistered_NewRowRollbackMatrix(t *testing.T) {
-	h := newRegisterHarness(t)
-	defer h.restore()
-	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
-	defer restoreState()
+	probeErr := errors.New("indeterminate port observation")
+	for _, tc := range []struct {
+		name         string
+		probeErr     error
+		wantRetained bool
+	}{
+		{name: "proven vacancy permits rollback"},
+		{name: "unverified port retains registration", probeErr: probeErr, wantRetained: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
+			defer restoreState()
 
-	origReconcile := registerSupervisorReconcileFn
-	registerSupervisorReconcileFn = func(ctx context.Context, apply bool) (ReconcileResponse, error) {
-		if !apply {
-			t.Fatalf("EnsureLSPRegistered called reconcile with apply=false")
-		}
-		return ReconcileResponse{}, errors.New("induced reconcile failure before spawn")
-	}
-	defer func() { registerSupervisorReconcileFn = origReconcile }()
+			origReconcile, origProbe, origKill := registerSupervisorReconcileFn, stopPortPIDProbe, killByPortFn
+			t.Cleanup(func() {
+				registerSupervisorReconcileFn, stopPortPIDProbe, killByPortFn = origReconcile, origProbe, origKill
+			})
+			registerSupervisorReconcileFn = func(_ context.Context, apply bool) (ReconcileResponse, error) {
+				if !apply {
+					t.Fatal("ensure attempted reconcile without apply")
+				}
+				return ReconcileResponse{}, errors.New("induced reconcile failure")
+			}
+			probes := 0
+			stopPortPIDProbe = func(int) (int, bool, error) {
+				probes++
+				return 0, false, tc.probeErr
+			}
+			killByPortFn = func(port int, _ time.Duration) error {
+				t.Fatalf("rollback attempted a port-only kill on %d", port)
+				return nil
+			}
 
-	origKill := killByPortFn
-	var killed atomic.Int32
-	killByPortFn = func(port int, timeout time.Duration) error {
-		killed.Add(1)
-		return nil
-	}
-	defer func() { killByPortFn = origKill }()
-
-	ws := t.TempDir()
-	if err := os.WriteFile(filepath.Join(ws, "pyproject.toml"), []byte("[project]\n"), 0o600); err != nil {
-		t.Fatalf("touch marker: %v", err)
-	}
-	canonical, err := CanonicalWorkspacePath(ws)
-	if err != nil {
-		t.Fatalf("CanonicalWorkspacePath: %v", err)
-	}
-	_, err = NewAPI().EnsureLSPRegistered(context.Background(), WorkspaceKey(canonical), canonical, "python")
-	if err == nil {
-		t.Fatal("expected reconcile failure")
-	}
-	if got := killed.Load(); got != 1 {
-		t.Fatalf("rollback possible-proxy kill calls=%d, want 1 after reconcile attempt", got)
-	}
-	reg := NewRegistry(h.regPath)
-	if err := reg.Load(); err != nil {
-		t.Fatalf("load registry: %v", err)
-	}
-	if rows := reg.ListByWorkspaceLSP(WorkspaceKey(canonical)); len(rows) != 0 {
-		t.Fatalf("registry rows leaked after rollback: %+v", rows)
+			ws := t.TempDir()
+			if err := os.WriteFile(filepath.Join(ws, "pyproject.toml"), []byte("[project]\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			canonical, err := CanonicalWorkspacePath(ws)
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := WorkspaceKey(canonical)
+			_, err = NewAPI().EnsureLSPRegistered(context.Background(), key, canonical, "python")
+			if err == nil || (tc.probeErr != nil && !errors.Is(err, tc.probeErr)) || probes != 1 {
+				t.Fatalf("ensure error=%v probe calls=%d", err, probes)
+			}
+			reg := NewRegistry(h.regPath)
+			if err := reg.Load(); err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := reg.Get(key, "python"); ok != tc.wantRetained {
+				t.Fatalf("registry row retained=%v want=%v", ok, tc.wantRetained)
+			}
+			intentPath, err := DefaultSupervisorIntentPath()
+			if err != nil {
+				t.Fatal(err)
+			}
+			intent, err := ReadSupervisorIntent(intentPath)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				t.Fatal(err)
+			}
+			if retained := intent.FindSupervisorDaemonByTaskName(LSPIntentTaskNameForWorkspaceLanguage(key, "python")) != nil; retained != tc.wantRetained {
+				t.Fatalf("descriptor retained=%v want=%v", retained, tc.wantRetained)
+			}
+		})
 	}
 }
 
@@ -1351,4 +1334,111 @@ func TestEnsureLSPRegistered_AuditContractUnchanged(t *testing.T) {
 		}
 		assertNoWorkspaceRegistered(t, recorder)
 	})
+}
+
+func TestLSPRegistrationLeaseCallerProjectAdmission(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	restoreState := SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
+	defer restoreState()
+
+	canonical := projectBindingFixtureDir(t, filepath.Join(t.TempDir(), "project"))
+	key := WorkspaceKey(canonical)
+	reg := NewRegistry(h.regPath)
+
+	var reconcileCalls, readinessCalls int
+	oldReconcile := registerSupervisorReconcileFn
+	registerSupervisorReconcileFn = func(context.Context, bool) (ReconcileResponse, error) {
+		reconcileCalls++
+		return ReconcileResponse{}, nil
+	}
+	defer func() { registerSupervisorReconcileFn = oldReconcile }()
+
+	oldReadiness := proxyReadinessFn
+	proxyReadinessFn = func(int, time.Duration) error {
+		readinessCalls++
+		return nil
+	}
+	defer func() { proxyReadinessFn = oldReadiness }()
+
+	oldContended := contendedLSPReadiness
+	contendedLSPReadiness = func(ctx context.Context, port int, timeout time.Duration, _ map[string]struct{}) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return proxyReadinessFn(port, timeout)
+	}
+	defer func() { contendedLSPReadiness = oldContended }()
+	leaseKey := LSPRegistrationKey{WorkspaceKey: key, Language: "python"}
+	takeLease := func() *LSPRegistrationLease {
+		t.Helper()
+		lease, acquired, err := reg.TryLSPRegistrationLease(leaseKey)
+		if err != nil || !acquired || lease == nil {
+			t.Fatal("could not acquire the LSP registration lease")
+		}
+		return lease
+	}
+	release := func(lease *LSPRegistrationLease) {
+		t.Helper()
+		if err := lease.Release(); err != nil {
+			t.Fatal("could not release the LSP registration lease")
+		}
+	}
+
+	lease := takeLease()
+	defer release(lease)
+
+	api := NewAPI()
+	ctx := context.Background()
+	if _, err := api.RegisterLSPProject(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("RegisterLSPProject must report a busy lease with no row")
+	}
+	if _, err := api.EnsureLSPRegistered(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("EnsureLSPRegistered must report a busy lease with no row")
+	}
+
+	canceled, cancel := context.WithTimeout(ctx, time.Minute)
+	cancel()
+	if _, err := api.RegisterLSPProject(canceled, key, canonical, "python"); !errors.Is(err, context.Canceled) {
+		t.Fatal("RegisterLSPProject must propagate cancellation")
+	}
+	if _, err := api.EnsureLSPRegistered(canceled, key, canonical, "python"); !errors.Is(err, context.Canceled) {
+		t.Fatal("EnsureLSPRegistered must propagate cancellation")
+	}
+	if reconcileCalls != 0 {
+		t.Fatalf("calls with no row reconciled %d times; want 0", reconcileCalls)
+	}
+
+	release(lease)
+	seeded, err := api.RegisterLSPProject(ctx, key, canonical, "python")
+	if err != nil {
+		t.Fatal("could not seed a ready LSP registration")
+	}
+	if seeded.ProjectSelector == "" || seeded.LSPRegistrationID == "" {
+		t.Fatal("seeded registration lacks a project selector or registration ID")
+	}
+	if reconcileCalls == 0 || readinessCalls == 0 {
+		t.Fatal("seeding did not exercise reconciliation and readiness")
+	}
+
+	held := takeLease()
+	defer release(held)
+	before := reconcileCalls
+
+	got, err := api.EnsureLSPRegistered(ctx, key, canonical, "python")
+	if err != nil {
+		t.Fatal("EnsureLSPRegistered must succeed for the ready row while the lease is held")
+	}
+	if got.ProjectSelector != seeded.ProjectSelector || got.LSPRegistrationID != seeded.LSPRegistrationID {
+		t.Fatal("EnsureLSPRegistered did not return the seeded scoped registration")
+	}
+	if reconcileCalls != before {
+		t.Fatal("EnsureLSPRegistered reconciled despite the ready row")
+	}
+	if _, err := api.RegisterLSPProject(ctx, key, canonical, "python"); !errors.Is(err, ErrLSPRegistrationBusy) {
+		t.Fatal("RegisterLSPProject must report a busy lease even with a ready row")
+	}
+	if reconcileCalls != before {
+		t.Fatal("RegisterLSPProject reconciled while the lease was held")
+	}
 }

@@ -21,6 +21,7 @@ import (
 type retainedGenerationHeldFake struct {
 	pid            int
 	verifyCalls    int
+	waitCalls      int
 	closeCalls     int
 	terminateCalls int
 	verifyErr      error
@@ -36,6 +37,13 @@ func (f *retainedGenerationHeldFake) Terminate() (bool, error) {
 	return false, errors.New("retained-generation recovery must never terminate")
 }
 func (f *retainedGenerationHeldFake) Close() error { f.closeCalls++; return nil }
+func (f *retainedGenerationHeldFake) WaitExit(ctx context.Context) (process.HeldPIDExitResult, error) {
+	f.waitCalls++
+	if err := ctx.Err(); err != nil {
+		return process.HeldPIDExitResult{}, err
+	}
+	return process.HeldPIDExitResult{Exited: true, ExitCodeAvailable: true}, nil
+}
 
 type retainedGenerationRunFixture struct {
 	txn          *WindowsProductTxn
@@ -167,8 +175,8 @@ func TestRetainedGenerationPortPopulationAtomic(t *testing.T) {
 	if err := f.run(t, lifecycle); err != nil {
 		t.Fatalf("retained mixed-population upgrade: %v", err)
 	}
-	if f.observeCall != 2 || f.held.verifyCalls != 1 || f.held.closeCalls != 1 || f.held.terminateCalls != 0 || strings.Join(f.sendCalls, ",") != "quiesce-timers,exit" || f.waitLock != 1 || f.verifyPorts != 1 || f.publishCalls != 1 {
-		t.Fatalf("retained lifecycle observe=%d verify=%d close=%d terminate=%d send=%v wait=%d ports=%d publish=%d", f.observeCall, f.held.verifyCalls, f.held.closeCalls, f.held.terminateCalls, f.sendCalls, f.waitLock, f.verifyPorts, f.publishCalls)
+	if f.observeCall != 2 || f.held.verifyCalls != 1 || f.held.waitCalls != 1 || f.held.closeCalls != 1 || f.held.terminateCalls != 0 || strings.Join(f.sendCalls, ",") != "quiesce-timers,exit" || f.waitLock != 1 || f.verifyPorts != 1 || f.publishCalls != 1 {
+		t.Fatalf("retained lifecycle observe=%d verify=%d exit-wait=%d close=%d terminate=%d send=%v wait=%d ports=%d publish=%d", f.observeCall, f.held.verifyCalls, f.held.waitCalls, f.held.closeCalls, f.held.terminateCalls, f.sendCalls, f.waitLock, f.verifyPorts, f.publishCalls)
 	}
 	if f.lastEvent.ReasonID != "retained-generation-gracefully-settled" || !validLowerHexSHA256(f.lastEvent.ObservationSHA256) || len(f.lastEvent.Ports) != 3 {
 		t.Fatalf("settled event=%+v", f.lastEvent)
@@ -383,6 +391,7 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 	}
 	parents := map[int]int{88: 77, 99: 77}
 	portPIDs := map[int]int{9124: 88, 9125: 99}
+	snapshotCalls := 0
 	observation, err := observeRetainedGenerationWithDeps(context.Background(), t.TempDir(), canonical, windowless, frozen, retainedGenerationObservationDeps{
 		TrySupervisorAbsent: func(string) (bool, error) { return false, nil },
 		ReadSupervisorOwner: func(string) (api.SupervisorLockOwner, error) {
@@ -393,9 +402,9 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 		ConfirmGUIAbsent:    func(context.Context, string) error { return nil },
 		HandleIdentity:      func(pid int) (process.PIDHandleIdentity, error) { return handleIdentities[pid], nil },
 		ParentPID:           func(pid int) (int, error) { return parents[pid], nil },
-		PortOwner: func(_ context.Context, port int) (int, bool, error) {
-			pid, ok := portPIDs[port]
-			return pid, ok, nil
+		PortSnapshot: func(context.Context) (map[int]int, error) {
+			snapshotCalls++
+			return portPIDs, nil
 		},
 		CurrentPairReceipt: func(string) (windowsProductPreimageV1, error) {
 			return windowsProductPreimageV1{Present: true, SHA256: strings.Repeat("e", 64)}, nil
@@ -404,6 +413,9 @@ func TestObserveRetainedGenerationClassifiesCompleteMixedPartition(t *testing.T)
 	})
 	if err != nil {
 		t.Fatalf("observe mixed retained generation: %v", err)
+	}
+	if snapshotCalls != 1 {
+		t.Fatalf("retained generation queried the listener table %d times", snapshotCalls)
 	}
 	if observation == nil || observation.SupervisorPID != 77 || !samePath(observation.SupervisorImagePath, retained) || len(observation.Ports) != 3 {
 		t.Fatalf("observation=%+v", observation)
@@ -450,8 +462,8 @@ func TestObserveRetainedGenerationRequiresPreciseChildStartIdentity(t *testing.T
 				return childHandle, childHandleErr
 			},
 			ParentPID: func(int) (int, error) { return 1001, nil },
-			PortOwner: func(context.Context, int) (int, bool, error) {
-				return 1002, true, nil
+			PortSnapshot: func(context.Context) (map[int]int, error) {
+				return map[int]int{9124: 1002}, nil
 			},
 			CurrentPairReceipt: func(string) (windowsProductPreimageV1, error) {
 				return windowsProductPreimageV1{Present: true, SHA256: strings.Repeat("a", 64)}, nil

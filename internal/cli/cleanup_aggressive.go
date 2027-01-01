@@ -100,24 +100,17 @@ retain the existing empty-result behavior.`,
 			if err != nil {
 				return err
 			}
-			killedN, skippedN := 0, 0
-			for _, o := range killed {
-				if o.KillErr != "" {
-					skippedN++
-				} else {
-					killedN++
-				}
-			}
+			summary := api.SummarizeCleanup(killed)
 			printAggressiveCandidates(cmd, killed)
-			fmt.Fprintf(cmd.OutOrStdout(), "\nkilled: %d · skipped: %d · total: %d\n",
-				killedN, skippedN, len(killed))
+			fmt.Fprintf(cmd.OutOrStdout(), "\nkilled: %d · skipped: %d · unconfirmed: %d · total: %d · settlement complete: %t\n",
+				summary.Killed, summary.Skipped, summary.Unconfirmed, len(killed), summary.SettlementComplete)
 			for _, o := range killed {
 				if o.KillErr != "" {
 					fmt.Fprintf(cmd.OutOrStderr(), "  x PID %d: %s\n", o.PID, o.KillErr)
 				}
 			}
 
-			emitAggressiveCleanupAuditEvent(cmd, opts, len(killed), killedN, includeClasses, computedToken)
+			emitAggressiveCleanupAuditEvent(cmd, opts, len(killed), summary.Killed, includeClasses, computedToken)
 			return nil
 		},
 	}

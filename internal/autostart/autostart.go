@@ -47,6 +47,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"mcp-local-hub/internal/scheduler"
 	"mcp-local-hub/internal/supervisorowner"
 )
 
@@ -142,6 +143,17 @@ func (s State) String() string {
 	}
 }
 
+// OwnerStartRequestOption selects additional guarded owner request behavior.
+type OwnerStartRequestOption uint8
+
+// OwnerStartUnlessActive starts a verified Ready Windows GUI task or reports
+// ErrOwnerAlreadyStarting for an already queued or running task.
+const OwnerStartUnlessActive OwnerStartRequestOption = 1
+
+// ErrOwnerAlreadyStarting reports that the verified GUI owner task already has
+// a queued or running instance. The caller can proceed with owner observation.
+var ErrOwnerAlreadyStarting = scheduler.ErrTaskAlreadyStarting
+
 // Options carry per-call inputs the Backend honors during Enable/Status.
 // Disable takes no options because the shim is identified solely by its
 // canonical (per-OS) name.
@@ -183,11 +195,15 @@ type Backend interface {
 	// prior shim so a stale entry never lingers.
 	Enable(opts Options) error
 
-	// Disable removes the autostart shim. Idempotent: returns nil
-	// when there is nothing installed. The shim's stop side-effects
-	// (Task Scheduler /End, systemctl --user stop, launchctl bootout)
+	// Disable removes the autostart shim. On Windows and macOS it is
+	// idempotent: returns nil when there is nothing installed. The shim's
+	// stop side-effects (Task Scheduler /End, launchctl bootout)
 	// are best-effort — Disable does NOT fail when the supervisor
 	// process is already dead.
+	//
+	// On Linux, stop must succeed before disabling the unit or removing its
+	// file. A stop refusal is a no-op only when absence is confirmed. Success
+	// also requires observing absence after removal.
 	Disable() error
 
 	// Status reports the current State. opts.StrictMode + opts.MCPHubPath

@@ -158,12 +158,16 @@ type AdoptExecutionResultV1 struct {
 
 const codexGlobalWriteTargetDisplay = "codex global config"
 
-var (
+type adoptSentinelError string
+
+func (e adoptSentinelError) Error() string { return string(e) }
+
+const (
 	// These input errors contain no caller-supplied duration or private data.
-	ErrCodexSharedStdioActionBudgetRequired = errors.New("H6_ACTION_BUDGET_REQUIRED: supply --action-timeout with a positive Go duration or a finite action context")
-	ErrCodexSharedStdioActionBudgetInvalid  = errors.New("H6_ACTION_BUDGET_INVALID: action timeout must be a positive Go duration")
-	ErrProjectAdoptSourcePreimageUnexpected = errors.New("PROJECT_ADOPT_SOURCE_PREIMAGE_UNEXPECTED")
-	ErrProjectAdoptRepeatStateInconsistent  = errors.New("PROJECT_ADOPT_REPEAT_STATE_INCONSISTENT")
+	ErrCodexSharedStdioActionBudgetRequired adoptSentinelError = "H6_ACTION_BUDGET_REQUIRED: supply --action-timeout with a positive Go duration or a finite action context"
+	ErrCodexSharedStdioActionBudgetInvalid  adoptSentinelError = "H6_ACTION_BUDGET_INVALID: action timeout must be a positive Go duration"
+	ErrProjectAdoptSourcePreimageUnexpected adoptSentinelError = "PROJECT_ADOPT_SOURCE_PREIMAGE_UNEXPECTED"
+	ErrProjectAdoptRepeatStateInconsistent  adoptSentinelError = "PROJECT_ADOPT_REPEAT_STATE_INCONSISTENT"
 )
 
 // ResolveCodexSharedStdioActionContext is the sole action-duration input owner.
@@ -209,7 +213,7 @@ func (opts ExecuteAdoptOpts) install(ctx context.Context, a *API, installOpts In
 	if opts.installFn != nil {
 		return opts.installFn(ctx, a, installOpts)
 	}
-	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil, nil)
+	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil, nil, nil)
 }
 
 // AdoptStageError is the closed transaction outcome returned by the apply
@@ -850,13 +854,7 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 	if opts.result != nil {
 		opts.result.MCPProtocolCompatibilityProfile = plan.MCPProtocolCompatibilityProfile
 	}
-	// Step 0a — best-effort reap of stale CROSS-manifest `adopting` orphans (a
-	// prior adopt that hard-crashed between capture and promote/abort left an
-	// owner-only, secret-bearing snapshot with no reaper). NON-FATAL: a GC failure
-	// must never block a fresh adopt (design "Orphan lifecycle" (b)); the
-	// same-manifest UPSERT in captureAdoptProvenance is the complement.
-	_, _ = gcOrphanedAdoptingProvenanceFn(adoptOrphanGCThreshold)
-	// Step 0b — acquire the per-manifest adopt LEASE (design r2 Signal 1). Held
+	// Step 0 — acquire the per-manifest adopt LEASE (design r2 Signal 1). Held
 	// (flock) across capture -> Install -> promote / abort so no concurrent
 	// same-manifest adopt or reaper can touch this adopt's `adopting` row (claim 16):
 	// a reaper that cannot TryLock the lease skips; a second same-manifest adopt
@@ -886,6 +884,15 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 	providerManagedInstalled := false
 	var providerRec *AdoptProvenanceRecord
 	transactionErr := func() error {
+		if !plan.alreadyAdopted {
+			if err := admitInstallAttemptLeaseHeld(actionCtx, plan.ManifestName, "", "", nil); err != nil {
+				stage = "install-admission"
+				return err
+			}
+		}
+		// Reap stale cross-manifest rows only after admission. The reaper
+		// skips any row whose per-manifest lease is already held.
+		_, _ = gcOrphanedAdoptingProvenanceFn(adoptOrphanGCThreshold)
 		if plan.providerSource != nil {
 			var providerErr error
 			providerState, providerErr = resolveProviderExecutionState(plan, opts.providerDeps.source)
@@ -1009,6 +1016,14 @@ func (a *API) ExecuteAdoptWithOpts(plan *AdoptPlan, w io.Writer, opts ExecuteAdo
 			return fmt.Errorf("adopt: resolve manifest root: %w", manifestDirErr)
 		}
 		if err := a.manifestCreateInWithAdoptLeaseHeld(manifestDir, plan.ManifestName, plan.ManifestYAML); err != nil {
+			var published *ManifestCreatedError
+			if errors.As(err, &published) {
+				// The manifest already references the routed keys. Keep the adopting
+				// record and provider recovery state without proceeding to Install.
+				providerManagedInstalled = plan.providerSource != nil
+				commitState = "committed_unverified"
+				return fmt.Errorf("adopt manifest published; provenance and routed vault keys preserved for recovery: %w", err)
+			}
 			abortNote := ""
 			if plan.providerSource == nil {
 				abortNote = abortProvenanceNote(abortAdoptProvenance(rec))
@@ -1466,18 +1481,14 @@ func (a *API) buildProjectAdoptRepeatPlan(opts AdoptOpts, rec *AdoptProvenanceRe
 	if err != nil || projectEntry == nil || projectEntry.Disabled {
 		return nil, ErrProjectAdoptRepeatStateInconsistent
 	}
+	bindingIndex := slices.IndexFunc(bindings, func(binding config.ClientBinding) bool { return binding.Client == "codex-cli" })
 	var projectBinding config.ClientBinding
-	foundBinding := false
-	for _, binding := range bindings {
-		if binding.Client == "codex-cli" {
-			projectBinding = binding
-			foundBinding = true
-			break
-		}
+	if bindingIndex >= 0 {
+		projectBinding = bindings[bindingIndex]
 	}
 	expected := &config.ServerManifest{Name: rec.ManifestName, Daemons: []config.DaemonSpec{{Name: adoptDefaultDaemonName, Port: rec.Port}}}
 	matched, _ := liveEntryMatchesManifestBinding(projectEntry, rec.SourceEntryName, projectBinding, expected)
-	if !foundBinding || !matched {
+	if bindingIndex < 0 || !matched {
 		return nil, ErrProjectAdoptRepeatStateInconsistent
 	}
 	projectClient, ok := clientRecords["codex-cli"]

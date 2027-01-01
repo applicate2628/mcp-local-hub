@@ -73,29 +73,7 @@ func newStateFileReadError(category StateFileReadErrorCategory, operation, compo
 // close. Call this before any caller wrapping, without traversing error graphs.
 func stateReadBeneathRootAbsent(err error) bool {
 	readErr, direct := err.(*StateFileReadError)
-	if !direct || readErr == nil || readErr.Category != StateFileReadErrorUnsafeObjectOrIO {
-		return false
-	}
-	switch readErr.Operation {
-	case "open-root", "open-component", "open-final":
-		return stateReadOpenCauseIsNotExist(readErr.Cause)
-	default:
-		return false
-	}
-}
-
-// completeStateReadClose retains the primary category and all native causes,
-// but never releases bytes when an owned close is unconfirmed.
-func completeStateReadClose(result []byte, primary error, operation, component string, closeErr error) ([]byte, error) {
-	if closeErr == nil {
-		return result, primary
-	}
-	zeroStateSecretBytes(result)
-	failure := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, operation, component, closeErr)
-	if primary == nil {
-		return nil, failure
-	}
-	return nil, errors.Join(primary, failure)
+	return direct && readErr.Is(os.ErrNotExist)
 }
 
 // A mixed read/cleanup outcome is never proof of absence. Forward diagnostic

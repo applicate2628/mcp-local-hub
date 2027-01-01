@@ -17,9 +17,11 @@ type lspRouterCLIAPI interface {
 	LSPRouterClientStatuses(api.LSPClientRouterOpts) ([]api.LSPRouterClientStatus, error)
 }
 
-var newLSPRouterCLIAPI = func() lspRouterCLIAPI { return api.NewAPI() }
-
 func newLSPRouterCmdReal() *cobra.Command {
+	return newLSPRouterCmdWithAPI(func() lspRouterCLIAPI { return api.NewAPI() })
+}
+
+func newLSPRouterCmdWithAPI(newAPI func() lspRouterCLIAPI) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "lsp-router",
 		Short: "Manage shared LSP router entries in MCP client configs",
@@ -32,57 +34,59 @@ runs will skip disabled clients. Enabling clears the opt-out and forces the
 requested present client back into the ensure pass so its router entries are
 restored even when disable removed its prior opt-in evidence.`,
 	}
-	root.AddCommand(newLSPRouterDisableCmd())
-	root.AddCommand(newLSPRouterEnableCmd())
-	root.AddCommand(newLSPRouterStatusCmd())
+	root.AddCommand(
+		newLSPRouterDisableCmd(newAPI),
+		newLSPRouterEnableCmd(newAPI),
+		newLSPRouterStatusCmd(newAPI),
+	)
 	return root
 }
 
-func newLSPRouterDisableCmd() *cobra.Command {
+func newLSPRouterDisableCmd(newAPI func() lspRouterCLIAPI) *cobra.Command {
 	var clientName string
 	c := &cobra.Command{
 		Use:   "disable --client <name>",
 		Short: "Disable shared LSP router maintenance for one client",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runLSPRouterDisable(cmd, clientName)
+			return runLSPRouterDisable(cmd, clientName, newAPI)
 		},
 	}
 	c.Flags().StringVar(&clientName, "client", "", "supported client id to disable")
 	return c
 }
 
-func newLSPRouterEnableCmd() *cobra.Command {
+func newLSPRouterEnableCmd(newAPI func() lspRouterCLIAPI) *cobra.Command {
 	var clientName string
 	c := &cobra.Command{
 		Use:   "enable --client <name>",
 		Short: "Enable shared LSP router maintenance for one client",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runLSPRouterEnable(cmd, clientName)
+			return runLSPRouterEnable(cmd, clientName, newAPI)
 		},
 	}
 	c.Flags().StringVar(&clientName, "client", "", "supported client id to enable")
 	return c
 }
 
-func newLSPRouterStatusCmd() *cobra.Command {
+func newLSPRouterStatusCmd(newAPI func() lspRouterCLIAPI) *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show disabled clients and current router entry presence",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runLSPRouterStatus(cmd)
+			return runLSPRouterStatus(cmd, newAPI)
 		},
 	}
 }
 
-func runLSPRouterDisable(cmd *cobra.Command, rawClient string) error {
+func runLSPRouterDisable(cmd *cobra.Command, rawClient string, newAPI func() lspRouterCLIAPI) error {
 	clientName, err := validateLSPRouterClientName(rawClient)
 	if err != nil {
 		return err
 	}
-	a := newLSPRouterCLIAPI()
+	a := newAPI()
 	report, err := a.DisableLSPRouterClient(clientName, api.LSPClientRouterOpts{})
 	if report == nil {
 		return err
@@ -98,12 +102,12 @@ func runLSPRouterDisable(cmd *cobra.Command, rawClient string) error {
 	return nil
 }
 
-func runLSPRouterEnable(cmd *cobra.Command, rawClient string) error {
+func runLSPRouterEnable(cmd *cobra.Command, rawClient string, newAPI func() lspRouterCLIAPI) error {
 	clientName, err := validateLSPRouterClientName(rawClient)
 	if err != nil {
 		return err
 	}
-	a := newLSPRouterCLIAPI()
+	a := newAPI()
 	report, err := a.EnableLSPRouterClient(clientName, api.LSPClientRouterOpts{})
 	if report == nil {
 		return err
@@ -119,8 +123,8 @@ func runLSPRouterEnable(cmd *cobra.Command, rawClient string) error {
 	return nil
 }
 
-func runLSPRouterStatus(cmd *cobra.Command) error {
-	a := newLSPRouterCLIAPI()
+func runLSPRouterStatus(cmd *cobra.Command, newAPI func() lspRouterCLIAPI) error {
+	a := newAPI()
 	disabled, err := a.LSPRouterDisabledClientSet()
 	if err != nil {
 		return err

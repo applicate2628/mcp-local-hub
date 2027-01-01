@@ -34,6 +34,21 @@ func validMCPFrontRouteActivationReport() *mcpFrontReconcileReport {
 	return report
 }
 
+func validMCPFrontOwnedRouteActivationReport(t *testing.T) *mcpFrontReconcileReport {
+	t.Helper()
+	report := validMCPFrontRouteActivationReport()
+	report.Version = mcpFrontReconcileVersion6
+	activation := report.RouteActivation
+	source := api.BuildBuiltinRouteDaemon("mcphub.exe", activation.FromEpoch.Port)
+	destination := api.BuildBuiltinRouteDaemon("mcphub.exe", activation.ToEpoch.Port)
+	binding, err := newMCPFrontRouteDescriptorBinding(&source, &destination, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	activation.Descriptors = binding
+	return report
+}
+
 func cloneMCPFrontReportForRecoveryTest(t *testing.T, report *mcpFrontReconcileReport) *mcpFrontReconcileReport {
 	t.Helper()
 	raw, err := json.Marshal(report)
@@ -141,7 +156,7 @@ func TestMCPFrontRouteActivation_NormalAdmissionReplacesPhase(t *testing.T) {
 }
 
 func TestRecoverMCPFrontRouteActivationLocked_RestoresAndClearsAfterProof(t *testing.T) {
-	current := validMCPFrontRouteActivationReport()
+	current := validMCPFrontOwnedRouteActivationReport(t)
 	from := current.RouteActivation.FromEpoch
 	to := current.RouteActivation.ToEpoch
 	var order []string
@@ -198,7 +213,7 @@ func TestRecoverMCPFrontRouteActivationLocked_RestoresAndClearsAfterProof(t *tes
 }
 
 func TestRecoverMCPFrontRouteActivationLocked_NoPhaseDoesNotUndoCompletion(t *testing.T) {
-	report := validMCPFrontRouteActivationReport()
+	report := validMCPFrontOwnedRouteActivationReport(t)
 	report.RouteActivation = nil
 	ops := mcpFrontRouteActivationRecoveryOps{
 		readReport: func(string) (*mcpFrontReconcileReport, error) {
@@ -241,7 +256,7 @@ func TestRecoverMCPFrontRouteActivationLocked_FailuresRetainPhase(t *testing.T) 
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			current := validMCPFrontRouteActivationReport()
+			current := validMCPFrontOwnedRouteActivationReport(t)
 			if tc.mutate != nil {
 				tc.mutate(current)
 			}
@@ -292,7 +307,7 @@ func TestRecoverMCPFrontRouteActivationLocked_FailuresRetainPhase(t *testing.T) 
 }
 
 func TestRecoverMCPFrontRouteActivation_EmitsStableFailureAndRetainsPhase(t *testing.T) {
-	current := validMCPFrontRouteActivationReport()
+	current := validMCPFrontOwnedRouteActivationReport(t)
 	from := current.RouteActivation.FromEpoch
 	var events []api.SupervisorEvent
 	released := false
@@ -339,7 +354,7 @@ func TestRecoverMCPFrontRouteActivation_WaitsForCLITransactionLock(t *testing.T)
 	if err != nil {
 		t.Fatalf("hold CLI transaction lock: %v", err)
 	}
-	current := validMCPFrontRouteActivationReport()
+	current := validMCPFrontOwnedRouteActivationReport(t)
 	from := current.RouteActivation.FromEpoch
 	projected := make(chan struct{}, 1)
 	ops := mcpFrontRouteActivationRecoveryOps{
@@ -579,6 +594,7 @@ func TestMCPFrontGenerationAdmission_CrashWindowsFinalizeBeforeCompositionRootCa
 			// Retain one valid generation-1 Serena row so the composition root
 			// reaches BOTH injected client owners after the admission is clear.
 			report := newV3RollbackRecord(t, reportPath, from.Port, "claude-code")
+			report.Version = mcpFrontReconcileVersion5
 			report.Generation = to.Generation
 			report.ActivePlan.Generation = to.Generation
 			report.ActivePlan.Port = to.Port
@@ -795,4 +811,32 @@ func TestMCPFrontGenerationAdmission_V3MissingPortMigrationUsesJournalOnly(t *te
 			t.Fatalf("bound=%+v verify=%d preflight=%d transition=%d err=%v", bound, verified, preflighted, transitioned, err)
 		}
 	})
+}
+
+func TestMCPFrontRouteActivation_V6RequiresCompleteEvidence(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		mutate func(*mcpFrontReconcileReport)
+	}{
+		{"missing binding", func(r *mcpFrontReconcileReport) { r.RouteActivation.Descriptors = nil }},
+		{"missing source", func(r *mcpFrontReconcileReport) { r.RouteActivation.Descriptors.Source = "" }},
+		{"invalid destination", func(r *mcpFrontReconcileReport) { r.RouteActivation.Descriptors.Destination = "abc" }},
+		{"observation as projection", func(r *mcpFrontReconcileReport) {
+			r.RouteActivation.Descriptors.Mode = mcpFrontRouteObserved
+			r.RouteActivation.Descriptors.Source = ""
+		}},
+		{"binding on legacy version", func(r *mcpFrontReconcileReport) { r.Version = mcpFrontReconcileVersion5 }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			report := validMCPFrontOwnedRouteActivationReport(t)
+			path := filepath.Join(apitest.HardenedTempDir(t), "report.json")
+			test.mutate(report)
+			if err := writeMCPFrontReconcileReport(path, report); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := readMCPFrontReconcileReport(path); err == nil {
+				t.Fatal("malformed durable evidence was accepted")
+			}
+		})
+	}
 }

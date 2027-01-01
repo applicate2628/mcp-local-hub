@@ -480,3 +480,174 @@ func TestResolveWatcherDaemonIntent_FailClosedContract(t *testing.T) {
 		})
 	}
 }
+
+func TestIntentWatcherKeepsWriteMadeDuringReloadPending(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "supervisor-intent.json")
+	const before = "before"
+	const first = "first observed change"
+	const second = "second write occurred in callback"
+	if err := os.WriteFile(path, []byte(before), 0600); err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan string, 4)
+	errCh := make(chan error, 1)
+	w := NewIntentWatcher(dir, 20*time.Millisecond, func() {
+		b, err := os.ReadFile(path)
+		if err == nil && string(b) == first {
+			err = os.WriteFile(path, []byte(second), 0600)
+		}
+		if err != nil {
+			select {
+			case errCh <- err:
+			default:
+			}
+			return
+		}
+		select {
+		case seen <- string(b):
+		default:
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		w.Run(ctx)
+		close(done)
+	}()
+	t.Cleanup(func() { cancel(); <-done })
+	// Match the existing loop-level watcher fixtures: establish quiet
+	// baseline before the first write. Different sizes also guard mtime.
+	time.Sleep(150 * time.Millisecond)
+	if err := os.WriteFile(path, []byte(first), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{first, second} {
+		select {
+		case err := <-errCh:
+			t.Fatal(err)
+		case got := <-seen:
+			if got != want {
+				t.Fatalf("consumed %q, want %q", got, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("watcher silently acknowledged unread generation %q", want)
+		}
+	}
+}
+
+func TestIntentWatcherRetriesUnacknowledgedReadWithoutAnotherWrite(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, watchedIntentFiles[0])
+	if err := os.WriteFile(path, []byte("before"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	attempts := 0
+	w := newAcknowledgingIntentWatcher(dir, time.Hour, func() bool {
+		attempts++
+		return attempts > 1
+	})
+	w.snapshotMtimes()
+	if err := os.WriteFile(path, []byte("changed data"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	w.poll(ctx)
+	if attempts != 1 || !w.detectChange() {
+		t.Fatalf("failed reload acknowledged content: attempts=%d pending=%t", attempts, w.detectChange())
+	}
+	w.poll(ctx)
+	w.poll(ctx)
+	if attempts != 2 || w.detectChange() {
+		t.Fatalf("retry did not settle at one accepted reload: attempts=%d pending=%t", attempts, w.detectChange())
+	}
+}
+
+func TestIntentWatcherKeepsWriteBetweenStartupLoadAndLaunchPending(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, watchedIntentFiles[0])
+	if err := os.WriteFile(path, []byte("startup"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	baseline := observeIntentWatchFiles(dir)
+	if baseline == nil {
+		t.Fatal("missing startup observation")
+	}
+	if err := os.WriteFile(path, []byte("changed after startup load"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ch := make(chan struct{}, 1)
+	w := newAcknowledgingIntentWatcher(dir, 20*time.Millisecond, func() bool {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+		return true
+	})
+	w.primed, w.last = true, baseline
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { w.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	select {
+	case <-ch:
+	case <-time.After(time.Second):
+		t.Fatal("watcher launch acknowledged the write without a reload")
+	}
+}
+
+func TestIntentWatcherDetectsReplaceWithUnchangedSizeAndMtime(t *testing.T) {
+	dir := t.TempDir()
+	name := filepath.Join(dir, watchedIntentFiles[0])
+	replacement := filepath.Join(dir, "next-intent.json")
+	oldBytes := []byte(`{"version":1,"daemons":[],"strict_mode":false}`)
+	newBytes := []byte(`{"version":1,"daemons":[],"strict_mode":true }`)
+	if len(oldBytes) != len(newBytes) {
+		t.Fatal("fixture contents must have the same size")
+	}
+	stamp := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for path, data := range map[string][]byte{name: oldBytes, replacement: newBytes} {
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var observed []byte
+	reloads := 0
+	w := newAcknowledgingIntentWatcher(dir, time.Hour, func() bool {
+		reloads++
+		got, err := os.ReadFile(name)
+		if err != nil {
+			t.Errorf("read replacement during callback: %v", err)
+			return false
+		}
+		observed = got
+		return true
+	})
+	w.snapshotMtimes()
+	w.poll(context.Background())
+	if reloads != 0 {
+		t.Fatalf("unchanged initial intent unexpectedly reloaded %d times", reloads)
+	}
+	if err := os.Rename(replacement, name); err != nil {
+		t.Fatalf("replace owned fixture: %v", err)
+	}
+	after, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
+		t.Fatal("replacement must preserve mtime and size")
+	}
+	w.poll(context.Background())
+	w.poll(context.Background())
+	if reloads != 1 || string(observed) != string(newBytes) {
+		t.Errorf("same-size same-mtime replacement was not consumed exactly once: reloads=%d", reloads)
+	}
+}

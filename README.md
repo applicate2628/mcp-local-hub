@@ -47,6 +47,25 @@ Reload the MCP configuration in Codex CLI and check that its Memory tools are av
 
 Default and optional client bindings depend on the server manifest. Claude Code and Codex CLI are the usual default targets. Pass `--clients` when you want an explicit subset; use [client setup](INSTALL.md#per-client-notes) and the preview to check the exact entry.
 
+For local data and circuit analysis, see [HDF5, KiCad and ngspice setup on Windows](docs/scientific-providers.md).
+
+### Connect CBuild and language tools to a project
+
+Use a Hub build that includes project routing and a workspace registered for the selected language. With the Hub router and CBuild daemon ready, run this from the project directory to print the project-scoped MCP URLs:
+
+~~~powershell
+mcphub workspace endpoints --language clangd
+~~~
+
+Use the JSON URLs in the project's configuration for your MCP client. For Codex, preview and explicitly create a project profile:
+
+~~~powershell
+mcphub workspace codex-profile --language clangd
+mcphub workspace codex-profile --language clangd --apply
+~~~
+
+If the project already has a `.codex/config.toml` with different contents, review the preview and update the affected entries yourself. Trust the project in Codex and open a session there to load its configuration. See the [CLI reference](docs/cli-reference.md#project-endpoints-and-codex-profiles) for command options and [Codex project routing](docs/superpowers/specs/2026-12-28-codex-project-routing.md) for registration migration and routing limits.
+
 ## CLI surface
 
 | Command | Use |
@@ -119,12 +138,15 @@ The npm instructions apply to the published package. This matrix describes the f
 | GUI dashboard | ⚠ Preview | Local dashboard and server controls. |
 | GUI logs viewer | ⚠ Preview | View and follow server logs. |
 | Workspace-scoped LSP lazy proxies | ⚠ Preview | Workspace registration and on-demand language-server startup. |
+| Project-scoped MCP endpoints | ⚠ Preview | Discovers CBuild and language server URLs for a registered workspace and can create a Codex project profile. |
 | Encrypted secrets vault | ⚠ Preview | Encrypted storage for server credentials. |
 | Local manifest authoring | ⚠ Preview | Create and import local server configurations. |
 | Backups, rollback and migration | ⚠ Preview | Client configuration backups and explicit restore and migration commands. |
 | Per-server HTTP API | ⚠ Preview | Managed servers expose a local MCP endpoint. |
 | Unified health and status | ⚠ Preview | Dashboard view of managed-server state. |
 | Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
+| HFSS saved-source query | ⚠ Preview | Reads saved declarations from an owned project copy with AEDT 2021 R2. Live solver qualification is pending. |
+| HFSS saved export port metadata (`hfss_port_info`) | ⚠ Preview | Reads native generalized Gamma and port impedance from an existing HFSS export using its job ID and current `hfss_export_sparams` manifest SHA-256. Does not start a solver or produce an export. |
 | Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
 
 ## Documentation

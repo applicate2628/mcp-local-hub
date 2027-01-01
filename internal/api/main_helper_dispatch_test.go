@@ -40,7 +40,7 @@ func classifyAPITestHelperDispatch(args []string, getenv func(string) string) ap
 	case "A-settle-window", "wait-try", "wait-try-hold", "try", "crash":
 		validAdoptRole = true
 	}
-	validStdioMode := stdioMode == "ready" || stdioMode == "legacy" || stdioMode == "hang"
+	validStdioMode := stdioMode == "ready" || stdioMode == "legacy" || stdioMode == "hang" || stdioMode == "slow-initialize"
 
 	type candidate struct {
 		active   bool

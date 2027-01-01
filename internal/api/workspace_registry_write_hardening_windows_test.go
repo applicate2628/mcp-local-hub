@@ -59,6 +59,55 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func TestUnregisterSaveBeforePublicationFailure(t *testing.T) {
+	h := newRegisterHarness(t)
+	t.Cleanup(h.restore)
+	workspace := mustCanonical(t, t.TempDir())
+	key := WorkspaceKey(workspace)
+	reg := NewRegistry(h.regPath)
+	for _, language := range []string{"go", "python"} {
+		if err := reg.PutLSP(WorkspaceEntry{WorkspaceKey: key, WorkspacePath: workspace, Language: language,
+			TaskName: LSPTaskNameForWorkspaceLanguage(key, language)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+
+	path, err := windows.UTF16PtrFromString(h.regPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Permit registry reads while preventing the secure writer's replacement.
+	handle, err := windows.CreateFile(path, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
+		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, unregisterErr := mustNewAPI(t).Unregister(workspace, []string{"go", "python"})
+	if err := windows.CloseHandle(handle); err != nil {
+		t.Fatal(err)
+	}
+	if unregisterErr == nil || report == nil || len(report.Removed) != 0 {
+		t.Fatalf("unregister before publication failed with report=%+v, err=%v", report, unregisterErr)
+	}
+	if len(h.fakeSch.deleteNames) != 2 {
+		t.Fatalf("save did not follow both synthetic scheduler deletes: %v", h.fakeSch.deleteNames)
+	}
+	live := NewRegistry(h.regPath)
+	if err := live.Load(); err != nil || len(live.ListByWorkspaceLSP(key)) != 2 {
+		t.Fatalf("registry after failure: rows=%+v err=%v", live.Workspaces, err)
+	}
+	report, err = mustNewAPI(t).Unregister(workspace, []string{"go", "python"})
+	if err != nil || report == nil || len(report.Removed) != 2 {
+		t.Fatalf("retry report=%+v, err=%v", report, err)
+	}
+	if err := live.Load(); err != nil || len(live.ListByWorkspaceLSP(key)) != 0 {
+		t.Fatalf("registry after retry: rows=%+v err=%v", live.Workspaces, err)
+	}
+}
+
 // synthesizeDirWithInheritableAuthUsersModifyACE applies a PROTECTED DACL to
 // dir granting the current user GENERIC_ALL (no inheritance) AND
 // Authenticated Users (S-1-5-11) a Modify-class mask

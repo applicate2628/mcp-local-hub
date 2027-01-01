@@ -184,6 +184,36 @@ func TestManifestCreateWritesYAML(t *testing.T) {
 	}
 }
 
+type failingCreateLease struct {
+	err      error
+	releases int
+}
+
+func (l *failingCreateLease) AcquireAdoptLease(string) (AdoptLease, bool, error) { return l, true, nil }
+func (l *failingCreateLease) Unlock() error                                      { l.releases++; return l.err }
+func (l *failingCreateLease) ReleaseAndRemove() error                            { panic("create must only unlock") }
+
+func TestManifestCreateReportsPublicationOnReleaseFailure(t *testing.T) {
+	const name = "release-fixture"
+	_, root, _ := setupAdoptTestEnv(t, name, "")
+	const body = "name: release-fixture\nkind: global\ntransport: stdio-bridge\ncommand: echo\ndaemons:\n  - name: default\n    port: 9202\nclient_bindings: []\nweekly_refresh: false\n"
+	lease := &failingCreateLease{err: errors.New("release refused")}
+	a := NewAPI()
+	hash, err := a.manifestCreateWithLeaseOwner(name, body, lease)
+	var created *ManifestCreatedError
+	if !errors.As(err, &created) || !errors.Is(err, lease.err) || lease.releases != 1 {
+		t.Fatalf("publication lost: err=%v releases=%d", err, lease.releases)
+	}
+	// A subsequent collision has a file on disk, but this attempt did not publish it.
+	failedHash, err := a.manifestCreateWithLeaseOwner(name, body, lease)
+	if failedHash != "" || errors.As(err, &created) || !errors.Is(err, ErrManifestNameExists) || !errors.Is(err, lease.err) || lease.releases != 2 {
+		t.Fatalf("misclassified collision: err=%v releases=%d", err, lease.releases)
+	}
+	if raw, err := os.ReadFile(filepath.Join(root, name, "manifest.yaml")); err != nil || string(raw) != body || hash != ManifestHashContent(raw) {
+		t.Fatalf("published bytes or revision changed: hash=%q err=%v", hash, err)
+	}
+}
+
 func TestManifestCreateRefusesWhileDeAdoptLeaseHeld(t *testing.T) {
 	_ = isolateStateDir(t)
 

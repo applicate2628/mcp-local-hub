@@ -132,7 +132,8 @@ func terminationOutcomeFromLegacy(expected terminationExpectedTuple, err error) 
 	if errors.Is(err, process.ErrProcessAlreadyExited) || errors.Is(err, errTerminateTargetGone) {
 		return terminationOutcome{Kind: terminationOutcomeAlreadyExited, Expected: expected, Cause: err}
 	}
-	return terminationOutcome{Kind: terminationOutcomeFailed, Expected: expected, Cause: err}
+	// The error-only adapter cannot prove whether the attempt sent a signal.
+	return terminationOutcome{Kind: terminationOutcomeUncertain, Expected: expected, Cause: err}
 }
 
 func terminationTupleMatchesReceipt(tuple terminationExpectedTuple, receipt api.StopSettlementReceiptV1) bool {
@@ -163,7 +164,8 @@ func makeProductionTerminationOutcomeFn(events *api.SupervisorEventLog, runningP
 
 		state, stateErr := productionQueryPIDStateFn(pid)
 		if stateErr != nil || state == process.PIDStateUnknown {
-			outcome.Kind = terminationOutcomeUncertain
+			// The probe refused the attempt before it could signal the child.
+			outcome.Kind = terminationOutcomeFailed
 			if stateErr != nil {
 				outcome.Cause = fmt.Errorf("query PID %d state: %w", pid, stateErr)
 			} else {
@@ -181,7 +183,7 @@ func makeProductionTerminationOutcomeFn(events *api.SupervisorEventLog, runningP
 
 		proof := process.PIDIdentityProof{PID: pid, ExecutablePath: daemonExpectedIdentityExe(d.Command), StartedAt: target.StartedAt}
 		if proof.StartedAt == "" {
-			outcome.Kind = terminationOutcomeUncertain
+			outcome.Kind = terminationOutcomeFailed
 			outcome.Cause = fmt.Errorf("missing started_at for PID %d", pid)
 			emitDaemonTerminateFailed(events, d, pid, outcome.Cause)
 			return outcome
@@ -198,7 +200,8 @@ func makeProductionTerminationOutcomeFn(events *api.SupervisorEventLog, runningP
 			return terminationOutcomeFromVerification(events, d, expected, pid, err)
 		}
 		if err := finishProductionTerminate(proof, d, events); err != nil {
-			outcome.Kind = terminationOutcomeFailed
+			// SIGTERM was sent even though its follow-up could not prove exit.
+			outcome.Kind = terminationOutcomeCommitted
 			outcome.Cause = err
 			emitDaemonTerminateFailed(events, d, pid, err)
 			return outcome

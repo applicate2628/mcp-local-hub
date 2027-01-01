@@ -24,16 +24,61 @@
 param(
     [switch]$PrintPlanJson,
     [switch]$TestStateIsolatedProduct,
+    [switch]$CanonicalEntryCommandTestProduct,
     [ValidateSet("amd64", "arm64")]
     [string]$WindowsTargetArch,
     [string]$OutputDirectory = "bin",
     [string]$ReleaseVersion,
     [string]$ReleaseCommit,
     [string]$ReleaseBuildDate,
-    [string]$SourceSnapshotPath
+    [string]$SourceSnapshotPath,
+    [string]$RuntimeArchiveDirectory,
+    [switch]$CurrentWindowsPackage
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($CanonicalEntryCommandTestProduct -and -not $CurrentWindowsPackage) {
+    throw "CanonicalEntryCommandTestProduct requires CurrentWindowsPackage"
+}
+if ($CurrentWindowsPackage) {
+    if ($TestStateIsolatedProduct) {
+        throw "CurrentWindowsPackage cannot be combined with TestStateIsolatedProduct"
+    }
+    if ($WindowsTargetArch -cne "amd64") {
+        throw "CurrentWindowsPackage requires WindowsTargetArch amd64"
+    }
+    # Validate operand paths on the build host, independent of the PE target.
+    $windowsBuildHost = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+    $absoluteInputs = @("SourceSnapshotPath", "RuntimeArchiveDirectory")
+    if ($CanonicalEntryCommandTestProduct) { $absoluteInputs += "OutputDirectory" }
+    foreach ($pathOperand in $absoluteInputs) {
+        $inputPath = [string]$PSBoundParameters[$pathOperand]
+        if (-not [IO.Path]::IsPathRooted($inputPath) -or
+            ($windowsBuildHost -and $inputPath -notmatch '^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+(?:[\\/]|$))')) {
+            throw "CurrentWindowsPackage requires an explicit absolute $pathOperand"
+        }
+    }
+    if ($CanonicalEntryCommandTestProduct) {
+        $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+        if (Test-Path -LiteralPath $OutputDirectory) {
+            throw "CanonicalEntryCommandTestProduct output must be a fresh directory"
+        }
+        if (-not [string]::IsNullOrWhiteSpace($env:GOFLAGS) -and $env:GOFLAGS -cne "-mod=readonly") {
+            throw "CanonicalEntryCommandTestProduct refuses ambient Go compiler overrides"
+        }
+    }
+    $SourceSnapshotPath = [IO.Path]::GetFullPath($SourceSnapshotPath)
+    $RuntimeArchiveDirectory = [IO.Path]::GetFullPath($RuntimeArchiveDirectory)
+    $snapshotInput = Get-Item -LiteralPath $SourceSnapshotPath -Force
+    $archiveInput = Get-Item -LiteralPath $RuntimeArchiveDirectory -Force
+    if ($snapshotInput.PSIsContainer -or -not $archiveInput.PSIsContainer -or
+        (($snapshotInput.Attributes -bor $archiveInput.Attributes) -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "CurrentWindowsPackage requires an ordinary source snapshot file and runtime archive directory"
+    }
+} elseif ($PSBoundParameters.ContainsKey("RuntimeArchiveDirectory")) {
+    throw "RuntimeArchiveDirectory requires CurrentWindowsPackage"
+}
 
 $version = "0.4.65"
 try { $commit = (git -C $PSScriptRoot rev-parse HEAD 2>$null) } catch { $commit = "unknown" }
@@ -130,10 +175,11 @@ if (-not [string]::IsNullOrEmpty($SourceSnapshotPath)) {
     $publisherSource = Get-VerifiedPublisherSourceInput
 }
 $contractPath = Join-Path $PSScriptRoot "windows-product-artifacts.json"
-$contract = Get-Content -Raw -LiteralPath $contractPath | ConvertFrom-Json
+$contractBytes = [IO.File]::ReadAllBytes($contractPath)
+$contract = [Text.UTF8Encoding]::new($false, $true).GetString($contractBytes) | ConvertFrom-Json
 $registryProducts = @($contract.artifacts | Where-Object { $_.role -ceq "product" })
 $registryLaunchers = @($contract.artifacts | Where-Object { $_.role -ceq "launcher" })
-if ($contract.schemaVersion -ne 3 -or @($contract.artifacts).Count -ne 2 -or
+if (($contract.schemaVersion -ne 3 -and $contract.schemaVersion -ne 4) -or @($contract.artifacts).Count -ne 2 -or
     $registryProducts.Count -ne 1 -or $registryLaunchers.Count -ne 1 -or
     $registryProducts[0].filename -cne "mcphub-product/mcphub.exe" -or
     $registryProducts[0].source -cne "./cmd/mcphub" -or $registryProducts[0].subsystem -ne 2 -or
@@ -141,9 +187,13 @@ if ($contract.schemaVersion -ne 3 -or @($contract.artifacts).Count -ne 2 -or
     $registryLaunchers[0].filename -cne "mcphub.exe" -or
     $registryLaunchers[0].source -cne "./cmd/mcphub-launcher" -or $registryLaunchers[0].subsystem -ne 3 -or
     $registryLaunchers[0].productMetadata -or -not $registryLaunchers[0].npmPayload -or $registryLaunchers[0].npmBin -or
-    $contract.identityManifest.schema -cne "windows-product-identity-v1" -or
+    ($contract.schemaVersion -eq 3 -and $contract.identityManifest.schema -cne "windows-product-identity-v1") -or
+    ($contract.schemaVersion -eq 4 -and $contract.identityManifest.schema -cne "windows-product-identity-v2") -or
     $contract.identityManifest.filename -cne "windows-product-identity.json") {
-    throw "Windows schema3 requires one root CUI entry, nested GUI Product and identity-v1"
+    throw "Windows registry requires its explicit schema3/V1 or schema4/V2 CUI entry and nested GUI Product"
+}
+if ($contract.schemaVersion -eq 3 -and $contract.PSObject.Properties.Name -ccontains "runtimePayload") {
+    throw "Windows schema3 registry cannot contain a current runtime extension"
 }
 $entrySetBuildID = [Guid]::NewGuid().ToString("N")
 $productRelativePath = [string]$registryProducts[0].filename
@@ -151,16 +201,78 @@ $entryRelativePath = [string]$registryLaunchers[0].filename
 $canonicalEntryReverseProjection = "../" + $entryRelativePath
 $unreceivedEntryHash = "<actual-launcher-sha256>"
 $templateComments = [string](Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot "cmd/mcphub/versioninfo.json") | ConvertFrom-Json).StringFileInfo.Comments
+# The same executable roles serve the separate explicit output domains.
+# Only the current package receives compiled V4 and staged-runtime evidence.
+$bundleBuild = [bool]$CurrentWindowsPackage
+$runtimePlan = $null
+$compiledWindowsProductRegistryBase64 = $null
+if ($bundleBuild) {
+    if ($contract.schemaVersion -ne 4 -or $null -eq $publisherSource -or
+        $contract.runtimePayload.schema -cne "hub-runtime-payload-v1" -or
+        $contract.runtimePayload.filename -cne "mcphub-product/runtime-payload.json" -or
+        (@($contract.runtimePayload.releaseDescriptors) -join ',') -cne "runtimes/python/release.yaml,runtimes/uv/release.yaml") {
+        throw "Current Product requires the prepared Windows V4 runtime registry"
+    }
+    $compiledWindowsProductRegistryBase64 = [Convert]::ToBase64String($contractBytes)
+}
+if ($bundleBuild) {
+    $runtimeProductDirectory = [IO.Path]::GetDirectoryName($productRelativePath)
+    $runtimeOutput = [IO.Path]::GetFullPath((Join-Path $outDir $runtimeProductDirectory))
+    $runtimeRelativePath = [IO.Path]::GetFileName([string]$contract.runtimePayload.filename)
+    $runtimePlan = [ordered]@{
+        schema = "hub-runtime-payload-v1"
+        filename = $runtimeRelativePath
+        output = (Join-Path $runtimeOutput $runtimeRelativePath)
+        releaseDescriptors = @($contract.runtimePayload.releaseDescriptors)
+        stageCommand = [ordered]@{
+            executable = "go"
+            argv = @("run", "./tools/windows-product-validate", "--stage-runtime",
+                "--source-root", $PSScriptRoot, "--source-snapshot", $SourceSnapshotPath,
+                "--runtime-output", $runtimeOutput, "--runtime-archives", $RuntimeArchiveDirectory)
+        }
+    }
+    if ($PrintPlanJson) {
+        $runtimePlan.precompileStagingRequired = $true
+    } else {
+        # The Stage owner receives both pinned local archives and prepared
+        # source before authorizing creation of its own output directory.
+        Push-Location -LiteralPath $PSScriptRoot
+        try {
+            $runtimeStageArgs = @($runtimePlan.stageCommand.argv)
+            $runtimeRows = @(& go @runtimeStageArgs)
+            if ($LASTEXITCODE -ne 0) { throw "RUNTIME_STAGING_FAILED: exit=$LASTEXITCODE" }
+            if ($runtimeRows.Count -ne 1) { throw "RUNTIME_STAGING_RESULT_INVALID" }
+            $runtimeResult = [string]$runtimeRows[0] | ConvertFrom-Json
+            if ($runtimeResult.schema -cne "hub-runtime-staging-v1" -or
+                [string]$runtimeResult.runtime_payload_sha256 -cnotmatch '^[0-9a-f]{64}$' -or
+                [int]$runtimeResult.file_count -le 0) { throw "RUNTIME_STAGING_RESULT_INVALID" }
+            $runtimePayloadSHA256 = [string]$runtimeResult.runtime_payload_sha256
+            if ((Get-FileHash -LiteralPath $runtimePlan.output -Algorithm SHA256).Hash.ToLowerInvariant() -cne $runtimePayloadSHA256) {
+                throw "RUNTIME_STAGING_RESULT_INVALID: original index digest differs from the Stage receipt"
+            }
+            $runtimePlan.sha256 = $runtimePayloadSHA256
+        } finally { Pop-Location }
+    }
+}
+
 $artifacts = @(
     foreach ($artifact in $contract.artifacts) {
         if ($artifact.subsystem -notin @(2, 3)) {
             throw "unsupported PE subsystem $($artifact.subsystem) for role $($artifact.role)"
         }
         $flags = @()
+        $artifactSource = [string]$artifact.source
         if ($artifact.role -eq "product") {
-            $flags += "-X main.version=$version"
-            $flags += "-X main.commit=$commit"
-            $flags += "-X main.buildDate=$buildDate"
+            if ($CanonicalEntryCommandTestProduct) {
+                $artifactSource = "./internal/cli"
+                $flags += "-X mcp-local-hub/internal/buildinfo.version=$version"
+                $flags += "-X mcp-local-hub/internal/buildinfo.commit=$commit"
+                $flags += "-X mcp-local-hub/internal/buildinfo.date=$buildDate"
+            } else {
+                $flags += "-X main.version=$version"
+                $flags += "-X main.commit=$commit"
+                $flags += "-X main.buildDate=$buildDate"
+            }
             if ($null -ne $publisherSource) {
                 $flags += "-X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=$($publisherSource.source_epoch)"
             }
@@ -168,10 +280,13 @@ $artifacts = @(
         if ($artifact.role -ceq "launcher") {
             $flags += "-X main.productRelativePath=$productRelativePath"
             $flags += "-X main.publicEntrySetBuildID=$entrySetBuildID"
-        } elseif ($artifact.role -ceq "product") {
+        } elseif ($artifact.role -ceq "product" -and -not $CanonicalEntryCommandTestProduct) {
             $flags += "-X main.entrySetBuildID=$entrySetBuildID"
             $flags += "-X main.expectedCanonicalEntrySHA256=$unreceivedEntryHash"
             $flags += "-X main.canonicalEntryReverseProjection=$canonicalEntryReverseProjection"
+        }
+        if ($bundleBuild) {
+            $flags += "-X mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64=$compiledWindowsProductRegistryBase64"
         }
         if ($artifact.subsystem -eq 2) {
             $flags += "-H windowsgui"
@@ -191,19 +306,30 @@ $artifacts = @(
                 $originalComments = [string](Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot "cmd/mcphub/versioninfo.json") | ConvertFrom-Json).StringFileInfo.Comments
                 if ($originalComments.Contains("mcphub-source-v1;sha256=")) { throw "PUBLISHER_SOURCE_TABLE_INVALID: template already stamped" }
                 $versionInfo.Comments = $originalComments + [char]10 + "mcphub-source-v1;sha256=$($publisherSource.source_epoch)"
+                if ($bundleBuild) {
+                    if ($originalComments.Contains("mcphub-runtime-")) { throw "RUNTIME_BUILD_TEMPLATE_ALREADY_MARKED" }
+                    $markerDigest = if ($PrintPlanJson) { "<precompile-runtime-payload-sha256>" } else { $runtimePayloadSHA256 }
+                    $versionInfo.Comments += [char]10 + "mcphub-runtime-v1;sha256=$markerDigest"
+                }
             }
+        }
+        $artifactOutput = "$outDir/$($artifact.filename)"
+        if ($bundleBuild) {
+            # Current validation receives the actual fully qualified native path
+            # for each executable, shared by all its artifact/validator consumers.
+            $artifactOutput = [IO.Path]::GetFullPath([IO.Path]::Combine($outputAbsolute, [string]$artifact.filename))
         }
         [ordered]@{
             role = [string]$artifact.role
             filename = [string]$artifact.filename
-            source = [string]$artifact.source
+            source = $artifactSource
             subsystem = [int]$artifact.subsystem
             productMetadata = [bool]$artifact.productMetadata
             npmPayload = [bool]$artifact.npmPayload
             npmBin = [bool]$artifact.npmBin
             ldflags = ($flags -join " ")
             versionInfo = $versionInfo
-            output = "$outDir/$($artifact.filename)"
+            output = $artifactOutput
         }
     }
 )
@@ -227,10 +353,16 @@ $resourceGeneratorArgs = @("-64")
 if ($effectiveWindowsTargetArch -eq "arm64") {
     $resourceGeneratorArgs += "-arm"
 }
+$identityRelativePath = [string]$contract.identityManifest.filename
+$identitySchema = "windows-product-identity-v1"
+if ($bundleBuild) {
+    $identityRelativePath = ([IO.Path]::Combine([IO.Path]::GetDirectoryName($productRelativePath), $identityRelativePath)).Replace([IO.Path]::DirectorySeparatorChar, [char]'/')
+    $identitySchema = [string]$contract.identityManifest.schema
+}
 $identityManifest = [ordered]@{
-    schema = [string]$contract.identityManifest.schema
+    schema = $identitySchema
     filename = [string]$contract.identityManifest.filename
-    output = "$outDir/$($contract.identityManifest.filename)"
+    output = "$outDir/$identityRelativePath"
 }
 $admissionCommand = [ordered]@{
     executable = "go"
@@ -251,15 +383,27 @@ $retiredOutputFiles = @("mcphub-windowless.exe", "mcphub-pe-admit.exe")
 if ($null -ne $publisherSource) {
     $admissionCommand.argv += @("--expected-source-epoch", [string]$publisherSource.source_epoch)
 }
+if ($bundleBuild) {
+    $admissionCommand.argv += @("--helper", $launcherArtifacts[0].output, "--runtime-payload", $runtimeRelativePath,
+        "--source-root", $PSScriptRoot, "--source-snapshot", $SourceSnapshotPath)
+}
+$entryBuildPath = if ($bundleBuild) {
+    $launcherArtifacts[0].output
+} else {
+    [IO.Path]::GetFullPath($launcherArtifacts[0].output)
+}
 $entrySetAdmissionCommand = [ordered]@{
     executable = "go"
     argv = @("run", "./tools/windows-product-validate",
-        "--validate-entry-set-build", [IO.Path]::GetFullPath($launcherArtifacts[0].output),
+        "--validate-entry-set-build", $entryBuildPath,
         "--expected-entry-set-build-id", $entrySetBuildID,
         "--expected-canonical-entry-sha256", $unreceivedEntryHash,
         "--canonical-entry-reverse-projection", $canonicalEntryReverseProjection,
         "--expected-version", $version, "--expected-commit", $commit,
         "--expected-build-date", $buildDate)
+}
+if ($bundleBuild) {
+    $entrySetAdmissionCommand.argv += @("--source-root", $PSScriptRoot, "--source-snapshot", $SourceSnapshotPath, "--runtime-payload", $runtimeRelativePath)
 }
 $buildTags = @()
 if ($null -ne $publisherSource) {
@@ -270,7 +414,7 @@ if ($TestStateIsolatedProduct) {
 }
 $plan = [ordered]@{
     schemaVersion = 3
-    testOnly = [bool]$TestStateIsolatedProduct
+    testOnly = [bool]($TestStateIsolatedProduct -or $CanonicalEntryCommandTestProduct)
     buildTags = @($buildTags)
     version = $version
     commit = $commit
@@ -282,7 +426,7 @@ $plan = [ordered]@{
     identityManifest = $identityManifest
     admissionCommand = $admissionCommand
     entrySetBuildID = $entrySetBuildID
-    canonicalEntry = [ordered]@{ entryRelativePath = $entryRelativePath; productRelativePath = $productRelativePath; identityRelativePath = [string]$contract.identityManifest.filename; reverseProjection = $canonicalEntryReverseProjection; expectedCanonicalEntrySHA256 = $null; received = $false; buildOrder = @("launcher", "product") }
+    canonicalEntry = [ordered]@{ entryRelativePath = $entryRelativePath; productRelativePath = $productRelativePath; identityRelativePath = $identityRelativePath; reverseProjection = $canonicalEntryReverseProjection; expectedCanonicalEntrySHA256 = $null; received = $false; buildOrder = @("launcher", "product") }
     entrySetAdmissionCommand = $entrySetAdmissionCommand
     retiredOutputFiles = $retiredOutputFiles
 }
@@ -292,6 +436,11 @@ if ($null -ne $publisherSource) {
         source_snapshot_sha256 = [string]$publisherSource.source_snapshot_sha256
         file_count = [int]$publisherSource.file_count
     }
+}
+
+if ($bundleBuild) { $plan.runtimePayload = $runtimePlan }
+if ($CanonicalEntryCommandTestProduct) {
+    $plan.canonicalCommandFixture = Join-Path $outputAbsolute "windows-canonical-command-test-fixture.json"
 }
 
 if ($PrintPlanJson) {
@@ -308,7 +457,7 @@ foreach ($retiredFilename in $retiredOutputFiles) {
         Remove-Item -LiteralPath $retiredPath -Force
     }
 }
-$identityManifestPath = Join-Path $outDir $identityManifest.filename
+$identityManifestPath = Join-Path $outDir $identityRelativePath
 if (Test-Path -LiteralPath $identityManifestPath) {
     Remove-Item -LiteralPath $identityManifestPath -Force
 }
@@ -323,6 +472,8 @@ $hadGOFLAGS = Test-Path Env:GOFLAGS
 $priorGOFLAGS = $env:GOFLAGS
 if ($TestStateIsolatedProduct) {
     $env:GOFLAGS = ""
+} elseif ($CanonicalEntryCommandTestProduct) {
+    $env:GOFLAGS = "-mod=readonly"
 }
 $builderPrimaryError = $null
 $builderPrimaryExitCode = $null
@@ -378,6 +529,9 @@ try {
             $commandDir = Join-Path $PSScriptRoot ($artifact.source -replace '^\./', '')
             $resourcePath = Join-Path $commandDir "zz_product_versioninfo.syso"
             if (Test-Path -LiteralPath $resourcePath) {
+                if ($CanonicalEntryCommandTestProduct) {
+                    throw "CanonicalEntryCommandTestProduct requires an unused VERSIONINFO resource path"
+                }
                 Remove-Item -LiteralPath $resourcePath -Force
             }
             $generatedResources += $resourcePath
@@ -397,7 +551,11 @@ try {
         }
         $outFile = Join-Path $outDir $artifact.filename
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outFile) | Out-Null
-        $buildArgs = @("build", "-trimpath")
+        $buildArgs = if ($CanonicalEntryCommandTestProduct -and $artifact.role -ceq "product") {
+            @("test", "-c", "-trimpath")
+        } else {
+            @("build", "-trimpath")
+        }
         if ($TestStateIsolatedProduct -and $artifact.role -eq "product") {
             $buildArgs += @("-tags", $buildTags[0])
         }
@@ -436,7 +594,7 @@ try {
         if ($hadGOARCH) { $env:GOARCH = $priorGOARCH } elseif (Test-Path Env:GOARCH) { Remove-Item Env:GOARCH -ErrorAction Stop }
     } catch { $builderCleanupErrors.Add($_.Exception) }
     try {
-        if ($TestStateIsolatedProduct) {
+        if ($TestStateIsolatedProduct -or $CanonicalEntryCommandTestProduct) {
             if ($hadGOFLAGS) { $env:GOFLAGS = $priorGOFLAGS } elseif (Test-Path Env:GOFLAGS) { Remove-Item Env:GOFLAGS -ErrorAction Stop }
         }
     } catch { $builderCleanupErrors.Add($_.Exception) }
@@ -565,6 +723,15 @@ if ([string]$identity.sha256 -cne $candidateHash) {
     Write-Error "windows product identity SHA-256 does not match the built product"
     exit 1
 }
+if ($bundleBuild) {
+    $helperHash = (Get-FileHash -LiteralPath $launcherArtifacts[0].output -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($helperHash -cne $plan.canonicalEntry.expectedCanonicalEntrySHA256) { throw "launcher changed during validation" }
+    if ((
+        [string]$identity.source_epoch -cne [string]$publisherSource.source_epoch -or
+        [string]$identity.launcher_sha256 -cne $helperHash -or
+        [string]$identity.runtime_payload_path -cne $runtimeRelativePath -or
+        [string]$identity.runtime_payload_sha256 -cne $runtimePayloadSHA256)) { throw "RUNTIME_PRODUCT_IDENTITY_MISMATCH" }
+}
 [IO.File]::WriteAllText(
     $identityManifestPath,
     $identityLine + [char]10,
@@ -588,7 +755,7 @@ if ($null -ne $publisherSource -and $entrySetResult.source_epoch -cne [string]$p
 foreach ($artifact in $artifacts) {
     $outFile = Join-Path $outDir $artifact.filename
     if (-not (Test-Path -LiteralPath $outFile -PathType Leaf)) {
-        Write-Error "$outFile missing after build — check Defender exclusions (see INSTALL.md)."
+        Write-Error "$outFile missing after build - check Defender exclusions (see INSTALL.md)."
         exit 1
     }
 }
@@ -602,6 +769,25 @@ $mcpHubExecutables = @(Get-ChildItem -LiteralPath $outDir -File -Filter "mcphub*
 $expectedExecutables = @($artifacts | ForEach-Object { $_.filename } | Sort-Object)
 if (-not [string]::Equals(($mcpHubExecutables -join [char]0), ($expectedExecutables -join [char]0), [StringComparison]::Ordinal)) {
     throw "Windows output must contain exactly the registry's CUI and GUI executable paths"
+}
+if ($CanonicalEntryCommandTestProduct) {
+    $fixture = [ordered]@{
+        entry_set = [ordered]@{
+            product_root = $outputAbsolute
+            source_epoch = [string]$publisherSource.source_epoch
+            product_version = $version
+            build_id = $entrySetBuildID
+            reverse_projection = $canonicalEntryReverseProjection
+            canonical_entry_sha256 = $plan.canonicalEntry.expectedCanonicalEntrySHA256
+            product_sha256 = $candidateHash
+            identity_sha256 = $entrySetResult.identity_sha256
+        }
+        runtime_payload_sha256 = $runtimePayloadSHA256
+    }
+    $fixtureBytes = [Text.Encoding]::UTF8.GetBytes(($fixture | ConvertTo-Json -Depth 6 -Compress) + [char]10)
+    $fixtureFile = [IO.File]::Open($plan.canonicalCommandFixture, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try { $fixtureFile.Write($fixtureBytes, 0, $fixtureBytes.Length) }
+    finally { $fixtureFile.Dispose() }
 }
 if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
     Write-Host "==> Product VERSIONINFO resources:"

@@ -101,15 +101,18 @@ func newAutostartDisableCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "disable",
 		Short: "Remove the autostart shim",
-		Long: `Removes the autostart shim for the current OS. Idempotent — runs to
-completion even when no shim is currently installed.
+		Long: `Removes the autostart shim for the current OS.
 
 On Windows this records autorun OFF and removes only the logon Task;
 the currently running GUI is not terminated. Later automatic installation
 or strict-mode reconciliation preserves this explicit OFF preference.
-On Linux/macOS, removing the supervisor lifecycle primitive retains its
-existing stop effect (systemctl --user disable --now / launchctl bootout).
-If the supervisor is already stopped, disable still succeeds.`,
+On Linux, stop must succeed before the unit is disabled or its file is
+removed. If stop or disable fails, this command does not remove the unit
+file or restart the supervisor. A failed stop is reported unless the unit
+file is missing and systemd confirms the unit is absent. After removal the
+command reports an error if absence cannot be confirmed; it does not
+prevent another command from starting the unit later.
+macOS retains its existing launchctl bootout behavior.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			b, err := autostartBackendFactoryFn()
 			if err != nil {
@@ -143,6 +146,9 @@ func newAutostartStatusCmd() *cobra.Command {
                      what ` + "`mcphub autostart enable [--strict-mode]`" + ` would
                      write today; re-run enable to reconcile
   stale-residue    — leftover entries from a prior install (reserved)
+
+On Linux, absent means the unit file was not found. It does not
+confirm that the systemd unit is inactive and has no queued job.
 
 Pass --strict-mode to check drift against the strict-mode shim shape.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {

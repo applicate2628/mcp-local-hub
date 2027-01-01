@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,27 +23,46 @@ const (
 	overlayMarkerHelperDumpPathEnv = "MCPHUB_OVERLAY_MARKER_DUMP_PATH"
 )
 
-// TestSpawnEnvDumpHelper is the env-dump helper subprocess. Under a normal
-// `go test` run the sentinel is unset and it no-ops (mirrors
-// TestProductionTerminateFn_HelperSleep). When the production spawn closure
-// launches THIS test binary as a child (Command=os.Args[0],
-// Args=-test.run=^TestSpawnEnvDumpHelper$), the closure's composed cmd.Env
-// becomes this process's os.Environ(); the helper writes that verbatim to the
-// dump path so the parent can assert on the marker / keys / inherited-env
-// presence.
+// TestSpawnEnvDumpHelper names the selector intercepted by TestMain.
 func TestSpawnEnvDumpHelper(t *testing.T) {
-	if os.Getenv(overlayMarkerHelperSentinelEnv) != "1" {
-		return
+	if os.Getenv(overlayMarkerHelperSentinelEnv) == "1" {
+		t.Fatal("env-dump helper must be handled by TestMain")
 	}
-	dumpPath := os.Getenv(overlayMarkerHelperDumpPathEnv)
-	if dumpPath == "" {
-		// No dump path means the closure dropped the inherited parent env
-		// entirely (the exact regression the nil-seed guards). Exit non-zero
-		// so the parent's spawn-side wait observes a failure rather than a
-		// silently-empty dump.
-		os.Exit(3)
+}
+
+func publishOverlayMarkerDump(path string, env []string, stderr io.Writer) int {
+	if err := os.WriteFile(path, []byte(strings.Join(env, "\n")), 0o600); err != nil {
+		_, _ = io.WriteString(stderr, "internal/cli: write env-dump result: could not publish overlay marker fixture\n")
+		return 3
 	}
-	_ = os.WriteFile(dumpPath, []byte(strings.Join(os.Environ(), "\n")), 0o600)
+	return 0
+}
+
+func TestPublishOverlayMarkerDumpReportsFailureAndAllowsRetry(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay-marker.env")
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"FIXTURE_MODE=local", "FIXTURE_MARKER=owned"}
+	var diagnostic bytes.Buffer
+	if code := publishOverlayMarkerDump(path, env, &diagnostic); code != 3 ||
+		diagnostic.String() != "internal/cli: write env-dump result: could not publish overlay marker fixture\n" {
+		t.Errorf("blocked write: code = %d, diagnostic = %q", code, diagnostic.String())
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		t.Fatalf("blocked destination did not remain a directory: %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+
+	diagnostic.Reset()
+	if code := publishOverlayMarkerDump(path, env, &diagnostic); code != 0 || diagnostic.Len() != 0 {
+		t.Fatalf("writable retry: code = %d, diagnostic = %q", code, diagnostic.String())
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "FIXTURE_MODE=local\nFIXTURE_MARKER=owned" {
+		t.Fatalf("retry fixture bytes = %q, error = %v", got, err)
+	}
 }
 
 // TestProductionSpawnFn_NoOverlayRowStillEmitsAppliedMarker is the PR #403
@@ -54,7 +75,7 @@ func TestSpawnEnvDumpHelper(t *testing.T) {
 // appends the marker UNCONDITIONALLY for every supervised daemon (keeping the
 // KEYS injection gated on overlayApplied).
 //
-// This drives the REAL production spawn closure (makeProductionSpawnFnWithStatePath)
+// This drives the REAL production spawn closure through the worker-tracked fixture
 // with a no-overlay-row global descriptor, launching an env-dump child that
 // writes the closure's composed cmd.Env to a file. It asserts:
 //   - the marker IS present (so the child takes the non-fatal degrade branch),
@@ -87,17 +108,7 @@ func TestProductionSpawnFn_NoOverlayRowStillEmitsAppliedMarker(t *testing.T) {
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerSpawnFixture(t, tmpHome, "")
 
 	// Global-shape descriptor with NO d.Env (manifest env empty) and NO
 	// overlay row → overlayApplied=false, mergeDaemonEnv returns nil. This is
@@ -188,17 +199,7 @@ func TestProductionSpawnFn_NoOverlayRowNeutralizesInheritedKeys(t *testing.T) {
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerSpawnFixture(t, tmpHome, "")
 
 	descriptor := api.SupervisorDaemon{
 		TaskName: reconcileWiringTestTaskName,
@@ -286,17 +287,7 @@ func TestProductionSpawnFn_NoOverlayRowImmuneToInheritedOverlayControlVars(t *te
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerSpawnFixture(t, tmpHome, "")
 
 	// Global-shape (NON-serena) descriptor, NO d.Env, NO overlay row.
 	descriptor := api.SupervisorDaemon{
@@ -368,23 +359,12 @@ func TestProductionSpawnFn_SerenaProxyTrustedOverlayPathBeatsInheritedSpoof(t *t
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 	t.Setenv(cliProductionArgvHelperEnv, "1")
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
 	// statePath is a real path inside tmpHome; the trusted overlay path is its
 	// sibling daemon-env-overrides.yaml (resolveSpawnOverlayChannelPath with a
 	// non-empty statePath). The file need not exist — the channel only NAMES it.
 	statePath := filepath.Join(tmpHome, "supervisor-state.json")
 	wantTrustedPath := filepath.Join(tmpHome, overlayBaseName)
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), statePath, nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerSpawnFixture(t, tmpHome, statePath)
 
 	// Serena-proxy-shaped descriptor: Args[0..1] = `daemon serena-proxy` so
 	// isSerenaProxyDescriptor(d) is true and the closure injects the trusted
@@ -419,6 +399,27 @@ func TestProductionSpawnFn_SerenaProxyTrustedOverlayPathBeatsInheritedSpoof(t *t
 	if strings.Contains(got, "spoofed") {
 		t.Fatalf("child %s = %q still carries the inherited spoof; the strip-before-trusted-append failed", daemonOverlayPathEnvVar, got)
 	}
+}
+
+func newOverlayMarkerSpawnFixture(t *testing.T, home, statePath string) SpawnFunc {
+	t.Helper()
+	events, err := api.OpenSupervisorEventLog(filepath.Join(home, "supervisor-events.log"))
+	if err != nil {
+		t.Fatalf("open event log: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	workers := &fixtureSpawnWorkers{}
+	// The dump can be ready while either worker is still writing audit events.
+	// Join both before the fixture's environment and temporary directory are removed.
+	t.Cleanup(func() {
+		settleFixtureSpawnWorkers(t, workers, cancel)
+		if err := events.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return makeProductionSpawnFnWithWorkers(
+		events, NewDaemonRuntimeTracker(), statePath, nil, "", make(chan crashEvent, 8), ctx, nil, false, workers,
+	)
 }
 
 // waitForEnvDump blocks until the env-dump child writes path (then exits) and

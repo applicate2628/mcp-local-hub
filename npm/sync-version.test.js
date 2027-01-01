@@ -90,6 +90,44 @@ function cleanup(root) {
   fs.rmSync(root, { recursive: true, force: true });
 }
 
+test("--assert-binary requires a successful exit even with matching output", (t) => {
+  const { root, scriptPath } = scaffold({ pkgVersion: "1.2.3" });
+  t.after(() => cleanup(root));
+
+  // Node runs the file named "version" when invoked as <binary> version.
+  const fixture = path.join(root, "version");
+  for (const code of [0, 7]) {
+    fs.writeFileSync(fixture, `console.log("mcp-local-hub 1.2.3"); process.exitCode = ${code};`);
+    const result = spawnSync(process.execPath, [scriptPath, "--assert-binary", process.execPath], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, code === 0 ? 0 : 1, result.stderr);
+    if (code === 0) {
+      assert.match(result.stdout, /matches/);
+    } else {
+      assert.match(result.stderr, /exit status 7/);
+    }
+  }
+});
+
+test("--assert-binary rejects a signal even with matching output", (t) => {
+  const { root, scriptPath } = scaffold({ pkgVersion: "1.2.3" });
+  t.after(() => cleanup(root));
+
+  // Windows cannot reliably produce a POSIX signal result from a real child.
+  const preload = path.join(root, "signal.cjs");
+  fs.writeFileSync(preload, `
+    require("node:child_process").spawnSync = (_file, _args, options) => {
+      require("node:fs").writeSync(options.stdio[1], "mcp-local-hub 1.2.3\\n");
+      return { status: null, signal: "SIGTERM" };
+    };
+  `);
+  const result = run("--require", preload, scriptPath, "--assert-binary", process.execPath);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /SIGTERM/);
+});
+
 test("--check passes on a plain X.Y.Z in sync", () => {
   const s = scaffold({
     pkgVersion: "0.5.0",
