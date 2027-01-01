@@ -13,14 +13,20 @@ type fixtureSupervisorLaunch struct {
 	binds, aborts, handoffs       int
 	order                         *[]string
 	verifyIndependent             func(context.Context) error
+	verifyListeners               func(context.Context, []windowsProductIntentPortV1) error
 }
 
-func (f *fixtureSupervisorLaunch) BindControl(context.Context, SupervisorControlExpectation) (SupervisorControlBinding, error) {
+func (f *fixtureSupervisorLaunch) BindControl(_ context.Context, expected SupervisorControlExpectation) (SupervisorControlBinding, error) {
 	f.binds++
 	if f.order != nil {
 		*f.order = append(*f.order, "bind-launch")
 	}
-	return SupervisorControlBinding{proof: &supervisorControlProof{issuer: f, verifyIndependent: f.verifyIndependent}}, f.bindErr
+	proof := &supervisorControlProof{issuer: f, verifyIndependent: f.verifyIndependent}
+	if f.verifyListeners != nil {
+		proof.expected, proof.verifyListeners = expected, f.verifyListeners
+		proof.validateCreator = func() error { return nil }
+	}
+	return SupervisorControlBinding{proof: proof}, f.bindErr
 }
 func (f *fixtureSupervisorLaunch) Abort(ctx context.Context) error {
 	f.aborts++
@@ -72,7 +78,8 @@ type fixtureLaunchingUpgradeDeps struct {
 }
 
 func (f fixtureLaunchingUpgradeDeps) StartSupervisor(string) (SupervisorLaunch, error) {
-	return f.launch, nil
+	f.startCalled = true
+	return f.launch, f.startErr
 }
 
 func TestSupervisorLaunchRestoredPriorSurvivesOuterTrigger(t *testing.T) {

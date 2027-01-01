@@ -459,10 +459,10 @@ func RunInstallUpgrade(ctx context.Context, opts UpgradeOpts) (retErr error) {
 			}
 			observation, err := lifecycle.Observe(ctx, opts.BinaryPath, append([]windowsProductIntentPortV1(nil), lifecycle.FrozenPorts...))
 			if err != nil {
-				return fmt.Errorf("%w: %v", ErrWindowsProductPairSupervisorUnsettled, err)
+				return fmt.Errorf("%w: %w", ErrWindowsProductPairSupervisorUnsettled, err)
 			}
 			if err := validateWindowsProductQuiescenceObservation(observation, lifecycle.FrozenPorts); err != nil {
-				return fmt.Errorf("%w: %v", ErrWindowsProductPairSupervisorUnsettled, err)
+				return fmt.Errorf("%w: %w", ErrWindowsProductPairSupervisorUnsettled, err)
 			}
 			pairObservation = &observation
 			pairKnownAbsent = observation.Supervisor.State == windowsProductSupervisorKnownAbsent
@@ -1255,11 +1255,21 @@ func retainedGenerationPreSettlement(observation retainedGenerationObservationV1
 }
 
 func recoverUnpromotedUpgrade(ctx context.Context, opts UpgradeOpts, timeout time.Duration, priorSHA256 string, trigger error) error {
+	var prior *windowsProductRecoveryJournalV3
+	if product := opts.WindowsProduct; product != nil && product.prepared != nil && !opts.GUIOwnedPending {
+		prior = &product.prepared.journal
+		if opts.WaitSupervisorReady == nil {
+			return errors.Join(trigger, fmt.Errorf("%w: prior supervisor readiness owner is unavailable", ErrWindowsProductRecoveryPending))
+		}
+	}
 	launch, err := opts.Deps.StartSupervisor(opts.BinaryPath)
 	if err != nil {
+		if prior != nil {
+			err = errors.Join(ErrWindowsProductRecoveryPending, err)
+		}
 		return errors.Join(trigger, fmt.Errorf("canonical prior binary was not promoted but prior supervisor recovery start failed: %w", err), abortStartedSupervisor(launch))
 	}
-	receiveErr := receiveStartedSupervisor(ctx, launch, supervisorExpectation(opts.StateDir, opts.BinaryPath, priorSHA256), func() error {
+	receiveErr := receiveStartedPriorSupervisor(ctx, launch, supervisorExpectation(opts.StateDir, opts.BinaryPath, priorSHA256), prior, func() error {
 		if opts.WaitSupervisorReady != nil {
 			return opts.WaitSupervisorReady(ctx, timeout, opts.BinaryPath, UpgradeCandidateV1{Admission: "retained-prior", SHA256: priorSHA256})
 		}

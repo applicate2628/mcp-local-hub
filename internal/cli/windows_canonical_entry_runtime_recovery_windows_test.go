@@ -56,6 +56,11 @@ func TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime(t *testing
 // creation/readiness is substituted, so no installed service can be launched.
 func canonicalPriorRuntimeRecoveryFixture(t *testing.T, live bool) (windowsProductRecoveryJournalV3, *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) {
 	t.Helper()
+	return canonicalPriorRuntimeWithRoute(t, live, 0)
+}
+
+func canonicalPriorRuntimeWithRoute(t *testing.T, live bool, port int) (windowsProductRecoveryJournalV3, *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) {
+	t.Helper()
 	req, journal, _ := canonicalPendingValidationFixture(t, WindowsProductRecoveryPrepared)
 	path := journal.EntrySet.CanonicalEntry.Target
 	writeUpgradeGUIAdmittedProduct(t, path, "ORIGINAL-RECOVERY-RUNTIME")
@@ -74,12 +79,21 @@ func canonicalPriorRuntimeRecoveryFixture(t *testing.T, live bool) (windowsProdu
 		journal.PreSettlement.SupervisorLockReleased = false
 		journal.PreSettlement.Supervisor = windowsProductSupervisorSettlementV1{State: windowsProductSupervisorGracefullySettled,
 			Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}}
+		if port != 0 {
+			d := api.BuildBuiltinRouteDaemon(path, port)
+			journal.FrozenPorts = []api.SupervisorFrozenPort{{TaskName: d.TaskName, Port: port, ArgvSHA256: windowsProductArgvSHA256(append([]string{d.Command}, d.Args...))}}
+			journal.PreSettlement.Ports = []windowsProductPortSettlementV1{{TaskName: d.TaskName, Port: port, PreState: windowsProductPortCanonicalOwned, PrePID: 4124}}
+		}
+		ports := append([]windowsProductPortSettlementV1{}, journal.PreSettlement.Ports...)
+		for i := range ports {
+			ports[i].PostUnbound = true
+		}
 		quiescence, digest, err := projectWindowsProductRecoveryQuiescence(windowsProductQuiescenceReceiptV1{
 			ReceiptID: "original-runtime-stopped", Scope: windowsProductQuiescenceScopeV1,
 			ObservationSHA256: strings.Repeat("a", 64),
 			CanonicalCLIPath:  path, CanonicalWindowlessPath: journal.LegacyWindowless.Target,
 			PriorCLI:   windowsProductPreimageV1{Present: true, SHA256: journal.EntrySet.PriorRuntime.SHA256},
-			Supervisor: journal.PreSettlement.Supervisor, Ports: []windowsProductPortSettlementV1{},
+			Supervisor: journal.PreSettlement.Supervisor, Ports: ports,
 			GUIOwner: windowsProductGUIOwnerConfirmedAbsent, SupervisorLockReleased: true,
 			SettledAtUTC: time.Date(2026, 9, 29, 0, 0, 1, 0, time.UTC),
 		})
@@ -163,6 +177,119 @@ func TestCanonicalRuntimeRecoveryRestartsStoppedPriorAndReceivesReadiness(t *tes
 				t.Fatalf("runtime restoration order=%v want=%v", order, want)
 			}
 		})
+	}
+}
+
+func TestCanonicalRuntimeRecoveryReadySupervisorAloneCannotRestoreServingRoute(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	journal, original := canonicalPriorRuntimeWithRoute(t, true, port)
+	stateDir := apitest.HardenedTempDir(t)
+	ready, checks := 0, 0
+	launch := &fixtureSupervisorLaunch{verifyIndependent: func(context.Context) error { return nil }}
+	launch.verifyListeners = func(ctx context.Context, ports []windowsProductIntentPortV1) error {
+		checks++
+		if ready != 1 || launch.handoffs != 0 || len(ports) != 1 || ports[0].Port != port || ports[0].TaskName != api.BuiltinRouteTaskName {
+			t.Fatal("wrong listener obligation or order")
+		}
+		lock, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer lock.Release()
+		limit, stop := context.WithTimeout(ctx, 2*supervisorReadyPollInterval)
+		defer stop()
+		image, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return waitPriorFleet(limit, stateDir, image, lock.Owner(), ports)
+	}
+	ctx := t.Context()
+	err = recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(ctx, stateDir, journal, original,
+		func(string) (SupervisorLaunch, error) { return launch, nil },
+		func(context.Context, string, string) error { ready++; return nil })
+	if !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, ErrWindowsProductRecoveryPending) || launch.handoffs != 0 || launch.aborts != 1 || ready != 1 || checks != 1 {
+		t.Fatalf("no restored listener: ready=%d checks=%d handoffs=%d aborts=%d err=%v", ready, checks, launch.handoffs, launch.aborts, err)
+	}
+}
+
+func TestCanonicalRuntimeRecoveryListenerMustSurviveObservation(t *testing.T) {
+	before := []upgradeGUIPortOwner{{TaskName: "pending", Port: 20101}, {TaskName: api.BuiltinRouteTaskName, Port: 20100, PID: 417}}
+	for _, tc := range []struct {
+		name     string
+		snapshot map[int]int
+		want     error
+	}{
+		{"unchanged", map[int]int{20100: 417}, nil},
+		{"listener closed", map[int]int{}, errPriorListenerTransition},
+		{"listener opened", map[int]int{20101: 418, 20100: 417}, errPriorListenerTransition},
+		{"changed owner after late bind", map[int]int{20101: 418, 20100: 419}, ErrWindowsProductRecoveryIdentity},
+		{"ambiguous owner", map[int]int{20100: 0}, ErrWindowsProductRecoveryIdentity},
+		{"no snapshot", nil, ErrWindowsProductRecoveryIdentity},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := matchPriorListeners(before, tc.snapshot); !errors.Is(err, tc.want) {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestCanonicalRuntimeRecoveryLaunchFailureKeepsPriorPending(t *testing.T) {
+	j, original := canonicalPriorRuntimeRecoveryFixture(t, true)
+	failure := errors.New("prior launch failed")
+	launch := &fixtureSupervisorLaunch{}
+	err := recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(t.Context(), apitest.HardenedTempDir(t), j, original,
+		func(string) (SupervisorLaunch, error) { return launch, failure },
+		func(context.Context, string, string) error { t.Fatal("readiness after failed launch"); return nil })
+	if !errors.Is(err, ErrWindowsProductRecoveryPending) || !errors.Is(err, failure) || launch.aborts != 1 || launch.handoffs != 0 {
+		t.Fatal("lost pending restart", err)
+	}
+}
+
+func TestCanonicalRuntimeRecoveryMissingCreatorProofKeepsPriorPending(t *testing.T) {
+	j, _ := canonicalPriorRuntimeRecoveryFixture(t, true)
+	j.FrozenPorts = []api.SupervisorFrozenPort{{TaskName: api.BuiltinRouteTaskName, Port: 20100, ArgvSHA256: strings.Repeat("e", 64)}}
+	j.PreSettlement.Ports = []windowsProductPortSettlementV1{{TaskName: api.BuiltinRouteTaskName, Port: 20100, PreState: windowsProductPortCanonicalOwned, PrePID: 4124}}
+	launch := &fixtureSupervisorLaunch{}
+	err := receiveStartedPriorSupervisor(t.Context(), launch, supervisorExpectation(t.TempDir(), "runtime", j.EntrySet.PriorRuntime.SHA256), &j, func() error { return nil })
+	if !errors.Is(err, ErrWindowsProductRecoveryPending) || !errors.Is(err, errSupervisorControlBinding) || launch.aborts != 1 || launch.handoffs != 0 {
+		t.Fatal("missing creator proof did not retain recovery", err)
+	}
+}
+
+func TestCanonicalRuntimeRecoveryOnlyRequiresPreviouslyServingRows(t *testing.T) {
+	j, _ := canonicalPriorRuntimeRecoveryFixture(t, true)
+	frozen := []windowsProductIntentPortV1{
+		{TaskName: "unbound", Port: 20111, ArgvSHA256: strings.Repeat("a", 64)},
+		{TaskName: api.BuiltinRouteTaskName, Port: 20112, ArgvSHA256: strings.Repeat("b", 64)},
+		{TaskName: "previous", Port: 20113, ArgvSHA256: strings.Repeat("c", 64)},
+	}
+	j.FrozenPorts = projectWindowsProductFrozenPorts(frozen)
+	j.PreSettlement.Ports = []windowsProductPortSettlementV1{
+		{TaskName: frozen[2].TaskName, Port: frozen[2].Port, PreState: windowsProductPortRetainedOwned, PrePID: 4102},
+		{TaskName: frozen[0].TaskName, Port: frozen[0].Port, PreState: windowsProductPortUnbound},
+		{TaskName: frozen[1].TaskName, Port: frozen[1].Port, PreState: windowsProductPortCanonicalOwned, PrePID: 4101},
+	}
+	launch := &fixtureSupervisorLaunch{verifyIndependent: func(context.Context) error { return nil }}
+	checked := false
+	launch.verifyListeners = func(ctx context.Context, rows []windowsProductIntentPortV1) error {
+		checked = true
+		if !reflect.DeepEqual(projectWindowsProductFrozenPorts(rows), projectWindowsProductFrozenPorts(frozen[1:])) {
+			t.Fatal("incorrect prior serving set")
+		}
+		return ctx.Err()
+	}
+	err := receiveStartedPriorSupervisor(t.Context(), launch, supervisorExpectation(t.TempDir(), "runtime", j.EntrySet.PriorRuntime.SHA256), &j, func() error { return nil })
+	if err != nil || !checked || launch.aborts != 0 || launch.handoffs != 1 {
+		t.Fatal("prior serving set did not settle", err)
 	}
 }
 

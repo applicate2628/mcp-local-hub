@@ -1570,6 +1570,62 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 	return t.finishRestoredAutorun(fmt.Errorf("%w; exact Windows product rollback completed", trigger))
 }
 
+// Only originally serving rows require a listener. An unbound sample alone
+// does not establish an intentional stop. The GUI has its own stop evidence.
+func priorServingPorts(j windowsProductRecoveryJournalV3) ([]windowsProductIntentPortV1, error) {
+	frozen := expandWindowsProductFrozenPorts(j.FrozenPorts)
+	pre := expandWindowsProductPreSettlement(j.PreSettlement)
+	if pre == nil {
+		return nil, ErrWindowsProductRecoveryIdentity
+	}
+	if err := validateWindowsProductPreSettlementV3(*pre, frozen, false); err != nil {
+		return nil, errors.Join(ErrWindowsProductRecoveryIdentity, err)
+	}
+	type key struct {
+		task string
+		port int
+	}
+	serving := make(map[key]bool, len(pre.Ports))
+	for _, row := range pre.Ports {
+		serving[key{row.TaskName, row.Port}] = row.PreState != windowsProductPortUnbound
+	}
+	required := frozen[:0]
+	for _, row := range frozen {
+		if serving[key{row.TaskName, row.Port}] {
+			required = append(required, row)
+		}
+	}
+	return required, nil
+}
+
+func receiveStartedPriorSupervisor(ctx context.Context, launch SupervisorLaunch, expected SupervisorControlExpectation,
+	j *windowsProductRecoveryJournalV3, ready func() error) error {
+	if j == nil {
+		return receiveStartedSupervisor(ctx, launch, expected, ready)
+	}
+	err := receiveStartedSupervisorWithAdmission(ctx, launch, expected, ready, func(binding SupervisorControlBinding, ctx context.Context, created SupervisorLaunch) error {
+		ports, err := priorServingPorts(*j)
+		if err != nil || len(ports) == 0 {
+			return err
+		}
+		if err := binding.verifyIndependentSuccessor(ctx, created); err != nil {
+			return err
+		}
+		proof := binding.proof
+		if proof.verifyListeners == nil || proof.validateCreator == nil || proof.expected != expected {
+			return errSupervisorControlBinding
+		}
+		if err := proof.verifyListeners(ctx, ports); err != nil {
+			return err
+		}
+		return proof.validateCreator()
+	})
+	if err != nil {
+		return errors.Join(ErrWindowsProductRecoveryPending, err)
+	}
+	return nil
+}
+
 // restorePriorSupervisor receives the prior fleet before either rollback path
 // can settle its journal. A live preimage alone does not prove a stop.
 func (t *WindowsProductTxn) restorePriorSupervisor(artifact *binaryadmission.WindowsArtifact) error {
@@ -1594,11 +1650,11 @@ func (t *WindowsProductTxn) restorePriorSupervisor(artifact *binaryadmission.Win
 	}
 	launch, err := p.deps.RestartPrior(artifact.Path)
 	if err != nil {
-		return errors.Join(fmt.Errorf("%w: restart prior supervisor: %w", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
+		return errors.Join(ErrWindowsProductRecoveryPending, fmt.Errorf("%w: restart prior supervisor: %w", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
 	defer cancel()
-	if err := receiveStartedSupervisor(ctx, launch, supervisorExpectation(t.Opts.StateDir, artifact.Path, artifact.SHA256), func() error {
+	if err := receiveStartedPriorSupervisor(ctx, launch, supervisorExpectation(t.Opts.StateDir, artifact.Path, artifact.SHA256), &p.journal, func() error {
 		return p.deps.WaitSupervisorReady(ctx, artifact.Path, *artifact)
 	}); err != nil {
 		return fmt.Errorf("%w: prior supervisor control/readiness: %w", ErrWindowsProductPairRecoveryRollback, err)

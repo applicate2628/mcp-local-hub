@@ -164,6 +164,9 @@ func (l *ownedSupervisorLaunch) BindControl(ctx context.Context, expected Superv
 					}
 					return observeCreatedSupervisorOutsideJob(ctx, proof, process.HoldPIDForJobObservation)
 				}
+				proof.verifyListeners = func(ctx context.Context, ports []windowsProductIntentPortV1) error {
+					return waitPriorFleet(ctx, proof.expected.StateDir, proof.expected.ProductPath, proof.owner, ports)
+				}
 				proof.validateCreator = func() error {
 					l.mu.Lock()
 					defer l.mu.Unlock()

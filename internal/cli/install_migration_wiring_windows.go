@@ -1189,23 +1189,9 @@ func prepareUpgradeGUIOwnedPairTransaction(txn *WindowsProductTxn, held *upgrade
 	if err := validateUpgradeGUIOwnedPairIdentitySnapshot(held.Identity); err != nil {
 		return err
 	}
-	if len(held.FrozenPorts) != len(held.PortOwners) {
-		return errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: frozen intent and listener populations differ")
-	}
-	ports := make([]windowsProductPortSettlementV1, 0, len(held.FrozenPorts))
-	for i, frozen := range held.FrozenPorts {
-		owner := held.PortOwners[i]
-		if frozen.TaskName != owner.TaskName || frozen.Port != owner.Port || frozen.Port <= 0 || frozen.ArgvSHA256 == "" {
-			return errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: frozen intent/listener identity differs")
-		}
-		row := windowsProductPortSettlementV1{TaskName: frozen.TaskName, Port: frozen.Port, PreState: windowsProductPortUnbound}
-		if owner.PID != 0 {
-			if owner.ParentPID != held.Identity.Supervisor.PID || owner.StartedAt.IsZero() || owner.ArgvSHA256 != frozen.ArgvSHA256 {
-				return errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: running daemon owner proof differs")
-			}
-			row.PreState, row.PrePID = windowsProductPortCanonicalOwned, owner.PID
-		}
-		ports = append(ports, row)
+	ports, err := projectPriorPortOwners(held.FrozenPorts, held.PortOwners, held.Identity.Supervisor.PID)
+	if err != nil {
+		return err
 	}
 	txn.Opts.FrozenPorts = append([]windowsProductIntentPortV1(nil), held.FrozenPorts...)
 	txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
@@ -1254,6 +1240,28 @@ func validateGUIOwnedPriorTasks(journal windowsProductRecoveryJournalV3, actions
 		return errors.New("UPGRADE_GUI_PAIR_RECOVERY_UNCONFIRMED: frozen task missing")
 	}
 	return nil
+}
+
+func projectPriorPortOwners(intents []windowsProductIntentPortV1, owners []upgradeGUIPortOwner, supervisorPID int) ([]windowsProductPortSettlementV1, error) {
+	if len(intents) != len(owners) {
+		return nil, errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: frozen intent and listener populations differ")
+	}
+	ports := make([]windowsProductPortSettlementV1, 0, len(intents))
+	for i, frozen := range intents {
+		owner := owners[i]
+		if frozen.TaskName != owner.TaskName || frozen.Port != owner.Port || frozen.Port <= 0 || frozen.ArgvSHA256 == "" {
+			return nil, errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: frozen intent/listener identity differs")
+		}
+		row := windowsProductPortSettlementV1{TaskName: frozen.TaskName, Port: frozen.Port, PreState: windowsProductPortUnbound}
+		if owner.PID != 0 {
+			if owner.ParentPID != supervisorPID || owner.StartedAt.IsZero() || owner.ArgvSHA256 != frozen.ArgvSHA256 {
+				return nil, errors.New("UPGRADE_GUI_PAIR_TOPOLOGY_UNPROVEN: running daemon owner proof differs")
+			}
+			row.PreState, row.PrePID = windowsProductPortCanonicalOwned, owner.PID
+		}
+		ports = append(ports, row)
+	}
+	return ports, nil
 }
 
 func validateGUIOwnedIndependentFleet(journal windowsProductRecoveryJournalV3, observed []windowsProductIntentPortV1, owners []upgradeGUIPortOwner, supervisorPID int) error {
@@ -2255,7 +2263,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		if pairOptIn {
 			return guiDeps.ObserveAfterPair(ctx, stateDir, target, ports)
 		}
-		observation, err := observeWindowsProductPairQuiescence(ctx, stateDir, target, ports)
+		observation, err := observeWindowsProductPairWithOwner(ctx, stateDir, target, ports, observePreStopFleet)
 		if err == nil && priorRuntime == nil && observation.Supervisor.State != windowsProductSupervisorKnownAbsent {
 			return observation, errors.New("prior files absent without native runtime absence")
 		}
@@ -2697,7 +2705,204 @@ func sendRetainedGenerationIPC(ctx context.Context, pipePath string, owner api.S
 	}
 }
 
+// The occupied lock alone identifies only a candidate. Before the first
+// stop, require the original generation to answer on the existing control
+// pipe. Recovery already checks this when receiving bound readiness.
+func observePreStopFleet(ctx context.Context, stateDir, target string, owner api.SupervisorLockOwner, frozen []windowsProductIntentPortV1) ([]windowsProductPortSettlementV1, error) {
+	peer, err := api.ObserveSupervisorProcessIdentityV1(owner.PID)
+	if err != nil {
+		return nil, err
+	}
+	if err := api.ValidateSupervisorStatusServerIdentityV1(owner, peer, peer.UserSID, peer.SessionID, target); err != nil {
+		return nil, err
+	}
+	if err := api.VerifySupervisorControlGenerationForPeerFromStateDir(ctx, stateDir, owner, peer); err != nil {
+		return nil, err
+	}
+	return observePriorFleet(ctx, stateDir, target, owner, frozen)
+}
+
+// observePriorFleet checks the frozen command and its native listener under
+// the same supervisor generation. No live intent reload selects different rows.
+func observePriorFleet(ctx context.Context, stateDir, target string, owner api.SupervisorLockOwner, frozen []windowsProductIntentPortV1) (result []windowsProductPortSettlementV1, retErr error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	held := make(map[int]process.HeldPIDObservation)
+	defer func() {
+		for _, h := range held {
+			if err := h.Close(); err != nil {
+				retErr = errors.Join(retErr, err)
+				result = nil
+			}
+		}
+	}()
+	// A PID lookup cannot bridge two listener samples. Pin each generation
+	// on its first native observation and keep it through the final sample.
+	hold := func(pid int) (process.PIDHandleIdentity, error) {
+		h := held[pid]
+		if h == nil {
+			var err error
+			h, err = process.HoldPIDForObservation(pid)
+			if err != nil {
+				return process.PIDHandleIdentity{}, err
+			}
+			held[pid] = h
+		}
+		return h.Identity()
+	}
+	supervisor, err := hold(owner.PID)
+	if err != nil {
+		return nil, err
+	}
+	if err := held[owner.PID].VerifyIdentity(process.PIDIdentityProof{PID: owner.PID, ExecutablePath: target, StartedAt: owner.StartedAt, StartTolerance: time.Nanosecond}); err != nil {
+		return nil, err
+	}
+	caller, err := api.ObserveSupervisorProcessIdentityV1(os.Getpid())
+	if err != nil || caller.UserSID == "" {
+		return nil, errors.Join(ErrWindowsProductRecoveryIdentity, err)
+	}
+	sameUser := func(pid int) (bool, error) {
+		h := held[pid]
+		if h == nil {
+			return false, ErrWindowsProductRecoveryIdentity
+		}
+		sid, err := h.OwnerSID()
+		return strings.EqualFold(sid, caller.UserSID), err
+	}
+	if ok, err := sameUser(owner.PID); err != nil || !ok {
+		return nil, errors.Join(ErrWindowsProductRecoveryIdentity, err)
+	}
+	var owners []upgradeGUIPortOwner
+	var occupancy error
+	var final map[int]int
+	if len(frozen) > 0 {
+		in := productionUpgradeGUIObservationInputs()
+		in.CurrentIdentity = hold
+		in.SIDMatches = sameUser
+		_, _, owners, err = captureUpgradeGUIPortOwnersFromSnapshot(ctx, target, owner.PID, [32]byte{}, frozen, in, api.LoopbackPortOwnersSnapshotContext, process.LookupProcessIdentitiesContext)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range owners {
+			if r.PID == 0 {
+				continue
+			}
+			h := held[r.PID]
+			if h == nil || r.PID == owner.PID || !r.StartedAt.After(supervisor.StartedAt) {
+				return nil, ErrWindowsProductRecoveryIdentity
+			}
+			if err := h.VerifyIdentity(process.PIDIdentityProof{PID: r.PID, ExecutablePath: target, StartedAt: r.StartedAt.UTC().Format(time.RFC3339Nano), StartTolerance: time.Nanosecond}); err != nil {
+				return nil, err
+			}
+		}
+		final, err = api.LoopbackPortOwnersSnapshotContext(ctx)
+		if err != nil {
+			return nil, err
+		}
+		occupancy = matchPriorListeners(owners, final)
+	}
+	current, err := api.ReadOccupiedSupervisorLockOwner(stateDir)
+	if err != nil || current != owner {
+		return nil, errors.Join(ErrWindowsProductRecoveryIdentity, errSupervisorControlGenerationChanged, err, occupancy)
+	}
+	for pid, h := range held {
+		status, err := h.Wait()
+		if err != nil {
+			return nil, errors.Join(err, occupancy)
+		}
+		if status.Result == uint32(windows.WAIT_TIMEOUT) {
+			continue
+		}
+		if pid == owner.PID || status.Result != windows.WAIT_OBJECT_0 || !errors.Is(occupancy, errPriorListenerTransition) {
+			return nil, errors.Join(ErrWindowsProductRecoveryIdentity, occupancy)
+		}
+		// Only the disappearance of this exact listener permits a fresh
+		// sample. Another port changing does not qualify an exited owner.
+		for _, row := range owners {
+			if row.PID == pid && final[row.Port] != 0 {
+				return nil, errors.Join(ErrWindowsProductRecoveryIdentity, occupancy)
+			}
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, errors.Join(err, occupancy)
+	}
+	if occupancy != nil {
+		return nil, occupancy
+	}
+	return projectPriorPortOwners(frozen, owners, owner.PID)
+}
+
+var errPriorListenerTransition = errors.New("prior listener changed occupancy during observation")
+
+func matchPriorListeners(before []upgradeGUIPortOwner, final map[int]int) error {
+	if final == nil {
+		return ErrWindowsProductRecoveryIdentity
+	}
+	var transition error
+	for _, was := range before {
+		pid, bound := final[was.Port]
+		if bound && (pid <= 0 || was.PID != 0 && pid != was.PID) {
+			return fmt.Errorf("%w: prior listener %q changed owner", ErrWindowsProductRecoveryIdentity, was.TaskName)
+		}
+		if pid != was.PID {
+			transition = fmt.Errorf("%w: %q", errPriorListenerTransition, was.TaskName)
+		}
+	}
+	return transition
+}
+
+func waitPriorFleet(ctx context.Context, stateDir, path string, owner api.SupervisorLockOwner, ports []windowsProductIntentPortV1) (result error) {
+	limit, cancel := context.WithTimeout(ctx, defaultSupervisorLockReleaseTimeout)
+	defer cancel()
+	var last error
+	defer func() {
+		if result != nil {
+			result = errors.Join(ErrWindowsProductRecoveryPending, last, result, limit.Err())
+		}
+	}()
+	for {
+		if err := limit.Err(); err != nil {
+			return err
+		}
+		current, err := api.ReadOccupiedSupervisorLockOwner(stateDir)
+		if err != nil || current != owner {
+			return errors.Join(ErrWindowsProductRecoveryIdentity, errSupervisorControlGenerationChanged, err)
+		}
+		rows, err := observePriorFleet(limit, stateDir, path, owner, ports)
+		if err == nil {
+			for _, row := range rows {
+				if row.PreState == windowsProductPortUnbound {
+					err = fmt.Errorf("prior listener %q still absent", row.TaskName)
+					break
+				}
+			}
+			if err == nil {
+				return limit.Err()
+			}
+		} else if errors.Unwrap(err) != errPriorListenerTransition {
+			// Missing process metadata alone does not prove a vacant port.
+			// Do not retry an identity failure or a denied observation.
+			return err
+		}
+		last = err
+		select {
+		case <-limit.Done():
+			return limit.Err()
+		case <-time.After(supervisorReadyPollInterval):
+		}
+	}
+}
+
 func observeWindowsProductPairQuiescence(ctx context.Context, stateDir, target string, frozen []windowsProductIntentPortV1) (windowsProductQuiescenceObservationV1, error) {
+	return observeWindowsProductPairWithOwner(ctx, stateDir, target, frozen, func(ctx context.Context, _, target string, _ api.SupervisorLockOwner, ports []windowsProductIntentPortV1) ([]windowsProductPortSettlementV1, error) {
+		return observeWindowsProductIntentPorts(ctx, target, ports, false)
+	})
+}
+
+func observeWindowsProductPairWithOwner(ctx context.Context, stateDir, target string, frozen []windowsProductIntentPortV1,
+	observe func(context.Context, string, string, api.SupervisorLockOwner, []windowsProductIntentPortV1) ([]windowsProductPortSettlementV1, error)) (windowsProductQuiescenceObservationV1, error) {
 	guiProcesses, err := findRunningGUIsOnTargetContext(ctx, api.NewAPI(), target)
 	if err != nil {
 		return windowsProductQuiescenceObservationV1{}, fmt.Errorf("E_UPGRADE_GUI_OWNER_PRESENT: GUI owner absence is unverified: %w", err)
@@ -2729,7 +2934,7 @@ func observeWindowsProductPairQuiescence(ctx context.Context, stateDir, target s
 	if owner.PID <= 0 || strings.TrimSpace(owner.StartedAt) == "" {
 		return windowsProductQuiescenceObservationV1{}, errors.New("supervisor lock owner generation is invalid")
 	}
-	ports, err := observeWindowsProductIntentPorts(ctx, target, frozen, false)
+	ports, err := observe(ctx, stateDir, target, owner, frozen)
 	if err != nil {
 		return windowsProductQuiescenceObservationV1{}, err
 	}
@@ -3436,9 +3641,12 @@ func recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(ctx context.Context, sta
 			if err := waitCanonicalRecoveredSupervisorReady(ctx, stateDir, path, owner, held); err != nil {
 				return err
 			}
-			owner, err = api.ReadSupervisorLockOwner(filepath.Join(stateDir, "supervisor.lock"))
-			if err != nil || owner.PID != live.PID || owner.StartedAt != live.StartedAt {
-				return errors.Join(fmt.Errorf("%w: recovered supervisor changed during readiness", ErrWindowsProductRecoveryIdentity), err)
+			ports, err := priorServingPorts(journal)
+			if err != nil {
+				return err
+			}
+			if err := waitPriorFleet(ctx, stateDir, path, owner, ports); err != nil {
+				return err
 			}
 			return verifyUpgradePriorRuntimeHeld(ctx, original, held)
 		}
@@ -3477,9 +3685,9 @@ func recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(ctx context.Context, sta
 	}
 	launch, err := start(path)
 	if err != nil {
-		return errors.Join(err, abortStartedSupervisor(launch))
+		return errors.Join(ErrWindowsProductRecoveryPending, err, abortStartedSupervisor(launch))
 	}
-	return receiveStartedSupervisor(ctx, launch, supervisorExpectation(stateDir, path, digest), func() error {
+	return receiveStartedPriorSupervisor(ctx, launch, supervisorExpectation(stateDir, path, digest), &journal, func() error {
 		return ready(ctx, path, digest)
 	})
 }
@@ -3699,9 +3907,9 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 				}
 				launch, err := priorDeps.StartSupervisor(runtimePath)
 				if err != nil {
-					return errors.Join(err, abortStartedSupervisor(launch))
+					return errors.Join(ErrWindowsProductRecoveryPending, err, abortStartedSupervisor(launch))
 				}
-				return receiveStartedSupervisor(ctx, launch, supervisorExpectation(stateDir, runtimePath, runtimeSHA), func() error {
+				return receiveStartedPriorSupervisor(ctx, launch, supervisorExpectation(stateDir, runtimePath, runtimeSHA), &journal, func() error {
 					return priorDeps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, runtimePath, UpgradeCandidateV1{SHA256: runtimeSHA})
 				})
 			default:
