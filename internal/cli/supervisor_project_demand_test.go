@@ -3,11 +3,14 @@ package cli
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 )
 
 func TestProjectDemandCoalescesAndDrainsLastHold(t *testing.T) {
@@ -254,6 +257,233 @@ func TestAcquireReadyProjectDoesNotActivateOrWaitForDrain(t *testing.T) {
 	refuse()
 	if demand.current(key.taskName) != activation.generation {
 		t.Fatal("a rejected claim replaced the draining generation")
+	}
+}
+
+func TestAttachAutomaticConsumerFencesOrdinaryAndUnownedAttempts(t *testing.T) {
+	state := apitest.HardenedTempDir(t)
+	t.Cleanup(api.SetDaemonStateRootForTest(state))
+	registry := api.NewRegistry(filepath.Join(state, "workspaces.yaml"))
+	root, err := api.CanonicalWorkspacePath(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	selector, err := api.ProjectBindingSelector(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.BlessDefaultTrustedRoot(root); err != nil {
+		t.Fatal(err)
+	}
+	command, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	var demand projectDemand
+	var claim *projectDemandClaim
+	var peerClaim *projectDemandClaim
+	var activation *projectDemandActivation
+	var registration string
+	peer := projectDemandPeer{original: &daemonCreatorOperation{}, generation: 1, pid: 101}
+	verify := func() error {
+		t.Error("attach called the Route checker under the tuple lease")
+		return errors.New("unexpected Route check during attach")
+	}
+	qualify := func(context.Context) error {
+		t.Error("attach called the locator qualifier under the tuple lease")
+		return errors.New("unexpected locator check during attach")
+	}
+	fixtureStop := errors.New("fixture did not launch a child")
+	if err := registry.WithProjectDemandReservation(ctx, root, selector, "go", "", func(reservation api.ProjectDemandReservation, fresh bool) error {
+		if !fresh {
+			t.Fatal("first reservation was not fresh")
+		}
+		descriptor, err := reservation.Descriptor(command)
+		if err != nil {
+			return err
+		}
+		registration = descriptor.LSPRegistrationID
+		key, ok := projectDemandKeyFor(&descriptor)
+		if !ok {
+			t.Fatal("fixture reservation did not project a demand key")
+		}
+		if got, start, err := demand.attachAutomaticConsumer(ctx, reservation, descriptor, fresh, peer, verify, nil); err == nil || got != nil || start != nil {
+			t.Fatal("automatic reservation attached without a locator qualifier")
+		}
+		ordinary, starting, err := demand.acquire(ctx, key, projectDemandConsumer)
+		if err != nil || ordinary == nil || starting == nil {
+			t.Fatalf("ordinary fixture did not acquire its generation: %v", err)
+		}
+		if got, start, err := demand.attachAutomaticConsumer(ctx, reservation, descriptor, fresh, peer, verify, qualify); err == nil || got != nil || start != nil {
+			t.Fatal("fresh reservation took over the ordinary generation")
+		}
+		if starting.complete(fixtureStop, false) != nil || ordinary.release() != nil {
+			t.Fatal("ordinary fixture unexpectedly owned a child")
+		}
+		wrongDescriptor := descriptor
+		wrongDescriptor.LSPRegistrationID += "-replacement"
+		if got, start, err := demand.attachAutomaticConsumer(ctx, reservation, wrongDescriptor, fresh, peer, verify, qualify); err == nil || got != nil || start != nil {
+			t.Fatal("mismatched descriptor acquired a fresh reservation")
+		}
+		claim, activation, err = demand.attachAutomaticConsumer(ctx, reservation, descriptor, fresh, peer, verify, qualify)
+		if err != nil {
+			return err
+		}
+		if claim == nil || activation == nil || claim.consumerRef == "" || claim.generation != activation.generation || claim.qualifyOpening == nil {
+			t.Fatal("fresh reservation did not publish one automatic claim and ticket")
+		}
+		descriptor.Args[0] = "fixture-mutation"
+		if claim.generation.automatic.descriptor.Args[0] == descriptor.Args[0] {
+			t.Fatal("caller mutation changed the retained projection")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	key := activation.key()
+	for _, kind := range []projectDemandKind{projectDemandConsumer, projectDemandOperation} {
+		if got, start, err := demand.acquire(ctx, key, kind); err == nil || got != nil || start != nil {
+			t.Fatal("ordinary acquisition adopted the automatic generation")
+		}
+	}
+	if err := registry.WithProjectDemandReservation(ctx, root, selector, "go", registration, func(reservation api.ProjectDemandReservation, fresh bool) error {
+		if fresh {
+			t.Fatal("second reservation attempted to replace the retained one")
+		}
+		descriptor, err := reservation.Descriptor(command)
+		if err != nil {
+			return err
+		}
+		var ticket *projectDemandActivation
+		peerClaim, ticket, err = demand.attachAutomaticConsumer(ctx, reservation, descriptor, fresh, peer, verify, qualify)
+		if err != nil || peerClaim == nil || ticket != nil || peerClaim.generation != claim.generation || peerClaim.consumerRef == claim.consumerRef || peerClaim.qualifyOpening == nil {
+			t.Fatalf("exact attempt did not share the original generation and ticket: %v", err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !activation.fenceUnused(fixtureStop) || activation.fenceUnused(fixtureStop) || demand.wanted(key) {
+		t.Fatal("unused attempt did not refuse new launch decisions")
+	}
+	select {
+	case <-activation.generation.started:
+		t.Fatal("fencing published the result before durable settlement")
+	default:
+	}
+	assertRetainedReserveRefused := func(phase string) {
+		t.Helper()
+		if err := registry.WithProjectDemandReservation(ctx, root, selector, "go", registration, func(reservation api.ProjectDemandReservation, fresh bool) error {
+			if fresh {
+				t.Fatal("registry replaced an unresolved reservation")
+			}
+			descriptor, err := reservation.Descriptor(command)
+			if err != nil {
+				return err
+			}
+			if got, start, err := demand.attachAutomaticConsumer(ctx, reservation, descriptor, fresh, peer, verify, qualify); err == nil || got != nil || start != nil {
+				t.Fatalf("the retained reservation acquired a claim during %s", phase)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertRetainedReserveRefused("fenced settlement")
+	settlementErr := errors.New("fixture abandonment failed")
+	if activation.complete(settlementErr, false) != nil {
+		t.Fatal("settling an unused generation unexpectedly took drain ownership")
+	}
+	for _, held := range []*projectDemandClaim{claim, peerClaim} {
+		if err := held.wait(ctx); !errors.Is(err, fixtureStop) || !errors.Is(err, settlementErr) {
+			t.Fatalf("waiter did not receive both startup and settlement errors: %v", err)
+		}
+		if held.release() != nil {
+			t.Fatal("releasing an unused claim unexpectedly took drain ownership")
+		}
+	}
+	if demand.current(key.taskName) != nil {
+		t.Fatal("the unstarted generation was not settled through the common owner")
+	}
+	assertRetainedReserveRefused("orphan recovery")
+}
+
+func TestCurrentQualifiedOpeningUsesLiveSiblingAfterStaleLocator(t *testing.T) {
+	var demand projectDemand
+	key := projectDemandKey{"project", "registration"}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	leader, activation, err := demand.acquireWithRoute(ctx, key, projectDemandConsumer, func() error { return nil })
+	if err != nil || leader == nil || activation == nil {
+		t.Fatalf("fixture did not create an opening claim: %v", err)
+	}
+	entered, finish := make(chan struct{}), make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(finish) })
+	defer unblock()
+	workerStarted := false
+	demand.mu.Lock()
+	leader.qualifyOpening = func(worker context.Context) error {
+		if !workerStarted {
+			t.Error("FIFO opening check invoked the locator qualifier")
+			return errors.New("unexpected locator check on FIFO")
+		}
+		if !demand.mu.TryLock() {
+			t.Error("worker qualifier ran under the demand lock")
+			return errors.New("locator check is under the demand lock")
+		}
+		demand.mu.Unlock()
+		close(entered)
+		select {
+		case <-finish:
+			return errors.New("original locator no longer selects the project")
+		case <-worker.Done():
+			return worker.Err()
+		}
+	}
+	demand.mu.Unlock()
+	if !demand.currentOpening(ctx, activation.generation) {
+		t.Fatal("FIFO check lost the valid Route peer")
+	}
+	workerStarted = true
+	qualified := make(chan bool, 1)
+	go func() { qualified <- demand.currentQualifiedOpening(ctx, activation.generation) }()
+	select {
+	case <-entered:
+	case valid := <-qualified:
+		t.Fatalf("worker did not check the original locator: %t", valid)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	peerRouteChecked := false
+	sibling, ticket, err := demand.acquireWithRoute(ctx, key, projectDemandConsumer, func() error {
+		peerRouteChecked = true
+		return nil
+	})
+	if err != nil || sibling == nil || ticket != nil {
+		t.Fatalf("same generation did not admit a sibling: %v", err)
+	}
+	checkedSibling := 0
+	demand.mu.Lock()
+	sibling.qualifyOpening = func(context.Context) error {
+		if !peerRouteChecked {
+			t.Error("locator qualifier ran before the sibling's Route check")
+		}
+		checkedSibling++
+		return nil
+	}
+	demand.mu.Unlock()
+	unblock()
+	select {
+	case valid := <-qualified:
+		if !valid || checkedSibling != 1 {
+			t.Fatal("the stale locator prevented the worker from qualifying the live sibling")
+		}
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if activation.complete(errors.New("fixture did not launch"), false) != nil || leader.release() != nil || sibling.release() != nil {
+		t.Fatal("fixture unexpectedly retained runtime cleanup")
 	}
 }
 

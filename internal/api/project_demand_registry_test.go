@@ -9,8 +9,276 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/gofrs/flock"
+
 	"mcp-local-hub/internal/config"
 )
+
+func TestProjectDemandReservationHandoffKeepsOnlyTupleLease(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	ctx := t.Context()
+	trustPath, err := DefaultLSPTrustedRootsPathReadOnly()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first ProjectDemandReservation
+	var descriptor SupervisorDaemon
+	err = reg.WithProjectDemandReservation(ctx, root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh {
+			t.Fatal("first handoff did not get a fresh reservation")
+		}
+		first = reservation
+		if err := reg.StartProjectDemandReservation(ctx, reservation, func() error {
+			t.Fatal("starter entered before tuple release")
+			return nil
+		}); !errors.Is(err, errProjectDemandRegistryChanged) {
+			t.Fatalf("unreleased tuple granted start: %v", err)
+		}
+		var err error
+		descriptor, err = reservation.Descriptor(testCanonicalMcphubPathOverride)
+		if err != nil {
+			return err
+		}
+		if descriptor.ProjectDemandSelector != selector || descriptor.LSPRegistrationID != reservation.value.Definition.RegistrationID {
+			t.Fatal("descriptor does not identify the reserved project")
+		}
+		file, _, err := reg.readProjectDemandRegistry()
+		if err != nil {
+			return err
+		}
+		if _, err := file.matches(reservation.value); err != nil {
+			return err
+		}
+		lease, acquired, err := reg.TryLSPRegistrationLease(LSPRegistrationKey{WorkspaceKey: WorkspaceKey(root), Language: "go"})
+		if err != nil {
+			return err
+		}
+		if acquired {
+			return errors.Join(errors.New("tuple lease was released before handoff"), lease.Release())
+		}
+		unlock, locked, err := reg.TryLock()
+		if err != nil || !locked {
+			return errors.Join(errors.New("registry lock was held at handoff"), err)
+		}
+		if err := unlock(); err != nil {
+			return err
+		}
+		trust := flock.New(trustPath + lspTrustedRootsLockSuffix)
+		locked, err = trust.TryLock()
+		if err != nil || !locked {
+			return errors.Join(errors.New("trust lock was held at handoff"), err, trust.Close())
+		}
+		return trust.Close()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := reg.readProjectDemandBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"", descriptor.LSPRegistrationID} {
+		if err := reg.WithProjectDemandReservation(ctx, root, selector, "go", expected, func(reservation ProjectDemandReservation, fresh bool) error {
+			if fresh || !reservation.SameAttempt(first) {
+				return errors.New("existing attempt was replaced")
+			}
+			if err := reg.AbandonProjectDemandReservation(ctx, reservation); !errors.Is(err, errProjectDemandRegistryChanged) {
+				return errors.New("existing attempt could be abandoned")
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	advanced := first
+	advanced.value.Phase, advanced.value.Launch = projectDemandDispatched, demandRegistryFixtureLaunch(1)
+	if !first.SameAttempt(advanced) || first.SameAttempt(ProjectDemandReservation{}) {
+		t.Fatal("attempt identity depends on phase or accepts a zero token")
+	}
+	if _, err := reg.reserveProjectDemand(ctx, root, selector, "go"); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("private reserve changed its existing-attempt rule: %v", err)
+	}
+	after, err := reg.readProjectDemandBytes()
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("existing-attempt handoff rewrote the registry: %v", err)
+	}
+	startErr := errors.New("fixture starter failed after entry")
+	if err := reg.StartProjectDemandReservation(ctx, first, func() error {
+		if err := reg.AbandonProjectDemandReservation(ctx, first); !errors.Is(err, errProjectDemandRegistryChanged) {
+			t.Fatalf("starter entry did not consume abandonment authority: %v", err)
+		}
+		return startErr
+	}); !errors.Is(err, startErr) {
+		t.Fatalf("controlled start error lost: %v", err)
+	}
+	if err := reg.StartProjectDemandReservation(ctx, first, func() error {
+		t.Fatal("controlled start was replayed")
+		return nil
+	}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("start error allowed replay: %v", err)
+	}
+	if err := reg.AbandonProjectDemandReservation(ctx, first); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("start error granted abandonment: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, descriptor.Port)
+}
+
+func TestProjectDemandReservationAbandonsFreshUnusedAttempt(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	ctx := t.Context()
+	if err := reg.WithProjectDemandReservation(ctx, root, selector, "go", "stale", func(ProjectDemandReservation, bool) error {
+		t.Fatal("unknown expected registration ID reached attach")
+		return nil
+	}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("unknown registration ID was not rejected: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg)
+	rejectedErr := errors.New("attach rejected unused reservation")
+	var rejected ProjectDemandReservation
+	if err := reg.WithProjectDemandReservation(ctx, root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh {
+			t.Fatal("expected a fresh reservation after stale request")
+		}
+		rejected = reservation
+		return rejectedErr
+	}); !errors.Is(err, rejectedErr) {
+		t.Fatalf("original rejection was lost: %v", err)
+	}
+	if err := reg.StartProjectDemandReservation(ctx, rejected, func() error {
+		t.Fatal("rejected handoff entered the starter")
+		return nil
+	}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("rejected handoff granted start: %v", err)
+	}
+	if err := reg.AbandonProjectDemandReservation(ctx, rejected); err != nil {
+		t.Fatal(err)
+	}
+	assertDemandRegistryPorts(t, reg)
+	var replacement ProjectDemandReservation
+	if err := reg.WithProjectDemandReservation(ctx, root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh || reservation.SameAttempt(rejected) {
+			t.Fatal("replacement reused the rejected reservation identity")
+		}
+		replacement = reservation
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.AbandonProjectDemandReservation(ctx, rejected); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("stale abandonment released a replacement: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, replacement.value.Port)
+	canceledCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := reg.StartProjectDemandReservation(canceledCtx, replacement, func() error {
+		t.Fatal("canceled start entered the starter")
+		return nil
+	}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled start lost cancellation: %v", err)
+	}
+	if err := reg.AbandonProjectDemandReservation(ctx, replacement); err != nil {
+		t.Fatalf("attached reservation with no starter entry was not abandonable: %v", err)
+	}
+	if err := reg.StartProjectDemandReservation(ctx, replacement, func() error {
+		t.Fatal("abandoned reservation entered the starter")
+		return nil
+	}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("abandonment did not consume start authority: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg)
+}
+
+func TestProjectDemandReservationUnconfirmedLeaseReleaseRetainsAttempt(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	paths, err := reg.lspRegistrationLeasePaths([]LSPRegistrationKey{{WorkspaceKey: WorkspaceKey(root), Language: "go"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lockPath := paths[0]
+	unlockErr := errors.New("fixture could not confirm tuple unlock")
+	previous := flockUnlockFn
+	flockUnlockFn = func(lock *flock.Flock) error {
+		err := previous(lock)
+		if lock.Path() == lockPath {
+			return errors.Join(err, unlockErr)
+		}
+		return err
+	}
+	t.Cleanup(func() {
+		flockUnlockFn = previous
+		unconfirmedLockReleasesMu.Lock()
+		delete(unconfirmedLockReleases, lockPath)
+		unconfirmedLockReleasesMu.Unlock()
+	})
+	rejectedErr := errors.New("attach rejected the unused reservation")
+	var rejected ProjectDemandReservation
+	err = reg.WithProjectDemandReservation(t.Context(), root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh {
+			t.Fatal("expected fresh reservation")
+		}
+		rejected = reservation
+		return rejectedErr
+	})
+	if !errors.Is(err, rejectedErr) || !errors.Is(err, unlockErr) || !IsAppliedLockReleaseUnconfirmed(err) {
+		t.Fatalf("uncertain release lost outcome: %v", err)
+	}
+	if err := reg.AbandonProjectDemandReservation(t.Context(), rejected); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("uncertain lease release granted abandonment: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg, rejected.value.Port)
+}
+
+func TestProjectDemandReservationCanceledBeforeHandoffAllowsRetry(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var canceled projectDemandReservation
+	var readbackErr error
+	previous := flockUnlockFn
+	flockUnlockFn = func(lock *flock.Flock) error {
+		if lock.Path() == reg.LockPath() && canceled.AttemptID == "" {
+			file, _, err := reg.readProjectDemandRegistry()
+			readbackErr = err
+			if err == nil && len(file.Projects) == 1 {
+				row := file.Projects[0]
+				if row.Definition.Selector == selector && row.Attempt != nil && row.Attempt.Phase == projectDemandReserved {
+					canceled = projectDemandReservation{row.Definition, *row.Attempt}
+					cancel()
+				}
+			}
+		}
+		return previous(lock)
+	}
+	t.Cleanup(func() { flockUnlockFn = previous })
+	err := reg.WithProjectDemandReservation(ctx, root, selector, "go", "", func(ProjectDemandReservation, bool) error {
+		t.Fatal("canceled request reached attach")
+		return nil
+	})
+	if err != context.Canceled || canceled.AttemptID == "" || readbackErr != nil {
+		t.Fatalf("cancellation did not follow a verified save: err=%v readback=%v", err, readbackErr)
+	}
+	assertDemandRegistryPorts(t, reg)
+	if err := reg.WithProjectDemandReservation(t.Context(), root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh || reservation.value.Port != canceled.Port || reservation.value.AttemptID == canceled.AttemptID {
+			t.Fatal("clean retry did not create a new attempt on the released port")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestProjectDemandRegistryColdDefinitionRetainsIdentity(t *testing.T) {
 	h := newRegisterHarness(t)

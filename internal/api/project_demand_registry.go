@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -64,6 +65,53 @@ type projectDemandAttempt struct {
 type projectDemandReservation struct {
 	Definition projectDemandDefinition
 	projectDemandAttempt
+}
+
+// ProjectDemandReservation is the immutable identity presented to the local
+// controller. It cannot itself authorize the launch of an existing attempt.
+type ProjectDemandReservation struct {
+	value  projectDemandReservation
+	permit *projectDemandReservationPermit
+}
+
+type projectDemandReservationPermit struct {
+	registryPath string
+	state        atomic.Uint32
+}
+
+// Zero means unarmed until the original tuple lease has been released.
+const (
+	projectDemandRejectedUnused = iota + 1
+	projectDemandAttachedUnused
+	projectDemandPermitConsumed
+)
+
+// SameAttempt compares the launch identity while ignoring later phase changes.
+func (r ProjectDemandReservation) SameAttempt(other ProjectDemandReservation) bool {
+	a, b := r.value, other.value
+	return a.AttemptID != "" && a.Port > 0 && a.AttemptID == b.AttemptID && a.Port == b.Port && a.Definition == b.Definition
+}
+
+// Descriptor projects this exact reservation through the existing launch
+// descriptor owner. This projection is never written into ordinary intent.
+func (r ProjectDemandReservation) Descriptor(command string) (SupervisorDaemon, error) {
+	if r.value.AttemptID == "" || !filepath.IsAbs(command) || filepath.Clean(command) != command {
+		return SupervisorDaemon{}, errProjectDemandRegistration
+	}
+	d := r.value.Definition
+	row := WorkspaceEntry{
+		WorkspaceKey: d.WorkspaceKey, WorkspacePath: d.WorkspacePath, ProjectSelector: d.Selector,
+		Language: d.Language, Backend: d.Backend, Port: r.value.Port, TaskName: d.TaskName, LSPRegistrationID: d.RegistrationID,
+	}
+	descriptor, ok := projectDemandDescriptorForRow(row, command)
+	if !ok {
+		return SupervisorDaemon{}, errProjectDemandRegistration
+	}
+	descriptor.ProjectDemandSelector = d.Selector
+	if !MatchProjectDemandBinding(row, descriptor) {
+		return SupervisorDaemon{}, errProjectDemandRegistration
+	}
+	return descriptor, nil
 }
 
 type projectDemandSettlementKind uint8
@@ -229,7 +277,63 @@ func (r *Registry) projectDemandDefinition(selector, language string) (projectDe
 	return projectDemandDefinition{}, false, nil
 }
 
-func (r *Registry) reserveProjectDemand(ctx context.Context, root, selector, language string) (result projectDemandReservation, err error) {
+// WithProjectDemandReservation verifies or creates the exact reservation, then
+// calls attach after releasing the trust and registry locks. The tuple lease
+// remains held during attach. An attach error must prove that it attached and
+// started nothing. An existing attempt can only join its existing generation.
+func (r *Registry) WithProjectDemandReservation(ctx context.Context, root, selector, language, expectedRegistrationID string, attach func(ProjectDemandReservation, bool) error) error {
+	if attach == nil {
+		return errProjectDemandRegistryInvalid
+	}
+	_, err := r.prepareProjectDemandReservation(ctx, root, selector, language, expectedRegistrationID, attach)
+	return err
+}
+
+// StartProjectDemandReservation consumes the fresh attached reservation
+// immediately before entering start. Start may create a process even if it
+// returns an error, so the reservation then requires ordinary settlement.
+func (r *Registry) StartProjectDemandReservation(ctx context.Context, reservation ProjectDemandReservation, start func() error) error {
+	permit := reservation.permit
+	if ctx == nil || start == nil || r == nil || permit == nil || permit.registryPath != r.path {
+		return errProjectDemandRegistryChanged
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !permit.state.CompareAndSwap(projectDemandAttachedUnused, projectDemandPermitConsumed) {
+		return errProjectDemandRegistryChanged
+	}
+	return start()
+}
+
+// AbandonProjectDemandReservation consumes the unused authority for a fresh
+// reservation. It rechecks the exact reserved state under the same registry
+// and tuple owners before settling it.
+func (r *Registry) AbandonProjectDemandReservation(ctx context.Context, reservation ProjectDemandReservation) error {
+	permit := reservation.permit
+	if ctx == nil || r == nil || permit == nil || permit.registryPath != r.path {
+		return errProjectDemandRegistryChanged
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	state := permit.state.Load()
+	if state != projectDemandRejectedUnused && state != projectDemandAttachedUnused {
+		return errProjectDemandRegistryChanged
+	}
+	if !permit.state.CompareAndSwap(state, projectDemandPermitConsumed) {
+		return errProjectDemandRegistryChanged
+	}
+	return r.settleProjectDemand(ctx, reservation.value, projectDemandSettlement{
+		AttemptID: reservation.value.AttemptID, Kind: projectDemandAbandonReserved,
+	})
+}
+
+func (r *Registry) reserveProjectDemand(ctx context.Context, root, selector, language string) (projectDemandReservation, error) {
+	return r.prepareProjectDemandReservation(ctx, root, selector, language, "", nil)
+}
+
+func (r *Registry) prepareProjectDemandReservation(ctx context.Context, root, selector, language, expectedID string, attach func(ProjectDemandReservation, bool) error) (result projectDemandReservation, err error) {
 	if !validProjectBindingSelector(selector) || !validProjectDemandLanguage(language) {
 		return result, errProjectDemandRegistration
 	}
@@ -249,18 +353,49 @@ func (r *Registry) reserveProjectDemand(ctx context.Context, root, selector, lan
 		WorkspaceKey: key, WorkspacePath: root, Selector: selector, Language: language,
 		Backend: spec.Backend, TaskName: LSPTaskNameForWorkspaceLanguage(key, language),
 	}
-	err = r.updateProjectDemandRegistry(ctx, definition, true, func(reg *Registry, file *projectDemandRegistryFile, alias string) error {
-		if err := checkProjectDemandOrdinaryConflicts(reg, definition, alias, 0); err != nil {
-			return err
+	var newlyReserved bool
+	var permit *projectDemandReservationPermit
+	var attachErr error
+	var canceledBeforeHandoff bool
+	var handoff func(context.Context) error
+	if attach != nil {
+		handoff = func(handoffCtx context.Context) error {
+			if err := handoffCtx.Err(); err != nil {
+				canceledBeforeHandoff = true
+				return err
+			}
+			if newlyReserved {
+				permit = &projectDemandReservationPermit{registryPath: r.path}
+			}
+			attachErr = attach(ProjectDemandReservation{value: result, permit: permit}, newlyReserved)
+			return attachErr
 		}
+	}
+	released, err := r.withProjectDemandRegistry(ctx, definition, true, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		index := file.index(definition)
+		var active *projectDemandAttempt
 		if index >= 0 {
 			row := file.Projects[index]
-			if row.Definition.Selector != selector || row.Definition.WorkspacePath != root || row.Attempt != nil {
-				return errProjectDemandRegistryChanged
+			if row.Definition.Selector != selector || row.Definition.WorkspacePath != root ||
+				(expectedID != "" && row.Definition.RegistrationID != expectedID) || (attach == nil && row.Attempt != nil) {
+				return false, errProjectDemandRegistryChanged
 			}
-			definition = row.Definition
-		} else {
+			definition, active = row.Definition, row.Attempt
+		} else if expectedID != "" {
+			return false, errProjectDemandRegistryChanged
+		}
+		var port int
+		if active != nil {
+			port = active.Port
+		}
+		if err := checkProjectDemandOrdinaryConflicts(reg, definition, alias, port); err != nil {
+			return false, err
+		}
+		if active != nil {
+			result = projectDemandReservation{definition, *active}
+			return false, nil
+		}
+		if index < 0 {
 			entry := newEnsuredLSPRegistration(key, root, language, spec.Backend, 0)
 			beginRegistrationRegistryRowChange(&entry, WorkspaceEntry{}, false)
 			definition.RegistrationID = entry.LSPRegistrationID
@@ -269,13 +404,30 @@ func (r *Registry) reserveProjectDemand(ctx context.Context, root, selector, lan
 		}
 		port, err := AllocatePort(reg, *manifest.PortPool)
 		if err != nil {
-			return err
+			return false, err
 		}
 		attempt := projectDemandAttempt{AttemptID: rand.Text(), Port: port, Phase: projectDemandReserved}
 		file.Projects[index].Attempt = &attempt
 		result = projectDemandReservation{definition, attempt}
-		return nil
-	})
+		newlyReserved = true
+		return true, nil
+	}, handoff)
+	if permit != nil && released {
+		if attachErr == nil {
+			permit.state.Store(projectDemandAttachedUnused)
+		} else {
+			permit.state.Store(projectDemandRejectedUnused)
+		}
+	}
+	// The handoff check runs only after verified publication and release of
+	// both state locks. Settle an unused fresh attempt once the tuple is free.
+	if newlyReserved && canceledBeforeHandoff && released {
+		if cleanupErr := r.settleProjectDemand(context.WithoutCancel(ctx), result, projectDemandSettlement{
+			AttemptID: result.AttemptID, Kind: projectDemandAbandonReserved,
+		}); cleanupErr != nil {
+			err = errors.Join(err, cleanupErr)
+		}
+	}
 	return result, err
 }
 
@@ -387,28 +539,42 @@ func checkProjectDemandOrdinaryConflicts(reg *Registry, d projectDemandDefinitio
 	return nil
 }
 
-func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error) (err error) {
+func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error) error {
+	_, err := r.withProjectDemandRegistry(ctx, d, requireTrust, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
+		err := update(reg, file, alias)
+		return err == nil, err
+	}, nil)
+	return err
+}
+
+func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) (bool, error), handoff func(context.Context) error) (released bool, err error) {
 	if ctx == nil || r == nil || !filepath.IsAbs(r.path) || filepath.Clean(r.path) != r.path ||
 		!filepath.IsAbs(d.WorkspacePath) || d.WorkspaceKey != WorkspaceKey(d.WorkspacePath) || !validProjectDemandLanguage(d.Language) {
-		return errProjectDemandRegistryInvalid
+		return false, errProjectDemandRegistryInvalid
 	}
 	ctx, cancel := context.WithTimeout(ctx, DefaultReconcileTimeout)
 	defer cancel()
 	if requireTrust {
 		if err := CheckProjectDemandTrust(d.WorkspacePath); err != nil {
-			return err
+			return false, err
 		}
 	}
 	alias, err := lspRegistrationLeaseAlias(d.WorkspacePath)
 	if err != nil {
-		return err
+		return false, err
 	}
 	lease, err := r.claimLSPRegistration(ctx, d.WorkspaceKey, alias, []string{d.Language})
 	if err != nil {
-		return err
+		return false, err
 	}
 	var applied bool
-	defer func() { releaseAndJoinApplied(&err, lease.Release, "release project demand tuple lease", applied) }()
+	defer func() {
+		releaseAndJoinApplied(&err, func() error {
+			releaseErr := lease.Release()
+			released = releaseErr == nil
+			return releaseErr
+		}, "release project demand tuple lease", applied)
+	}()
 	mutate := func() (err error) {
 		reg := NewRegistry(r.path)
 		reg.SetAuditSink(r.auditSink)
@@ -426,7 +592,8 @@ func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDem
 		if err != nil {
 			return err
 		}
-		if err := update(reg, &file, alias); err != nil {
+		changed, err := update(reg, &file, alias)
+		if err != nil {
 			return err
 		}
 		if requireTrust {
@@ -434,13 +601,21 @@ func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDem
 				return err
 			}
 		}
+		if !changed {
+			return ctx.Err()
+		}
 		applied, err = reg.saveProjectDemandRegistry(ctx, file, before)
 		return err
 	}
 	if requireTrust {
-		return WithTrustedProjectLaunch(ctx, d.WorkspacePath, mutate)
+		err = WithTrustedProjectLaunch(ctx, d.WorkspacePath, mutate)
+	} else {
+		err = mutate()
 	}
-	return mutate()
+	if err != nil || handoff == nil {
+		return false, err
+	}
+	return false, handoff(ctx)
 }
 
 // The sidecar is written by the registry owner while workspaces.yaml.lock

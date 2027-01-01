@@ -23,6 +23,10 @@ type projectDemandPeer struct {
 	pid        int
 }
 
+func (p projectDemandPeer) valid() bool {
+	return p.original != nil && p.generation > 0 && p.pid > 0
+}
+
 type projectDemandKind uint8
 
 const (
@@ -52,10 +56,11 @@ type projectDemand struct {
 }
 
 type projectDemandGeneration struct {
-	child  terminationExpectedTuple
-	exited bool
-	owner  *projectDemand
-	key    projectDemandKey
+	child     terminationExpectedTuple
+	exited    bool
+	owner     *projectDemand
+	key       projectDemandKey
+	automatic *projectDemandAutomaticBinding
 
 	phase           projectDemandPhase
 	consumers       map[*projectDemandClaim]struct{}
@@ -68,16 +73,24 @@ type projectDemandGeneration struct {
 	exitObserved    chan struct{}
 }
 
+// The original reservation and its projected launch definition are immutable
+// for the lifetime of this generation, including while it drains.
+type projectDemandAutomaticBinding struct {
+	reservation api.ProjectDemandReservation
+	descriptor  api.SupervisorDaemon
+}
+
 type projectDemandClaim struct {
 	generation   *projectDemandGeneration
 	kind         projectDemandKind
 	opening      context.Context
 	currentRoute func() error
 
-	// Populated only for a consumer opened through acquireReadyProject.
+	// Populated only for an automatic Route consumer.
 	peer           projectDemandPeer
 	consumerRef    string
 	connectionDone <-chan struct{}
+	qualifyOpening func(context.Context) error
 }
 type projectDemandActivation struct{ generation *projectDemandGeneration }
 type projectDemandDrain struct{ generation *projectDemandGeneration }
@@ -106,18 +119,14 @@ func (d *projectDemand) acquireWithRoute(ctx context.Context, key projectDemandK
 				d.mu.Unlock()
 				return nil, nil, errors.New("legacy launch already admitted for this project task")
 			}
-			generation = &projectDemandGeneration{
-				owner:   d,
-				key:     key,
-				started: make(chan struct{}),
-			}
-			if d.byTask == nil {
-				d.byTask = make(map[string]*projectDemandGeneration)
-			}
-			d.byTask[key.taskName] = generation
-			claim := generation.addClaim(ctx, kind, currentRoute)
+			activation := d.beginGenerationLocked(key, nil)
+			claim := activation.generation.addClaim(ctx, kind, currentRoute)
 			d.mu.Unlock()
-			return claim, &projectDemandActivation{generation: generation}, nil
+			return claim, activation, nil
+		}
+		if generation.automatic != nil {
+			d.mu.Unlock()
+			return nil, nil, errors.New("an automatic project generation owns this task")
 		}
 		if generation.key != key {
 			d.mu.Unlock()
@@ -150,12 +159,73 @@ func (d *projectDemand) acquireWithRoute(ctx context.Context, key projectDemandK
 	}
 }
 
+func (d *projectDemand) beginGenerationLocked(key projectDemandKey, automatic *projectDemandAutomaticBinding) *projectDemandActivation {
+	g := &projectDemandGeneration{owner: d, key: key, automatic: automatic, started: make(chan struct{})}
+	if d.byTask == nil {
+		d.byTask = make(map[string]*projectDemandGeneration)
+	}
+	d.byTask[key.taskName] = g
+	return &projectDemandActivation{generation: g}
+}
+
+// attachAutomaticConsumer receives the reservation while its tuple lease is
+// still held. Only a newly reserved attempt can create its generation. The
+// Route and locator callbacks are captured for subsequent checks outside the lease.
+func (d *projectDemand) attachAutomaticConsumer(ctx context.Context, reservation api.ProjectDemandReservation, descriptor api.SupervisorDaemon, newlyReserved bool, peer projectDemandPeer, currentRoute func() error, qualify func(context.Context) error) (*projectDemandClaim, *projectDemandActivation, error) {
+	if d == nil || ctx == nil || !peer.valid() || currentRoute == nil || qualify == nil {
+		return nil, nil, errors.New("invalid automatic project demand claim")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	done := ctx.Done()
+	if done == nil {
+		return nil, nil, errors.New("automatic project demand requires a connection lifetime")
+	}
+	projected, err := reservation.Descriptor(descriptor.Command)
+	if err != nil {
+		return nil, nil, err
+	}
+	key, ok := projectDemandKeyFor(&projected)
+	selected, valid := projectDemandKeyFor(&descriptor)
+	if !ok || !valid || selected != key {
+		return nil, nil, errors.New("automatic project descriptor does not match the reservation")
+	}
+	ref := rand.Text()
+	d.mu.Lock()
+	select {
+	case <-done:
+		d.mu.Unlock()
+		return nil, nil, ctx.Err()
+	default:
+	}
+	defer d.mu.Unlock()
+	g := d.byTask[key.taskName]
+	var activation *projectDemandActivation
+	if g == nil {
+		if !newlyReserved || d.launching[key.taskName] != nil {
+			return nil, nil, errors.New("automatic project reservation has no available generation")
+		}
+		activation = d.beginGenerationLocked(key, &projectDemandAutomaticBinding{reservation: reservation, descriptor: projected})
+		g = activation.generation
+	} else if newlyReserved || g.key != key || g.automatic == nil || !g.automatic.reservation.SameAttempt(reservation) ||
+		(g.phase != projectDemandStarting && g.phase != projectDemandReady) || g.startErr != nil || g.exited {
+		return nil, nil, errors.New("automatic project reservation does not match the current generation")
+	}
+	if g.findRouteConsumer(ref) != nil {
+		return nil, nil, errors.New("duplicate project consumer reference")
+	}
+	claim := g.addRouteConsumer(ctx, peer, ref, done, currentRoute)
+	claim.qualifyOpening = qualify
+	return claim, activation, nil
+}
+
 // acquireReadyProject only takes holds on an existing ready child. A consumer
 // owns a reference for its connection lifetime. An operation joins through a
 // live reference from the same Route peer and then owns its hold independently.
 func (d *projectDemand) acquireReadyProject(ctx context.Context, key projectDemandKey, peer projectDemandPeer, ref string, currentRoute func() error) (*projectDemandClaim, string, error) {
 	if d == nil || ctx == nil || key.taskName == "" || key.descriptorDigest == "" ||
-		peer.original == nil || peer.generation <= 0 || peer.pid <= 0 || currentRoute == nil {
+		!peer.valid() || currentRoute == nil {
 		return nil, "", errors.New("invalid ready project demand claim")
 	}
 	if err := ctx.Err(); err != nil {
@@ -186,7 +256,7 @@ func (d *projectDemand) acquireReadyProject(ctx context.Context, key projectDema
 		!g.child.Valid || g.child.CanonicalTaskName != key.taskName || !g.held() {
 		return nil, "", errors.New("no matching ready project generation")
 	}
-	consumer := g.findReadyConsumer(consumerRef)
+	consumer := g.findRouteConsumer(consumerRef)
 	if ref != "" {
 		if consumer == nil || consumer.peer != peer || consumer.connectionDone == nil {
 			return nil, "", errors.New("project consumer reference is not held by this Route peer")
@@ -201,18 +271,22 @@ func (d *projectDemand) acquireReadyProject(ctx context.Context, key projectDema
 	if consumer != nil {
 		return nil, "", errors.New("duplicate project consumer reference")
 	}
-	claim := g.addClaim(ctx, projectDemandConsumer, currentRoute)
-	claim.peer, claim.consumerRef, claim.connectionDone = peer, consumerRef, done
-	return claim, consumerRef, nil
+	return g.addRouteConsumer(ctx, peer, consumerRef, done, currentRoute), consumerRef, nil
 }
 
-func (g *projectDemandGeneration) findReadyConsumer(ref string) *projectDemandClaim {
+func (g *projectDemandGeneration) findRouteConsumer(ref string) *projectDemandClaim {
 	for claim := range g.consumers {
 		if claim.consumerRef == ref {
 			return claim
 		}
 	}
 	return nil
+}
+
+func (g *projectDemandGeneration) addRouteConsumer(ctx context.Context, peer projectDemandPeer, ref string, done <-chan struct{}, currentRoute func() error) *projectDemandClaim {
+	claim := g.addClaim(ctx, projectDemandConsumer, currentRoute)
+	claim.peer, claim.consumerRef, claim.connectionDone = peer, ref, done
+	return claim
 }
 
 func (g *projectDemandGeneration) addClaim(ctx context.Context, kind projectDemandKind, currentRoute func() error) *projectDemandClaim {
@@ -267,10 +341,20 @@ func (g *projectDemandGeneration) wanted(key projectDemandKey) bool {
 	return false
 }
 
-// currentOpening checks one claim's request context, admission and creator
-// generation together. The Route owner may take its own locks, so operate on
-// an opening snapshot and verify the hold again after invoking its checker.
+// currentOpening is used on the FIFO and checks the Route peer without
+// invoking the locator qualifier.
 func (d *projectDemand) currentOpening(ctx context.Context, g *projectDemandGeneration) bool {
+	return d.currentOpeningWithChecks(ctx, g, false)
+}
+
+// currentQualifiedOpening runs on the startup worker, outside the FIFO.
+func (d *projectDemand) currentQualifiedOpening(ctx context.Context, g *projectDemandGeneration) bool {
+	return d.currentOpeningWithChecks(ctx, g, true)
+}
+
+// The Route owner and qualifier may take their own locks. Verify the hold
+// again after checking the snapshot's original claimant outside the lock.
+func (d *projectDemand) currentOpeningWithChecks(ctx context.Context, g *projectDemandGeneration, requireQualification bool) bool {
 	type opening struct {
 		claim *projectDemandClaim
 		ctx   context.Context
@@ -302,6 +386,9 @@ func (d *projectDemand) currentOpening(ctx context.Context, g *projectDemandGene
 			if candidate.ctx.Err() != nil || candidate.claim.currentRoute() != nil {
 				continue
 			}
+			if requireQualification && !candidate.claim.qualifiedOpening(ctx, candidate.ctx) {
+				continue
+			}
 			d.mu.Lock()
 			_, held := (*g.claims(candidate.claim.kind))[candidate.claim]
 			valid := held && d.byTask[g.key.taskName] == g && g.phase == projectDemandStarting &&
@@ -315,6 +402,17 @@ func (d *projectDemand) currentOpening(ctx context.Context, g *projectDemandGene
 		// pins a retired generation, so each pending claim needs one check.
 	}
 	return false
+}
+
+func (c *projectDemandClaim) qualifiedOpening(worker, opening context.Context) bool {
+	if c.qualifyOpening == nil || worker.Err() != nil || opening.Err() != nil {
+		return false
+	}
+	ctx, cancel := context.WithCancel(worker)
+	defer cancel()
+	stop := context.AfterFunc(opening, cancel)
+	defer stop()
+	return c.qualifyOpening(ctx) == nil
 }
 
 func (c *projectDemandClaim) wait(ctx context.Context) error {
@@ -356,6 +454,25 @@ func (c *projectDemandClaim) release() *projectDemandDrain {
 }
 
 func (a *projectDemandActivation) key() projectDemandKey { return a.generation.key }
+
+// fenceUnused stops new attachments and launch checks while the controller
+// settles the durable reservation. Only complete publishes the outcome to
+// existing waiters. The controller owns proof that start was never entered.
+func (a *projectDemandActivation) fenceUnused(err error) bool {
+	if a == nil || a.generation == nil || a.generation.owner == nil || err == nil {
+		return false
+	}
+	g := a.generation
+	d := g.owner
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.byTask[g.key.taskName] != g || g.automatic == nil || g.phase != projectDemandStarting || g.startErr != nil ||
+		g.child.Valid || g.exited || g.cleanupRequired || d.launching[g.key.taskName] != nil {
+		return false
+	}
+	g.startErr = err
+	return true
+}
 
 // complete reports readiness or the startup failure. Set cleanupRequired for
 // a failed activation when the generation may still own runtime resources.
@@ -540,7 +657,9 @@ func (d *projectDemand) recordExit(ev api.LoopEvent, owned bool) {
 		g.exited = true
 	}
 	if g.phase == projectDemandReady || g.phase == projectDemandStarting {
-		g.startErr = errors.New("project runtime exited; reinitialize the project session")
+		if g.startErr == nil {
+			g.startErr = errors.New("project runtime exited; reinitialize the project session")
+		}
 		if g.phase == projectDemandReady {
 			g.phase = projectDemandStartFailed
 			g.cleanupRequired = !g.exited

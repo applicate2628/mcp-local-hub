@@ -5,9 +5,218 @@ import (
 	"errors"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/lsp_routing"
 )
 
 type automaticProjectLookup func(context.Context, api.ProjectDemandEnrollment) (api.WorkspaceEntry, error)
+
+// openReservedAutomaticProject hands the exact reservation to demand while
+// the project-language lease is held. Controller startup runs outside it and
+// continues for surviving claimants if the initial connection closes.
+func (c *supervisorController) openReservedAutomaticProject(ctx context.Context, req api.AutomaticProjectRequest, peer projectDemandPeer, currentRoute func() error, registry *api.Registry, resolver *lsp_routing.WorkspaceResolver, command string, start func(context.Context, api.ProjectDemandReservation, api.SupervisorDaemon, *projectDemandActivation) error) (*projectDemandClaim, error) {
+	if req.Join != nil {
+		return nil, errors.New("automatic project Join cannot reserve a launch")
+	}
+	if c == nil || c.ctx == nil || c.intentCache == nil || c.reapIntentReader == nil ||
+		ctx == nil || ctx.Done() == nil || registry == nil || resolver == nil || command == "" || start == nil {
+		return nil, errors.New("automatic project reservation admission unavailable")
+	}
+	if peer.original == nil || peer.generation <= 0 || peer.pid <= 0 || currentRoute == nil {
+		return nil, errAggregatePeerChanged
+	}
+	project := req.Project
+	if project.Directory == "" || project.Selector == "" || project.Language == "" {
+		return nil, errors.New("automatic project locator is incomplete")
+	}
+	if err := errors.Join(ctx.Err(), c.ctx.Err()); err != nil {
+		return nil, err
+	}
+	if err := currentRoute(); err != nil {
+		return nil, err
+	}
+	reserveCtx, cancel := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
+	defer cancel()
+	root, err := resolver.CheckProjectEnrollmentRoot(reserveCtx, project.Directory, project.Selector, project.Language)
+	if err != nil {
+		return nil, err
+	}
+	task := api.LSPTaskNameForWorkspaceLanguage(api.WorkspaceKey(root), project.Language)
+	qualify := func(ctx context.Context) error {
+		current, err := resolver.CheckProjectEnrollmentRoot(ctx, project.Directory, project.Selector, project.Language)
+		if err != nil {
+			return err
+		}
+		if current != root {
+			return errors.New("automatic project locator has changed its project root")
+		}
+		if err := errors.Join(api.CheckProjectDemandTrust(root), ctx.Err(), c.ctx.Err()); err != nil {
+			return err
+		}
+		if err := c.recheckAutomaticProjectStop(task); err != nil {
+			return err
+		}
+		return errors.Join(ctx.Err(), c.ctx.Err())
+	}
+	persisted, err := c.readAutomaticProjectStopIntent()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.checkAutomaticProjectStop(task, persisted); err != nil {
+		return nil, err
+	}
+	var reservation api.ProjectDemandReservation
+	var descriptor api.SupervisorDaemon
+	var claim *projectDemandClaim
+	var activation *projectDemandActivation
+	var rejectedFresh bool
+	err = registry.WithProjectDemandReservation(reserveCtx, root, project.Selector, project.Language, req.ExpectedRegistrationID,
+		func(candidate api.ProjectDemandReservation, newlyReserved bool) error {
+			reservation = candidate
+			var attachErr error
+			descriptor, attachErr = candidate.Descriptor(command)
+			if attachErr == nil {
+				attachErr = errors.Join(reserveCtx.Err(), c.ctx.Err(), c.checkAutomaticProjectStop(descriptor.TaskName, persisted))
+			}
+			if attachErr == nil {
+				claim, activation, attachErr = c.projectDemand.attachAutomaticConsumer(ctx, candidate, descriptor, newlyReserved, peer, currentRoute, qualify)
+			}
+			rejectedFresh = newlyReserved && attachErr != nil && claim == nil && activation == nil
+			return attachErr
+		})
+	cancel()
+	if err != nil {
+		if rejectedFresh && !automaticProjectReleaseUnconfirmed(err) {
+			err = errors.Join(err, abandonAutomaticProjectReservation(ctx, registry, reservation))
+		}
+		if activation != nil {
+			err = c.settleUnusedAutomaticProjectStart(ctx, registry, reservation, activation, err)
+		}
+		if claim != nil {
+			err = errors.Join(err, c.projectDemandRelease(claim)(ctx))
+		}
+		return nil, err
+	}
+	if claim == nil {
+		return nil, errors.New("automatic project reservation did not acquire a demand claim")
+	}
+	if activation != nil && !c.projectDemandWorkers.start(func() {
+		startCtx, stop := context.WithTimeout(c.ctx, supervisorStartupBindDeadline(descriptor))
+		defer stop()
+		qualified := c.projectDemand.currentQualifiedOpening(startCtx, activation.generation)
+		err := errors.Join(startCtx.Err(), c.ctx.Err())
+		if err == nil && !qualified {
+			// A failed qualification may be an operator stop rather than a
+			// changed peer. Keep the stop cause visible on this refusal path.
+			err = c.recheckAutomaticProjectStop(descriptor.TaskName)
+			if err == nil {
+				err = errors.Join(startCtx.Err(), c.ctx.Err(), errAggregatePeerChanged)
+			}
+		}
+		if err != nil {
+			c.settleUnusedAutomaticProjectStart(startCtx, registry, reservation, activation, err)
+			return
+		}
+		invoked := false
+		err = registry.StartProjectDemandReservation(startCtx, reservation, func() error {
+			invoked = true
+			return start(startCtx, reservation, descriptor, activation)
+		})
+		if !invoked {
+			if err == nil {
+				err = errors.New("automatic project reservation did not invoke its launch")
+			}
+			c.settleUnusedAutomaticProjectStart(startCtx, registry, reservation, activation, err)
+			return
+		}
+		// Failed handoff gives no process-creation proof. Retain the
+		// attempt and require the ordinary exact drain for any child.
+		err = errors.Join(err, startCtx.Err())
+		c.completeBoundProject(activation, err, err != nil)
+	}) {
+		c.settleUnusedAutomaticProjectStart(ctx, registry, reservation, activation, context.Canceled)
+	}
+	if err = claim.wait(ctx); err == nil {
+		err = currentRoute()
+	}
+	if err == nil {
+		proofCtx, stop := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
+		err = qualify(proofCtx)
+		stop()
+	}
+	if err == nil {
+		err = errors.Join(ctx.Err(), c.ctx.Err())
+	}
+	if err != nil {
+		return nil, errors.Join(err, c.projectDemandRelease(claim)(ctx))
+	}
+	return claim, nil
+}
+
+func automaticProjectReleaseUnconfirmed(err error) bool {
+	return errors.Is(err, api.ErrLockReleaseUnconfirmed) || api.IsAppliedLockReleaseUnconfirmed(err)
+}
+
+func abandonAutomaticProjectReservation(ctx context.Context, registry *api.Registry, reservation api.ProjectDemandReservation) error {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), api.DefaultReconcileTimeout)
+	defer cancel()
+	return registry.AbandonProjectDemandReservation(cleanupCtx, reservation)
+}
+
+// Fence attachment before abandoning the exact unstarted reservation. The
+// activation publishes its failure only after the registry outcome is known.
+func (c *supervisorController) settleUnusedAutomaticProjectStart(ctx context.Context, registry *api.Registry, reservation api.ProjectDemandReservation, activation *projectDemandActivation, err error) error {
+	if !automaticProjectReleaseUnconfirmed(err) && activation.fenceUnused(err) {
+		cleanupErr := abandonAutomaticProjectReservation(ctx, registry, reservation)
+		c.completeBoundProject(activation, cleanupErr, false)
+		return errors.Join(err, cleanupErr)
+	}
+	c.completeBoundProject(activation, err, false)
+	return err
+}
+
+func (c *supervisorController) readAutomaticProjectStopIntent() (*api.SupervisorIntentFile, error) {
+	intent, err := c.reapIntentReader()
+	if err != nil || intent == nil {
+		return nil, errors.Join(errors.New("current automatic project stop intent unavailable"), err)
+	}
+	return intent, nil
+}
+
+func (c *supervisorController) recheckAutomaticProjectStop(taskName string) error {
+	persisted, err := c.readAutomaticProjectStopIntent()
+	if err != nil {
+		return err
+	}
+	if err := c.checkAutomaticProjectStop(taskName, persisted); err != nil {
+		return err
+	}
+	if c.tracker != nil {
+		if detail := c.reconcileTargetStopPending(canonicalSupervisorTaskName(taskName)); detail != "" {
+			return errors.New(detail)
+		}
+	}
+	return nil
+}
+
+func (c *supervisorController) checkAutomaticProjectStop(taskName string, persisted *api.SupervisorIntentFile) error {
+	task := canonicalSupervisorTaskName(taskName)
+	cached := c.intentCache.CurrentIntent()
+	if taskName == "" || persisted == nil || cached == nil {
+		return errors.New("automatic project stop intent is incomplete")
+	}
+	for _, intent := range []*api.SupervisorIntentFile{cached, persisted} {
+		if projectDemandStopSelected(intent.Stops[task]) || projectDemandStopSelected(intent.Stops[toggleSupervisorTaskNameBackslash(task)]) {
+			return errors.New("automatic project launch is blocked by supervisor intent")
+		}
+	}
+	if projectDemandStopSelected(c.daemonIntent.Lookup(task)) || (c.graceful != nil && c.graceful.InProgress()) {
+		return errors.New("automatic project runtime is stopping")
+	}
+	if _, pending := c.pendingReap.Load(task); pending {
+		return errors.New("automatic project descriptor removal is pending")
+	}
+	return nil
+}
 
 // acquireReadyAutomaticProject attaches to a prepared runtime. An Open may
 // learn the current registration; a Join must present the consumer's target.
