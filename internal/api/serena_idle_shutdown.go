@@ -178,25 +178,14 @@ func runSerenaWakeReadiness(ctx context.Context, taskName string, port int, read
 	return nil
 }
 
-// POSIX compares the opened object's identity and re-reads every 32nd
-// unchanged lookup. Windows keeps its existing size/mtime-only cache until
-// the ordinary owner has a qualified identity from its admitted leaf.
-const serenaStopCacheRecheckEvery = 32
-
-type serenaStopFileID struct {
-	device uint64
-	inode  uint64
-}
-
 // This memo is only for read-only classification. SET and compare-and-clear
 // still re-read the authoritative file under the supervisor-intent lease.
 var serenaStopReadCache struct {
 	mu            sync.Mutex
 	path          string
-	mtime         time.Time
-	size          int64
-	fileID        serenaStopFileID
+	stamp         stateCacheStamp
 	unchangedHits int
+	readFnForTest stateCacheReadFunc
 	stops         map[string]DaemonIntent
 	valid         bool
 }
@@ -226,65 +215,37 @@ func readSerenaUnifiedStopForTaskWithAuditSink(taskName string, sink func(level,
 		return DaemonIntent{}, fmt.Errorf("serena idle wake: resolve supervisor-intent path: %w", err)
 	}
 
-	// Cheap stat for the cache key. A missing file is a valid state (no stops
-	// recorded yet) — cache it as an empty map keyed on a zero stat so repeated
-	// no-file requests do not re-stat-miss every time.
-	var statMtime time.Time
-	var statSize int64
-	var statID serenaStopFileID
-	fileExists := true
-	if fi, statErr := os.Stat(path); statErr != nil {
+	memo := &serenaStopReadCache
+	memo.mu.Lock()
+	defer memo.mu.Unlock()
+	before, statErr := statStateCacheFile(path)
+	if statErr != nil {
+		memo.valid = false
 		if !os.IsNotExist(statErr) {
 			return DaemonIntent{}, fmt.Errorf("serena idle wake: stat supervisor-intent.json: %w", statErr)
 		}
-		fileExists = false
-	} else {
-		statMtime = fi.ModTime()
-		statSize = fi.Size()
-		statID = serenaStopCacheStatID(fi)
+		// Absence has no file identity and cannot match an empty file.
+		memo.path, memo.stamp, memo.unchangedHits, memo.stops, memo.valid = path, stateCacheStamp{}, 0, nil, true
+		return DaemonIntent{}, nil
 	}
-
-	serenaStopReadCache.mu.Lock()
-	defer serenaStopReadCache.mu.Unlock()
-
-	memo := &serenaStopReadCache
-	identityHit := !serenaStopCacheChecksIdentity ||
-		(!fileExists && memo.fileID == (serenaStopFileID{})) ||
-		(statID.inode != 0 && statID == memo.fileID && memo.unchangedHits < serenaStopCacheRecheckEvery-1)
-	if memo.valid && memo.path == path && memo.size == statSize && memo.mtime.Equal(statMtime) && identityHit {
-		if serenaStopCacheChecksIdentity && fileExists {
-			memo.unchangedHits++
-		}
+	if memo.valid && memo.path == path && memo.stamp.matches(before) && memo.unchangedHits < stateCacheCompareEvery-1 {
+		memo.unchangedHits++
 		return memo.stops[taskName], nil
 	}
-
-	// A failed POSIX recheck must not make the old memo usable again.
-	if serenaStopCacheChecksIdentity {
-		memo.valid = false
+	memo.valid = false
+	raw, readErr := before.read(path, sink, memo.readFnForTest)
+	if readErr != nil {
+		return DaemonIntent{}, fmt.Errorf("serena idle wake: read supervisor-intent.json: %w", readErr)
 	}
-	var openedID serenaStopFileID
+	intent, _, decodeErr := decodeSupervisorIntentFile(path, raw)
+	if decodeErr != nil {
+		return DaemonIntent{}, fmt.Errorf("serena idle wake: decode supervisor-intent.json: %w", decodeErr)
+	}
 	var stops map[string]DaemonIntent
-	if fileExists {
-		raw, origin, rerr := readSerenaStopCacheFile(path, sink)
-		if rerr != nil {
-			return DaemonIntent{}, fmt.Errorf("serena idle wake: read supervisor-intent.json: %w", rerr)
-		}
-		intent, _, rerr := decodeSupervisorIntentFile(path, raw)
-		if rerr != nil {
-			return DaemonIntent{}, fmt.Errorf("serena idle wake: decode supervisor-intent.json: %w", rerr)
-		}
-		if intent != nil {
-			stops = UnifiedStopsFile(intent, nil).Tasks
-		}
-		if int64(len(raw)) == statSize {
-			openedID = origin
-		}
+	if intent != nil {
+		stops = UnifiedStopsFile(intent, nil).Tasks
 	}
-	memo.path, memo.mtime, memo.size = path, statMtime, statSize
-	memo.fileID, memo.unchangedHits, memo.stops = openedID, 0, stops
-	// Never tag bytes from a replacement under the earlier path stat.
-	memo.valid = !serenaStopCacheChecksIdentity || !fileExists ||
-		(openedID.inode != 0 && openedID == statID)
+	memo.path, memo.stamp, memo.unchangedHits, memo.stops, memo.valid = path, before, 0, stops, true
 	return stops[taskName], nil
 }
 

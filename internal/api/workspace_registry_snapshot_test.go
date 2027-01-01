@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 )
 
 func BenchmarkRegistrySnapshotObserver(b *testing.B) {
@@ -89,9 +90,9 @@ func TestRegistrySnapshotObserver_Unchanged64LookupsCompareBytesTwiceWithoutRede
 		t.Fatalf("seed view=%+v err=%v", seed, err)
 	}
 	reads := 0
-	o.readFnForTest = func(path string, sink func(string, string, map[string]any) error) ([]byte, error) {
+	o.readFnForTest = func(path string, sink func(string, string, map[string]any) error) ([]byte, stateCacheStamp, error) {
 		reads++
-		return ReadStateFileInodeAnchoredWithAuditSink(path, sink)
+		return readStateCacheFile(path, sink)
 	}
 	for i := 0; i < 64; i++ {
 		view, state, err := o.ObserveView()
@@ -164,10 +165,10 @@ func TestRegistrySnapshotObserver_FailureAndMissingSemantics(t *testing.T) {
 			if rows, _, err := observeRowsForTest(o); err != nil || len(rows) != 1 || rows[0].Port != 9301 {
 				t.Fatalf("seed rows=%+v err=%v", rows, err)
 			}
-			o.readFnForTest = func(string, func(string, string, map[string]any) error) ([]byte, error) {
-				return nil, errors.New("synthetic read failure")
+			o.readFnForTest = func(string, func(string, string, map[string]any) error) ([]byte, stateCacheStamp, error) {
+				return nil, stateCacheStamp{}, errors.New("synthetic read failure")
 			}
-			o.lookups = registrySnapshotCompareEvery - 1
+			o.lookups = stateCacheCompareEvery - 1
 			rows, state, err := observeRowsForTest(o)
 			if err == nil || state != "registry_snapshot_read_failed" || len(rows) != 1 || rows[0].Port != 9301 {
 				t.Fatalf("read failure rows=%+v state=%q err=%v", rows, state, err)
@@ -231,18 +232,94 @@ func TestRegistrySnapshotObserver_GUIUnlockFailureKeepsParsedSnapshotAndReportsF
 	}
 }
 
-func TestRegistrySnapshotObserver_PathSwapDuringReadRetries(t *testing.T) {
+func TestRegistrySnapshotObserver_SameMetadataPathSwapDuringReadRetries(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "workspaces.yaml")
 	saveSnapshotRow(t, path, 9301)
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !os.SameFile(before, before) {
+		t.Fatal("cannot resolve fixture's original file identity")
+	}
 	o := NewRegistrySnapshotObserver(NewRegistry(path), path, true)
 	var once sync.Once
-	o.readFnForTest = func(path string, sink func(string, string, map[string]any) error) ([]byte, error) {
-		data, err := ReadStateFileInodeAnchoredWithAuditSink(path, sink)
-		once.Do(func() { saveSnapshotRow(t, path, 9302) })
-		return data, err
+	reads := 0
+	o.readFnForTest = func(path string, sink func(string, string, map[string]any) error) ([]byte, stateCacheStamp, error) {
+		reads++
+		data, id, err := readStateCacheFile(path, sink)
+		once.Do(func() {
+			saveSnapshotRow(t, path, 9302)
+			if err := os.Chtimes(path, before.ModTime(), before.ModTime()); err != nil {
+				t.Fatal(err)
+			}
+			after, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) || os.SameFile(before, after) {
+				t.Fatal("fixture must replace file identity while preserving size and modification time")
+			}
+		})
+		return data, id, err
 	}
 	rows, state, err := observeRowsForTest(o)
 	if err != nil || state != "" || len(rows) != 1 || rows[0].Port != 9302 {
 		t.Fatalf("swap rows=%+v state=%q err=%v", rows, state, err)
+	}
+	if reads != 2 {
+		t.Fatalf("anchored reads=%d, want one retry", reads)
+	}
+}
+
+func TestRegistrySnapshotObserver_OpenedIdentityAndMetadata(t *testing.T) {
+	for _, scenario := range []string{"temporary-replacement", "modified-during-read", "irregular", "identity-unavailable"} {
+		t.Run(scenario, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "workspaces.yaml")
+			saveSnapshotRow(t, path, 9301)
+			other := filepath.Join(filepath.Dir(path), "other.yaml")
+			saveSnapshotRow(t, other, 9302)
+			o := NewRegistrySnapshotObserver(NewRegistry(path), path, true)
+			reads := 0
+			o.readFnForTest = func(path string, sink func(string, string, map[string]any) error) ([]byte, stateCacheStamp, error) {
+				reads++
+				raw, opened, err := readStateCacheFile(path, sink)
+				if err != nil || reads != 1 {
+					return raw, opened, err
+				}
+				switch scenario {
+				case "temporary-replacement":
+					// The name resolves to the original both before and after.
+					// The reader actually saw the other object while the name was swapped.
+					alternate, changed, err := readStateCacheFile(other, sink)
+					if err != nil || opened.id == changed.id || len(alternate) != len(raw) {
+						t.Fatal("fixture requires distinct file IDs and equal sizes")
+					}
+					changed.modified = opened.modified
+					return alternate, changed, nil
+				case "modified-during-read":
+					opened.modified = opened.modified.Add(time.Second)
+				case "irregular":
+					opened.id = stateCacheID{}
+					opened.irregular = true
+				case "identity-unavailable":
+					opened.id = stateCacheID{}
+				}
+				return raw, opened, nil
+			}
+			for i := 0; i < 2; i++ {
+				rows, state, err := observeRowsForTest(o)
+				if err != nil || state != "" || len(rows) != 1 || rows[0].Port != 9301 {
+					t.Fatalf("unexpected publication: state=%s err=%v", state, err)
+				}
+				want := 2
+				if i == 0 && scenario == "identity-unavailable" {
+					want = 1
+				}
+				if reads != want {
+					t.Fatalf("reads=%d want=%d", reads, want)
+				}
+			}
+		})
 	}
 }

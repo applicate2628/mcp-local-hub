@@ -89,10 +89,16 @@ func ConsumeStateSecretFileInodeAnchored(path string, expectedBytes int64) ([]by
 // reads never reach the GUI-owned shared hub-mcp.log even when the parent-
 // DACL/mode gate hits its default-relax fallback.
 func ReadStateFileInodeAnchoredWithAuditSink(path string, sink func(level, event string, fields map[string]any) error) ([]byte, error) {
+	return readStateWithAudit(path, sink)
+}
+
+func readStateWithAudit(path string, sink func(string, string, map[string]any) error, observe ...func(stateCacheLeaf) error) ([]byte, error) {
+	var parentFallbacks func(string, []stateReadParentFallbackObservation)
 	if sink == nil {
-		return readStateFileInodeAnchoredWithOptions(path, operatorRequiresSingleUserHome, stateFileReadCapBytes(path), true, false, LogHubMcpEvent, stateReadDefaultParentFallbacksObserved)
+		sink = LogHubMcpEvent
+		parentFallbacks = stateReadDefaultParentFallbacksObserved
 	}
-	return readStateFileInodeAnchoredWithOptions(path, operatorRequiresSingleUserHome, stateFileReadCapBytes(path), true, false, sink, nil)
+	return readStateFileInodeAnchoredWithObservation(path, operatorRequiresSingleUserHome, stateFileReadCapBytes(path), true, false, sink, parentFallbacks, nil, nil, observe...)
 }
 
 // ReadStateFileInodeAnchoredEnvStrictOnly is the bootstrap variant for recovery

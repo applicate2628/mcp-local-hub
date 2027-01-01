@@ -47,6 +47,17 @@ func joinParentObserved(b *stateFileReadBuilder, primary, secondary error) error
 }
 
 func queryConfigParentDirectoryIdentity(h windows.Handle) (ConfigParentDirectoryIdentityV1, error) {
+	identity, err := queryNativeFileIdentity(h)
+	if err != nil {
+		return identity, err
+	}
+	if identity.FileID == ([16]byte{}) {
+		return identity, errors.New("original parent full identity is undefined")
+	}
+	return identity, nil
+}
+
+func queryNativeFileIdentity(h windows.Handle) (ConfigParentDirectoryIdentityV1, error) {
 	var identity ConfigParentDirectoryIdentityV1
 	// Native FILE_ID_INFO contains a uint64 volume and the complete 128-bit ID.
 	if unsafe.Sizeof(identity) != 24 {
@@ -54,9 +65,6 @@ func queryConfigParentDirectoryIdentity(h windows.Handle) (ConfigParentDirectory
 	}
 	if err := windows.GetFileInformationByHandleEx(h, windows.FileIdInfo, (*byte)(unsafe.Pointer(&identity)), 24); err != nil {
 		return identity, err
-	}
-	if identity.FileID == ([16]byte{}) {
-		return identity, errors.New("original parent full identity is undefined")
 	}
 	return identity, nil
 }

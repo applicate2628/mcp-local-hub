@@ -42,6 +42,8 @@ import (
 	"path/filepath"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
 
 const (
@@ -103,13 +105,13 @@ func readStateFileInodeAnchoredWithOptions(path string, requiresStrict func() bo
 	return readStateFileInodeAnchoredWithObservation(path, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, parentFallbacksObserved, nil, nil)
 }
 
-func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, parentFallbacksObserved func(string, []stateReadParentFallbackObservation), ctx context.Context, b *stateFileReadBuilder) ([]byte, error) {
+func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func() bool, maxBytes int64, auditFallbacks, consume bool, auditSink func(level, event string, fields map[string]any) error, parentFallbacksObserved func(string, []stateReadParentFallbackObservation), ctx context.Context, b *stateFileReadBuilder, qualifyOriginal ...func(stateCacheLeaf) error) ([]byte, error) {
 	if err := observedStateReadBoundary(ctx, b, "parent-open"); err != nil {
 		return nil, err
 	}
 	parentDir := filepath.Dir(path)
 
-	parentDirW, err := windows.UTF16PtrFromString(parentDir)
+	parentDirW, err := windows.UTF16PtrFromString(winvolume.StatePath(parentDir))
 	if err != nil {
 		return nil, fmt.Errorf("utf16 parent %q: %w", parentDir, err)
 	}
@@ -189,7 +191,7 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		parentFallbacksObserved(path, parentFallbacks)
 	}
 
-	return readStateFileFromAdmittedWindowsParent(ctx, b, path, parentHandle, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, false)
+	return readStateFileFromAdmittedWindowsParent(ctx, b, path, parentHandle, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, false, qualifyOriginal...)
 }
 
 // openExistingStateReadLeafAtWindows opens relative to the caller's admitted
@@ -317,7 +319,11 @@ func readStateFileFromAdmittedWindowsParent(
 	auditFallbacks, consume bool,
 	auditSink func(level, event string, fields map[string]any) error,
 	exactOpenedSize bool,
+	qualifyOriginal ...func(stateCacheLeaf) error,
 ) ([]byte, error) {
+	if len(qualifyOriginal) > 1 || len(qualifyOriginal) == 1 && qualifyOriginal[0] == nil {
+		return nil, fmt.Errorf("expected at most one non-nil state leaf observer")
+	}
 	fileHandle, err := openExistingStateReadLeafAtWindows(ctx, b, parentHandle, path, consume)
 	if err != nil {
 		return nil, err
@@ -331,6 +337,11 @@ func readStateFileFromAdmittedWindowsParent(
 	var fi windows.ByHandleFileInformation
 	if err := qualifyOpenedStateReadLeafWindows(ctx, b, fileHandle, &fi, path, requiresStrict, auditFallbacks, auditSink); err != nil {
 		return nil, err
+	}
+	if len(qualifyOriginal) == 1 {
+		if err := qualifyOriginal[0](stateCacheLeaf{fileHandle, fi}); err != nil {
+			return nil, err
+		}
 	}
 	if consume {
 		// FILE_DISPOSITION_INFORMATION marks this exact opened kernel file

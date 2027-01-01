@@ -5,33 +5,14 @@ package binaryadmission
 import (
 	"errors"
 	"os"
-	"path/filepath"
-	"strings"
-	"syscall"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/winvolume"
 )
 
-func runtimeProductWin32Path(path string) string {
-	// Match Go's short-path cutoff in os/path_windows.go. Its native full
-	// path resolver normalizes long DOS/UNC paths before extended syntax.
-	const longPathThreshold = 248
-	if len(path) < longPathThreshold || !filepath.IsAbs(path) ||
-		strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) || strings.HasPrefix(path, `\??\`) {
-		return path
-	}
-	full, err := syscall.FullPath(path)
-	if err != nil {
-		return path
-	}
-	if strings.HasPrefix(full, `\\`) {
-		return `\\?\UNC\` + full[2:]
-	}
-	return `\\?\` + full
-}
-
 func openWindowsRuntimeProduct(path string) (*os.File, error) {
-	name, err := windows.UTF16PtrFromString(runtimeProductWin32Path(path))
+	name, err := windows.UTF16PtrFromString(winvolume.Win32Path(path))
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
