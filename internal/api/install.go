@@ -3989,8 +3989,12 @@ func executeInstallToWithSymlinkConsents(w io.Writer, m *config.ServerManifest, 
 	// invoking `mcphub.exe relay`. HTTP-native adapters ignore these fields.
 	// Use an absolute canonical path to avoid PATH/CWD lookup when clients
 	// spawn the relay command.
-	allClients := clients.AllClients()
-	symlinkConsentWriters := clientConfigSymlinkConsentWriters(symlinkConsents)
+	var allClients map[string]clients.Client
+	var symlinkConsentWriters map[string]clients.WriteConfigFileFunc
+	if actions.clients {
+		allClients = clients.AllClients()
+		symlinkConsentWriters = clientConfigSymlinkConsentWriters(symlinkConsents)
+	}
 	var forwardOnlyClientErr *InstallForwardCommittedError
 
 clientUpdates:

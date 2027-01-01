@@ -31,8 +31,8 @@ func TestSerenaQualificationPair(t *testing.T) {
 
 func runSerenaPair(ctx context.Context) (retErr error) {
 	mode := os.Getenv("HUB_PAIR")
-	if mode != "registration" && mode != "cold" {
-		return errors.New("select registration or cold")
+	if mode != "registration" && mode != "cold" && mode != "maintenance" {
+		return errors.New("select registration, cold or maintenance")
 	}
 	publisher, publisherHash := os.Getenv("HUB_PUBLISHER"), os.Getenv("HUB_PUBLISHER_SHA256")
 	fixture, fixtureHash := os.Getenv("HUB_FIXTURE"), os.Getenv("HUB_FIXTURE_SHA256")
@@ -235,7 +235,11 @@ func runSerenaPair(ctx context.Context) (retErr error) {
 		}
 		return phase("registration", publisher, "TestWorkspaceRegisterSerena_SourceQualifiedPublisherToTerminalFrame", "")
 	}
-	if err = phase("migration", publisher, "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite", ""); err != nil {
+	first, second := "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite", "TestSerenaColdWorkspaceConsumer"
+	if mode == "maintenance" {
+		first, second = "TestSerenaMaintenanceWithRealPreparation", "TestSerenaMaintenanceAfterPublisherExit"
+	}
+	if err = phase("migration", publisher, first, ""); err != nil {
 		return fmt.Errorf("migration: %w", err)
 	}
 	raw, err := os.ReadFile(filepath.Join(state, "supervisor-intent.json"))
@@ -243,7 +247,7 @@ func runSerenaPair(ctx context.Context) (retErr error) {
 		return err
 	}
 	digest := sha256.Sum256(raw)
-	return phase("cold", publisher, "TestSerenaColdWorkspaceConsumer", hex.EncodeToString(digest[:]))
+	return phase("cold", publisher, second, hex.EncodeToString(digest[:]))
 }
 
 func receiveSerenaPhase(root, name, selected string) error {

@@ -6,17 +6,28 @@ import (
 	"errors"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sync"
 	"time"
 )
 
 type PreparedSerenaConsumerInvocationRequest struct {
-	OperationID         string
-	Binding             PreparedSerenaRuntimeBinding
-	ExpectedDescriptors []SupervisorDaemon
-	Environment         *SerenaConsumerEnvironmentObservation `json:"-"`
-	preparation         *serenaPreparationContext
+	OperationID             string
+	Binding                 PreparedSerenaRuntimeBinding
+	ExpectedDescriptors     []SupervisorDaemon
+	Environment             *SerenaConsumerEnvironmentObservation `json:"-"`
+	preparation             *serenaPreparationContext
+	maintenanceEnvironments *serenaMaintenanceEnvironmentSet
 }
+
+type serenaMaintenanceEnvironmentSet struct {
+	observations []*SerenaConsumerEnvironmentObservation
+}
+
+func newSerenaMaintenanceEnvironmentSet(observations []*SerenaConsumerEnvironmentObservation) *serenaMaintenanceEnvironmentSet {
+	return &serenaMaintenanceEnvironmentSet{observations: slices.Clone(observations)}
+}
+
 type PreparedSerenaConsumerInvocation struct {
 	mu                                                                                        sync.Mutex
 	owner                                                                                     *PreparedSerenaRuntimeOwner
@@ -88,6 +99,12 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 		if _, err = preparedSerenaDescriptorSHA(d); err != nil {
 			return nil, err
 		}
+	}
+	if r.maintenanceEnvironments != nil {
+		if err := validateSerenaMaintenanceEnvironments(r, original.sourceEpoch); err != nil {
+			return nil, err
+		}
+
 	}
 	if r.Environment != nil {
 		for _, d := range r.ExpectedDescriptors {
@@ -191,6 +208,24 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 	// The later check under the intent and package locks remains mandatory.
 	return scope, scope.Validate(ctx, o, r)
 }
+func validateSerenaMaintenanceEnvironments(r PreparedSerenaConsumerInvocationRequest, epoch string) error {
+	set := r.maintenanceEnvironments
+	if r.Environment != nil || r.preparation != nil || set == nil || len(set.observations) == 0 || len(set.observations) != len(r.ExpectedDescriptors) {
+		return errors.New("SERENA_MAINTENANCE_ENVIRONMENT_SCOPE_INVALID")
+	}
+	seen := make(map[string]bool, len(r.ExpectedDescriptors))
+	for i, descriptor := range r.ExpectedDescriptors {
+		env := set.observations[i]
+		key := serenaMaintenanceTaskKey(descriptor.TaskName)
+		if env == nil || env.binding == nil || key == "" || seen[key] || env.binding.task != descriptor.TaskName ||
+			env.binding.rawManifestSHA != descriptor.ManifestHash || env.binding.epoch != epoch {
+			return errors.New("SERENA_MAINTENANCE_ENVIRONMENT_DESCRIPTOR_DRIFT")
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
 func (s *PreparedSerenaConsumerInvocation) Validate(ctx context.Context, owner *PreparedSerenaRuntimeOwner, r PreparedSerenaConsumerInvocationRequest) error {
 	if err := s.beginCall(ctx, owner, r); err != nil {
 		return err
@@ -203,7 +238,8 @@ func (s *PreparedSerenaConsumerInvocation) beginCall(ctx context.Context, owner 
 		return errors.New("SERENA_CONSUMER_INVOCATION_SOURCE_INVALID")
 	}
 	sha, err := consumerInvocationRequestSHA(r)
-	if err != nil || sha != s.requestSHA || r.Environment != s.request.Environment || r.preparation != s.request.preparation {
+	if err != nil || sha != s.requestSHA || r.Environment != s.request.Environment || r.preparation != s.request.preparation ||
+		r.maintenanceEnvironments != s.request.maintenanceEnvironments {
 		return errors.Join(err, errors.New("SERENA_CONSUMER_INVOCATION_REQUEST_DRIFT"))
 	}
 	if !time.Now().Before(s.deadline) {
@@ -552,6 +588,21 @@ func (s *PreparedSerenaConsumerInvocation) validateProtectedOperation(ctx contex
 	}
 	if err = s.publication.validateCurrentOperation(ctx, s.record, s.request.Binding.RecordSHA256, op, raw); err != nil {
 		return err
+	}
+	if s.request.maintenanceEnvironments != nil {
+		selected := s.selectedContext
+		for _, environment := range s.request.maintenanceEnvironments.observations {
+			received, err := receiveSerenaSelectedContext(ctx, s.record, op, environment, nil, selected)
+			if err != nil {
+				return err
+			}
+			if selected != nil && *selected != received {
+				return errors.New("SERENA_MAINTENANCE_SELECTED_CONTEXT_DRIFT")
+			}
+			selected = &received
+		}
+		s.selectedContext = selected
+		return nil
 	}
 	selected, err := receiveSerenaSelectedContext(ctx, s.record, op, s.request.Environment, s.request.preparation, s.selectedContext)
 	if err != nil {

@@ -85,7 +85,7 @@ and Git directories. HUB_PAIR_ROOT must be a new short absolute path under a
 private test directory. Use a fresh root for each call. The controller saves
 individual logs and settlement receipts in its proof directory.
 
-From the repository root, set HUB_PAIR to registration or cold and run the
+From the repository root, set HUB_PAIR to registration, cold or maintenance and run the
 following in PowerShell with the toolchain and module cache described above.
 
 ```powershell
@@ -120,6 +120,12 @@ in MCPHUB_SERENA_COLD_INTENT_SHA256 and select **TestSerenaColdWorkspaceConsumer
 The second process must recover the original Ready generation without another
 install, open and close a new MCP session and persist its own terminal record.
 Keep the two process receipts separate.
+
+For stopped maintenance, use the maintenance pair. It creates an isolated
+workspace registration and runs the real migration with client configuration
+disabled. Once the first publisher has exited, a new publisher must verify
+the exact intent without preparing another package or rewriting the registry,
+manifest, client files or existing intent. Activation remains pending.
 
 ## Terms and Abbreviations
 

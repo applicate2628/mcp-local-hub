@@ -40,6 +40,18 @@ func TestObservedSupervisorInstallBypassBindsOneBorrow(t *testing.T) {
 		opts := InstallParsedManifestOpts{ManifestHash: testExactManifestHash, Writer: io.Discard,
 			Workspaces:           []WorkspaceEntry{{WorkspaceKey: WorkspaceKey(workspace), WorkspacePath: workspace, Language: SerenaLanguageSentinel, Backend: SerenaServerName, Port: 9401}},
 			SupervisorLockBypass: token}
+		// A valid borrow must pass the maintenance interlock check and
+		// still be refused when the invocation is not an issued one.
+		invalid := opts
+		invalid.SerenaMaintenanceAppend = true
+		invalid.SerenaPreparedInvocation = &PreparedSerenaConsumerInvocation{io: PreparedSerenaRecordIO{Root: root}}
+		if path, err := NewAPI().InstallParsedManifest(t.Context(), serenaTemplateManifest(), invalid); path != "" || err == nil || err.Error() != "SERENA_PARSED_INVOCATION_CONTEXT_UNBOUNDED" {
+			t.Errorf("observed maintenance borrow must reach invocation validation: path=%q err=%v", path, err)
+		}
+		invalid.SupervisorLockBypass = InstallParsedManifestBypass{}
+		if path, err := NewAPI().InstallParsedManifest(t.Context(), serenaTemplateManifest(), invalid); path != "" || err == nil || err.Error() != "SERENA_MAINTENANCE_OBSERVED_INTERLOCK_REQUIRED" {
+			t.Errorf("unowned maintenance was admitted: path=%q err=%v", path, err)
+		}
 		if prepared, err := NewAPI().PrepareSerenaParsedInstall(t.Context(), serenaTemplateManifest(), opts); prepared != nil || err == nil || err.Error() != "SERENA_PARSED_PREPARATION_REQUIRES_UNLOCKED_CALLER" {
 			t.Errorf("observed token bypassed pre-lock preparation: prepared=%v err=%v", prepared != nil, err)
 		}

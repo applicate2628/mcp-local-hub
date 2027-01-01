@@ -9,6 +9,7 @@ import (
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/secrets"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -157,7 +158,22 @@ func preparedSerenaHTTPHostConfig(start context.Context, launch *api.PreparedSer
 	return cfg, nil
 }
 
-func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string) (err error) {
+func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string) error {
+	return runPreparedSerenaWrapperObserved(service, start, a, launch, descriptor, logPath, nil)
+}
+
+// Sample the cleanup deadline once before stopping. Native host and HTTP
+// closure still have their own shorter bound. Recording the already captured
+// receipt revalidates the selected package and must not renew either window.
+func preparedSerenaSettlementContext(service context.Context) (context.Context, context.CancelFunc) {
+	deadline := time.Now().Add(api.DefaultSerenaPreparationPolicy().CleanupLimit)
+	if bound, ok := service.Deadline(); ok && bound.Before(deadline) {
+		deadline = bound
+	}
+	return context.WithDeadline(context.WithoutCancel(service), deadline)
+}
+
+func runPreparedSerenaWrapperObserved(service, start context.Context, a *api.API, launch *api.PreparedSerenaLaunchObservation, descriptor api.SupervisorDaemon, logPath string, onListen func(net.Addr)) (err error) {
 	if err = launch.Validate(start, descriptor); err != nil {
 		return err
 	}
@@ -183,11 +199,15 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 				err = errors.Join(err, boundErr)
 				return
 			}
+			settlement, finish := preparedSerenaSettlementContext(service)
+			defer finish()
 			cleanup, cancel := context.WithDeadline(context.WithoutCancel(start), cleanupEnd)
+			publication, cancelPublication := context.WithDeadline(settlement, cleanupEnd)
+			defer cancelPublication()
 			defer cancel()
-			scope.deadline = cleanupEnd
+			scope.deadline, _ = cleanup.Deadline()
 			_, stopErr := h.StopObserved(cleanup)
-			err = errors.Join(err, stopErr, adapter.ReceiveWrapperServerClose(cleanup, scope.receive(cleanup)))
+			err = errors.Join(err, stopErr, scope.commitTerminal(cleanup, publication))
 		}
 	}()
 	if _, err = h.StartObserved(start); err != nil {
@@ -195,6 +215,13 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 	}
 	started = true
 	server := &http.Server{Addr: fmt.Sprintf("127.0.0.1:%d", descriptor.Port), Handler: h.HTTPHandler(), ReadHeaderTimeout: 10 * time.Second}
+	if onListen != nil {
+		// net/http calls BaseContext with the very listener it will Serve.
+		server.BaseContext = func(l net.Listener) context.Context {
+			onListen(l.Addr())
+			return context.Background()
+		}
+	}
 	done := make(chan error, 1)
 	scope.server, scope.serveDone, scope.serveEntered = server, done, true
 	go func() { defer close(done); done <- server.ListenAndServe() }()
@@ -210,6 +237,8 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 	case <-h.ChildExited():
 		cause = fmt.Errorf("native-http upstream exited unexpectedly%s", formatChildExit(h.ExitState()))
 	}
+	settlement, finish := preparedSerenaSettlementContext(service)
+	defer finish()
 	shutdown, cancel, shutdownErr := h.PreparedStopContext(context.WithoutCancel(service))
 	if shutdownErr != nil {
 		return errors.Join(cause, shutdownErr)
@@ -223,7 +252,7 @@ func runPreparedSerenaWrapper(service, start context.Context, a *api.API, launch
 		_, e := h.StopObserved(ctx)
 		return e
 	}, scope.shutdownDone, done, serverExited, cause)
-	receiveErr := adapter.ReceiveWrapperServerClose(shutdown, scope.receive(shutdown))
+	receiveErr := scope.commitTerminal(shutdown, settlement)
 	if serverExited {
 		cause = nil // The already received Serve result now belongs to scope.
 	}

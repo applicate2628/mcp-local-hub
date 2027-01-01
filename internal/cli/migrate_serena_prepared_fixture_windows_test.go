@@ -3,10 +3,13 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -157,6 +160,216 @@ func validateSerenaQualificationWorkingDirectoryBudget(stateDir string) error {
 	return nil
 }
 
+func TestMigrateSerena_MaintenancePreservesRegistryAndSkipsClientPhases(t *testing.T) {
+	ctx, stateDir, manifests := migrateSerenaPreparedTestEnv(t)
+	seedPreparedSerenaManifestForTest(t, manifests, alreadyMigratedManifestYAML)
+	workspace := migrateSerenaPreparedWorkspace(t, stateDir)
+	upstream, err := api.NewListenerWithSOExclusiveContext(ctx, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upstream.Close()
+	upstreamPort := upstream.Addr().(*net.TCPAddr).Port
+	port := upstreamPort - config.NativeHTTPInternalPortOffset
+	if err := verifySerenaMaintenancePort(ctx, port); err != nil {
+		t.Fatal(err)
+	}
+	regPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := api.NewRegistry(regPath)
+	if err := reg.PutSerena(api.WorkspaceEntry{
+		WorkspaceKey: api.WorkspaceKey(workspace), WorkspacePath: workspace,
+		Language: api.SerenaLanguageSentinel, Backend: api.SerenaServerName, Port: port,
+		TaskName: api.SerenaTaskNameForWorkspace(workspace), RegisteredAt: time.Now().UTC(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	read := func(path string) []byte {
+		t.Helper()
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	before := read(regPath)
+	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
+	sibling := api.SupervisorDaemon{TaskName: "mcp-local-hub-sibling-main", Server: "sibling", Port: 9133}
+	prior := api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{sibling}}
+	writeIntent := func(intent api.SupervisorIntentFile) error {
+		raw, err := json.Marshal(intent)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(intentPath, raw, 0o600)
+	}
+	if err := writeIntent(prior); err != nil {
+		t.Fatal(err)
+	}
+	priorBytes := read(intentPath)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientBytes := []byte("maintenance fixture: preserve exact client bytes")
+	clientPaths := []string{filepath.Join(home, ".claude.json"), filepath.Join(home, ".codex", "config.toml")}
+	for _, path := range clientPaths {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, clientBytes, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	defer stubStartSupported(t, func() bool { return true })()
+	defer stubReconcile(t, func(context.Context, io.Writer) (*api.MigrateReport, error) {
+		t.Fatal("maintenance called client reconcile")
+		return nil, nil
+	})()
+	defer stubRestoreReconcile(t, func(*api.MigrateReport) error {
+		t.Fatal("maintenance called client restore")
+		return nil
+	})()
+	defer stubReap(t, func(context.Context, io.Writer) error {
+		t.Fatal("maintenance called reap")
+		return nil
+	})()
+	steps := []string{}
+	defer stubStart(t, func(context.Context, io.Writer) error {
+		t.Fatal("maintenance attempted to start the supervisor")
+		return nil
+	})()
+	knownAppliedFailure := errors.New("synthetic close failure after verified publication")
+	var publicationErr error = knownAppliedFailure
+
+	deps := defaultMigrateSerenaRunDeps()
+	deps.newInstallAPI = func() *api.API { return &api.API{} }
+	deps.newInstallOperation = func(*api.API) (migrateSerenaInstallOperation, error) {
+		return migrateSerenaInstallOperation{
+			prepare: func(_ context.Context, _ *config.ServerManifest, opts api.InstallParsedManifestOpts) error {
+				steps = append(steps, "prepare")
+				if !opts.SerenaMaintenanceAppend || len(opts.Workspaces) != 1 || opts.Workspaces[0].Port != port {
+					t.Fatalf("unexpected preparation options: %+v", opts)
+				}
+				return nil
+			},
+			install: func(_ context.Context, _ *config.ServerManifest, opts api.InstallParsedManifestOpts) (string, error, error) {
+				running, _, err := api.SupervisorRunningUnderStateDir(stateDir)
+				if !running || err != nil {
+					t.Fatalf("missing supervisor exclusion at publication: running=%v err=%v", running, err)
+				}
+				current, err := api.ReadSupervisorIntent(intentPath)
+				if err != nil {
+					return "", err, nil
+				}
+				if current.HasSerenaDaemonForWorkspaceKey(api.WorkspaceKey(workspace)) {
+					steps = append(steps, "verify")
+					return "", nil, nil
+				}
+				steps = append(steps, "publish")
+				digest := strings.Repeat("a", 64)
+				desired := prior
+				desired.Version = 2
+				desired.SerenaPreparedConsumers = &api.PreparedSerenaConsumersV1{
+					Schema: api.PreparedSerenaConsumersSchema, Bindings: []api.PreparedConsumerBindingV1{},
+				}
+				desired.Daemons = append(desired.Daemons, api.SupervisorDaemon{
+					TaskName: api.SerenaTaskNameForWorkspace(workspace), Server: api.SerenaServerName,
+					Workspace: workspace, Port: port, RuntimeSpec: &api.DaemonRuntimeSpec{
+						SpecVersion: api.SerenaPreparedRuntimeSpecVersion, ExternalPort: port, UpstreamPort: upstreamPort,
+						WorkspacePath: workspace, PreparedRuntime: &api.PreparedSerenaRuntimeBinding{
+							Schema: api.PreparedSerenaBindingSchema, GenerationID: "fixture-generation",
+							RequestIdentitySHA256: digest, RecordSHA256: digest, SourceSHA256: digest,
+							InterpreterSHA256: digest, EntrypointSHA256: digest, ResolutionSHA256: digest,
+						},
+					},
+				})
+				if err := writeIntent(desired); err != nil {
+					return "", err, nil
+				}
+				if errors.Is(publicationErr, api.ErrSerenaMaintenancePublicationPending) {
+					return "", publicationErr, nil
+				}
+				return intentPath, nil, publicationErr
+			},
+		}, nil
+	}
+	address := upstream.Addr().String()
+	command := newMigrateSerenaDynamicPoolCmd(deps)
+	command.SetArgs([]string{"--no-client-config"})
+	var output bytes.Buffer
+	command.SetOut(&output)
+	command.SetErr(io.Discard)
+	incumbent, err := api.AcquireSupervisorLockQuiet(filepath.Join(stateDir, "supervisor.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(incumbent.Release)
+	liveErr := command.ExecuteContext(ctx)
+	incumbent.Release()
+	if liveErr == nil || !strings.Contains(liveErr.Error(), "requires a stopped supervisor") {
+		t.Fatalf("held supervisor exclusion did not refuse maintenance: %v", liveErr)
+	}
+	if err := command.ExecuteContext(ctx); err == nil || !strings.Contains(err.Error(), "requires released port") {
+		t.Fatalf("occupied port %s did not refuse maintenance: %v", address, err)
+	}
+	if len(steps) != 0 || !bytes.Equal(read(intentPath), priorBytes) || !bytes.Equal(read(regPath), before) {
+		t.Fatalf("occupied port reached mutation phases: %v", steps)
+	}
+	if err := upstream.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := command.ExecuteContext(ctx); !errors.Is(err, knownAppliedFailure) || !strings.Contains(err.Error(), "committed while the supervisor was stopped") {
+		t.Fatalf("postcommit close failure lost its applied outcome: %v", err)
+	}
+	after := read(intentPath)
+	if bytes.Equal(after, priorBytes) {
+		t.Fatal("fixture did not publish the intent before reporting a close error")
+	}
+	if err := command.ExecuteContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(steps, ","); got != "prepare,publish,prepare,verify" {
+		t.Fatalf("maintenance retry phases = %s", got)
+	}
+	if !bytes.Equal(read(intentPath), after) || !strings.Contains(output.String(), "Activation pending") {
+		t.Fatal("exact existing maintenance intent was rewritten or activation status was omitted")
+	}
+	if err := writeIntent(prior); err != nil {
+		t.Fatal(err)
+	}
+	publicationErr = api.ErrSerenaMaintenancePublicationPending
+	if err := command.ExecuteContext(ctx); !errors.Is(err, api.ErrSerenaMaintenancePublicationPending) ||
+		!strings.Contains(err.Error(), "verify current intent") || strings.Contains(err.Error(), "committed") {
+		t.Fatalf("uncertain publication was reported as a completed or rolled-back result: %v", err)
+	}
+	publicationErr = nil
+	if err := writeIntent(prior); err != nil {
+		t.Fatal(err)
+	}
+	output.Reset()
+	if err := command.ExecuteContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "committed while the supervisor was stopped. Activation pending.") {
+		t.Fatalf("cold maintenance success reported the wrong outcome: %s", output.String())
+	}
+	if !bytes.Equal(read(regPath), before) {
+		t.Fatal("maintenance changed registry bytes")
+	}
+	for _, path := range clientPaths {
+		if !bytes.Equal(read(path), clientBytes) {
+			t.Fatalf("maintenance changed client config bytes at %s", path)
+		}
+	}
+}
+
 // Keep production environment and launch observation. Refuse and record
 // even a discarded attempt to enter the package preparation pipeline.
 type coldConsumerAssembly struct {
@@ -172,6 +385,40 @@ func (a *coldConsumerAssembly) PrepareInputs(context.Context, *config.ServerMani
 // Run in a second qualification process after the original publisher and
 // its entire Job have exited. Never seed, prepare, or install in this phase.
 func TestSerenaColdWorkspaceConsumer(t *testing.T) {
+	ctx, root, path, before, canonical := openSettledSerenaWorkspace(t)
+	d := before.Daemons[0]
+	rows := before.SerenaPreparedConsumers.Bindings
+	if len(rows) != 1 || rows[0].TaskName != d.TaskName || rows[0].Disposition != "current" || rows[0].StartDisposition != "terminal" || rows[0].NativeBinding == nil || rows[0].ClosureReceiptSHA256 == nil || rows[0].Validate() != nil {
+		t.Fatal("original workspace did not settle")
+	}
+
+	cold := api.NewAPIWithSerenaPreparation(&coldConsumerAssembly{t: t})
+	if owner, err := cold.PreparedSerenaConsumerOwner(); owner != nil || err == nil {
+		t.Fatal("expected a fresh process without a prepared owner")
+	}
+	if err := exerciseObservedSerenaConsumer(ctx, cold, canonical, root, "cold-consumer.log"); err != nil {
+		t.Fatalf("cold workspace consumer: %v", err)
+	}
+	after, err := api.ReadSupervisorIntentIfPresentObserved(ctx, path)
+	if err != nil || after == nil || after.SerenaPreparedConsumers == nil {
+		t.Fatalf("missing terminal workspace intent: %v", err)
+	}
+	if !reflect.DeepEqual(after.Daemons, before.Daemons) || after.IntentGeneration <= before.IntentGeneration || len(after.SerenaPreparedConsumers.Bindings) != 2 {
+		t.Fatal("cold launch changed the installed descriptor or failed to record its own binding")
+	}
+	old, next := after.SerenaPreparedConsumers.Bindings[0], after.SerenaPreparedConsumers.Bindings[1]
+	if next.OperationID == rows[0].OperationID {
+		old, next = next, old
+	}
+	prior := rows[0]
+	prior.Disposition = "rollback"
+	if !reflect.DeepEqual(old, prior) || next.OperationID == prior.OperationID || next.StartDisposition != "terminal" || next.Disposition != "current" || next.NativeBinding == nil || next.ClosureReceiptSHA256 == nil || next.Validate() != nil || next.TaskName != d.TaskName || next.GenerationID != prior.GenerationID || next.ReadyRecordSHA256 != prior.ReadyRecordSHA256 || next.DescriptorSHA256 != prior.DescriptorSHA256 || *next.ClosureReceiptSHA256 == *prior.ClosureReceiptSHA256 || (next.NativeBinding.PID == prior.NativeBinding.PID && next.NativeBinding.NativeBirthFILETIME == prior.NativeBinding.NativeBirthFILETIME) {
+		t.Fatal("new consumer did not independently settle on the same Ready generation")
+	}
+}
+
+func openSettledSerenaWorkspace(t *testing.T) (context.Context, string, string, api.SupervisorIntentFile, string) {
+	t.Helper()
 	ctx, root := openSerenaPublisherFixture(t)
 	path := filepath.Join(root, "supervisor-intent.json")
 	want := os.Getenv("MCPHUB_SERENA_COLD_INTENT_SHA256")
@@ -206,31 +453,241 @@ func TestSerenaColdWorkspaceConsumer(t *testing.T) {
 	if err != nil || parentErr != nil || canonical != d.Workspace || filepath.Dir(canonical) != parent || d.TaskName != api.SerenaTaskNameForWorkspace(canonical) || d.RuntimeSpec == nil || d.RuntimeSpec.PreparedRuntime == nil {
 		t.Fatal("workspace is not the original prepared direct child")
 	}
-	rows := before.SerenaPreparedConsumers.Bindings
-	if len(rows) != 1 || rows[0].TaskName != d.TaskName || rows[0].Disposition != "current" || rows[0].StartDisposition != "terminal" || rows[0].NativeBinding == nil || rows[0].ClosureReceiptSHA256 == nil || rows[0].Validate() != nil {
-		t.Fatal("original workspace did not settle")
+	return ctx, root, path, before, canonical
+}
+
+func TestSerenaMaintenanceWithRealPreparation(t *testing.T) {
+	ctx, root, manifests := migrateSerenaPreparedTestEnv(t)
+	catalog, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
 	}
-	cold := api.NewAPIWithSerenaPreparation(&coldConsumerAssembly{t: t})
-	if owner, err := cold.PreparedSerenaConsumerOwner(); owner != nil || err == nil {
-		t.Fatal("expected a fresh process without a prepared owner")
+	manifest := seedSerenaManifest(t, manifests, catalog)
+	regPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := exerciseObservedSerenaConsumer(ctx, cold, canonical, root, "cold-consumer.log"); err != nil {
-		t.Fatalf("cold workspace consumer: %v", err)
+	seedMaintenanceRegistration(t, root, regPath, catalog)
+	home, err := os.UserHomeDir()
+	if err != nil || home != filepath.Join(root, "home") {
+		t.Fatal("isolated client home required")
 	}
+	for _, file := range maintenanceClientFiles(home) {
+		if err = os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(file, []byte("preserve these exact client bytes"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	verifyStoppedMaintenance(t, ctx, root, manifest, regPath, false, 1)
+}
+
+func maintenanceClientFiles(home string) []string {
+	return []string{filepath.Join(home, ".claude.json"), filepath.Join(home, ".codex", "config.toml")}
+}
+
+func TestSerenaMaintenanceAfterPublisherExit(t *testing.T) {
+	ctx, root, path, before, _ := openSettledSerenaWorkspace(t)
+	regPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(root, "manifests", "serena", "manifest.yaml")
+	verifyStoppedMaintenance(t, ctx, root, manifest, regPath, true, 1)
+
+	// Model a separate registration after publication. The next maintenance
+	// call must append only the missing row, without preparing again.
+	catalog, err := api.NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := seedMaintenanceRegistration(t, root, regPath, catalog)
+	verifyStoppedMaintenance(t, ctx, root, manifest, regPath, false, 2)
 	after, err := api.ReadSupervisorIntentIfPresentObserved(ctx, path)
-	if err != nil || after == nil || after.SerenaPreparedConsumers == nil {
-		t.Fatalf("missing terminal workspace intent: %v", err)
+	if err != nil || after == nil || len(after.Daemons) != 2 || after.IntentGeneration != before.IntentGeneration+1 {
+		t.Fatalf("mixed maintenance publication: %v", err)
 	}
-	if !reflect.DeepEqual(after.Daemons, before.Daemons) || after.IntentGeneration <= before.IntentGeneration || len(after.SerenaPreparedConsumers.Bindings) != 2 {
-		t.Fatal("cold launch changed the installed descriptor or failed to record its own binding")
+	if after.SerenaPreparedConsumers == nil || len(after.SerenaPreparedConsumers.Bindings) != 0 {
+		t.Fatal("maintenance activated a consumer")
 	}
-	old, next := after.SerenaPreparedConsumers.Bindings[0], after.SerenaPreparedConsumers.Bindings[1]
-	if next.OperationID == rows[0].OperationID {
-		old, next = next, old
+	reg := api.NewRegistry(regPath)
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
 	}
-	prior := rows[0]
-	prior.Disposition = "rollback"
-	if !reflect.DeepEqual(old, prior) || next.OperationID == prior.OperationID || next.StartDisposition != "terminal" || next.Disposition != "current" || next.NativeBinding == nil || next.ClosureReceiptSHA256 == nil || next.Validate() != nil || next.TaskName != d.TaskName || next.GenerationID != prior.GenerationID || next.ReadyRecordSHA256 != prior.ReadyRecordSHA256 || next.DescriptorSHA256 != prior.DescriptorSHA256 || *next.ClosureReceiptSHA256 == *prior.ClosureReceiptSHA256 || (next.NativeBinding.PID == prior.NativeBinding.PID && next.NativeBinding.NativeBirthFILETIME == prior.NativeBinding.NativeBirthFILETIME) {
-		t.Fatal("new consumer did not independently settle on the same Ready generation")
+	registered, ok := reg.GetSerena(api.WorkspaceKey(second))
+	if !ok {
+		t.Fatal("missing second registration")
+	}
+	prior := before.Daemons[0]
+	first, ok := reg.GetSerena(api.WorkspaceKey(prior.Workspace))
+	if !ok || first.Port != prior.Port {
+		t.Fatal("original registered endpoint changed")
+	}
+	var original, added bool
+	for _, row := range after.Daemons {
+		switch row.TaskName {
+		case prior.TaskName:
+			original = reflect.DeepEqual(row, prior)
+		case api.SerenaTaskNameForWorkspace(second):
+			added = row.Workspace == second && row.Port == registered.Port && row.RuntimeSpec != nil && reflect.DeepEqual(row.RuntimeSpec.PreparedRuntime, prior.RuntimeSpec.PreparedRuntime)
+		}
+	}
+	if !original || !added {
+		t.Fatal("mixed publication replaced the original workspace or its Ready generation")
+	}
+	// Explicit activation is distinct from maintenance. Probe the actual
+	// wrapper on the persisted client port, never a newly allocated port.
+	if err = prepareHeadlessSerenaProfile(root); err != nil {
+		t.Fatal(err)
+	}
+	activateMaintenanceEndpoint(t, ctx, root, prior)
+	terminal, err := api.ReadSupervisorIntentIfPresentObserved(ctx, path)
+	if err != nil || terminal == nil || terminal.SerenaPreparedConsumers == nil || len(terminal.SerenaPreparedConsumers.Bindings) != 1 ||
+		!reflect.DeepEqual(terminal.Daemons, after.Daemons) {
+		t.Fatalf("activation changed the selected descriptors or lost terminal evidence: %v", err)
+	}
+	row := terminal.SerenaPreparedConsumers.Bindings[0]
+	if row.GenerationID != prior.RuntimeSpec.PreparedRuntime.GenerationID || row.ReadyRecordSHA256 != prior.RuntimeSpec.PreparedRuntime.RecordSHA256 || row.TaskName != prior.TaskName || row.StartDisposition != "terminal" || row.NativeBinding == nil || row.ClosureReceiptSHA256 == nil || row.Validate() != nil {
+		t.Fatal("missing original workspace consumer settlement")
+	}
+	if err := verifySerenaMaintenancePort(ctx, prior.Port); err != nil {
+		t.Fatal(err)
+	}
+	if running, err := defaultMigrateSerenaSupervisorRunning(); err != nil || running {
+		t.Fatalf("unexpected supervisor after maintenance: %v", err)
+	}
+}
+
+func verifyStoppedMaintenance(t *testing.T, ctx context.Context, root, manifest, regPath string, repeat bool, expectedRows int) {
+	t.Helper()
+	home, err := os.UserHomeDir()
+	if err != nil || home != filepath.Join(root, "home") {
+		t.Fatal("original private client home required")
+	}
+	intent := filepath.Join(root, "supervisor-intent.json")
+	files := append(maintenanceClientFiles(home), regPath, manifest)
+	deps := defaultMigrateSerenaRunDeps()
+	want := "intent committed"
+	if repeat {
+		files = append(files, intent)
+		want = "intent verified"
+	}
+	if repeat || expectedRows > 1 {
+		deps.newInstallAPI = func() *api.API { return api.NewAPIWithSerenaPreparation(&coldConsumerAssembly{t: t}) }
+	}
+	for _, file := range files {
+		before, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		original, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			after, err := os.Stat(file)
+			got, readErr := os.ReadFile(file)
+			if err != nil || readErr != nil || !os.SameFile(before, after) || !bytes.Equal(original, got) || !before.ModTime().Equal(after.ModTime()) {
+				t.Errorf("maintenance replaced or changed %s", filepath.Base(file))
+			}
+		}()
+	}
+	defer stubReconcile(t, func(context.Context, io.Writer) (*api.MigrateReport, error) {
+		t.Fatal("client migration entered")
+		return nil, nil
+	})()
+	defer stubReap(t, func(context.Context, io.Writer) error { t.Fatal("supervisor stop entered"); return nil })()
+	defer stubStart(t, func(context.Context, io.Writer) error { t.Fatal("automatic activation entered"); return nil })()
+	cmd := newMigrateSerenaDynamicPoolCmd(deps)
+	cmd.SetArgs([]string{"--no-client-config"})
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(io.Discard)
+	if err = cmd.ExecuteContext(ctx); err != nil {
+		t.Fatalf("maintenance: %v", err)
+	}
+	if !strings.Contains(out.String(), want) || !strings.Contains(out.String(), "Activation pending") {
+		t.Fatal("missing verified publication outcome")
+	}
+	result, err := api.ReadSupervisorIntentIfPresentObserved(ctx, intent)
+	if err != nil || result == nil || len(result.Daemons) != expectedRows || result.Daemons[0].RuntimeSpec == nil || result.Daemons[0].RuntimeSpec.PreparedRuntime == nil {
+		t.Fatalf("real prepared intent missing: %v", err)
+	}
+}
+
+func seedMaintenanceRegistration(t *testing.T, root, regPath, catalog string) string {
+	t.Helper()
+	ws, err := api.CanonicalWorkspacePath(migrateSerenaPreparedWorkspace(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := api.NewRegistry(regPath)
+	if err := reg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	source, err := config.ParseManifest(strings.NewReader(catalog))
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := api.EffectiveSerenaDaemonTemplate(source)
+	port, err := reg.AllocateSerenaPort(*template.PortPool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = reg.PutSerena(api.WorkspaceEntry{WorkspaceKey: api.WorkspaceKey(ws), WorkspacePath: ws, Language: api.SerenaLanguageSentinel, Backend: api.SerenaServerName, Port: port, TaskName: api.SerenaTaskNameForWorkspace(ws), RegisteredAt: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
+	if err = reg.Save(); err != nil {
+		t.Fatal(err)
+	}
+
+	return ws
+}
+
+func activateMaintenanceEndpoint(t *testing.T, ctx context.Context, root string, d api.SupervisorDaemon) {
+	t.Helper()
+	a := api.NewAPIWithSerenaPreparation(&coldConsumerAssembly{t: t})
+	start, cancelStart, err := api.PreparedSerenaStartContext(ctx, time.Duration(api.EffectiveStartupBindDeadlineSeconds(d))*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cancelStart()
+	launch, err := a.ObservePreparedSerenaLaunch(start, d.TaskName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, stop := context.WithCancel(ctx)
+	listening := make(chan net.Addr, 1)
+	done := make(chan error, 1)
+	go func() {
+		defer close(done)
+		done <- runPreparedSerenaWrapperObserved(service, start, a, launch, d, filepath.Join(root, "maintenance.log"), func(bound net.Addr) { listening <- bound })
+	}()
+	defer func() {
+		stop()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("workspace wrapper settlement: %v", err)
+			}
+		case <-ctx.Done():
+			t.Errorf("workspace wrapper did not return within the original fixture deadline: %v", ctx.Err())
+		}
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("workspace wrapper returned before activation: %v", err)
+	case <-start.Done():
+		t.Fatal(start.Err())
+	case addr := <-listening:
+		tcp, ok := addr.(*net.TCPAddr)
+		if !ok || tcp.Port != d.Port || !tcp.IP.Equal(net.IPv4(127, 0, 0, 1)) {
+			t.Fatal("wrapper did not acquire the exact original endpoint")
+		}
+	}
+	r := api.ProbeMCPStartupReadinessContext(start, d.Port)
+	if r.State != api.MCPReadinessReady || r.ToolCount == 0 {
+		t.Fatalf("workspace MCP readiness: %s %s", r.Stage, r.FailureID)
 	}
 }

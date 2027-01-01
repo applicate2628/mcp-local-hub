@@ -72,6 +72,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -442,7 +443,8 @@ existed. The dynamic-pool migration lives under the
 // newMigrateSerenaDynamicPoolCmd builds
 // `mcphub migrate serena legacy-to-dynamic-pool`.
 func newMigrateSerenaDynamicPoolCmd(deps migrateSerenaRunDeps) *cobra.Command {
-	return &cobra.Command{
+	var noClientConfig bool
+	command := &cobra.Command{
 		Use:   "legacy-to-dynamic-pool",
 		Short: "Migrate serena from legacy 2-daemon/unified to the dynamic per-workspace pool",
 		Long: `Switch serena from its legacy global 2-daemon (claude+codex) or
@@ -451,18 +453,34 @@ daemon_template form, fanning out one supervisor-intent daemon per registered
 serena workspace. The on-disk manifest is NOT rewritten — the dynamic-pool
 manifest is built in memory and materialized via the supervisor intent.
 
-Idempotent: re-running against an already-migrated serena is a no-op
-(exit 0, no writes).
+The ordinary cutover reconciles Serena clients and cold-starts the supervisor
+after committing workspace runtime intent. It refuses a required cutover if
+the prior supervisor cannot be stopped. A rerun with current workspace intent
+and a healthy supervisor has nothing to do.
 
-After a spec-bearing migrate, the supervisor is cold-restarted (the existing
-upgrade flow) so the binary that next reads the new runtime_spec intent is the
-new one; if the prior supervisor cannot be exited, the migrate fails loud.`,
+Use --no-client-config to publish or verify supervisor intent during maintenance
+with the supervisor stopped. Workspaces must already have assigned ports and
+clients must already use compatible endpoints. Settle any legacy Serena
+listeners first. This mode preserves all client configurations and appends
+only missing prepared descriptors. An exact rerun verifies the existing intent
+without rewriting it.
+
+Activation is pending after a successful maintenance operation. If publication
+itself is pending, verify the persisted intent before retrying or activating.
+Start the supervisor separately through its normal launch procedure, then check
+mcphub status and Serena readiness. Normal startup may reallocate a port that
+became unavailable.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if noClientConfig {
+				return runMigrateSerenaMaintenance(cmd.Context(), cmd.OutOrStdout(), deps)
+			}
 			defer installInteractiveSymlinkConsent(cmd.OutOrStdout(), os.Stdin)()
 			return runMigrateSerenaDynamicPoolWithDeps(cmd.Context(), cmd.OutOrStdout(), deps)
 		},
 	}
+	command.Flags().BoolVar(&noClientConfig, "no-client-config", false, "Verify or append prepared Serena intent with the supervisor stopped, then leave activation pending without reading or changing client configs")
+	return command
 }
 
 // runMigrateSerenaDynamicPool is the dynamic-pool migration driver.
@@ -495,6 +513,9 @@ func newPreparedMigrateSerenaInstallOperation(installer *api.API) (migrateSerena
 			}
 			var err error
 			prepared, err = installer.PrepareSerenaParsedInstall(ctx, manifest, opts)
+			if err == nil && opts.SerenaMaintenanceAppend && prepared == nil {
+				return errors.New("serena maintenance requires a prepared workspace selection")
+			}
 			return err
 		},
 		install: func(ctx context.Context, manifest *config.ServerManifest, opts api.InstallParsedManifestOpts) (string, error, error) {
@@ -534,6 +555,247 @@ func defaultMigrateSerenaRunDeps() migrateSerenaRunDeps {
 
 func runMigrateSerenaDynamicPool(ctx context.Context, w io.Writer) error {
 	return runMigrateSerenaDynamicPoolWithDeps(ctx, w, defaultMigrateSerenaRunDeps())
+}
+
+func runMigrateSerenaMaintenance(ctx context.Context, w io.Writer, deps migrateSerenaRunDeps) (err error) {
+	running, err := migrateSerenaSupervisorRunningFn()
+	if err != nil {
+		return fmt.Errorf("establish a stopped supervisor before Serena maintenance: %w", err)
+	}
+	if running {
+		return errors.New("serena maintenance requires a stopped supervisor")
+	}
+	src, manifestHash, err := loadSerenaManifestForMigrateFn()
+	if err != nil {
+		return err
+	}
+	if _, err := detectSerenaSourceState(src); err != nil {
+		return err
+	}
+	manifest, err := api.BuildInMemorySerenaDynamicPoolManifest(src)
+	if err != nil {
+		return err
+	}
+	regPath, err := api.DefaultRegistryPath()
+	if err != nil {
+		return err
+	}
+	reg := api.NewRegistry(regPath)
+	if err := reg.Load(); err != nil {
+		return err
+	}
+	workspaces := reg.SerenaEntries()
+	if len(workspaces) == 0 {
+		return errors.New("serena maintenance requires registered workspaces with existing ports")
+	}
+	selectedPorts := make(map[int]bool, 2*len(workspaces))
+	tasks := make(map[string]bool, len(workspaces))
+	for _, ws := range workspaces {
+		task := api.SerenaTaskNameForWorkspace(ws.WorkspacePath)
+		if !filepath.IsAbs(ws.WorkspacePath) || ws.WorkspaceKey != api.WorkspaceKey(ws.WorkspacePath) ||
+			canonicalSerenaMaintenanceTask(ws.TaskName) != task ||
+			ws.Backend != api.SerenaServerName || ws.RegisteredAt.IsZero() || ws.PendingSerenaRemoval ||
+			ws.Port <= 0 || ws.Port > 65535-config.NativeHTTPInternalPortOffset || tasks[task] {
+			return fmt.Errorf("serena maintenance requires a complete existing registration for %q", ws.WorkspacePath)
+		}
+		info, err := os.Stat(ws.WorkspacePath)
+		if err != nil {
+			return fmt.Errorf("read registered Serena workspace %q: %w", ws.WorkspacePath, err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("registered Serena workspace %q is not a directory", ws.WorkspacePath)
+		}
+		tasks[task] = true
+		for _, port := range []int{ws.Port, ws.Port + config.NativeHTTPInternalPortOffset} {
+			if selectedPorts[port] {
+				return fmt.Errorf("serena maintenance selected overlapping port %d", port)
+			}
+			selectedPorts[port] = true
+
+		}
+	}
+	for _, row := range reg.LSPEntries() {
+		if selectedPorts[row.Port] {
+			return fmt.Errorf("serena maintenance port %d conflicts with a registered workspace", row.Port)
+		}
+	}
+
+	legacyPorts := make([]int, 0, len(src.Daemons))
+	for _, daemon := range src.Daemons {
+		if err := verifySerenaMaintenancePort(ctx, daemon.Port); err != nil {
+			return fmt.Errorf("legacy Serena listener could not be excluded: %w", err)
+		}
+		legacyPorts = append(legacyPorts, daemon.Port)
+	}
+	stateDir, err := api.DaemonStateDir()
+	if err != nil {
+		return err
+	}
+	expectedIntentPath := filepath.Join(stateDir, "supervisor-intent.json")
+	prior, err := api.ReadSupervisorIntentIfPresentObserved(ctx, expectedIntentPath)
+	if err != nil {
+		return fmt.Errorf("inspect current supervisor intent before Serena maintenance preparation: %w", err)
+	}
+	present := make(map[string]bool)
+	if prior != nil {
+		for _, row := range prior.Daemons {
+			if api.IsSerenaServer(row.Server) && row.Workspace == "" {
+				return fmt.Errorf("serena maintenance cannot displace legacy supervisor descriptor %q", row.TaskName)
+			}
+			present[strings.ToLower(canonicalSerenaMaintenanceTask(row.TaskName))] = true
+		}
+	}
+	// Avoid package work when a missing workspace's port is already
+	// occupied. The observed intent writer binds the exact final additions.
+	for _, ws := range workspaces {
+		if present[strings.ToLower(api.SerenaTaskNameForWorkspace(ws.WorkspacePath))] {
+			continue
+		}
+		for _, port := range []int{ws.Port, ws.Port + config.NativeHTTPInternalPortOffset} {
+			if err := verifySerenaMaintenancePort(ctx, port); err != nil {
+				return err
+			}
+		}
+	}
+	if deps.newInstallAPI == nil || deps.newInstallOperation == nil {
+		return errors.New("serena maintenance install bindings are unavailable")
+	}
+	installer := deps.newInstallAPI()
+	if installer == nil {
+		return errors.New("serena maintenance install API is unavailable")
+	}
+	operation, err := deps.newInstallOperation(installer)
+	if err != nil {
+		return err
+	}
+	if operation.prepare == nil || operation.install == nil {
+		return errors.New("serena maintenance prepared install bindings are unavailable")
+	}
+	opts := api.InstallParsedManifestOpts{
+		ManifestHash: manifestHash, Writer: w, Workspaces: workspaces,
+		SerenaMaintenanceAppend: true, SerenaMaintenanceLegacyPorts: legacyPorts,
+	}
+	if err := operation.prepare(ctx, manifest, opts); err != nil {
+		return fmt.Errorf("prepare Serena maintenance install: %w", err)
+	}
+
+	// The same observed lease as ordinary migration must span registry
+	// validation, install and readback. A failed native attempt can still
+	// return an owner which must be closed exactly once.
+	lock, acquireErr := acquireSupervisorInterlockFn(ctx)
+	if lock == nil {
+		return errors.Join(acquireErr, errors.New("Serena maintenance could not acquire supervisor exclusion"))
+	}
+	defer func() {
+		if lock != nil {
+			err = errors.Join(err, lock.close())
+		}
+	}()
+	if acquireErr != nil {
+		return fmt.Errorf("acquire stopped supervisor for Serena maintenance: %w", acquireErr)
+	}
+	var intentPath string
+	err = lock.borrow(ctx, func(permit api.InstallParsedManifestBypass) (err error) {
+		opts.SupervisorLockBypass = permit
+		// The final registry snapshot stays pinned through the prepared
+		// intent write. This phase never allocates or saves registry rows.
+		unlock, held, err := reg.TryLock()
+		if err != nil {
+			return err
+		}
+		if !held {
+			return errors.New("workspace registry is busy during Serena maintenance")
+		}
+		defer func() { err = errors.Join(err, unlock()) }()
+		current := api.NewRegistry(regPath)
+		if err := current.Load(); err != nil {
+			return err
+		}
+		if !reflect.DeepEqual(reg.Workspaces, current.Workspaces) {
+			return errors.New("workspace registry changed during Serena maintenance preparation")
+		}
+
+		var installErr, closeErr error
+		intentPath, installErr, closeErr = operation.install(ctx, manifest, opts)
+		if intentPath != "" && intentPath != expectedIntentPath {
+			intentPath = ""
+			return errors.Join(api.ErrSerenaMaintenancePublicationPending, errors.New("Serena maintenance install returned a foreign intent path"), installErr, closeErr)
+		}
+		if err := errors.Join(installErr, closeErr); err != nil {
+			return err
+		}
+		return verifySerenaMaintenanceReadback(ctx, expectedIntentPath, workspaces)
+	})
+	releaseErr := lock.close()
+	lock = nil
+	if err != nil {
+		return serenaMaintenancePublicationError(intentPath, errors.Join(err, releaseErr))
+	}
+	if releaseErr != nil {
+		if intentPath != "" {
+			return serenaMaintenancePublicationError(intentPath, releaseErr)
+		}
+		return fmt.Errorf("existing Serena maintenance intent verified but supervisor exclusion settlement is unconfirmed: %w", releaseErr)
+	}
+	if intentPath != "" {
+		fmt.Fprintln(w, "Serena maintenance intent committed while the supervisor was stopped. Activation pending.")
+	} else {
+		fmt.Fprintln(w, "Current Serena maintenance intent verified while the supervisor was stopped. Activation pending.")
+	}
+	return nil
+}
+
+func serenaMaintenancePublicationError(intentPath string, err error) error {
+	if intentPath != "" {
+		return fmt.Errorf("Serena maintenance intent committed while the supervisor was stopped, but verification or settlement is incomplete; verify current intent before retry or activation: %w", err)
+	}
+	if errors.Is(err, api.ErrSerenaMaintenancePublicationPending) {
+		return fmt.Errorf("Serena maintenance publication outcome pending; verify current intent before retry or activation: %w", err)
+	}
+	return fmt.Errorf("verify or publish Serena maintenance intent: %w", err)
+}
+
+func canonicalSerenaMaintenanceTask(name string) string {
+	if name == "" || strings.HasPrefix(name, "\\") {
+		return name
+	}
+	return "\\" + name
+}
+
+func verifySerenaMaintenancePort(ctx context.Context, port int) error {
+	release, err := api.ReserveSerenaMaintenancePorts(ctx, []int{port})
+	return errors.Join(err, release())
+}
+
+func verifySerenaMaintenanceReadback(ctx context.Context, path string, workspaces []api.WorkspaceEntry) error {
+	intent, err := api.ReadSupervisorIntentIfPresentObserved(ctx, path)
+	if err != nil {
+		return err
+	}
+	if intent == nil {
+		return errors.New("committed supervisor intent is missing")
+	}
+	rows := make(map[string]api.SupervisorDaemon, len(intent.Daemons))
+	for _, row := range intent.Daemons {
+		rows[canonicalSerenaMaintenanceTask(row.TaskName)] = row
+	}
+	for _, ws := range workspaces {
+		info, err := os.Stat(ws.WorkspacePath)
+		if err != nil {
+			return fmt.Errorf("read back registered directory %q: %w", ws.WorkspacePath, err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("registered Serena workspace %q is no longer a directory", ws.WorkspacePath)
+		}
+		row := rows[api.SerenaTaskNameForWorkspace(ws.WorkspacePath)]
+		spec := row.RuntimeSpec
+		if row.Server != api.SerenaServerName || row.Workspace != ws.WorkspacePath || row.Port != ws.Port ||
+			spec == nil || spec.PreparedRuntime == nil || spec.ExternalPort != ws.Port ||
+			spec.UpstreamPort != ws.Port+config.NativeHTTPInternalPortOffset {
+			return fmt.Errorf("committed prepared descriptor does not match Serena registration %q", ws.WorkspacePath)
+		}
+	}
+	return nil
 }
 
 func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps migrateSerenaRunDeps) (err error) {

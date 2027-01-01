@@ -22,18 +22,7 @@ func exercisePreparedMigrationConsumer(ctx context.Context, installer *api.API, 
 	if ctx == nil || installer == nil || workspace == "" || dir == "" {
 		return errors.New("prepared migration consumer fixture is missing")
 	}
-	// The real workspace server reads its own user profile, unlike the
-	// unpublished package probe. Never open a dashboard or a viewer process
-	// in the interactive desktop during this headless qualification.
-	home, err := os.UserHomeDir()
-	if err != nil || home != filepath.Join(dir, "home") {
-		return errors.Join(err, errors.New("isolated workspace consumer home required"))
-	}
-	profile := filepath.Join(home, ".serena")
-	if err = os.Mkdir(profile, 0700); err != nil {
-		return err
-	}
-	if err = os.WriteFile(filepath.Join(profile, "serena_config.yml"), []byte("projects: []\nweb_dashboard: false\ngui_log_window: false\n"), 0600); err != nil {
+	if err := prepareHeadlessSerenaProfile(dir); err != nil {
 		return err
 	}
 	return exerciseObservedSerenaConsumer(ctx, installer, workspace, dir, "native-consumer.log")
@@ -125,11 +114,10 @@ func exerciseObservedSerenaConsumer(ctx context.Context, installer *api.API, wor
 
 		scope.deadline, _ = cleanup.Deadline()
 		terminal, stopErr := host.StopObserved(cleanup)
-		retErr = errors.Join(retErr, stopErr, terminal.ValidateOriginalHost(cleanup, host))
+		retErr = errors.Join(retErr, stopErr)
 		// Capture closure inside the host stop limit. The separate state
 		// update must finish before the already armed operation deadline.
-		proof := scope.receive(cleanup)
-		retErr = errors.Join(retErr, adapter.ReceiveWrapperServerClose(parent, proof))
+		retErr = errors.Join(retErr, scope.commitTerminal(cleanup, parent))
 		if retErr != nil {
 			return
 		}
@@ -295,6 +283,24 @@ func exerciseObservedSerenaConsumer(ctx context.Context, installer *api.API, wor
 	protocol, err = relay.QualifyMCPObserved(start, binding)
 	if err != nil || protocol == nil {
 		return errors.Join(err, errors.New("original MCP qualification was not observed"))
+	}
+	return nil
+}
+
+func prepareHeadlessSerenaProfile(dir string) error {
+	// The real workspace server reads its own user profile, unlike the
+	// unpublished package probe. Never open a dashboard or a viewer process
+	// in the interactive desktop during this headless qualification.
+	home, err := os.UserHomeDir()
+	if err != nil || home != filepath.Join(dir, "home") {
+		return errors.Join(err, errors.New("isolated workspace consumer home required"))
+	}
+	profile := filepath.Join(home, ".serena")
+	if err = os.Mkdir(profile, 0700); err != nil {
+		return err
+	}
+	if err = os.WriteFile(filepath.Join(profile, "serena_config.yml"), []byte("projects: []\nweb_dashboard: false\ngui_log_window: false\n"), 0600); err != nil {
+		return err
 	}
 	return nil
 }

@@ -100,3 +100,68 @@ func TestPreparedWrapperBindRefusalDiagnostic(t *testing.T) {
 		t.Fatalf("ordinary error unexpectedly reached the bind diagnostic: %v", err)
 	}
 }
+
+func TestPreparedWrapperSettlementDoesNotRenewClosure(t *testing.T) {
+	service, cancel := context.WithTimeout(t.Context(), time.Second)
+	hard, _ := service.Deadline()
+	cancel()
+	settlement, finish := preparedSerenaSettlementContext(service)
+	defer finish()
+	if d, ok := settlement.Deadline(); !ok || !d.Equal(hard) || settlement.Err() != nil {
+		t.Fatal("service cancellation changed the caller's hard deadline")
+	}
+
+	scope, _ := completedPreparedWrapperCloseTestScope(t)
+	stop, stopNow := context.WithCancel(settlement)
+	scope.deadline = hard
+	stopNow()
+	if err := scope.commitTerminal(stop, settlement); !errors.Is(err, context.Canceled) || scope.adapter.finishAttempted || scope.adapter.wrapperClose != nil {
+		t.Fatalf("late stop reached terminal publication: %v", err)
+	}
+	if err := scope.receive(settlement).validate(settlement, scope.adapter); err == nil {
+		t.Fatal("settlement revived late closure")
+	}
+
+	started := time.Now()
+	unbounded, end := preparedSerenaSettlementContext(context.Background())
+	defer end()
+	limit := api.DefaultSerenaPreparationPolicy().CleanupLimit
+	if deadline, ok := unbounded.Deadline(); !ok || deadline.Before(started.Add(limit)) || deadline.After(time.Now().Add(limit)) {
+		t.Fatal("receipt must use the existing Serena cleanup allowance")
+	}
+}
+
+func TestPreparedWrapperSettlementKeepsTimelyProofAfterStop(t *testing.T) {
+	scope, ctx := completedPreparedWrapperCloseTestScope(t)
+	stop, cancel := context.WithCancel(ctx)
+	proof := scope.receive(stop)
+	cancel()
+	if err := proof.validate(ctx, scope.adapter); err != nil {
+		t.Fatalf("lost timely receipt: %v", err)
+	}
+	// No host result exists in this test. It must reach the missing-host
+	// check, never report success or treat the already received proof as late.
+	if err := scope.commitTerminal(stop, ctx); err == nil || err.Error() != "SERENA_PREPARED_TERMINAL_SOURCE_UNDEFINED" || scope.adapter.finishAttempted {
+		t.Fatalf("unexpected receipt outcome: %v", err)
+	}
+	if err := scope.commitTerminal(stop, stop); !errors.Is(err, context.Canceled) || scope.adapter.finishAttempted {
+		t.Fatalf("expired publication entered persistent state: %v", err)
+	}
+}
+
+// Model a deadline whose timer notification has not yet been delivered.
+type delayedStopNotification struct {
+	context.Context
+	deadline time.Time
+}
+
+func (d delayedStopNotification) Deadline() (time.Time, bool) { return d.deadline, true }
+
+func TestPreparedWrapperRejectsExpiredStopBeforeTimerNotification(t *testing.T) {
+	scope, live := completedPreparedWrapperCloseTestScope(t)
+	scope.deadline = time.Now().Add(-time.Second)
+	overdue := delayedStopNotification{live, scope.deadline}
+	if err := scope.receive(overdue).validate(live, scope.adapter); err == nil {
+		t.Fatal("an expired stop was accepted before timer notification")
+	}
+}

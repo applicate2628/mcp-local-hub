@@ -88,7 +88,7 @@ func (s *preparedWrapperServerScope) receive(ctx context.Context) *preparedWrapp
 		(!s.serveEntered && (s.server != nil || s.shutdownEntered)) {
 		err = errors.Join(err, errors.New("SERENA_WRAPPER_SERVER_RECEIVING_INCOMPLETE"))
 	}
-	s.proof = &preparedWrapperServerCloseObservation{owner: s, deadline: d, completedInBound: ctx.Err() == nil, err: err}
+	s.proof = &preparedWrapperServerCloseObservation{owner: s, deadline: d, completedInBound: finite && ctx.Err() == nil && time.Now().Before(d), err: err}
 	return s.proof
 }
 
@@ -118,4 +118,21 @@ func (o *preparedWrapperServerCloseObservation) validate(ctx context.Context, p 
 		return errors.New("SERENA_WRAPPER_SERVER_CLOSE_UNQUALIFIED")
 	}
 	return nil
+}
+
+// Do not let a later state write make a late or incomplete close timely.
+func (s *preparedWrapperServerScope) commitTerminal(stop, settlement context.Context) error {
+	proof := s.receive(stop)
+	// receive records completion within the original stop deadline.
+	// Validate that immutable observation under the publication deadline.
+	if !proof.completedInBound || proof.err != nil || settlement.Err() != nil {
+		return errors.Join(errors.New("SERENA_WRAPPER_SERVER_CLOSE_UNQUALIFIED"), proof.err, stop.Err(), settlement.Err())
+	}
+	if s.adapter == nil || s.adapter.terminal == nil {
+		return errors.New("SERENA_PREPARED_TERMINAL_SOURCE_UNDEFINED")
+	}
+	if err := s.adapter.terminal.ValidateOriginalHost(settlement, s.adapter.host); err != nil {
+		return err
+	}
+	return s.adapter.ReceiveWrapperServerClose(settlement, proof)
 }
