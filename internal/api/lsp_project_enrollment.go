@@ -390,9 +390,8 @@ func (e projectDemandEnrollment) descriptorAtPath(ctx context.Context, path stri
 	if descriptor == nil || descriptor.ProjectDemandSelector != e.selector || descriptor.Command != e.owner.Executable {
 		return SupervisorDaemon{}, errProjectDemandRegistration
 	}
-	stop := supervisorStopArtifactsForTask(intent, descriptor.TaskName).stop
-	if active, _ := stop.IsActiveStop(time.Now().UTC()); active {
-		return SupervisorDaemon{}, errors.New("project enrollment is stopped by the operator")
+	if err := CheckProjectDemandStop(intent.Stops, descriptor.TaskName); err != nil {
+		return SupervisorDaemon{}, err
 	}
 	return *descriptor, nil
 }

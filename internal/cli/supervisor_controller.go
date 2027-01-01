@@ -942,6 +942,18 @@ func (c *daemonIntentCache) Lookup(taskName string) api.DaemonIntent {
 	return s.tasks[taskName]
 }
 
+// checkProjectDemandStop passes the exact snapshot to the project admission
+// owner so it can distinguish missing entries from malformed stored entries.
+func (c *daemonIntentCache) checkProjectDemandStop(taskName string) error {
+	var tasks map[string]api.DaemonIntent
+	if c != nil {
+		if snapshot, _ := c.snap.Load().(*daemonIntentSnapshot); snapshot != nil {
+			tasks = snapshot.tasks
+		}
+	}
+	return api.CheckProjectDemandStop(tasks, taskName)
+}
+
 // Refresh atomically swaps the cached snapshot. Wired into
 // watcher.onChange alongside IntentCache.Refresh.
 func (c *daemonIntentCache) Refresh(file *api.DaemonIntentFile) {
@@ -2899,7 +2911,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	case evProjectDemandAcquire:
 		c.handleProjectDemandAcquire(ev)
 		return
-	case evAutomaticCreatorAdmit, evAutomaticCreatorFinish:
+	case evAutomaticCreatorAdmit, evAutomaticCreatorFinish, evAutomaticCreatorReady:
 		c.handleAutomaticCreatorOnLoop(ev)
 		return
 	case evProjectEnrollmentRefresh:
@@ -2969,6 +2981,12 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		// daemon was DOWN" collision shape into the same reallocation self-heal.
 		c.handlePreSpawnRealloc(ev)
 		return
+	}
+	if ev.Kind == api.EvHealthOK {
+		if _, automatic := c.projectDemand.automaticProjectDescriptor(ev.TaskName, terminationExpectedTuple{}); automatic {
+			// Automatic readiness requires the exact confirmed creator event.
+			return
+		}
 	}
 	// pr302 r8 single-key-space invariant: canonicalize ev.TaskName ONCE at the SM
 	// ingestion boundary so the ENTIRE SM + reap + loop bookkeeping system (smStates /

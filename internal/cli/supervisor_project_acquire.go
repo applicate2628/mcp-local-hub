@@ -259,16 +259,8 @@ func (c *supervisorController) confirmBoundProject(ctx context.Context, lookup p
 	if err != nil {
 		return err
 	}
-	verdict := c.probeReconcileTargetLiveness(ctx, selected, entry)
-	switch verdict.Reason {
-	case supervisorLivenessReasonPortOwnerMismatch, supervisorLivenessReasonPortOwnerSelf,
-		supervisorLivenessReasonPIDDead, supervisorLivenessReasonPIDIdentityMismatch, supervisorLivenessReasonPIDIdentityMissing:
-		return fmt.Errorf("project listener identity failed: %s", verdict.Reason)
-	}
-	// The target settlement also serves platforms where the owner is not
-	// queryable. A route-only proxy requires positive PID ownership proof.
-	if !verdict.TargetReady() || verdict.OwnershipProof != supervisorLivenessProofPortOwnerPID {
-		return errProjectDemandListenerPending
+	if err := c.observeBoundProjectListener(ctx, selected, entry); err != nil {
+		return err
 	}
 	row, current, err := c.observeProjectDemandBinding(ctx, selected.LSPRegistrationID, lookup)
 	if err != nil {
@@ -280,6 +272,21 @@ func (c *supervisorController) confirmBoundProject(ctx context.Context, lookup p
 	return c.postProjectDemandAcquire(ctx, projectDemandAcquireRequest{
 		row: row, descriptor: selected, generation: generation, activation: activation, expected: entry,
 	})
+}
+
+func (c *supervisorController) observeBoundProjectListener(ctx context.Context, selected api.SupervisorDaemon, entry DaemonRuntimeEntry) error {
+	verdict := c.probeReconcileTargetLiveness(ctx, selected, entry)
+	switch verdict.Reason {
+	case supervisorLivenessReasonPortOwnerMismatch, supervisorLivenessReasonPortOwnerSelf,
+		supervisorLivenessReasonPIDDead, supervisorLivenessReasonPIDIdentityMismatch, supervisorLivenessReasonPIDIdentityMissing:
+		return fmt.Errorf("project listener identity failed: %s", verdict.Reason)
+	}
+	// The target settlement also serves platforms where the owner is not
+	// queryable. A route-only proxy requires positive PID ownership proof.
+	if !verdict.TargetReady() || verdict.OwnershipProof != supervisorLivenessProofPortOwnerPID {
+		return errProjectDemandListenerPending
+	}
+	return nil
 }
 
 func (c *supervisorController) observeBoundProjectRuntime(generation *projectDemandGeneration) (DaemonRuntimeEntry, error) {
@@ -349,16 +356,10 @@ func selectedProjectDemandDescriptor(intent *api.SupervisorIntentFile, row api.W
 	if descriptor == nil {
 		return nil, errors.New("project binding does not match the supervisor descriptor")
 	}
-	taskName := canonicalSupervisorTaskName(row.TaskName)
-	if projectDemandStopSelected(intent.Stops[taskName]) || projectDemandStopSelected(intent.Stops[toggleSupervisorTaskNameBackslash(taskName)]) {
+	if api.CheckProjectDemandStop(intent.Stops, row.TaskName) != nil {
 		return nil, errors.New("project launch is blocked by operator stop intent")
 	}
 	return descriptor, nil
-}
-
-func projectDemandStopSelected(intent api.DaemonIntent) bool {
-	active, _ := intent.IsActiveStop(time.Now().UTC())
-	return active || (intent.Desired != "" && intent.Desired != api.IntentDesiredRunning)
 }
 
 func (c *supervisorController) postProjectDemandAcquire(ctx context.Context, request projectDemandAcquireRequest) error {
@@ -426,7 +427,7 @@ func (c *supervisorController) applyProjectDemandAcquire(request projectDemandAc
 	if !api.SameLSPReallocationDescriptor(request.descriptor, *current) {
 		return errors.New("project descriptor changed on the controller")
 	}
-	if projectDemandStopSelected(c.daemonIntent.Lookup(taskName)) || (c.graceful != nil && c.graceful.InProgress()) {
+	if c.daemonIntent.checkProjectDemandStop(taskName) != nil || (c.graceful != nil && c.graceful.InProgress()) {
 		return errors.New("project runtime is stopping")
 	}
 	if _, pending := c.pendingReap.Load(taskName); pending {

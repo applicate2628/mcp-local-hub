@@ -85,6 +85,7 @@ const (
 	projectDemandAttachedUnused
 	projectDemandStartEntered
 	projectDemandDispatchClaimed
+	projectDemandConfirmationClaimed
 	projectDemandPermitConsumed
 )
 
@@ -92,6 +93,11 @@ const (
 func (r ProjectDemandReservation) SameAttempt(other ProjectDemandReservation) bool {
 	a, b := r.value, other.value
 	return a.AttemptID != "" && a.Port > 0 && a.AttemptID == b.AttemptID && a.Port == b.Port && a.Definition == b.Definition
+}
+
+// Confirmed reports whether this snapshot contains a verified confirmation.
+func (r ProjectDemandReservation) Confirmed() bool {
+	return r.value.Phase == projectDemandConfirmed && r.value.projectDemandAttempt.valid(true) && r.value.Definition.valid()
 }
 
 // Descriptor projects this exact reservation through the existing launch
@@ -341,25 +347,60 @@ func (r *Registry) DispatchProjectDemandReservation(ctx context.Context, reserve
 	return ProjectDemandReservation{value: dispatched, permit: permit}, nil
 }
 
-// SettleDispatchedProjectDemandReservation consumes the verified dispatch for
-// the original creator's terminal proof, rechecking the exact on-disk attempt.
-func (r *Registry) SettleDispatchedProjectDemandReservation(ctx context.Context, dispatched ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64, outcome ProjectDemandCreatorOutcome) error {
+func (r *Registry) projectDemandDispatchPermit(dispatched ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64) *projectDemandReservationPermit {
 	permit := dispatched.permit
 	launch := projectDemandLaunch{Owner: owner, CreatorGeneration: creatorID}
-	if ctx == nil || r == nil || permit == nil || permit.registryPath != r.path ||
-		dispatched.value.Phase != projectDemandDispatched || dispatched.value.Launch != launch ||
+	if r == nil || permit == nil || permit.registryPath != r.path ||
+		dispatched.value.Phase != projectDemandDispatched || dispatched.value.Launch != launch {
+		return nil
+	}
+	return permit
+}
+
+// ConfirmProjectDemandReservation publishes a verified original dispatch once.
+// The verify callback runs under the tuple, trust and registry locks. The final
+// stop read and publication also hold the Supervisor intent lock. The original
+// dispatched token remains the creator's terminal settlement authority.
+func (r *Registry) ConfirmProjectDemandReservation(ctx context.Context, dispatched ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64, verify func() error) (ProjectDemandReservation, error) {
+	permit := r.projectDemandDispatchPermit(dispatched, owner, creatorID)
+	if ctx == nil || verify == nil || permit == nil {
+		return ProjectDemandReservation{}, errProjectDemandRegistryChanged
+	}
+	if err := ctx.Err(); err != nil {
+		return ProjectDemandReservation{}, err
+	}
+	if !permit.state.CompareAndSwap(projectDemandDispatchClaimed, projectDemandConfirmationClaimed) {
+		return ProjectDemandReservation{}, errProjectDemandRegistryChanged
+	}
+	confirmed, err := r.confirmProjectDemand(ctx, dispatched.value, verify)
+	if err != nil {
+		return ProjectDemandReservation{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return ProjectDemandReservation{}, err
+	}
+	return ProjectDemandReservation{value: confirmed}, nil
+}
+
+// SettleDispatchedProjectDemandReservation receives an exact terminal proof
+// from the original creator. A confirmed attempt is still that creator's
+// responsibility and closure preserves the published project definition.
+func (r *Registry) SettleDispatchedProjectDemandReservation(ctx context.Context, dispatched ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64, outcome ProjectDemandCreatorOutcome) error {
+	permit := r.projectDemandDispatchPermit(dispatched, owner, creatorID)
+	if ctx == nil || permit == nil ||
 		(outcome != ProjectDemandNeverCreated && outcome != ProjectDemandCreatorClosed) {
 		return errProjectDemandRegistryChanged
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !permit.state.CompareAndSwap(projectDemandDispatchClaimed, projectDemandPermitConsumed) {
+	state := permit.state.Load()
+	if state != projectDemandDispatchClaimed && state != projectDemandConfirmationClaimed {
 		return errProjectDemandRegistryChanged
 	}
-	return r.settleProjectDemand(ctx, dispatched.value, projectDemandSettlement{
-		AttemptID: dispatched.value.AttemptID, Launch: launch, Kind: projectDemandSettlementKind(outcome),
-	})
+	return r.settleProjectDemandAttempt(ctx, dispatched.value, projectDemandSettlement{
+		AttemptID: dispatched.value.AttemptID, Launch: dispatched.value.Launch, Kind: projectDemandSettlementKind(outcome),
+	}, permit)
 }
 
 // AbandonProjectDemandReservation consumes the unused authority for a fresh
@@ -467,7 +508,7 @@ func (r *Registry) prepareProjectDemandReservation(ctx context.Context, root, se
 		result = projectDemandReservation{definition, attempt}
 		newlyReserved = true
 		return true, nil
-	}, handoff)
+	}, handoff, false)
 	if permit != nil && released {
 		if attachErr == nil {
 			permit.state.Store(projectDemandAttachedUnused)
@@ -524,11 +565,15 @@ func (r *Registry) advanceProjectDemand(ctx context.Context, expected projectDem
 		file.Projects[index].Published = file.Projects[index].Published || phase == projectDemandConfirmed
 		result = projectDemandReservation{expected.Definition, attempt}
 		return nil
-	})
+	}, phase == projectDemandConfirmed)
 	return result, err
 }
 
 func (r *Registry) settleProjectDemand(ctx context.Context, expected projectDemandReservation, proof projectDemandSettlement) error {
+	return r.settleProjectDemandAttempt(ctx, expected, proof, nil)
+}
+
+func (r *Registry) settleProjectDemandAttempt(ctx context.Context, expected projectDemandReservation, proof projectDemandSettlement, permit *projectDemandReservationPermit) error {
 	if proof.AttemptID != expected.AttemptID || proof.Launch != expected.Launch {
 		return errProjectDemandRegistryChanged
 	}
@@ -550,8 +595,19 @@ func (r *Registry) settleProjectDemand(ctx context.Context, expected projectDema
 	}
 	return r.updateProjectDemandRegistry(ctx, expected.Definition, false, func(_ *Registry, file *projectDemandRegistryFile, _ string) error {
 		index, err := file.matches(expected)
+		if err != nil && permit != nil && proof.Kind == projectDemandCreatorClosed && expected.Phase == projectDemandDispatched {
+			// A verified confirmation changes only the attempt phase and
+			// publication. Every other field must still match the dispatch.
+			confirmed := expected
+			confirmed.Phase = projectDemandConfirmed
+			index, err = file.matches(confirmed)
+		}
 		if err != nil {
 			return err
+		}
+		if permit != nil && !permit.state.CompareAndSwap(projectDemandDispatchClaimed, projectDemandPermitConsumed) &&
+			!permit.state.CompareAndSwap(projectDemandConfirmationClaimed, projectDemandPermitConsumed) {
+			return errProjectDemandRegistryChanged
 		}
 		if file.Projects[index].Published {
 			file.Projects[index].Attempt = nil
@@ -559,7 +615,7 @@ func (r *Registry) settleProjectDemand(ctx context.Context, expected projectDema
 			file.Projects = slices.Delete(file.Projects, index, index+1)
 		}
 		return nil
-	})
+	}, false)
 }
 
 func (file *projectDemandRegistryFile) index(d projectDemandDefinition) int {
@@ -595,15 +651,15 @@ func checkProjectDemandOrdinaryConflicts(reg *Registry, d projectDemandDefinitio
 	return nil
 }
 
-func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error) error {
+func (r *Registry) updateProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) error, confirm bool) error {
 	_, err := r.withProjectDemandRegistry(ctx, d, requireTrust, func(reg *Registry, file *projectDemandRegistryFile, alias string) (bool, error) {
 		err := update(reg, file, alias)
 		return err == nil, err
-	}, nil)
+	}, nil, confirm)
 	return err
 }
 
-func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) (bool, error), handoff func(context.Context) error) (released bool, err error) {
+func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDemandDefinition, requireTrust bool, update func(*Registry, *projectDemandRegistryFile, string) (bool, error), handoff func(context.Context) error, confirm bool) (released bool, err error) {
 	if ctx == nil || r == nil || !filepath.IsAbs(r.path) || filepath.Clean(r.path) != r.path ||
 		!filepath.IsAbs(d.WorkspacePath) || d.WorkspaceKey != WorkspaceKey(d.WorkspacePath) || !validProjectDemandLanguage(d.Language) {
 		return false, errProjectDemandRegistryInvalid
@@ -659,6 +715,34 @@ func (r *Registry) withProjectDemandRegistry(ctx context.Context, d projectDeman
 		}
 		if !changed {
 			return ctx.Err()
+		}
+		if confirm {
+			intentPath, pathErr := DefaultSupervisorIntentPathReadOnly()
+			if pathErr != nil {
+				return errors.Join(errProjectDemandIntent, pathErr)
+			}
+			// All other proof is complete. A busy writer must be allowed to
+			// finish without waiting for intent while holding the registry.
+			releaseIntent, lockErr := tryProjectDemandIntentLock(intentPath)
+			if lockErr != nil {
+				return lockErr
+			}
+			defer func() {
+				releaseSupervisorIntentAndJoinApplied(&err, releaseIntent, "release project demand confirmation intent lock", applied)
+			}()
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			intent, readErr := ReadSupervisorIntent(intentPath)
+			if readErr != nil || intent == nil {
+				return errors.Join(errProjectDemandIntent, readErr)
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := CheckProjectDemandStop(intent.Stops, d.TaskName); err != nil {
+				return err
+			}
 		}
 		applied, err = reg.saveProjectDemandRegistry(ctx, file, before)
 		return err

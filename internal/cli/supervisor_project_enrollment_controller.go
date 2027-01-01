@@ -143,8 +143,8 @@ func (c *supervisorController) applyProjectEnrollmentRefresh(task string, refres
 	if current == nil || task == "" || task != canonicalSupervisorTaskName(refresh.descriptor.TaskName) {
 		return errors.New("invalid project enrollment controller snapshot")
 	}
-	if projectDemandStopSelected(current.Stops[task]) || projectDemandStopSelected(current.Stops[toggleSupervisorTaskNameBackslash(task)]) ||
-		projectDemandStopSelected(c.daemonIntent.Lookup(task)) || (c.graceful != nil && c.graceful.InProgress()) {
+	if api.CheckProjectDemandStop(current.Stops, task) != nil ||
+		c.daemonIntent.checkProjectDemandStop(task) != nil || (c.graceful != nil && c.graceful.InProgress()) {
 		return errors.New("project enrollment is blocked by a supervisor stop")
 	}
 	if _, pending := c.pendingReap.Load(task); pending {

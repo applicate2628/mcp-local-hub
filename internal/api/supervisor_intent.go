@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -561,22 +560,38 @@ func normalizeDaemonIntentMapKeys(in map[string]DaemonIntent) map[string]DaemonI
 	if len(in) == 0 {
 		return nil
 	}
-	keys := make([]string, 0, len(in))
-	for taskName := range in {
-		keys = append(keys, taskName)
-	}
-	sort.Strings(keys)
-
 	out := make(map[string]DaemonIntent, len(in))
-	for _, taskName := range keys {
+	for taskName := range in {
 		canonical := canonicalIntentTaskKey(taskName)
-		next := in[taskName]
-		current, exists := out[canonical]
-		if !exists || next.UpdatedAt.After(current.UpdatedAt) || (next.UpdatedAt.Equal(current.UpdatedAt) && taskName == canonical) {
-			out[canonical] = next
+		if _, exists := out[canonical]; !exists {
+			intent, _ := supervisorStopForTask(in, canonical)
+			out[canonical] = intent
 		}
 	}
 	return out
+}
+
+func supervisorStopForTask(intents map[string]DaemonIntent, task string) (DaemonIntent, bool) {
+	canonical := canonicalIntentTaskKey(task)
+	selected, present := intents[canonical]
+	bare := strings.TrimPrefix(canonical, "\\")
+	if bare == "" || strings.HasPrefix(bare, "\\") {
+		return selected, present
+	}
+	if candidate, exists := intents[bare]; exists && (!present || candidate.UpdatedAt.After(selected.UpdatedAt)) {
+		return candidate, true
+	}
+	return selected, present
+}
+
+// CheckProjectDemandStop applies the stop policy for project launch and
+// readiness. A recorded stop stays in force until removed or replaced.
+func CheckProjectDemandStop(stops map[string]DaemonIntent, task string) error {
+	stop, present := supervisorStopForTask(stops, task)
+	if !present || stop.Desired == IntentDesiredRunning {
+		return nil
+	}
+	return fmt.Errorf("%w: project is blocked by supervisor stop intent", errProjectDemandIntent)
 }
 
 // DefaultSupervisorIntentPath returns the absolute path of

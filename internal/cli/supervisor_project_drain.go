@@ -64,19 +64,26 @@ func (c *supervisorController) drainBoundProject(ctx context.Context, drain *pro
 	}
 	select {
 	case <-result.exit:
-		return nil
 	case <-ctx.Done():
 		err = ctx.Err()
 	case <-c.ctx.Done():
 		err = c.ctx.Err()
 	}
 	// An exact exit can arrive while cancellation is being observed.
-	select {
-	case <-result.exit:
-		return nil
-	default:
-		return errors.Join(err, result.err)
+	if err != nil {
+		select {
+		case <-result.exit:
+		default:
+			return errors.Join(err, result.err)
+		}
 	}
+	c.projectDemand.mu.Lock()
+	settlementErr := drain.generation.boundProjectSettlementError()
+	c.projectDemand.mu.Unlock()
+	if settlementErr != nil {
+		return errors.Join(result.err, settlementErr)
+	}
+	return nil
 }
 
 func (c *supervisorController) handleBoundProjectDrainOnLoop(ev api.LoopEvent) {
@@ -99,8 +106,9 @@ func (c *supervisorController) startBoundProjectDrainOnLoop(request boundProject
 		return boundProjectDrainResult{err: errors.New("project drain ticket is no longer current")}
 	}
 	if g.exited {
+		settlementErr := g.boundProjectSettlementError()
 		demand.mu.Unlock()
-		return boundProjectDrainResult{}
+		return boundProjectDrainResult{err: settlementErr}
 	}
 	expected := g.child
 	if !expected.Valid || expected.CanonicalTaskName != task {
@@ -189,6 +197,15 @@ func (c *supervisorController) startBoundProjectDrainOnLoop(request boundProject
 	}
 }
 
+// The caller holds g.owner.mu. The original creator records its settlement
+// result before the matching owned wait can set exited.
+func (g *projectDemandGeneration) boundProjectSettlementError() error {
+	if !g.exited || g.automatic == nil || g.creator == nil {
+		return nil
+	}
+	return g.creator.closureErr
+}
+
 // Run after the real wait event's ordinary handling. An earlier notification
 // could admit a new generation before the state machine settles the old one.
 // A superseded generation's real wait may still settle its own retained drain.
@@ -211,6 +228,12 @@ func (c *supervisorController) observeBoundProjectDrainExitOnLoop(ev api.LoopEve
 		g.exitObserved = nil
 	}
 	if g.phase == projectDemandDrainFailed {
+		if settlementErr := g.boundProjectSettlementError(); settlementErr != nil {
+			if !errors.Is(g.drainErr, settlementErr) {
+				g.drainErr = errors.Join(g.drainErr, settlementErr)
+			}
+			return
+		}
 		g.phase = projectDemandDrained
 		delete(demand.byTask, child.CanonicalTaskName)
 	}

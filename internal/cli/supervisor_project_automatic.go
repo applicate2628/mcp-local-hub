@@ -128,6 +128,17 @@ func (c *supervisorController) openReservedAutomaticProject(ctx context.Context,
 			c.settleUnusedAutomaticProjectStart(startCtx, registry, reservation, activation, err)
 			return
 		}
+		if err == nil {
+			c.projectDemand.mu.Lock()
+			hasCreator := activation.generation.creator != nil
+			c.projectDemand.mu.Unlock()
+			if hasCreator {
+				// The real worker returned only after the FIFO completed
+				// readiness for this exact creator. The controlled no-
+				// creator startup seam still uses the completion below.
+				return
+			}
+		}
 		// Failed handoff gives no process-creation proof. Retain the
 		// attempt unless the creator directly reports exact settlement
 		// before its starter was entered.
@@ -139,12 +150,7 @@ func (c *supervisorController) openReservedAutomaticProject(ctx context.Context,
 		c.settleUnusedAutomaticProjectStart(ctx, registry, reservation, activation, context.Canceled)
 	}
 	if err = claim.wait(ctx); err == nil {
-		err = currentRoute()
-	}
-	if err == nil {
-		proofCtx, stop := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
-		err = qualify(proofCtx)
-		stop()
+		err = c.confirmOpenAutomaticProject(ctx, claim, currentRoute, qualify)
 	}
 	if err == nil {
 		err = errors.Join(ctx.Err(), c.ctx.Err())
@@ -153,6 +159,50 @@ func (c *supervisorController) openReservedAutomaticProject(ctx context.Context,
 		return nil, errors.Join(err, c.projectDemandRelease(claim)(ctx))
 	}
 	return claim, nil
+}
+
+func (c *supervisorController) confirmOpenAutomaticProject(ctx context.Context, claim *projectDemandClaim, currentRoute func() error, qualify func(context.Context) error) error {
+	demand := &c.projectDemand
+	generation := claim.generation
+	demand.mu.Lock()
+	ticket := generation.creator
+	demand.mu.Unlock()
+
+	if ticket == nil {
+		if err := currentRoute(); err != nil {
+			return err
+		}
+		proofCtx, stop := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
+		defer stop()
+		return qualify(proofCtx)
+	}
+	proofCtx, stop := context.WithTimeout(ctx, api.DefaultReconcileTimeout)
+	defer stop()
+	observed, err := c.observeAutomaticCreatorListener(proofCtx, ticket)
+	if err != nil {
+		return err
+	}
+	if err := currentRoute(); err != nil {
+		return err
+	}
+	// A stop may be selected while the peer is rechecked. Persisted stop
+	// qualification must follow that check, with only in-memory checks left.
+	if err := qualify(proofCtx); err != nil {
+		return err
+	}
+	if err := c.checkAutomaticCreatorLive(ticket, observed); err != nil {
+		return err
+	}
+	demand.mu.Lock()
+	_, held := generation.consumers[claim]
+	current := held && demand.byTask[generation.key.taskName] == generation && generation.creator == ticket &&
+		generation.phase == projectDemandReady && generation.startErr == nil && !generation.exited &&
+		matchesProjectDemandChild(observed, generation.child)
+	demand.mu.Unlock()
+	if !current {
+		return errors.New("automatic project claim lost its ready creator generation")
+	}
+	return proofCtx.Err()
 }
 
 func automaticProjectReleaseUnconfirmed(err error) bool {
@@ -208,11 +258,11 @@ func (c *supervisorController) checkAutomaticProjectStop(taskName string, persis
 		return errors.New("automatic project stop intent is incomplete")
 	}
 	for _, intent := range []*api.SupervisorIntentFile{cached, persisted} {
-		if projectDemandStopSelected(intent.Stops[task]) || projectDemandStopSelected(intent.Stops[toggleSupervisorTaskNameBackslash(task)]) {
+		if api.CheckProjectDemandStop(intent.Stops, taskName) != nil {
 			return errors.New("automatic project launch is blocked by supervisor intent")
 		}
 	}
-	if projectDemandStopSelected(c.daemonIntent.Lookup(task)) || (c.graceful != nil && c.graceful.InProgress()) {
+	if c.daemonIntent.checkProjectDemandStop(taskName) != nil || (c.graceful != nil && c.graceful.InProgress()) {
 		return errors.New("automatic project runtime is stopping")
 	}
 	if _, pending := c.pendingReap.Load(task); pending {

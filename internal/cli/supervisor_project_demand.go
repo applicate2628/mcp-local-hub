@@ -62,6 +62,8 @@ type projectDemandGeneration struct {
 	key       projectDemandKey
 	automatic *projectDemandAutomaticBinding
 	creator   *automaticCreatorTicket
+	// Only the FIFO can grant readiness for a generation with a creator.
+	creatorReady bool
 	// The exact FIFO admission's slot in owner.launching. Retain creator
 	// identity after clearing the fence so the ticket cannot be admitted again.
 	creatorFence         chan struct{}
@@ -214,7 +216,8 @@ func (d *projectDemand) attachAutomaticConsumer(ctx context.Context, reservation
 		activation = d.beginGenerationLocked(key, &projectDemandAutomaticBinding{reservation: reservation, descriptor: projected})
 		g = activation.generation
 	} else if newlyReserved || g.key != key || g.automatic == nil || !g.automatic.reservation.SameAttempt(reservation) ||
-		(g.phase != projectDemandStarting && g.phase != projectDemandReady) || g.startErr != nil || g.exited {
+		(g.phase != projectDemandStarting && g.phase != projectDemandReady) || g.startErr != nil || g.exited ||
+		(g.phase == projectDemandReady && g.creator != nil && !g.creatorReady) {
 		return nil, nil, errors.New("automatic project reservation does not match the current generation")
 	}
 	if g.findRouteConsumer(ref) != nil {
@@ -258,7 +261,7 @@ func (d *projectDemand) acquireReadyProject(ctx context.Context, key projectDema
 	defer d.mu.Unlock()
 	g := d.byTask[key.taskName]
 	if g == nil || g.key != key || g.phase != projectDemandReady || g.startErr != nil || g.exited ||
-		!g.child.Valid || g.child.CanonicalTaskName != key.taskName || !g.held() {
+		!g.child.Valid || g.child.CanonicalTaskName != key.taskName || !g.held() || (g.creator != nil && !g.creatorReady) {
 		return nil, "", errors.New("no matching ready project generation")
 	}
 	consumer := g.findRouteConsumer(consumerRef)
@@ -485,11 +488,19 @@ func (a *projectDemandActivation) complete(err error, cleanupRequired bool) *pro
 	g := a.generation
 	g.lockForSettlement()
 	defer g.owner.mu.Unlock()
+	return a.completeLocked(err, cleanupRequired)
+}
+
+func (a *projectDemandActivation) completeLocked(err error, cleanupRequired bool) *projectDemandDrain {
+	g := a.generation
 	if g.phase != projectDemandStarting {
 		return nil
 	}
 	if g.startErr != nil {
 		err = errors.Join(g.startErr, err)
+	}
+	if err == nil && g.creator != nil && !g.creatorReady {
+		err = errors.New("automatic project creator readiness was not published by the FIFO")
 	}
 	for claim := range g.consumers {
 		claim.opening = nil
@@ -513,7 +524,8 @@ func (g *projectDemandGeneration) settleUnheld() *projectDemandDrain {
 	if g.held() || g.phase == projectDemandStarting {
 		return nil
 	}
-	if g.exited || (g.phase == projectDemandStartFailed && !g.cleanupRequired) {
+	if (g.exited && g.boundProjectSettlementError() == nil) ||
+		(!g.exited && g.phase == projectDemandStartFailed && !g.cleanupRequired) {
 		delete(g.owner.byTask, g.key.taskName)
 		return nil
 	}
@@ -533,8 +545,12 @@ func (d *projectDemandDrain) complete(err error) {
 	if g.phase != projectDemandDraining {
 		return
 	}
-	if err != nil && !g.exited {
+	settlementErr := g.boundProjectSettlementError()
+	if (err != nil && !g.exited) || settlementErr != nil {
 		g.phase = projectDemandDrainFailed
+		if settlementErr != nil && !errors.Is(err, settlementErr) {
+			err = errors.Join(err, settlementErr)
+		}
 		g.drainErr = err
 	} else {
 		g.phase = projectDemandDrained

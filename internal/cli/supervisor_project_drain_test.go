@@ -12,6 +12,16 @@ import (
 
 func boundProjectDrainFixture(t *testing.T, terminate terminationOutcomeFunc, launch bool) (*loopStaleExitHarness, *projectDemandDrain, terminationExpectedTuple) {
 	t.Helper()
+	h, claim, child := boundProjectDrainHeldFixture(t, terminate, launch)
+	drain := claim.release()
+	if drain == nil {
+		t.Fatal("missing last-release ticket")
+	}
+	return h, drain, child
+}
+
+func boundProjectDrainHeldFixture(t *testing.T, terminate terminationOutcomeFunc, launch bool) (*loopStaleExitHarness, *projectDemandClaim, terminationExpectedTuple) {
+	t.Helper()
 	desc := demandProxyFixture(t, "drain", 9131)
 	h := newLoopStaleExitHarness(t, desc.TaskName)
 	h.ctrl.terminateOutcome = terminate
@@ -30,15 +40,11 @@ func boundProjectDrainFixture(t *testing.T, terminate terminationOutcomeFunc, la
 	if activation.complete(nil, false) != nil {
 		t.Fatal("activation drained an operation that still holds the project")
 	}
-	drain := claim.release()
-	if drain == nil {
-		t.Fatal("missing last-release ticket")
-	}
 	child := terminationExpectedTupleForTask(h.tracker, key.taskName)
 	if child.Valid != launch {
 		t.Fatalf("fixture child = %+v, launched = %t", child, launch)
 	}
-	return h, drain, child
+	return h, claim, child
 }
 
 func boundProjectTestExit(kind api.SMEvent, child terminationExpectedTuple) api.LoopEvent {
@@ -236,6 +242,89 @@ func TestBoundProjectDrainAutomaticUsesOnlyOriginalChildAndDescriptor(t *testing
 			}
 			if err := h.ctrl.drainBoundProject(ctx, drain); err == nil || len(selected) != 0 {
 				t.Fatal("stale automatic drain selected another termination")
+			}
+		})
+	}
+}
+
+func TestBoundProjectDrainReportsAutomaticSettlementFailure(t *testing.T) {
+	for _, name := range []string{"exit before release", "exit during drain", "exit after canceled drain"} {
+		t.Run(name, func(t *testing.T) {
+			settlementErr := errors.New("fixture: original reservation settlement failed")
+			partialExit := errors.New("fixture: original termination was committed")
+			terminated := make(chan terminationExpectedTuple, 1)
+			h, claim, child := boundProjectDrainHeldFixture(t, func(_ api.SupervisorDaemon, target terminationExpectedTuple) terminationOutcome {
+				terminated <- target
+				return terminationOutcome{Kind: terminationOutcomeCommitted, Expected: target, Cause: partialExit}
+			}, true)
+			task := child.CanonicalTaskName
+			original, _ := h.ctrl.intentCache.LookupCanonical(task)
+			if original == nil {
+				t.Fatal("fixture is missing the original descriptor")
+			}
+			h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1})
+			g := claim.generation
+			ticket := &automaticCreatorTicket{activation: &projectDemandActivation{generation: g}}
+			g.owner.mu.Lock()
+			g.automatic = &projectDemandAutomaticBinding{descriptor: *original}
+			g.creator = ticket
+			g.owner.mu.Unlock()
+			postExit := func() {
+				// The creator records its result before publishing the exact wait.
+				ticket.closureErr = settlementErr
+				h.tracker.MarkExited(task)
+				h.post(boundProjectTestExit(evOwnedChildWaitExit, child))
+			}
+			if name == "exit before release" {
+				postExit()
+			}
+			drain := claim.release()
+			if drain == nil {
+				t.Fatal("last automatic release dropped its settlement obligation")
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if name == "exit before release" {
+				if err := h.ctrl.drainBoundProject(ctx, drain); !errors.Is(err, settlementErr) || len(terminated) != 0 {
+					t.Fatalf("already-observed exit = %v with %d termination selections", err, len(terminated))
+				}
+			} else {
+				finished := make(chan error, 1)
+				go func() { finished <- h.ctrl.drainBoundProject(ctx, drain) }()
+				select {
+				case got := <-terminated:
+					if got != child {
+						t.Fatal("drain selected a different child")
+					}
+				case <-ctx.Done():
+					t.Fatal("drain did not reach the original child")
+				}
+				want := settlementErr
+				lateExit := name == "exit after canceled drain"
+				if lateExit {
+					cancel()
+					want = context.Canceled
+				} else {
+					postExit()
+				}
+				select {
+				case err := <-finished:
+					if !errors.Is(err, want) || (!lateExit && !errors.Is(err, partialExit)) {
+						t.Fatalf("drain lost an original outcome: %v", err)
+					}
+				case <-time.After(5 * time.Second):
+					t.Fatal("drain did not return")
+				}
+				if lateExit {
+					postExit()
+				}
+			}
+			g.owner.mu.Lock()
+			retained := g.owner.byTask[task] == g && g.phase == projectDemandDrainFailed
+			failure := g.drainErr
+			g.owner.mu.Unlock()
+			if !retained || !errors.Is(failure, settlementErr) {
+				t.Fatalf("failed settlement lost its generation fence or cause: %v", failure)
 			}
 		})
 	}

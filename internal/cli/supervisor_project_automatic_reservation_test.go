@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -183,6 +184,72 @@ func receiveAutomaticReservation[T any](t *testing.T, result <-chan T) T {
 		t.Fatal("automatic reservation fixture did not reach the expected handoff")
 		var zero T
 		return zero
+	}
+}
+
+func TestSupervisorAutomaticProjectStopParityAcrossIntentViews(t *testing.T) {
+	f := newAutomaticReservationFixture(t)
+	project := f.projects[0]
+	task := canonicalSupervisorTaskName(f.task(0))
+	bare := toggleSupervisorTaskNameBackslash(task)
+	row := api.WorkspaceEntry{
+		WorkspacePath: project.Directory, WorkspaceKey: api.WorkspaceKey(project.Directory), ProjectSelector: project.Selector,
+		Language: project.Language, Backend: "gopls-mcp", Port: 9131, LSPRegistrationID: "stop-parity", TaskName: task,
+	}
+	descriptor := api.BuildSupervisorDaemonForLSP(row, f.command)
+	descriptor.ProjectDemand = api.ProjectDemandRouteOnly
+	descriptor.ProjectDemandSelector = project.Selector
+	now := time.Now().UTC()
+	running := api.DaemonIntent{Desired: api.IntentDesiredRunning, Reason: api.IntentReasonRegister, UpdatedAt: now}
+	stopped := api.DaemonIntent{Desired: api.IntentDesiredStopped, Reason: api.IntentReasonUserStop, UpdatedAt: now}
+	olderStop := stopped
+	olderStop.UpdatedAt = now.Add(-time.Minute)
+	expiredStop := stopped
+	expiredStop.UpdatedAt = now.Add(-2 * api.StopIntentTTL)
+	if active, reason := expiredStop.IsActiveStop(now); active || reason != "" {
+		t.Fatal("ordinary stop evaluation did not honor the user-stop expiration")
+	}
+	for _, tc := range []struct {
+		name  string
+		stops map[string]api.DaemonIntent
+		block bool
+	}{
+		{name: "newer canonical running", stops: map[string]api.DaemonIntent{task: running, bare: olderStop}},
+		{name: "newer bare running", stops: map[string]api.DaemonIntent{task: olderStop, bare: running}},
+		{name: "canonical running wins tie", stops: map[string]api.DaemonIntent{task: running, bare: stopped}},
+		{name: "canonical stop wins tie", stops: map[string]api.DaemonIntent{task: stopped, bare: running}, block: true},
+		{name: "absent record"},
+		{name: "present empty record", stops: map[string]api.DaemonIntent{bare: {}}, block: true},
+		{name: "expired stop persists for project demand", stops: map[string]api.DaemonIntent{task: expiredStop}, block: true},
+		{name: "newer running clears expired stop", stops: map[string]api.DaemonIntent{task: running, bare: expiredStop}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := &api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{descriptor}, Stops: tc.stops}
+			serializing := *raw
+			serializing.Stops = maps.Clone(raw.Stops)
+			if err := api.WriteSupervisorIntent(f.intentPath, &serializing); err != nil {
+				t.Fatal(err)
+			}
+			persisted, err := api.ReadSupervisorIntent(f.intentPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check := func(view string, err error) {
+				t.Helper()
+				if (err != nil) != tc.block {
+					t.Errorf("%s blocked=%t, want %t: %v", view, err != nil, tc.block, err)
+				}
+			}
+			neutral := &api.SupervisorIntentFile{Version: 1}
+			f.controller.intentCache.Refresh(raw)
+			check("automatic project, raw cache", f.controller.checkAutomaticProjectStop(task, neutral))
+			f.controller.intentCache.Refresh(neutral)
+			check("automatic project, normalized disk intent", f.controller.recheckAutomaticProjectStop(task))
+			_, err = selectedProjectDemandDescriptor(raw, row)
+			check("fixed project, raw intent", err)
+			_, err = selectedProjectDemandDescriptor(persisted, row)
+			check("fixed project, normalized disk intent", err)
+		})
 	}
 }
 

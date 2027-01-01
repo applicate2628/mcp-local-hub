@@ -1544,17 +1544,6 @@ func (a supervisorStopArtifacts) hasAny() bool {
 	return a.hasStop || a.hasWatermark
 }
 
-func supervisorStopForTask(stops map[string]DaemonIntent, taskName string) (DaemonIntent, bool) {
-	if len(stops) == 0 {
-		return DaemonIntent{}, false
-	}
-	canonicalTaskName := canonicalIntentTaskKey(taskName)
-	if stop, ok := stops[canonicalTaskName]; ok {
-		return stop, true
-	}
-	return DaemonIntent{}, false
-}
-
 func restoreSupervisorStopArtifacts(desired *SupervisorIntentFile, taskName string, artifacts supervisorStopArtifacts) {
 	key := canonicalIntentTaskKey(taskName)
 	if artifacts.hasStop {

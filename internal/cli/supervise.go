@@ -4940,7 +4940,8 @@ func makePreparedDaemonStarter(events *api.SupervisorEventLog, tracker *DaemonRu
 						// launch worker releases this exact accounting gate
 						// even if the controller is shutting down.
 						<-projectLaunch.accounted
-						workerErr = errors.Join(workerErr, projectLaunch.creatorClosed())
+						projectLaunch.closureErr = projectLaunch.creatorClosed()
+						workerErr = errors.Join(workerErr, projectLaunch.closureErr)
 					}
 					publishExit()
 				}); publicationErr != nil {

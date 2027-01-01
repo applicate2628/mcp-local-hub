@@ -15,6 +15,7 @@ var errAutomaticCreatorCompletionStale = errors.New("automatic project creator c
 const (
 	evAutomaticCreatorAdmit     api.SMEvent = "automatic-project-creator-admit"
 	evAutomaticCreatorFinish    api.SMEvent = "automatic-project-creator-finish"
+	evAutomaticCreatorReady     api.SMEvent = "automatic-project-creator-ready"
 	automaticCreatorLoopBodyKey             = "automatic-project-creator-request"
 )
 
@@ -22,8 +23,14 @@ type automaticCreatorLoopRequest struct {
 	ctx      context.Context
 	ticket   *automaticCreatorTicket
 	spawnErr error
+	ready    *automaticCreatorReadiness
 	claimed  atomic.Uint32
 	reply    chan error
+}
+
+type automaticCreatorReadiness struct {
+	confirmed api.ProjectDemandReservation
+	observed  DaemonRuntimeEntry
 }
 
 type automaticCreatorObservation struct {
@@ -33,7 +40,7 @@ type automaticCreatorObservation struct {
 }
 
 func (c *supervisorController) admitAutomaticCreator(ctx context.Context, ticket *automaticCreatorTicket) error {
-	err, _ := c.postAutomaticCreator(ctx, ticket, evAutomaticCreatorAdmit, nil)
+	err, _ := c.postAutomaticCreator(ctx, evAutomaticCreatorAdmit, &automaticCreatorLoopRequest{ticket: ticket})
 	return err
 }
 
@@ -50,7 +57,7 @@ func (c *supervisorController) finishAutomaticCreator(ctx context.Context, ticke
 	}
 	// Once admitted, the supervisor owns the accounting reply. A request
 	// deadline or disconnect cannot let the creator publish its exit first.
-	err, handled := c.postAutomaticCreator(c.ctx, ticket, evAutomaticCreatorFinish, spawnErr)
+	err, handled := c.postAutomaticCreator(c.ctx, evAutomaticCreatorFinish, &automaticCreatorLoopRequest{ticket: ticket, spawnErr: spawnErr})
 	if err != nil && !handled && c.ctx.Err() != nil {
 		// An unclaimed shutdown envelope cannot run later. Keep any known
 		// original child and return the accounting failure to the creator.
@@ -60,7 +67,15 @@ func (c *supervisorController) finishAutomaticCreator(ctx context.Context, ticke
 	return err
 }
 
-func (c *supervisorController) postAutomaticCreator(ctx context.Context, ticket *automaticCreatorTicket, kind api.SMEvent, spawnErr error) (err error, handled bool) {
+func (c *supervisorController) publishAutomaticCreatorReady(ctx context.Context, ticket *automaticCreatorTicket, confirmed api.ProjectDemandReservation, observed DaemonRuntimeEntry) error {
+	err, _ := c.postAutomaticCreator(ctx, evAutomaticCreatorReady, &automaticCreatorLoopRequest{
+		ticket: ticket, ready: &automaticCreatorReadiness{confirmed: confirmed, observed: observed},
+	})
+	return err
+}
+
+func (c *supervisorController) postAutomaticCreator(ctx context.Context, kind api.SMEvent, request *automaticCreatorLoopRequest) (err error, handled bool) {
+	ticket := request.ticket
 	if c == nil || c.ctx == nil || c.eventLoop == nil || ctx == nil || ticket == nil || ticket.activation == nil || ticket.activation.generation == nil {
 		return errors.New("automatic project creator FIFO is unavailable"), false
 	}
@@ -68,7 +83,7 @@ func (c *supervisorController) postAutomaticCreator(ctx context.Context, ticket 
 	defer cancel()
 	stop := context.AfterFunc(c.ctx, cancel)
 	defer stop()
-	request := &automaticCreatorLoopRequest{ctx: wait, ticket: ticket, spawnErr: spawnErr, reply: make(chan error, 1)}
+	request.ctx, request.reply = wait, make(chan error, 1)
 	if err := c.eventLoop.PostCtx(wait, api.LoopEvent{
 		Kind: kind, TaskName: ticket.activation.generation.key.taskName,
 		Body: map[string]any{automaticCreatorLoopBodyKey: request},
@@ -97,10 +112,17 @@ func (c *supervisorController) handleAutomaticCreatorOnLoop(ev api.LoopEvent) {
 	var err error
 	if request.ticket == nil || request.ticket.activation == nil || request.ticket.activation.generation == nil || request.ticket.activation.generation.key.taskName != ev.TaskName {
 		err = errors.New("automatic project creator envelope changed")
-	} else if ev.Kind == evAutomaticCreatorAdmit {
-		err = c.admitAutomaticCreatorOnLoop(request.ctx, request.ticket)
 	} else {
-		err = c.finishAutomaticCreatorOnLoop(request.ticket, request.spawnErr)
+		switch ev.Kind {
+		case evAutomaticCreatorAdmit:
+			err = c.admitAutomaticCreatorOnLoop(request.ctx, request.ticket)
+		case evAutomaticCreatorFinish:
+			err = c.finishAutomaticCreatorOnLoop(request.ticket, request.spawnErr)
+		case evAutomaticCreatorReady:
+			err = c.publishAutomaticCreatorReadyOnLoop(request.ctx, request.ticket, request.ready)
+		default:
+			err = errors.New("unknown automatic project creator event")
+		}
 	}
 	request.reply <- err
 }
@@ -206,6 +228,66 @@ func (c *supervisorController) finishAutomaticCreatorOnLoop(ticket *automaticCre
 		return errors.New("automatic project pre-entry completion found changed runtime state")
 	}
 	c.recordMatchedTransition(task, api.StSpawning, previous, "clear queued_action")
+	return nil
+}
+
+func (c *supervisorController) publishAutomaticCreatorReadyOnLoop(ctx context.Context, ticket *automaticCreatorTicket, ready *automaticCreatorReadiness) error {
+	if ready == nil || !ready.confirmed.Confirmed() || !ready.confirmed.SameAttempt(ticket.dispatched) {
+		return errors.New("automatic project readiness lacks the exact confirmed attempt")
+	}
+	if err := errors.Join(ctx.Err(), c.ctx.Err()); err != nil {
+		return err
+	}
+	if err := c.checkAutomaticCreatorLive(ticket, ready.observed); err != nil {
+		return err
+	}
+	g := ticket.activation.generation
+	task := g.key.taskName
+	if c.intentCache == nil {
+		return errors.New("automatic project readiness lacks current controller intent")
+	}
+	if _, ordinary := c.intentCache.LookupCanonical(task); ordinary {
+		return errors.New("ordinary supervisor intent now defines the automatic project task")
+	}
+	if err := c.checkAutomaticProjectStop(task, c.intentCache.CurrentIntent()); err != nil {
+		return err
+	}
+	if err := c.admitCreateProcess(task); err != nil {
+		return err
+	}
+	state := c.stopBatchSMState(task)
+	queued, _ := c.queuedActions.Load(task)
+	queuedAction, _ := queued.(string)
+	next, side, _, matched := api.Transition(state, api.EvHealthOK, api.SMContext{QueuedAction: queuedAction})
+	if state != api.StSpawning || !matched || next != api.StRunning {
+		return errors.New("automatic project controller cannot grant readiness in its current state")
+	}
+	// The original wait owner records exit before emitting its FIFO event.
+	// Serialize the grant against that record as well as demand admission.
+	creator, op := ticket.creators, ticket.operation
+	creator.mu.Lock()
+	defer creator.mu.Unlock()
+	if !ticket.liveOperationLocked(ready.observed) || canonicalSupervisorTaskName(op.task) != task {
+		return errors.New("automatic project original creator changed before readiness publication")
+	}
+	d := &c.projectDemand
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if err := errors.Join(ctx.Err(), c.ctx.Err()); err != nil {
+		return err
+	}
+	current, tracked := c.tracker.Get(task)
+	if d.byTask[task] != g || g.phase != projectDemandStarting || !g.wanted(g.key) || g.creator != ticket || g.creatorReady ||
+		g.automatic == nil || !g.automatic.reservation.SameAttempt(ready.confirmed) || g.exited ||
+		g.creatorFence != nil || d.launching[task] != nil || !tracked || current.OrphanPID != 0 || g.child.CanonicalTaskName != task ||
+		!matchesProjectDemandChild(ready.observed, g.child) || !matchesProjectDemandChild(current, g.child) {
+		return errors.New("automatic project demand or child changed before readiness publication")
+	}
+	// A queued stop is refused above without claiming a termination. A
+	// successful transition has no side effect and needs no FIFO disk I/O.
+	c.recordMatchedTransition(task, state, next, side)
+	g.creatorReady = true
+	ticket.activation.completeLocked(nil, false)
 	return nil
 }
 

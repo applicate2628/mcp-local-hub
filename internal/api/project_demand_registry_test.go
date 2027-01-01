@@ -3,11 +3,15 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/gofrs/flock"
 
@@ -234,6 +238,421 @@ func attachDemandRegistryFixture(t *testing.T, reg *Registry, root, selector str
 		t.Fatal(err)
 	}
 	return reserved
+}
+
+func dispatchDemandRegistryFixture(t *testing.T, reg *Registry, root, selector string, launch projectDemandLaunch) ProjectDemandReservation {
+	t.Helper()
+	reserved := attachDemandRegistryFixture(t, reg, root, selector)
+	var dispatched ProjectDemandReservation
+	if err := reg.StartProjectDemandReservation(t.Context(), reserved, func() error {
+		var err error
+		dispatched, err = reg.DispatchProjectDemandReservation(t.Context(), reserved, launch.Owner, launch.CreatorGeneration)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return dispatched
+}
+
+func TestProjectDemandReservationConfirmBeforeCreatorClose(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newRegisterHarness(t)
+		defer h.restore()
+		writeDemandConfirmationIntentFixture(t)
+		reg := NewRegistry(h.regPath)
+		root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+		launch := demandRegistryFixtureLaunch(1)
+		dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+		proofEntered, proofRelease := make(chan struct{}), make(chan struct{})
+		release := sync.OnceFunc(func() { close(proofRelease) })
+		defer release()
+		type confirmation struct {
+			snapshot ProjectDemandReservation
+			err      error
+		}
+		confirmed := make(chan confirmation, 1)
+		go func() {
+			snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error {
+				close(proofEntered)
+				<-proofRelease
+				return nil
+			})
+			confirmed <- confirmation{snapshot, err}
+		}()
+		select {
+		case <-proofEntered:
+		case result := <-confirmed:
+			t.Fatalf("confirmation never reached proof: %v", result.err)
+		}
+		closed := make(chan error, 1)
+		go func() {
+			closed <- reg.SettleDispatchedProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandCreatorClosed)
+		}()
+		synctest.Wait()
+		select {
+		case err := <-closed:
+			t.Fatalf("close completed while confirmation held the tuple: %v", err)
+		default:
+		}
+		release()
+		result := <-confirmed
+		if result.err != nil || !result.snapshot.Confirmed() || !result.snapshot.SameAttempt(dispatched) || dispatched.Confirmed() {
+			t.Fatalf("confirmation snapshot does not identify the verified attempt: %v", result.err)
+		}
+		if err := <-closed; err != nil {
+			t.Fatal(err)
+		}
+		assertClosedPublishedDemand(t, reg, dispatched)
+		cold := attachDemandRegistryFixture(t, reg, root, selector)
+		if cold.Confirmed() || cold.SameAttempt(dispatched) || cold.value.Definition != dispatched.value.Definition {
+			t.Fatal("a new attempt did not retain the published definition")
+		}
+	})
+}
+
+func TestProjectDemandReservationCreatorCloseBeforeConfirm(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	if err := reg.SettleDispatchedProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandCreatorClosed); err != nil {
+		t.Fatal(err)
+	}
+	check := func() error {
+		t.Fatal("closed attempt reached readiness proof")
+		return nil
+	}
+	if snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, check); !errors.Is(err, errProjectDemandRegistryChanged) || snapshot.Confirmed() {
+		t.Fatalf("confirmation admitted a closed attempt: %v", err)
+	}
+	assertDemandRegistryPorts(t, reg)
+	if _, published, err := reg.projectDemandDefinition(selector, "go"); err != nil || published {
+		t.Fatalf("closure published an unconfirmed definition: published=%t err=%v", published, err)
+	}
+}
+
+func assertClosedPublishedDemand(t *testing.T, reg *Registry, dispatched ProjectDemandReservation) {
+	t.Helper()
+	assertDemandRegistryPorts(t, reg)
+	expected := dispatched.value.Definition
+	if definition, present, err := reg.projectDemandDefinition(expected.Selector, expected.Language); err != nil || !present || definition != expected {
+		t.Fatalf("exact close did not retain the published definition: present=%t err=%v", present, err)
+	}
+}
+
+func TestProjectDemandReservationLostConfirmationReceiptCanCloseWithoutReplay(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	ctx := t.Context()
+	wrongOwner := launch.Owner
+	wrongOwner.StartedAt = "2026-01-01T00:00:01Z"
+	wrongRegistry := NewRegistry(filepath.Join(t.TempDir(), "workspaces.yaml"))
+	refuseProof := func() error {
+		t.Fatal("invalid or repeated confirmation reached readiness proof")
+		return nil
+	}
+	for _, wrong := range []struct {
+		registry *Registry
+		owner    SupervisorLockOwner
+		id       uint64
+	}{
+		{reg, wrongOwner, launch.CreatorGeneration},
+		{reg, launch.Owner, launch.CreatorGeneration + 1},
+		{wrongRegistry, launch.Owner, launch.CreatorGeneration},
+	} {
+		if snapshot, err := wrong.registry.ConfirmProjectDemandReservation(ctx, dispatched, wrong.owner, wrong.id, refuseProof); !errors.Is(err, errProjectDemandRegistryChanged) || snapshot.Confirmed() {
+			t.Fatalf("confirmation accepted a different registry or original creator: %v", err)
+		}
+	}
+	confirmCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	previous := flockUnlockFn
+	lockPath := reg.LockPath()
+	var persisted bool
+	var readbackErr error
+	expected := dispatched.value
+	expected.Phase = projectDemandConfirmed
+	flockUnlockFn = func(lock *flock.Flock) error {
+		if lock.Path() == lockPath && !persisted {
+			file, _, err := reg.readProjectDemandRegistry()
+			readbackErr = err
+			if err == nil {
+				index, matchErr := file.matches(expected)
+				if matchErr == nil && file.Projects[index].Published {
+					persisted = true
+					cancel()
+				}
+			}
+		}
+		return previous(lock)
+	}
+	t.Cleanup(func() { flockUnlockFn = previous })
+	snapshot, err := reg.ConfirmProjectDemandReservation(confirmCtx, dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil })
+	if err != context.Canceled || snapshot.Confirmed() || !persisted || readbackErr != nil {
+		t.Fatalf("confirmed write did not survive lost receipt: persisted=%t err=%v read=%v", persisted, err, readbackErr)
+	}
+	if _, err := reg.ConfirmProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, refuseProof); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("lost receipt allowed confirmation replay: %v", err)
+	}
+	if err := reg.SettleDispatchedProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandNeverCreated); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("confirmed attempt accepted a never-created assertion: %v", err)
+	}
+	if err := reg.settleProjectDemand(ctx, dispatched.value, projectDemandSettlement{AttemptID: dispatched.value.AttemptID, Launch: launch, Kind: projectDemandCreatorClosed}); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("private settlement accepted a changed preimage: %v", err)
+	}
+	if err := reg.SettleDispatchedProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandCreatorClosed); err != nil {
+		t.Fatal(err)
+	}
+	assertClosedPublishedDemand(t, reg, dispatched)
+}
+
+func writeDemandConfirmationIntentFixture(t *testing.T) string {
+	t.Helper()
+	path, err := DefaultSupervisorIntentPathReadOnly()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteSupervisorIntent(path, &SupervisorIntentFile{Version: 1}); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestProjectDemandConfirmationRefusesBusyIntentWithoutWaiting(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	path := writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	unlock, err := lockSupervisorIntent(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = unlock() }()
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := reg.ConfirmProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil })
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, errProjectDemandIntent) {
+			t.Fatalf("confirmation did not refuse a busy intent writer: %v", err)
+		}
+	case <-ctx.Done():
+		_ = unlock()
+		<-done
+		t.Fatal("confirmation waited for intent while holding the registry lock")
+	}
+	free, locked, err := reg.TryLock()
+	if err != nil || !locked {
+		t.Fatalf("busy intent refusal retained registry lock: %v", err)
+	}
+	if err := free(); err != nil {
+		t.Fatal(err)
+	}
+	assertUnpublishedDispatch(t, reg, dispatched)
+}
+
+func TestProjectDemandConfirmationRereadsPersistedStopAfterVerifier(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	path := writeDemandConfirmationIntentFixture(t)
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	var stopped bool
+	snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error {
+		// Simulate an operator write after the caller has checked process and
+		// stop state, before the final publication fence.
+		unlock, err := tryProjectDemandIntentLock(path)
+		if err != nil {
+			return err
+		}
+		if err := unlock(); err != nil {
+			return err
+		}
+		writeErr := NewAPI().WriteStopIntent(dispatched.value.Definition.TaskName, DaemonIntent{
+			Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: time.Now().UTC(),
+		}, "operator")
+		stopped = writeErr == nil
+		return writeErr
+	})
+	if !stopped || !errors.Is(err, errProjectDemandIntent) || snapshot.Confirmed() {
+		t.Fatalf("late persisted stop did not prevent confirmation: written=%t err=%v", stopped, err)
+	}
+	assertUnpublishedDispatch(t, reg, dispatched)
+}
+
+func assertUnpublishedDispatch(t *testing.T, reg *Registry, dispatched ProjectDemandReservation) {
+	t.Helper()
+	file, _, err := reg.readProjectDemandRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	index, err := file.matches(dispatched.value)
+	if err != nil || file.Projects[index].Published {
+		t.Fatalf("unconfirmed attempt was published or changed: %v", err)
+	}
+}
+
+func TestProjectDemandConfirmationHoldsIntentThroughPersistedSave(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		unlockErr error
+	}{
+		{name: "clean release"},
+		{name: "unconfirmed release", unlockErr: errors.New("fixture could not confirm intent unlock")},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			path := writeDemandConfirmationIntentFixture(t)
+			reg := NewRegistry(h.regPath)
+			root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+			launch := demandRegistryFixtureLaunch(1)
+			dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+			lockPath := supervisorIntentLockPath(path)
+			previous := flockUnlockFn
+			var readbackErr error
+			var publishedAtUnlock bool
+			flockUnlockFn = func(lock *flock.Flock) error {
+				if lock.Path() != lockPath {
+					return previous(lock)
+				}
+				file, _, err := reg.readProjectDemandRegistry()
+				readbackErr = err
+				if err == nil {
+					expected := dispatched.value
+					expected.Phase = projectDemandConfirmed
+					index, matchErr := file.matches(expected)
+					publishedAtUnlock = matchErr == nil && file.Projects[index].Published
+				}
+				return errors.Join(previous(lock), test.unlockErr)
+			}
+			t.Cleanup(func() {
+				flockUnlockFn = previous
+				unconfirmedLockReleasesMu.Lock()
+				delete(unconfirmedLockReleases, lockPath)
+				unconfirmedLockReleasesMu.Unlock()
+			})
+			snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil })
+			if test.unlockErr == nil {
+				if err != nil || !snapshot.Confirmed() {
+					t.Fatalf("clean stop fence did not confirm: %v", err)
+				}
+			} else if !errors.Is(err, test.unlockErr) || !IsAppliedLockReleaseUnconfirmed(err) || snapshot.Confirmed() {
+				t.Fatalf("unconfirmed intent release returned readiness or lost its error: %v", err)
+			}
+			if !publishedAtUnlock || readbackErr != nil {
+				t.Fatalf("confirmed attempt was not persisted at the intent unlock: %v", readbackErr)
+			}
+		})
+	}
+}
+
+func TestProjectDemandConfirmationRefusesAbsentIntent(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	launch := demandRegistryFixtureLaunch(1)
+	dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+	snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil })
+	if !errors.Is(err, errProjectDemandIntent) || snapshot.Confirmed() {
+		t.Fatalf("absent stop authority allowed confirmation: %v", err)
+	}
+	assertUnpublishedDispatch(t, reg, dispatched)
+}
+
+func TestCheckProjectDemandStopUsesNormalizedIntent(t *testing.T) {
+	const bare = "project-task"
+	canonical := canonicalIntentTaskKey(bare)
+	old := time.Unix(1, 0).UTC()
+	newer := old.Add(time.Second)
+	stopped := DaemonIntent{Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: old}
+	running := DaemonIntent{Desired: IntentDesiredRunning, UpdatedAt: old}
+	for _, test := range []struct {
+		name    string
+		stops   map[string]DaemonIntent
+		blocked bool
+	}{
+		{name: "absent"},
+		{name: "explicit running", stops: map[string]DaemonIntent{canonical: running}},
+		{name: "persisted expired stop", stops: map[string]DaemonIntent{bare: stopped}, blocked: true},
+		{name: "present empty", stops: map[string]DaemonIntent{canonical: {}}, blocked: true},
+		{name: "unknown", stops: map[string]DaemonIntent{canonical: {Desired: "unknown"}}, blocked: true},
+		{name: "newer bare stop", stops: map[string]DaemonIntent{canonical: running, bare: {Desired: IntentDesiredStopped, UpdatedAt: newer}}, blocked: true},
+		{name: "newer bare running", stops: map[string]DaemonIntent{canonical: stopped, bare: {Desired: IntentDesiredRunning, UpdatedAt: newer}}},
+		{name: "canonical running wins tie", stops: map[string]DaemonIntent{canonical: running, bare: stopped}},
+		{name: "canonical stop wins tie", stops: map[string]DaemonIntent{canonical: stopped, bare: running}, blocked: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, stops := range []map[string]DaemonIntent{test.stops, normalizeDaemonIntentMapKeys(test.stops)} {
+				for _, task := range []string{bare, canonical} {
+					err := CheckProjectDemandStop(stops, task)
+					if (err != nil) != test.blocked {
+						t.Fatalf("stop decision for %q = %v, blocked=%t", task, err, test.blocked)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestProjectDemandConfirmationRefusesPersistedNullOrExpiredStop(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		stop *DaemonIntent
+	}{
+		{name: "null"},
+		{name: "expired", stop: &DaemonIntent{Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: time.Unix(1, 0).UTC()}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			reg := NewRegistry(h.regPath)
+			root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+			launch := demandRegistryFixtureLaunch(1)
+			dispatched := dispatchDemandRegistryFixture(t, reg, root, selector, launch)
+			path, err := DefaultSupervisorIntentPathReadOnly()
+			if err != nil {
+				t.Fatal(err)
+			}
+			intent := struct {
+				Version int                      `json:"version"`
+				Stops   map[string]*DaemonIntent `json:"stops"`
+			}{Version: 1, Stops: map[string]*DaemonIntent{dispatched.value.Definition.TaskName: test.stop}}
+			raw, err := json.Marshal(intent)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := WriteStateFileBytesAtomic(path, raw); err != nil {
+				t.Fatal(err)
+			}
+			snapshot, err := reg.ConfirmProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, func() error { return nil })
+			if !errors.Is(err, errProjectDemandIntent) || snapshot.Confirmed() {
+				t.Fatalf("persisted stop entry allowed confirmation: %v", err)
+			}
+			assertUnpublishedDispatch(t, reg, dispatched)
+			if err := reg.SettleDispatchedProjectDemandReservation(t.Context(), dispatched, launch.Owner, launch.CreatorGeneration, ProjectDemandNeverCreated); err != nil {
+				t.Fatalf("stop prevented settlement of the original reservation: %v", err)
+			}
+			assertDemandRegistryPorts(t, reg)
+		})
+	}
 }
 
 func TestProjectDemandReservationDispatchRefusalCannotReplay(t *testing.T) {
@@ -479,6 +898,11 @@ func TestProjectDemandReservationCanceledBeforeHandoffAllowsRetry(t *testing.T) 
 func TestProjectDemandRegistryColdDefinitionRetainsIdentity(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
+	intentPath := writeDemandConfirmationIntentFixture(t)
+	intentBefore, err := ReadStateFileInodeAnchoredWithAuditSink(intentPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	reg := NewRegistry(h.regPath)
 	ctx := t.Context()
 	base := t.TempDir()
@@ -560,12 +984,9 @@ func TestProjectDemandRegistryColdDefinitionRetainsIdentity(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("demand lifecycle changed ordinary registry bytes: %v", err)
 	}
-	path, err := DefaultSupervisorIntentPathReadOnly()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("legacy Supervisor intent must remain absent: %v", err)
+	intentAfter, err := ReadStateFileInodeAnchoredWithAuditSink(intentPath, nil)
+	if err != nil || !bytes.Equal(intentBefore, intentAfter) {
+		t.Fatalf("demand lifecycle changed the Supervisor intent: %v", err)
 	}
 }
 

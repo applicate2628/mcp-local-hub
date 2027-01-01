@@ -28,7 +28,8 @@ type automaticCreatorTicket struct {
 	neverEntered   atomic.Bool // exact native proof that process creation was never entered
 	accountingErr  error       // published by closing accounted
 	closureOnce    sync.Once
-	closureErr     error
+	settlementErr  error // owned by the once-only registry operation
+	closureErr     error // written by the original waiter before publishing its exit
 }
 
 // creatorClosed runs from the original creator's resource-closed publication.
@@ -56,9 +57,9 @@ func (t *automaticCreatorTicket) creatorClosed() error {
 	t.closureOnce.Do(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), api.DefaultReconcileTimeout)
 		defer cancel()
-		t.closureErr = t.registry.SettleDispatchedProjectDemandReservation(ctx, t.dispatched, t.owner, op.id, api.ProjectDemandCreatorClosed)
+		t.settlementErr = t.registry.SettleDispatchedProjectDemandReservation(ctx, t.dispatched, t.owner, op.id, api.ProjectDemandCreatorClosed)
 	})
-	return t.closureErr
+	return t.settlementErr
 }
 
 // automaticCreatorNeverCreated reports that the exact dispatched attempt was
@@ -110,20 +111,33 @@ func (c *supervisorController) recordPreparedDaemonNoncreation(t *automaticCreat
 	}
 }
 
-func (c *supervisorController) startAutomaticCreator(ctx context.Context, registry *api.Registry, owner api.SupervisorLockOwner, reservation api.ProjectDemandReservation, descriptor api.SupervisorDaemon, activation *projectDemandActivation, starter startPreparedDaemon) (retErr error) {
+func (c *supervisorController) startAutomaticCreator(ctx context.Context, registry *api.Registry, owner api.SupervisorLockOwner, reservation api.ProjectDemandReservation, descriptor api.SupervisorDaemon, activation *projectDemandActivation, starter startPreparedDaemon) error {
+	ticket, err := c.launchAutomaticCreator(ctx, registry, owner, reservation, descriptor, activation, starter)
+	if err != nil {
+		return err
+	}
+	if err := c.awaitAutomaticCreatorReady(ctx, ticket); err != nil {
+		return errors.Join(errAutomaticCreatorReadinessPending, err)
+	}
+	return nil
+}
+
+// The original waiter cannot publish exit until this function completes
+// accounting. Readiness observations must run after its defers release it.
+func (c *supervisorController) launchAutomaticCreator(ctx context.Context, registry *api.Registry, owner api.SupervisorLockOwner, reservation api.ProjectDemandReservation, descriptor api.SupervisorDaemon, activation *projectDemandActivation, starter startPreparedDaemon) (_ *automaticCreatorTicket, retErr error) {
 	if ctx == nil || c == nil || c.ctx == nil || c.eventLoop == nil || c.tracker == nil || c.daemonCreators == nil ||
 		c.daemonCreators.projectDemand != &c.projectDemand || registry == nil || activation == nil || activation.generation == nil || starter == nil {
-		return errors.New("automatic project creator unavailable")
+		return nil, errors.New("automatic project creator unavailable")
 	}
 	if birth, err := time.Parse(time.RFC3339Nano, owner.StartedAt); err != nil || birth.IsZero() || owner.PID <= 0 {
-		return errors.New("automatic project Supervisor owner is incomplete")
+		return nil, errors.New("automatic project Supervisor owner is incomplete")
 	}
 	if err := errors.Join(ctx.Err(), c.ctx.Err()); err != nil {
-		return err
+		return nil, err
 	}
 	projection, err := reservation.Descriptor(descriptor.Command)
 	if err != nil || !api.SameLSPReallocationDescriptor(projection, descriptor) {
-		return errors.Join(errors.New("automatic project creator descriptor does not match the reservation"), err)
+		return nil, errors.Join(errors.New("automatic project creator descriptor does not match the reservation"), err)
 	}
 	key, ok := projectDemandKeyFor(&descriptor)
 	g := activation.generation
@@ -133,12 +147,12 @@ func (c *supervisorController) startAutomaticCreator(ctx context.Context, regist
 		g.automatic.reservation.SameAttempt(reservation) && api.SameLSPReallocationDescriptor(g.automatic.descriptor, descriptor)
 	c.projectDemand.mu.Unlock()
 	if !current {
-		return errors.New("automatic project creator has no matching pending demand generation")
+		return nil, errors.New("automatic project creator has no matching pending demand generation")
 	}
 	creators := c.daemonCreators
 	op, err := creators.begin(descriptor.TaskName)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ticket := &automaticCreatorTicket{
 		activation: activation, descriptor: descriptor, operation: op, owner: owner,
@@ -157,13 +171,13 @@ func (c *supervisorController) startAutomaticCreator(ctx context.Context, regist
 	creators.mu.Unlock()
 	ticket.dispatched, err = registry.DispatchProjectDemandReservation(ctx, reservation, owner, op.id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ticket.dispatched.SameAttempt(reservation) {
-		return errors.New("automatic project creator dispatch did not return the exact attempt")
+		return nil, errors.New("automatic project creator dispatch did not return the exact attempt")
 	}
 	if err := c.admitAutomaticCreator(ctx, ticket); err != nil {
-		return ticket.settleNeverCreated(ctx, err)
+		return nil, ticket.settleNeverCreated(ctx, err)
 	}
 	defer func() {
 		entered := ticket.mayHaveCreatedProcess()
@@ -181,10 +195,10 @@ func (c *supervisorController) startAutomaticCreator(ctx context.Context, regist
 		retErr = errors.Join(retErr, ticket.accountingErr)
 	}()
 	if !c.projectDemand.currentQualifiedOpening(ctx, g) {
-		return errors.Join(ctx.Err(), c.ctx.Err(), errAggregatePeerChanged)
+		return nil, errors.Join(ctx.Err(), c.ctx.Err(), errAggregatePeerChanged)
 	}
 	if err := errors.Join(ctx.Err(), c.ctx.Err()); err != nil {
-		return err
+		return nil, err
 	}
 	ticket.starterEntered.Store(true)
 	spawnErr = starter(ctx, descriptor, op)
@@ -192,7 +206,7 @@ func (c *supervisorController) startAutomaticCreator(ctx context.Context, regist
 		if proof, ok := spawnErr.(*preparedDaemonNeverCreated); ok {
 			c.recordPreparedDaemonNoncreation(ticket, proof)
 		}
-		return errors.Join(spawnErr, ctx.Err(), c.ctx.Err())
+		return nil, errors.Join(spawnErr, ctx.Err(), c.ctx.Err())
 	}
-	return errors.Join(errAutomaticCreatorReadinessPending, ctx.Err(), c.ctx.Err())
+	return ticket, nil
 }
