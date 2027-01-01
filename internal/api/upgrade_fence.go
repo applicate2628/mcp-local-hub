@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -32,11 +33,15 @@ func (l *UpgradeFenceLease) Release() error {
 
 // AcquireUpgradeFence waits for the upgrade fence or for ctx cancellation.
 func AcquireUpgradeFence(ctx context.Context, stateDir string) (*UpgradeFenceLease, error) {
+	return acquireUpgradeFenceWith(ctx, stateDir, TryAcquireUpgradeFence)
+}
+
+func acquireUpgradeFenceWith(ctx context.Context, stateDir string, try func(context.Context, string) (*UpgradeFenceLease, bool, error)) (*UpgradeFenceLease, error) {
 	if ctx == nil {
 		return nil, errors.New("upgrade fence context is nil")
 	}
 	for {
-		lease, acquired, err := TryAcquireUpgradeFence(ctx, stateDir)
+		lease, acquired, err := try(ctx, stateDir)
 		if err != nil {
 			return nil, err
 		}
@@ -59,6 +64,15 @@ func AcquireUpgradeFence(ctx context.Context, stateDir string) (*UpgradeFenceLea
 	}
 }
 
+// Both fence paths share one gate and release-failure record across
+// Windows case and slash variants. Never fold the filesystem operand.
+func upgradeFenceLedgerKey(path string) string {
+	if runtime.GOOS == "windows" {
+		return foldedIdentityKey(filepath.Clean(path))
+	}
+	return path
+}
+
 // TryAcquireUpgradeFence attempts the fence once without waiting. A busy fence
 // returns (nil, false, nil); an unverifiable or poisoned leaf returns an error.
 func TryAcquireUpgradeFence(ctx context.Context, stateDir string) (*UpgradeFenceLease, bool, error) {
@@ -79,7 +93,7 @@ func TryAcquireUpgradeFence(ctx context.Context, stateDir string) (*UpgradeFence
 	} else if !os.IsNotExist(err) {
 		return nil, false, fmt.Errorf("inspect upgrade fence leaf: %w", err)
 	}
-	release, acquired, err := tryLockLeafLedgered(lockPath)
+	release, acquired, err := tryLockLeafLedgeredAs(lockPath, upgradeFenceLedgerKey(lockPath), flockUnlockFn)
 	if err != nil {
 		return nil, false, fmt.Errorf("acquire upgrade fence: %w", err)
 	}

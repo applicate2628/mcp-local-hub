@@ -71,10 +71,31 @@ func ledgeredLeafGate(lockPath string) *sync.Mutex {
 	return gate.(*sync.Mutex)
 }
 
+// A later owner may fail while an independent contender is settling its
+// pins. Preserve all custody but continue to report only the original cause.
+type lockReleaseCustody interface {
+	error
+	retainLockCustody()
+}
+
+type retainedLockReleases struct {
+	error
+	later []lockReleaseCustody
+}
+
+func (r *retainedLockReleases) Unwrap() error { return r.error }
+
 func recordUnconfirmedLockRelease(lockPath string, cause error) error {
 	unconfirmedLockReleasesMu.Lock()
-	if _, exists := unconfirmedLockReleases[lockPath]; !exists {
+	if first, exists := unconfirmedLockReleases[lockPath]; !exists {
 		unconfirmedLockReleases[lockPath] = cause
+	} else if custody, ok := cause.(lockReleaseCustody); ok {
+		r, ok := first.(*retainedLockReleases)
+		if !ok {
+			r = &retainedLockReleases{error: first}
+			unconfirmedLockReleases[lockPath] = r
+		}
+		r.later = append(r.later, custody)
 	}
 	unconfirmedLockReleasesMu.Unlock()
 	return fmt.Errorf("%w: %s: %w", ErrLockReleaseUnconfirmed, lockPath, cause)
@@ -175,11 +196,16 @@ func tryLockLeafLedgered(lockPath string) (func() error, bool, error) {
 }
 
 func tryLockLeafLedgeredWithUnlock(lockPath string, unlockFn func(*flock.Flock) error) (func() error, bool, error) {
-	gate := ledgeredLeafGate(lockPath)
+	return tryLockLeafLedgeredAs(lockPath, lockPath, unlockFn)
+}
+
+// A normalized ledger key never replaces the actual path passed to the OS.
+func tryLockLeafLedgeredAs(lockPath, key string, unlockFn func(*flock.Flock) error) (func() error, bool, error) {
+	gate := ledgeredLeafGate(key)
 	if !gate.TryLock() {
 		return nil, false, nil
 	}
-	if ghost := unconfirmedLockRelease(lockPath); ghost != nil {
+	if ghost := unconfirmedLockRelease(key); ghost != nil {
 		gate.Unlock()
 		return nil, false, ghost
 	}
@@ -193,7 +219,7 @@ func tryLockLeafLedgeredWithUnlock(lockPath string, unlockFn func(*flock.Flock) 
 		gate.Unlock()
 		return nil, false, nil
 	}
-	return newLedgeredFlockReleaseWithUnlock(fl, lockPath, gate.Unlock, unlockFn), true, nil
+	return newLedgeredFlockReleaseWithUnlock(fl, key, gate.Unlock, unlockFn), true, nil
 }
 
 func newLedgeredFlockRelease(fl *flock.Flock, lockPath string, releaseGate func()) func() error {

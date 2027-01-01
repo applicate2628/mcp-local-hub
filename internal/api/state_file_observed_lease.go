@@ -24,6 +24,7 @@ type StateFileObservedLease struct {
 	owner            *flock.Flock
 	acquisition      flock.AcquisitionObservation
 	gateRelease      func()
+	retainOnFailure  func(error) error
 	borrows          uint64
 	closeRequested   bool
 	closeObservation *StateFileLeaseCloseObservation
@@ -74,6 +75,10 @@ func TryAcquireStateFileObservedLease(ctx context.Context, statePath string) (*S
 	return acquireStateFileObservedLease(ctx, statePath, false)
 }
 
+func newObservedLeafOwner(path, lockPath string, owner *flock.Flock, releaseGate func()) *StateFileObservedLease {
+	return &StateFileObservedLease{issuer: &stateFileLeaseIssuer{marker: 1}, path: path, lockPath: lockPath, owner: owner, gateRelease: releaseGate}
+}
+
 // Acquisition shares the legacy ledger's gate and poison entry. Context
 // cancellation applies to both metadata contention and the original flock.
 func acquireStateFileObservedLease(ctx context.Context, statePath string, wait bool) (*StateFileObservedLease, error) {
@@ -112,7 +117,7 @@ func acquireStateFileObservedLease(ctx context.Context, statePath string, wait b
 		gate.Unlock()
 		return nil, err
 	}
-	lease := &StateFileObservedLease{issuer: &stateFileLeaseIssuer{marker: 1}, path: path, lockPath: lockPath, owner: flock.New(lockPath), gateRelease: gate.Unlock}
+	lease := newObservedLeafOwner(path, lockPath, flock.New(lockPath), gate.Unlock)
 	if wait {
 		lease.acquisition, err = lease.owner.TryLockContextObserved(ctx, stateFileLockPollInterval)
 	} else {
@@ -202,6 +207,9 @@ func (lease *StateFileObservedLease) closeLocked() {
 		err = errors.Join(err, errors.New("original observed lease release incomplete"))
 	}
 	if err != nil {
+		if lease.retainOnFailure != nil {
+			err = lease.retainOnFailure(err)
+		}
 		err = recordUnconfirmedLockRelease(lease.lockPath, err)
 	}
 	lease.closeObservation = &StateFileLeaseCloseObservation{lease: lease, issuer: lease.issuer, generation: lease.acquisition.Generation, primitive: primitive}

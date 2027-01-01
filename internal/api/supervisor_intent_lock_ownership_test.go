@@ -34,7 +34,7 @@ var reviewedRawFlockOwners = map[string]int{
 	"internal/api/intent_audit.go:method:*API.AppendIntentAudit":                                     1,
 	"internal/api/intent_collapse.go:func:runDaemonIntentCollapse":                                   1,
 	"internal/api/lock_release_ledger.go:func:lockLeafLedgeredWithUnlock":                            1,
-	"internal/api/lock_release_ledger.go:func:tryLockLeafLedgeredWithUnlock":                         1,
+	"internal/api/lock_release_ledger.go:func:tryLockLeafLedgeredAs":                                 1,
 	"internal/api/lsp_trusted_roots.go:func:BlessTrustedRootDetailed":                                1,
 	"internal/api/lsp_trusted_roots.go:func:RemoveTrustedRootDetailed":                               1,
 	"internal/api/managed_entries.go:func:withManagedEntriesLockAt":                                  1,
@@ -49,6 +49,7 @@ var reviewedRawFlockOwners = map[string]int{
 	"internal/api/supervisor_lock.go:func:SupervisorRunningUnderStateDir/func-lit#1":                 1,
 	"internal/api/supervisor_state.go:func:MutateSupervisorStateIfChangedContext":                    1,
 	"internal/api/supervisor_state.go:func:WithEmptyStopSettlementFence":                             1,
+	"internal/api/upgrade_fence_bound_windows.go:method:*productUpgradeState.take":                   1,
 }
 
 var reviewedAppliedReleaseClassifierOwners = map[string]int{
@@ -105,6 +106,12 @@ func TestSupervisorIntentLockOwnershipFixtureMatrix(t *testing.T) {
 			source:          "package api\nimport \"github.com/gofrs/flock\"\nfunc bypass(path string) { _ = flock.New(path) }\n",
 			allow:           map[string]int{},
 			wantErrContains: "func:bypass",
+		},
+		{
+			name:            "descriptor constructor through explicit alias",
+			source:          "package api\nimport f \"github.com/gofrs/flock\"\nfunc unexpected() { f.TryLockOwnedFileObserved(nil,nil) }\n",
+			allow:           map[string]int{},
+			wantErrContains: "func:unexpected",
 		},
 		{
 			name:            "explicit target alias",
@@ -261,7 +268,8 @@ func rawFlockOwnerInventory(repoRoot string) (map[string]int, error) {
 		_, _ = config.Check(file.Name.Name, fset, []*ast.File{file}, info)
 		return func(call *ast.CallExpr) (bool, error) {
 			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "New" {
+			// Both path-based and descriptor-based constructors create a raw owner.
+			if !ok || (sel.Sel.Name != "New" && sel.Sel.Name != "TryLockOwnedFileObserved") {
 				return false, nil
 			}
 			qualifier, ok := sel.X.(*ast.Ident)

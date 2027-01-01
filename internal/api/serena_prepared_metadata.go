@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
-	"unicode"
 
 	"github.com/pelletier/go-toml/v2"
 )
@@ -130,9 +129,9 @@ func parsePreparedSerenaUVReceipt(raw []byte, request PreparedSerenaRequest, gen
 	names, paths := map[string]bool{}, map[string]bool{}
 	selectedPath := ""
 	for _, entry := range receipt.Tool.Entrypoints {
-		nameKey := preparedMetadataIdentityKey(entry.Name)
+		nameKey := foldedIdentityKey(entry.Name)
 		path := filepath.FromSlash(entry.InstallPath)
-		pathKey := preparedMetadataIdentityKey(path)
+		pathKey := foldedIdentityKey(path)
 		if entry.Name == "" || strings.ContainsAny(entry.Name, `\/:`+"\x00") || names[nameKey] || paths[pathKey] || (entry.From != "" && entry.From != request.Package) {
 			return receipt, "", errors.New("SERENA_PREPARED_UV_ENTRYPOINT_MISMATCH")
 		}
@@ -225,20 +224,6 @@ func parsePreparedSerenaMetadata(raw []byte, request PreparedSerenaRequest, envi
 	return result, preparedSerenaHash(encoded), nil
 }
 
-// The same Unicode simple-fold equivalence used by strings.EqualFold. This
-// alias veto never replaces the original spelling or native file qualification.
-func preparedMetadataIdentityKey(value string) string {
-	return strings.Map(func(r rune) rune {
-		smallest := r
-		for next := unicode.SimpleFold(r); next != r; next = unicode.SimpleFold(next) {
-			if next < smallest {
-				smallest = next
-			}
-		}
-		return smallest
-	}, value)
-}
-
 type preparedSerenaExportAssociation struct {
 	Receipt preparedSerenaUVEntrypoint
 	Member  preparedSerenaMetadataFile
@@ -260,11 +245,11 @@ func bindPreparedSerenaReceiptAssociations(receipt preparedSerenaUVReceipt, meta
 			root = d
 		}
 		for _, f := range d.Files {
-			owners[preparedMetadataIdentityKey(f.Path)]++
+			owners[foldedIdentityKey(f.Path)]++
 		}
 		for _, e := range d.Entrypoints {
 			if e.Group == "console_scripts" || e.Group == "gui_scripts" {
-				declarationOwners[preparedMetadataIdentityKey(e.Name)]++
+				declarationOwners[foldedIdentityKey(e.Name)]++
 			}
 		}
 	}
@@ -277,7 +262,7 @@ func bindPreparedSerenaReceiptAssociations(receipt preparedSerenaUVReceipt, meta
 		if e.Group != "console_scripts" && e.Group != "gui_scripts" {
 			continue
 		}
-		key := preparedMetadataIdentityKey(e.Name)
+		key := foldedIdentityKey(e.Name)
 		if e.Name == "" || e.Value == "" || declarations[key].Name != "" {
 			return nil, errors.New("SERENA_PREPARED_EXPORT_DECLARATION_DUPLICATE")
 		}
@@ -291,20 +276,20 @@ func bindPreparedSerenaReceiptAssociations(receipt preparedSerenaUVReceipt, meta
 	}
 	members := map[string][]preparedSerenaMetadataFile{}
 	for _, f := range root.Files {
-		key := preparedMetadataIdentityKey(f.Path)
+		key := foldedIdentityKey(f.Path)
 		members[key] = append(members[key], f)
 	}
 	result := make([]preparedSerenaExportAssociation, 0, len(declarations))
 	used := map[string]bool{}
 	for _, e := range receipt.Tool.Entrypoints {
-		key := preparedMetadataIdentityKey(e.Name)
+		key := foldedIdentityKey(e.Name)
 		d, ok := declarations[key]
 		if !ok || d.Name != e.Name || used[key] || (e.From != "" && e.From != request.Package) || (e.From == "" && declarationOwners[key] != 1) {
 			return nil, errors.New("SERENA_PREPARED_EXPORT_OWNER_MISMATCH")
 		}
 		used[key] = true
 		memberPath := filepath.Join(environment, "Scripts", d.Name+".exe")
-		memberKey := preparedMetadataIdentityKey(memberPath)
+		memberKey := foldedIdentityKey(memberPath)
 		m := members[memberKey]
 		if len(m) != 1 || owners[memberKey] != 1 || m[0].Path != memberPath {
 			return nil, errors.New("SERENA_PREPARED_EXPORT_ROOT_MEMBER_UNQUALIFIED")
