@@ -156,3 +156,55 @@ func stubLegacyPortObservation(t *testing.T, probe func(int) (int, bool, error))
 		return 0, 0, 0, false
 	}
 }
+
+func TestPortPIDUnknownOwnershipDoesNotPermitDowngrade(t *testing.T) {
+	const port, wrapperPID = 33835, 63835
+	probeErr := errors.New("port owner query failed")
+	cases := []struct {
+		name         string
+		wired        bool
+		missingProbe bool
+		pid          int
+		found        bool
+		err          error
+		wantOutcome  probeOutcome
+		wantOwned    bool
+		wantResolved bool
+	}{
+		{name: "surface absent", wantOutcome: probeSurfaceUnavailable},
+		{name: "wired without PID probe", wired: true, missingProbe: true, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "successful snapshot without owner", wired: true, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "query failure", wired: true, err: probeErr, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "query timeout", wired: true, err: ErrProbeTimeout, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "error overrides matching wrapper", wired: true, pid: wrapperPID, found: true, err: probeErr, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "invalid listener", wired: true, pid: -1, found: true, wantOutcome: probeUnknown, wantResolved: true},
+		{name: "matching wrapper observed", wired: true, pid: wrapperPID, found: true, wantOutcome: probeResolved, wantOwned: true, wantResolved: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !tc.wired {
+				stubLegacyPortObservation(t, func(int) (int, bool, error) {
+					t.Fatal("port probe ran without legacy platform support")
+					return 0, false, nil
+				})
+				lookupProcess = nil
+			} else if tc.missingProbe {
+				stubLegacyPortObservation(t, nil)
+			} else {
+				stubLegacyPortObservation(t, func(int) (int, bool, error) { return tc.pid, tc.found, tc.err })
+			}
+			pid, outcome := supervisorOwnedPortPIDOutcome(port)
+			wantPID := 0
+			if tc.wantOutcome == probeResolved {
+				wantPID = wrapperPID
+			}
+			if pid != wantPID || outcome != tc.wantOutcome {
+				t.Fatalf("owner observation = (%d, %v), want (%d, %v)", pid, outcome, wantPID, tc.wantOutcome)
+			}
+			owned, resolved := internalPortListenerChainsToWrapperPID(port, wrapperPID)
+			if owned != tc.wantOwned || resolved != tc.wantResolved {
+				t.Fatalf("internal ownership = (%v, %v), want (%v, %v)", owned, resolved, tc.wantOwned, tc.wantResolved)
+			}
+		})
+	}
+}

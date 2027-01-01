@@ -59,12 +59,12 @@ func TestInternalPortOwnership_TimedOutIdentityProbeIsNotOwnership(t *testing.T)
 		return []DaemonStatus{{TaskName: taskName, PID: wrapperPID, State: "Running"}}, nil
 	}
 	// netstat resolves a listener, and it is NOT our wrapper.
-	lookupProcess = func(p int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(p int) (int, bool, error) {
 		if p == internalPort {
-			return listenerPID, 0, 0, true
+			return listenerPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
 	// The identity probe RAN and was cut by its deadline — ownership unknown.
 	processNameAndParentByPID = fakeProcessNameAndParentTimingOut()
 
@@ -118,11 +118,17 @@ func TestInternalPortOwnership_UnresolvablePortOwnerIsNotOwnership(t *testing.T)
 	// A WIRED port-owner probe that cannot resolve the owner — distinct from
 	// having no probe surface at all (lookupProcess == nil), which legitimately
 	// keeps the downgrade and is asserted below.
-	lookupProcess = func(int) (int, uint64, int64, bool) { return 0, 0, 0, false }
+	stubLegacyPortObservation(t, func(int) (int, bool, error) { return 0, false, nil })
 	processNameAndParentByPID = fakeProcessNameAndParent(nil)
 
 	if portHeldBySupervisorIntentDaemon(internalPort, "demo", "alpha") {
 		t.Fatal("a wired-but-unresolvable port-owner probe was treated as proof of ownership")
+	}
+
+	// A matching PID does not rescue a failed observation.
+	stubLegacyPortObservation(t, func(int) (int, bool, error) { return wrapperPID, true, ErrProbeTimeout })
+	if portHeldBySupervisorIntentDaemon(internalPort, "demo", "alpha") {
+		t.Fatal("a matching PID from a timed-out observation was accepted")
 	}
 
 	// Control: with NO probe surface at all the documented downgrade still

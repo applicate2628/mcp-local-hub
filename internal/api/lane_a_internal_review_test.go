@@ -155,25 +155,31 @@ func TestPreflight_AllowsSupervisorIntentNativeHTTPInternalPortAndRejectsRowless
 	}
 
 	origPortInUse := preflightPortInUse
-	origLookup := lookupProcess
+	origParent := processNameAndParentByPID
 	origIdent := processIdentityByPID
 	origSched := schedulerStatusForOwnPort
 	origStatus := supervisorIPCStatusFn
 	t.Cleanup(func() {
 		preflightPortInUse = origPortInUse
-		lookupProcess = origLookup
+		processNameAndParentByPID = origParent
 		processIdentityByPID = origIdent
 		schedulerStatusForOwnPort = origSched
 		supervisorIPCStatusFn = origStatus
 	})
 
 	preflightPortInUse = func(port int) bool { return port == internalPort }
-	lookupProcess = func(port int) (int, uint64, int64, bool) {
+	stubLegacyPortObservation(t, func(port int) (int, bool, error) {
 		if port == internalPort {
-			return internalPID, 0, 0, true
+			return internalPID, true, nil
 		}
-		return 0, 0, 0, false
-	}
+		return 0, false, nil
+	})
+	processNameAndParentByPID = fakeProcessNameAndParent(map[int]struct {
+		image  string
+		parent int
+	}{
+		internalPID: {image: "python.exe", parent: daemonPID},
+	})
 	processIdentityByPID = func(pid int) (string, string, bool) {
 		if pid == internalPID {
 			return "python.exe", "mcphub.exe", true
