@@ -1847,6 +1847,41 @@ func finishV5UpgradeWindowsCommand(cmd *cobra.Command, optIn bool, completionTex
 	return retErr
 }
 
+// Only an ordinary current Product with the saved aggregate enabled needs
+// the original namespace. No legacy retry is permitted after that selection.
+func prepareWindowsProductUpgradeFence(current, guiRequested bool) (string, func(context.Context) (*api.UpgradeFenceLease, error), error) {
+	resolve, acquire := api.DaemonStateDir, api.AcquireUpgradeFence
+	eligible := current && !guiRequested
+	var gate api.SavedHubEndpointGate
+	if eligible {
+		var err error
+		gate, err = api.ReadSavedHubEndpointGate()
+		if err != nil {
+			return "", nil, fmt.Errorf("read saved hub endpoint gate: %w", err)
+		}
+		if gate.Enabled() {
+			resolve, acquire = api.DaemonStateDirReadOnly, api.AcquireBoundUpgradeFence
+		}
+	}
+	dir, err := resolve()
+	if err != nil {
+		return "", nil, fmt.Errorf("v0.5 upgrade: resolve state-dir: %w", err)
+	}
+	return dir, func(ctx context.Context) (*api.UpgradeFenceLease, error) {
+		fence, err := acquire(ctx, dir)
+		if err != nil {
+			return nil, err
+		}
+		if eligible {
+			after, err := api.ReadSavedHubEndpointGate()
+			if err != nil || after != gate || ctx.Err() != nil {
+				return nil, errors.Join(errors.New("saved hub endpoint gate unconfirmed after upgrade fence acquisition"), err, ctx.Err(), fence.Release())
+			}
+		}
+		return fence, nil
+	}, nil
+}
+
 func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target string, guiDeps upgradeGUIFencedDeps, input windowsCanonicalEntryCommandInput) (retErr error) {
 	if input.bindingErr != nil {
 		return input.bindingErr
@@ -1864,10 +1899,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	}
 	evidence := &windowsProductJournalReadEvidence{}
 	defer func() { retErr = withWindowsProductJournalEvidence(retErr, evidence) }()
-	stateDir, err := api.DaemonStateDir()
-	if err != nil {
-		return fmt.Errorf("v0.5 upgrade: resolve state-dir: %w", err)
-	}
 	ctx := cmd.Context()
 	if ctx == nil {
 		ctx = context.Background()
@@ -1876,6 +1907,10 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	pairOptIn := upgradeGUIOwnedFleetStopRequested(cmd)
 	if pairOptIn && !optIn {
 		return errors.New("--stop-gui-owned-fleet-for-upgrade requires --terminate-gui-for-upgrade")
+	}
+	stateDir, acquireFence, err := prepareWindowsProductUpgradeFence(current, optIn)
+	if err != nil {
+		return err
 	}
 	if optIn && (guiDeps.Classify == nil || guiDeps.PublishCurrent == nil || guiDeps.OnNewTransaction == nil || guiDeps.ExitAndReserve == nil) {
 		return errors.New("UPGRADE_GUI_PRIOR_STATE_UNVERIFIABLE: GUI upgrade dependencies are incomplete")
@@ -1889,7 +1924,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		fenceCtx, cancel = context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
 	}
-	fence, err := api.AcquireUpgradeFence(fenceCtx, stateDir)
+	fence, err := acquireFence(fenceCtx)
 	if err != nil {
 		if optIn {
 			if errors.Is(err, context.DeadlineExceeded) {

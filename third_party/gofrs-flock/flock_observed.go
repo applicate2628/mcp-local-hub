@@ -166,20 +166,11 @@ func withOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() e
 			}
 		}
 	}()
-	acquisition, err = f.acquireObservedAttempt(ctx, true, func() (bool, error) {
-		f.m.Lock()
-		defer f.m.Unlock()
-		f.fh = file
-		f.observed.filesOpened++ // Count the one descriptor transferred in.
-		defer f.ensureFhState()
-
-		if ctx == nil || body == nil {
-			return false, errors.New("owned read flock context and body required")
+	acquisition, err = f.acquireOwnedFileObserved(ctx, file, func(owner *Flock) (bool, error) {
+		if body == nil {
+			return false, errors.New("owned read flock body required")
 		}
-		if err := ctx.Err(); err != nil {
-			return false, err
-		}
-		return attempt(f)
+		return attempt(owner)
 	})
 	if err == nil && acquisition.Held {
 		if err = ctx.Err(); err == nil {
@@ -187,6 +178,27 @@ func withOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() e
 		}
 	}
 	return
+}
+
+// acquireOwnedFileObserved takes custody before checking cancellation. Only
+// fresh pathless owners use it; no attempt reopens a file by name.
+func (f *Flock) acquireOwnedFileObserved(ctx context.Context, file *os.File, attempt func(*Flock) (bool, error)) (AcquisitionObservation, error) {
+	return f.acquireObservedAttempt(ctx, true, func() (bool, error) {
+		f.m.Lock()
+		defer f.m.Unlock()
+		f.fh = file
+		f.observed.filesOpened++ // Count the one descriptor transferred in.
+		defer f.ensureFhState()
+
+		if ctx == nil {
+			return false, errors.New("owned flock context required")
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		held, err := attempt(f)
+		return held, errors.Join(err, f.observedPending)
+	})
 }
 
 // ReleaseObserved captures one native unlock and one actual close per allocated

@@ -151,12 +151,43 @@ func (f *Flock) TryRLock() (bool, error) {
 // shared lock; a pending native operation is not evidence of ordinary contention.
 func WithOwnedTryRLockObserved(ctx context.Context, file *os.File, body func() error) (ReleaseObservation, error) {
 	return withOwnedTryRLockObserved(ctx, file, body, func(f *Flock) (bool, error) {
-		held, err := f.tryOpenedDescriptorLocked(&f.r, winLockfileSharedLock, true)
-		if raw := f.observed.nativeAcquireErr; errors.Is(raw, windows.ERROR_IO_PENDING) {
-			f.observedPending = raw // Closing the file does not prove the I/O settled.
-		}
-		return held, err
+		return f.tryOwnedDescriptorLocked(&f.r, winLockfileSharedLock)
 	}, errors.New("owned Windows read flock refused without native status"))
+}
+
+// TryLockOwnedFileObserved consumes a fresh synchronous regular file with
+// no outstanding I/O. It takes one nonblocking exclusive lock on the same
+// byte as TryLock. The caller must call ReleaseObserved on a non-nil owner
+// even after cancellation, contention or error. Never pass a borrowed file.
+func TryLockOwnedFileObserved(ctx context.Context, file *os.File) (*Flock, AcquisitionObservation, error) {
+	if file == nil {
+		return nil, AcquisitionObservation{}, errors.New("owned Windows lock file required")
+	}
+	f := new(Flock)
+	acquisition, err := f.acquireOwnedFileObserved(ctx, file, func(owner *Flock) (bool, error) {
+		return owner.tryOwnedDescriptorLocked(&owner.l, windows.LOCKFILE_EXCLUSIVE_LOCK)
+	})
+	return f, acquisition, err
+}
+
+// Keep the original request reachable with an unresolved observed owner.
+// Synchronous descriptors are mandatory; an unexpected pending result
+// cannot be treated as ordinary contention or as proof of completion.
+type pendingOwnedLock struct{ request *windows.Overlapped }
+
+func (*pendingOwnedLock) Error() string { return "owned file lock I/O is pending" }
+func (*pendingOwnedLock) Unwrap() error { return windows.ERROR_IO_PENDING }
+
+func (f *Flock) tryOwnedDescriptorLocked(locked *bool, flag uint32) (bool, error) {
+	request := new(windows.Overlapped)
+	return f.receiveOwnedAttempt(locked, request, f.lockByte(flag, request))
+}
+
+func (f *Flock) receiveOwnedAttempt(locked *bool, request *windows.Overlapped, err error) (bool, error) {
+	if errors.Is(err, windows.ERROR_IO_PENDING) {
+		f.observedPending = &pendingOwnedLock{request: request}
+	}
+	return f.receiveByteLock(locked, true, err)
 }
 
 func (f *Flock) try(locked *bool, flag uint32, original bool) (bool, error) {
@@ -184,7 +215,14 @@ func (f *Flock) try(locked *bool, flag uint32, original bool) (bool, error) {
 // tryOpenedDescriptorLocked makes the original nonblocking attempt on f.fh
 // with f.m held. It cannot open, replace, or close the descriptor.
 func (f *Flock) tryOpenedDescriptorLocked(locked *bool, flag uint32, original bool) (bool, error) {
-	err := windows.LockFileEx(windows.Handle(f.fh.Fd()), flag|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &windows.Overlapped{})
+	return f.receiveByteLock(locked, original, f.lockByte(flag, &windows.Overlapped{}))
+}
+
+func (f *Flock) lockByte(flag uint32, request *windows.Overlapped) error {
+	return windows.LockFileEx(windows.Handle(f.fh.Fd()), flag|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, request)
+}
+
+func (f *Flock) receiveByteLock(locked *bool, original bool, err error) (bool, error) {
 	f.recordSingleNativeAcquire(original, err)
 	if err != nil && !errors.Is(err, windows.Errno(0)) {
 		if errors.Is(err, ErrorLockViolation) || errors.Is(err, windows.ERROR_IO_PENDING) {

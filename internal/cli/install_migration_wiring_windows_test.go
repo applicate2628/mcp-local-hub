@@ -493,7 +493,41 @@ func writeStateSidecarBytes(t *testing.T, path string, raw []byte) {
 // already paid for).
 func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	f, verifyPriorUnchanged := newQualifiedUnreadableIntentFixture(t)
+	assertUpgradeRefusesUnreadableIntent(t, f, verifyPriorUnchanged)
+}
 
+func TestWindowsProductUpgradeFenceCurrentCommand(t *testing.T) {
+	f, verifyPriorUnchanged := newQualifiedCurrentUpgradeCommandFixture(t)
+	if err := api.NewAPI().SettingsSet("gui_server.hub_endpoint_enabled", "true"); err != nil {
+		t.Fatal(err)
+	}
+	assertUpgradeRefusesUnreadableIntent(t, f, verifyPriorUnchanged)
+	l, acquired, err := api.TryAcquireUpgradeFence(t.Context(), f.stateDir)
+	if err != nil || !acquired || l == nil {
+		t.Fatal("legacy caller did not recover the fence", err)
+	}
+	if err := l.Release(); err != nil {
+		t.Fatal(err)
+	}
+	// The legacy owner would admit this nonempty marker and reach the
+	// corrupt intent. The enabled current Product must stop at the fence.
+	marker := filepath.Join(f.stateDir, api.UpgradeTransactionLockFileLeaf)
+	data := []byte("occupied")
+	writeStateSidecarBytes(t, marker, data)
+	cmd := &cobra.Command{}
+	cmd.SetContext(t.Context())
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	err = runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd, f.candidate, f.target, upgradeGUIFencedDepsForCommand(cmd), f.input)
+	if err == nil || !strings.Contains(err.Error(), "acquire upgrade transaction fence") {
+		t.Fatalf("enabled command did not reject occupied marker at the fence: %v", err)
+	}
+	assertWindowsProductBackendHoldBytes(t, marker, data)
+	verifyPriorUnchanged()
+}
+
+func assertUpgradeRefusesUnreadableIntent(t *testing.T, f *qualifiedUpgradeGUICommandFixture, verifyPriorUnchanged func()) {
+	t.Helper()
 	// Seed a corrupt supervisor-intent.json (not valid JSON).
 	intentPath := filepath.Join(f.stateDir, "supervisor-intent.json")
 	corruptIntent := []byte("not-valid-json{{{")

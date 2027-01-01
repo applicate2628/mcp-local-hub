@@ -229,7 +229,7 @@ func TestPreparedExportNativeIdentityVeto(t *testing.T) {
 	if err := bindPreparedSerenaExportIdentity(map[string]string{}, "serena", a, b); err == nil {
 		t.Fatal("copy byte drift admitted")
 	}
-	if preparedMetadataIdentityKey("SK") != preparedMetadataIdentityKey("sk") {
+	if foldedIdentityKey("SK") != foldedIdentityKey("sk") {
 		t.Fatal("Unicode identity fold drift")
 	}
 }
