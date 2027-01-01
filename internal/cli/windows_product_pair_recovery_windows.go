@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -416,13 +415,15 @@ func rollbackWindowsProductRecovery(req windowsProductRecoveryRequest, d windows
 	if err := restoreWindowsProductLegacyRecoveryArtifact(legacyArtifact, legacyState, d); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore legacy windowless: %w", err))
 	}
-	if err := restoreWindowsProductPairRecoveryReceipt(journal.Receipts.V3, pairRecoveryDepsFromProduct(d)); err != nil {
+	if err := journal.Receipts.V3.restore(d.ReadReceipt, d.WriteReceipt, d.RemoveReceipt); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore V3 receipt: %w", err))
 	}
-	if err := restoreWindowsProductPairRecoveryReceipt(journal.Receipts.V2, pairRecoveryDepsFromProduct(d)); err != nil {
+	if err := journal.Receipts.V2.restore(d.ReadReceipt, d.WriteReceipt, d.RemoveReceipt); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore V2 receipt: %w", err))
 	}
-	if req.RecoverPriorSettlement != nil {
+	// Continue independent repairs after an error, but never start a fleet
+	// against an incompletely restored installation.
+	if len(restoreErrs) == 0 && req.RecoverPriorSettlement != nil {
 		if err := req.RecoverPriorSettlement(req.Context, journal); err != nil {
 			if guiOwnedPredecision {
 				restoreErrs = append(restoreErrs, fmt.Errorf("%w: GUI-owned prior fleet settlement: %w", ErrWindowsProductRecoveryPending, err))
@@ -886,13 +887,13 @@ func reconcileWindowsProductPairRecovery(req windowsProductPairRecoveryRequest) 
 	if err := restoreWindowsProductPairRecoveryArtifact(journal.Windowless, windowlessState, d); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore windowless adapter: %w", err))
 	}
-	if err := restoreWindowsProductPairRecoveryReceipt(journal.Receipt, d); err != nil {
+	if err := journal.Receipt.restore(d.ReadReceipt, d.WriteReceipt, d.RemoveReceipt); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore receipt: %w", err))
 	}
 	if err := verifyWindowsProductPairRecoveryPrior(journal, tasks, d); err != nil {
 		restoreErrs = append(restoreErrs, err)
 	}
-	if journal.PriorFleetReaped {
+	if len(restoreErrs) == 0 && journal.PriorFleetReaped {
 		if req.ObservePriorReady == nil || req.RestartPrior == nil || req.WaitPriorReady == nil {
 			restoreErrs = append(restoreErrs, errors.New("prior fleet recovery owner is unavailable"))
 		} else if ready, err := req.ObservePriorReady(req.Context, req.CLIPath, journal.CLI.PriorSHA256); err != nil {
@@ -909,7 +910,7 @@ func reconcileWindowsProductPairRecovery(req windowsProductPairRecoveryRequest) 
 		}
 	}
 	if joined := errors.Join(restoreErrs...); joined != nil {
-		return nil, fmt.Errorf("%w: %v", ErrWindowsProductPairRecoveryRollback, joined)
+		return nil, fmt.Errorf("%w: %w", ErrWindowsProductPairRecoveryRollback, joined)
 	}
 	journal.Phase = WindowsProductPairRecoverySettledRollback
 	if err := persistRecoveredWindowsProductPairJournal(journalPath, journal, d); err != nil {
@@ -1080,20 +1081,6 @@ func recoveryCommitProven(j windowsProductPairRecoveryJournal, tasks WindowsProd
 	return true, pair
 }
 
-func restoreWindowsProductPairRecoveryReceipt(r windowsProductPairRecoveryReceipt, d windowsProductPairRecoveryDeps) error {
-	if r.PriorPresent {
-		if err := d.WriteReceipt(r.Path, r.PriorBytes); err != nil {
-			return err
-		}
-		got, err := d.ReadReceipt(r.Path)
-		if err != nil || !slices.Equal(got, r.PriorBytes) {
-			return errors.New("prior receipt exact-byte readback differs")
-		}
-		return nil
-	}
-	return d.RemoveReceipt(r.Path)
-}
-
 func verifyWindowsProductPairRecoveryPrior(j windowsProductPairRecoveryJournal, tasks WindowsProductPairTaskTxn, d windowsProductPairRecoveryDeps) error {
 	if err := verifyRecoveryArtifactPrior(j.CLI, d); err != nil {
 		return fmt.Errorf("verify prior CLI: %w", err)
@@ -1101,15 +1088,7 @@ func verifyWindowsProductPairRecoveryPrior(j windowsProductPairRecoveryJournal, 
 	if err := verifyRecoveryArtifactPrior(j.Windowless, d); err != nil {
 		return fmt.Errorf("verify prior windowless: %w", err)
 	}
-	if j.Receipt.PriorPresent {
-		raw, err := d.ReadReceipt(j.Receipt.Path)
-		if err != nil || !slices.Equal(raw, j.Receipt.PriorBytes) {
-			return errors.New("verify prior receipt: exact bytes differ")
-		}
-	} else if _, err := d.ReadReceipt(j.Receipt.Path); !errors.Is(err, os.ErrNotExist) {
-		return errors.New("verify prior receipt: expected absence")
-	}
-	return nil
+	return j.Receipt.verifyPrior(d.ReadReceipt)
 }
 
 func verifyRecoveryArtifactPrior(a windowsProductPairRecoveryArtifact, d windowsProductPairRecoveryDeps) error {

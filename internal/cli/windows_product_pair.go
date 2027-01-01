@@ -647,8 +647,6 @@ type windowsProductPreparedTxn struct {
 	staged                binaryadmission.WindowsArtifact
 	productPrior          productPairFileSnapshot
 	legacyPrior           productPairFileSnapshot
-	receiptV3Prior        productPairFileSnapshot
-	receiptV2Prior        productPairFileSnapshot
 	journal               windowsProductRecoveryJournalV3
 	productPromotion      *WindowsProductPairPromotion
 	legacyRetained        string
@@ -936,7 +934,7 @@ func (t *WindowsProductTxn) Prepare() (retErr error) {
 	t.prepared = &windowsProductPreparedTxn{
 		journalAllowance: binding.allowance, journalContext: binding.ctx,
 		deps: d, staged: staged, productPrior: productPrior, legacyPrior: legacyPrior,
-		receiptV3Prior: v3Prior, receiptV2Prior: v2Prior, journal: journal,
+		journal:     journal,
 		disposition: disposition, entrySet: entryState, entryBundle: bundleState,
 	}
 	transferred := false
@@ -1526,9 +1524,9 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 	if err := restoreLegacyWindowlessPreimage(p, o.LegacyWindowlessPath); err != nil {
 		restoreErrs = append(restoreErrs, fmt.Errorf("restore legacy windowless: %w", err))
 	}
-	for _, snapshot := range []productPairFileSnapshot{p.receiptV3Prior, p.receiptV2Prior} {
-		if err := restoreProductPairFile(snapshot); err != nil {
-			restoreErrs = append(restoreErrs, fmt.Errorf("restore receipt %s: %w", snapshot.path, err))
+	for _, receipt := range []windowsProductPairRecoveryReceipt{p.journal.Receipts.V3, p.journal.Receipts.V2} {
+		if err := receipt.restoreLive(); err != nil {
+			restoreErrs = append(restoreErrs, fmt.Errorf("restore receipt %s: %w", receipt.Path, err))
 		}
 	}
 	if len(restoreErrs) == 0 {
@@ -1537,7 +1535,7 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 		}
 	}
 	if joined := errors.Join(restoreErrs...); joined != nil {
-		return errors.Join(trigger, fmt.Errorf("%w: exact Windows product rollback failed: %v", ErrWindowsProductPairRecoveryRollback, joined))
+		return errors.Join(trigger, fmt.Errorf("%w: exact Windows product rollback failed: %w", ErrWindowsProductPairRecoveryRollback, joined))
 	}
 	priorRuntimePath, priorRuntime := canonicalRollbackRuntime(o, p)
 	if p.journal.PreSettlement != nil && p.journal.PreSettlement.GUIOwner == windowsProductGUIOwnerConfirmedPresent {
@@ -2982,14 +2980,55 @@ func snapshotProductPairFile(path string) (productPairFileSnapshot, error) {
 	return productPairFileSnapshot{path: path, body: body, present: true}, nil
 }
 
-func restoreProductPairFile(snapshot productPairFileSnapshot) error {
-	if !snapshot.present {
-		if err := os.Remove(snapshot.path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return nil
+// A rollback can resume after the receipt changed but before its result was
+// recorded. Only a fresh exact match or confirmed prior absence is a no-op.
+func (r windowsProductPairRecoveryReceipt) matchesPrior(read func(string) ([]byte, error)) (bool, error) {
+	body, err := read(r.Path)
+	if err == nil {
+		return r.PriorPresent && bytes.Equal(body, r.PriorBytes), nil
 	}
-	return api.WriteStateFileBytesAtomic(snapshot.path, snapshot.body)
+	if len(body) == 0 && windowsProductJournalCleanAbsence(err) {
+		return !r.PriorPresent, nil
+	}
+	return false, err
+}
+
+// Live compensation retains its native filesystem owner independently
+// of the forward publication callbacks. Journal replay supplies its own I/O.
+func (r windowsProductPairRecoveryReceipt) restoreLive() error {
+	return r.restore(api.ReadStateFileInodeAnchored, api.WriteStateFileBytesAtomic, removeRecoveryLeaf)
+}
+
+func (r windowsProductPairRecoveryReceipt) restore(read func(string) ([]byte, error), write func(string, []byte) error, remove func(string) error) error {
+	if matches, err := r.matchesPrior(read); err != nil || matches {
+		return err
+	}
+	var err error
+	if r.PriorPresent {
+		// The writer may reuse its buffer. Keep the journal and the
+		// independent readback comparison bound to the captured bytes.
+		err = write(r.Path, bytes.Clone(r.PriorBytes))
+	} else {
+		err = remove(r.Path)
+	}
+	if err != nil {
+		return err
+	}
+	return r.verifyPrior(read)
+}
+
+func (r windowsProductPairRecoveryReceipt) verifyPrior(read func(string) ([]byte, error)) error {
+	matches, err := r.matchesPrior(read)
+	if err != nil {
+		return fmt.Errorf("verify prior receipt: %w", err)
+	}
+	if !matches {
+		if !r.PriorPresent {
+			return errors.New("verify prior receipt: expected absence")
+		}
+		return errors.New("verify prior receipt: exact bytes differ")
+	}
+	return nil
 }
 
 func verifyProductPairPromotion(promotion WindowsProductPairPromotion, prior productPairFileSnapshot) error {

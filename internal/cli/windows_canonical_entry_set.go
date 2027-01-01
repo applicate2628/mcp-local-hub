@@ -1459,8 +1459,8 @@ func (t *WindowsProductTxn) rollbackCurrentEntryBundle(trigger error) error {
 	if err := restoreLegacyWindowlessPreimage(p, o.LegacyWindowlessPath); err != nil {
 		return errors.Join(trigger, err)
 	}
-	for _, snapshot := range []productPairFileSnapshot{p.receiptV3Prior, p.receiptV2Prior} {
-		if err := restoreProductPairFile(snapshot); err != nil {
+	for _, receipt := range []windowsProductPairRecoveryReceipt{p.journal.Receipts.V3, p.journal.Receipts.V2} {
+		if err := receipt.restoreLive(); err != nil {
 			return errors.Join(trigger, err)
 		}
 	}

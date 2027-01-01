@@ -719,7 +719,7 @@ func rollbackCanonicalEntryRecovery(req windowsProductRecoveryRequest, d windows
 		return nil, err
 	}
 	for _, receipt := range []windowsProductPairRecoveryReceipt{j.Receipts.V3, j.Receipts.V2} {
-		if err := restoreWindowsProductPairRecoveryReceipt(receipt, pairRecoveryDepsFromProduct(d)); err != nil {
+		if err := receipt.restore(d.ReadReceipt, d.WriteReceipt, d.RemoveReceipt); err != nil {
 			return nil, err
 		}
 	}
@@ -1805,7 +1805,7 @@ func rollbackCurrentCanonicalEntryRecovery(req windowsProductRecoveryRequest, d 
 			return nil, err
 		}
 		for _, receipt := range []windowsProductPairRecoveryReceipt{s.journal.Receipts.V3, s.journal.Receipts.V2} {
-			if err = restoreWindowsProductPairRecoveryReceipt(receipt, pairRecoveryDepsFromProduct(d)); err != nil {
+			if err = receipt.restore(d.ReadReceipt, d.WriteReceipt, d.RemoveReceipt); err != nil {
 				return nil, err
 			}
 		}
