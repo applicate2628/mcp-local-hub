@@ -490,11 +490,50 @@ func TestKnownRecoveryContractGoldenMatrix(t *testing.T) {
 			if _, ok := body["reaped"]; ok {
 				t.Fatalf("body=%v unexpectedly exposes the narrower reaped field", body)
 			}
-			if strings.Contains(rec.Body.String(), foreignPath) || strings.Contains(rec.Body.String(), "44000") {
-				t.Fatalf("response leaked process details: %s", rec.Body.String())
+			if recoveryResponseHasProcessDetail(body, s.auditLock.serverInstance, foreignPath) {
+				t.Fatal("response leaked fixture process details")
 			}
 			if fake.calls != 1 || !fake.confirmed || fake.taskName != `\mcp-local-hub-memory-default` {
 				t.Fatalf("fake calls=%d confirmed=%v task=%q", fake.calls, fake.confirmed, fake.taskName)
+			}
+		})
+	}
+}
+
+// Check decoded strings so JSON escaping cannot hide a path. The server's
+// own UUID can contain the fixture PID; exclude only its exact echoes at
+// the defined audit locations. The caller has finished checking this body.
+func recoveryResponseHasProcessDetail(body map[string]any, instance, path string) bool {
+	audit, _ := body["audit_lock"].(map[string]any)
+	receipts, _ := audit["recovery_receipts"].([]any)
+	for _, v := range append([]any{audit, audit["recovery_receipt"]}, receipts...) {
+		if row, ok := v.(map[string]any); ok && row["server_instance"] == instance {
+			delete(row, "server_instance")
+		}
+	}
+	text := fmt.Sprint(body)
+	return strings.Contains(text, path) || strings.Contains(text, "44000")
+}
+
+func TestRecoveryResponseProcessDetails(t *testing.T) {
+	const instance = "aaaaaaaa-bbbb-4ccc-8ddd-000440000000"
+	const path = "fixture\\process.exe"
+	for _, tc := range []struct {
+		name  string
+		extra any
+		want  bool
+	}{
+		{"instance", nil, false},
+		{"numeric PID", 44000, true},
+		{"text PID", "pid=44000", true},
+		{"path", path, true},
+		{"other instance", map[string]any{"server_instance": "pid=44000"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			receipt := map[string]any{"server_instance": instance, "value": tc.extra}
+			audit := map[string]any{"server_instance": instance, "recovery_receipts": []any{receipt}, "recovery_receipt": map[string]any{"server_instance": instance}}
+			if got := recoveryResponseHasProcessDetail(map[string]any{"audit_lock": audit}, instance, path); got != tc.want {
+				t.Fatalf("process detail=%v want %v", got, tc.want)
 			}
 		})
 	}
