@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gofrs/flock"
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/autostart"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
@@ -205,9 +206,12 @@ func (f *fakeInstallAutostartBackend) StatusSnapshot(opts autostart.Options) (au
 
 func installFakeAutostartBackend(t *testing.T, fb *fakeInstallAutostartBackend) {
 	t.Helper()
-	// The production Windows reconciliation now reads the shared GUI settings
-	// owner. Keep that new observed/locked path inside this test's hardened root.
 	t.Setenv("LOCALAPPDATA", hardenedTempDir(t))
+	if runtime.GOOS == "windows" {
+		// The settings reader checks the immediate parent. The test root's
+		// protected permissions do not propagate to this subdirectory.
+		apitest.HardenedDir(t, filepath.Dir(SettingsPath()))
+	}
 	orig := installAutostartBackendFactoryFn
 	installAutostartBackendFactoryFn = func() (autostart.Backend, error) { return fb, nil }
 	t.Cleanup(func() { installAutostartBackendFactoryFn = orig })
@@ -225,9 +229,6 @@ func TestEnsureGlobalInstallAutostartOwner_ExplicitWindowsOffPreserved(t *testin
 	}
 	t.Cleanup(SetTestCanonicalMcphubPath(canonical))
 	path := SettingsPath()
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		t.Fatal(err)
-	}
 	before := []byte("gui.autorun_enabled: \"false\"\nother.preference: retained\n")
 	if err := os.WriteFile(path, before, 0o600); err != nil {
 		t.Fatal(err)
