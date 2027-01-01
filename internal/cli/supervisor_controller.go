@@ -2881,6 +2881,14 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// goroutine is the class fix for Codex pr302 r3 findings A/B/C/H/I (the
 	// off-loop watcher / IPC / follow-up-timer goroutines now only DETECT + POST).
 	ownedExit := ev.Kind == evOwnedChildWaitExit
+	var automaticExitDescriptor *api.SupervisorDaemon
+	if ownedExit || ev.Kind == evForeignTerminationExit || ev.Kind == api.EvChildExit {
+		var automatic bool
+		automaticExitDescriptor, automatic = c.projectDemand.automaticProjectDescriptor(ev.TaskName, exitTuple(ev))
+		if automatic && (!ownedExit || automaticExitDescriptor == nil) {
+			return
+		}
+	}
 	if ownedExit {
 		defer c.observeBoundProjectDrainExitOnLoop(ev)
 	}
@@ -2890,6 +2898,9 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		return
 	case evProjectDemandAcquire:
 		c.handleProjectDemandAcquire(ev)
+		return
+	case evAutomaticCreatorAdmit, evAutomaticCreatorFinish:
+		c.handleAutomaticCreatorOnLoop(ev)
 		return
 	case evProjectEnrollmentRefresh:
 		c.consumeProjectEnrollmentRefresh(ev)
@@ -3126,7 +3137,10 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 		}
 		return
 	}
-	resolved, ok := c.lookupDescriptorWithShadow(ev.TaskName)
+	resolved, ok := automaticExitDescriptor, automaticExitDescriptor != nil
+	if !ok {
+		resolved, ok = c.lookupDescriptorWithShadow(ev.TaskName)
+	}
 	if !ok {
 		// Daemon dropped from intent OR not yet known (controller
 		// initial state, or a stale event posted by the cmd.Wait
@@ -3808,14 +3822,13 @@ func (c *supervisorController) executeSideEffect(
 			if d.ProjectDemand != "" && (c.daemonCreators == nil || c.daemonCreators.projectDemand == nil) {
 				c.projectDemand.recordLaunch(d, terminationExpectedTupleForTask(c.tracker, d.TaskName))
 			}
-			c.ownSpawned.Store(d.TaskName, true)
 			// A fresh real reaper is now live and WILL post a real
 			// EvChildExit when this child exits. Mark it outstanding so the
 			// synthesize gate suppresses a foreign EvChildExit even if a
 			// concurrent intent re-registration drops ownSpawned before the
 			// real exit arrives (Codex deep-sec PR #268 Conc-F3). Cleared
 			// when handleLoopEvent observes the real EvChildExit.
-			c.reaperOutstanding.Store(d.TaskName, true)
+			c.accountOwnedSpawn(d.TaskName)
 		}
 		if c.eventLoop != nil {
 			switch {

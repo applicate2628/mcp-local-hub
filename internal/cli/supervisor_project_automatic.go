@@ -129,9 +129,12 @@ func (c *supervisorController) openReservedAutomaticProject(ctx context.Context,
 			return
 		}
 		// Failed handoff gives no process-creation proof. Retain the
-		// attempt and require the ordinary exact drain for any child.
+		// attempt unless the creator directly reports exact settlement
+		// before its starter was entered.
+		unused, _ := err.(*automaticCreatorNeverCreated)
+		settled := unused != nil && unused.activation == activation && unused.reservation.SameAttempt(reservation)
 		err = errors.Join(err, startCtx.Err())
-		c.completeBoundProject(activation, err, err != nil)
+		c.completeBoundProject(activation, err, err != nil && !settled)
 	}) {
 		c.settleUnusedAutomaticProjectStart(ctx, registry, reservation, activation, context.Canceled)
 	}

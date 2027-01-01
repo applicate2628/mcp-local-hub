@@ -111,12 +111,24 @@ func (c *supervisorController) startBoundProjectDrainOnLoop(request boundProject
 		g.exitObserved = make(chan struct{})
 	}
 	exit := g.exitObserved
+	automatic := g.automatic != nil
 	demand.mu.Unlock()
 
 	if c.intentCache == nil || c.tracker == nil {
 		return boundProjectDrainResult{err: errors.New("project drain runtime unavailable")}
 	}
-	desc, _ := c.intentCache.LookupCanonical(task)
+	var desc *api.SupervisorDaemon
+	if automatic {
+		// A child launched automatically has no ordinary intent row. Only its
+		// original generation descriptor may authorize this drain.
+		var currentAutomatic bool
+		desc, currentAutomatic = demand.automaticProjectDescriptor(task, expected)
+		if !currentAutomatic {
+			return boundProjectDrainResult{err: errors.New("project drain ticket is no longer current")}
+		}
+	} else {
+		desc, _ = c.intentCache.LookupCanonical(task)
+	}
 	key, declared := projectDemandKeyFor(desc)
 	_, pendingRemoval := c.pendingReap.Load(task)
 	if !declared || key != g.key || pendingRemoval {

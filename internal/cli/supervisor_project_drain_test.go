@@ -156,3 +156,87 @@ func TestBoundProjectDrainRefusesUnconfirmedTargets(t *testing.T) {
 		})
 	}
 }
+
+func TestBoundProjectDrainAutomaticUsesOnlyOriginalChildAndDescriptor(t *testing.T) {
+	for _, name := range []string{"no ordinary intent", "replacement child", "wrong automatic descriptor", "pending removal"} {
+		t.Run(name, func(t *testing.T) {
+			type selection struct {
+				desc  api.SupervisorDaemon
+				child terminationExpectedTuple
+			}
+			selected := make(chan selection, 1)
+			h, drain, child := boundProjectDrainFixture(t, func(desc api.SupervisorDaemon, expected terminationExpectedTuple) terminationOutcome {
+				selected <- selection{desc, expected}
+				return terminationOutcome{Kind: terminationOutcomeTerminated, Expected: expected}
+			}, true)
+			task := child.CanonicalTaskName
+			original, _ := h.ctrl.intentCache.LookupCanonical(task)
+			if original == nil {
+				t.Fatal("fixture has no descriptor for the original synthetic child")
+			}
+			captured := *original
+			var refusal string
+			switch name {
+			case "no ordinary intent":
+				h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1})
+				if current, _ := h.ctrl.intentCache.LookupCanonical(task); current != nil {
+					t.Fatal("fixture unexpectedly retained an ordinary intent row")
+				}
+			case "replacement child":
+				h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1})
+				h.tracker.MarkSpawned(task, child.PID, time.Now().UTC())
+				refusal = "child generation changed"
+			case "wrong automatic descriptor":
+				// Leave the matching ordinary row in place to detect fallback.
+				captured.Command += "-different"
+				refusal = "descriptor changed or is being removed"
+			case "pending removal":
+				h.ctrl.intentCache.Refresh(&api.SupervisorIntentFile{Version: 1})
+				h.ctrl.pendingReap.Store(task, original)
+				refusal = "descriptor changed or is being removed"
+			}
+			demand := &h.ctrl.projectDemand
+			demand.mu.Lock()
+			drain.generation.automatic = &projectDemandAutomaticBinding{descriptor: captured}
+			demand.mu.Unlock()
+
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if refusal != "" {
+				err := h.ctrl.drainBoundProject(ctx, drain)
+				h.sync()
+				if err == nil || !strings.Contains(err.Error(), refusal) || len(selected) != 0 {
+					t.Fatalf("expected %q with no termination selection, got %v with %d selections", refusal, err, len(selected))
+				}
+				return
+			}
+
+			finished := make(chan error, 1)
+			go func() { finished <- h.ctrl.drainBoundProject(ctx, drain) }()
+			select {
+			case target := <-selected:
+				key, ok := projectDemandKeyFor(&target.desc)
+				if target.child != child || !ok || key != drain.key() || target.desc.Command != captured.Command {
+					t.Fatal("drain did not select the exact original automatic child and descriptor")
+				}
+			case err := <-finished:
+				t.Fatalf("automatic drain completed before selecting termination: %v", err)
+			case <-ctx.Done():
+				t.Fatal("automatic drain did not select termination")
+			}
+			h.tracker.MarkExited(task)
+			h.post(boundProjectTestExit(evOwnedChildWaitExit, child))
+			select {
+			case err := <-finished:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-ctx.Done():
+				t.Fatal("exact automatic wait did not settle drain")
+			}
+			if err := h.ctrl.drainBoundProject(ctx, drain); err == nil || len(selected) != 0 {
+				t.Fatal("stale automatic drain selected another termination")
+			}
+		})
+	}
+}

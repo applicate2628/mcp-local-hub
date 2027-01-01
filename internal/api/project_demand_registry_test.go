@@ -123,7 +123,203 @@ func TestProjectDemandReservationHandoffKeepsOnlyTupleLease(t *testing.T) {
 	if err := reg.AbandonProjectDemandReservation(ctx, first); !errors.Is(err, errProjectDemandRegistryChanged) {
 		t.Fatalf("start error granted abandonment: %v", err)
 	}
+	launch := demandRegistryFixtureLaunch(1)
+	if _, err := reg.DispatchProjectDemandReservation(ctx, first, launch.Owner, launch.CreatorGeneration); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("finished start callback granted late dispatch: %v", err)
+	}
 	assertDemandRegistryPorts(t, reg, descriptor.Port)
+}
+
+func TestProjectDemandReservationDispatchAndSettleExactCreator(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		outcome ProjectDemandCreatorOutcome
+	}{
+		{"never created", ProjectDemandNeverCreated},
+		{"creator closed", ProjectDemandCreatorClosed},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			h := newRegisterHarness(t)
+			defer h.restore()
+			reg := NewRegistry(h.regPath)
+			ctx := t.Context()
+			root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+			reserved := attachDemandRegistryFixture(t, reg, root, selector)
+			copyOfReserved := reserved
+			launch := demandRegistryFixtureLaunch(1)
+			if _, err := reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration); !errors.Is(err, errProjectDemandRegistryChanged) {
+				t.Fatalf("dispatch before controlled start was accepted: %v", err)
+			}
+			wrongRegistry := NewRegistry(filepath.Join(t.TempDir(), "workspaces.yaml"))
+			var dispatched ProjectDemandReservation
+			if err := reg.StartProjectDemandReservation(ctx, reserved, func() error {
+				if _, err := wrongRegistry.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration); !errors.Is(err, errProjectDemandRegistryChanged) {
+					t.Fatalf("dispatch accepted a different registry: %v", err)
+				}
+				if _, err := reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, 0); !errors.Is(err, errProjectDemandRegistryChanged) {
+					t.Fatalf("dispatch accepted a missing creator ID: %v", err)
+				}
+				if _, err := reg.DispatchProjectDemandReservation(ctx, reserved, SupervisorLockOwner{}, launch.CreatorGeneration); !errors.Is(err, errProjectDemandRegistryChanged) {
+					t.Fatalf("dispatch accepted a missing Supervisor owner: %v", err)
+				}
+				var err error
+				dispatched, err = reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration)
+				if err != nil {
+					return err
+				}
+				if _, err := reg.DispatchProjectDemandReservation(ctx, copyOfReserved, launch.Owner, launch.CreatorGeneration+1); !errors.Is(err, errProjectDemandRegistryChanged) {
+					t.Fatalf("copied permit allowed a second dispatch: %v", err)
+				}
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if !dispatched.SameAttempt(reserved) || dispatched.value.Phase != projectDemandDispatched || dispatched.value.Launch != launch {
+				t.Fatal("dispatch did not retain the attempt and exact creator")
+			}
+			file, _, err := reg.readProjectDemandRegistry()
+			if err != nil {
+				t.Fatal(err)
+			}
+			index, err := file.matches(dispatched.value)
+			if err != nil || file.Projects[index].Published {
+				t.Fatalf("dispatch was not persisted as an unpublished attempt: %v", err)
+			}
+			wrongOwner := launch.Owner
+			wrongOwner.StartedAt = "2026-01-01T00:00:01Z"
+			for _, wrong := range []struct {
+				registry    *Registry
+				reservation ProjectDemandReservation
+				owner       SupervisorLockOwner
+				creatorID   uint64
+				outcome     ProjectDemandCreatorOutcome
+			}{
+				{reg, reserved, launch.Owner, launch.CreatorGeneration, test.outcome},
+				{reg, dispatched, wrongOwner, launch.CreatorGeneration, test.outcome},
+				{reg, dispatched, launch.Owner, launch.CreatorGeneration + 1, test.outcome},
+				{reg, dispatched, launch.Owner, launch.CreatorGeneration, 0},
+				{wrongRegistry, dispatched, launch.Owner, launch.CreatorGeneration, test.outcome},
+			} {
+				if err := wrong.registry.SettleDispatchedProjectDemandReservation(ctx, wrong.reservation, wrong.owner, wrong.creatorID, wrong.outcome); !errors.Is(err, errProjectDemandRegistryChanged) {
+					t.Fatalf("stale or incomplete creator proof settled the attempt: %v", err)
+				}
+			}
+			assertDemandRegistryPorts(t, reg, reserved.value.Port)
+			if err := reg.SettleDispatchedProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, test.outcome); err != nil {
+				t.Fatal(err)
+			}
+			assertDemandRegistryPorts(t, reg)
+			replacement := attachDemandRegistryFixture(t, reg, root, selector)
+			if replacement.value.Port != reserved.value.Port || replacement.SameAttempt(reserved) {
+				t.Fatal("exact settlement did not permit an independent reservation on the same port")
+			}
+			if err := reg.SettleDispatchedProjectDemandReservation(ctx, dispatched, launch.Owner, launch.CreatorGeneration, test.outcome); !errors.Is(err, errProjectDemandRegistryChanged) {
+				t.Fatalf("stale settlement affected a replacement: %v", err)
+			}
+			assertDemandRegistryPorts(t, reg, replacement.value.Port)
+		})
+	}
+}
+
+func attachDemandRegistryFixture(t *testing.T, reg *Registry, root, selector string) ProjectDemandReservation {
+	t.Helper()
+	var reserved ProjectDemandReservation
+	if err := reg.WithProjectDemandReservation(t.Context(), root, selector, "go", "", func(reservation ProjectDemandReservation, fresh bool) error {
+		if !fresh {
+			t.Fatal("expected a fresh reservation")
+		}
+		reserved = reservation
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return reserved
+}
+
+func TestProjectDemandReservationDispatchRefusalCannotReplay(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	ctx := t.Context()
+	base := t.TempDir()
+	root, selector := trustedDemandRegistryProject(t, base, "project")
+	reserved := attachDemandRegistryFixture(t, reg, root, selector)
+	ordinaryRoot := projectBindingFixtureDir(t, filepath.Join(base, "ordinary"))
+	ordinary := newEnsuredLSPRegistration(WorkspaceKey(ordinaryRoot), ordinaryRoot, "go", "mcp-language-server", reserved.value.Port)
+	writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+	launch := demandRegistryFixtureLaunch(1)
+	if err := reg.StartProjectDemandReservation(ctx, reserved, func() error {
+		first, err := reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration)
+		if !errors.Is(err, errProjectDemandRegistryChanged) || first.SameAttempt(reserved) {
+			t.Fatalf("dispatch accepted an ordinary port conflict: %v", err)
+		}
+		ordinary.Port = 65000
+		writeOrdinaryDemandRegistryFixture(t, reg, ordinary)
+		if _, err := reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration); !errors.Is(err, errProjectDemandRegistryChanged) {
+			t.Fatalf("resolved conflict allowed replay: %v", err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	file, _, err := reg.readProjectDemandRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	index, err := file.matches(reserved.value)
+	if err != nil || file.Projects[index].Published {
+		t.Fatalf("refused dispatch changed the reserved attempt: %v", err)
+	}
+}
+
+func TestProjectDemandReservationUncertainDispatchCannotSettle(t *testing.T) {
+	h := newRegisterHarness(t)
+	defer h.restore()
+	reg := NewRegistry(h.regPath)
+	ctx := t.Context()
+	root, selector := trustedDemandRegistryProject(t, t.TempDir(), "project")
+	reserved := attachDemandRegistryFixture(t, reg, root, selector)
+	lockPath := reg.LockPath()
+	unlockErr := errors.New("fixture could not confirm dispatch registry unlock")
+	previous := flockUnlockFn
+	flockUnlockFn = func(lock *flock.Flock) error {
+		err := previous(lock)
+		if lock.Path() == lockPath {
+			return errors.Join(err, unlockErr)
+		}
+		return err
+	}
+	t.Cleanup(func() {
+		flockUnlockFn = previous
+		unconfirmedLockReleasesMu.Lock()
+		delete(unconfirmedLockReleases, lockPath)
+		unconfirmedLockReleasesMu.Unlock()
+	})
+	launch := demandRegistryFixtureLaunch(1)
+	var reported ProjectDemandReservation
+	err := reg.StartProjectDemandReservation(ctx, reserved, func() error {
+		var err error
+		reported, err = reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration)
+		if _, retryErr := reg.DispatchProjectDemandReservation(ctx, reserved, launch.Owner, launch.CreatorGeneration); !errors.Is(retryErr, errProjectDemandRegistryChanged) {
+			t.Fatalf("uncertain dispatch reissued the authority: %v", retryErr)
+		}
+		return err
+	})
+	if !errors.Is(err, unlockErr) || !IsAppliedLockReleaseUnconfirmed(err) || reported.SameAttempt(reserved) {
+		t.Fatalf("uncertain dispatch lost its error or returned an actionable snapshot: %v", err)
+	}
+	if err := reg.SettleDispatchedProjectDemandReservation(ctx, reported, launch.Owner, launch.CreatorGeneration, ProjectDemandNeverCreated); !errors.Is(err, errProjectDemandRegistryChanged) {
+		t.Fatalf("uncertain dispatch granted settlement authority: %v", err)
+	}
+	file, _, err := reg.readProjectDemandRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := reserved.value
+	expected.Phase, expected.Launch = projectDemandDispatched, launch
+	if _, err := file.matches(expected); err != nil {
+		t.Fatalf("uncertain settlement did not retain exact dispatch: %v", err)
+	}
 }
 
 func TestProjectDemandReservationAbandonsFreshUnusedAttempt(t *testing.T) {

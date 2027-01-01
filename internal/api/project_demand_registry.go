@@ -83,6 +83,8 @@ type projectDemandReservationPermit struct {
 const (
 	projectDemandRejectedUnused = iota + 1
 	projectDemandAttachedUnused
+	projectDemandStartEntered
+	projectDemandDispatchClaimed
 	projectDemandPermitConsumed
 )
 
@@ -120,6 +122,15 @@ const (
 	projectDemandAbandonReserved projectDemandSettlementKind = iota + 1
 	projectDemandNeverCreated
 	projectDemandCreatorClosed
+)
+
+// ProjectDemandCreatorOutcome is the original creator's affirmative terminal
+// outcome for a dispatched attempt.
+type ProjectDemandCreatorOutcome projectDemandSettlementKind
+
+const (
+	ProjectDemandNeverCreated  = ProjectDemandCreatorOutcome(projectDemandNeverCreated)
+	ProjectDemandCreatorClosed = ProjectDemandCreatorOutcome(projectDemandCreatorClosed)
 )
 
 // The original creator supplies the affirmative launch or closure outcome.
@@ -300,10 +311,55 @@ func (r *Registry) StartProjectDemandReservation(ctx context.Context, reservatio
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !permit.state.CompareAndSwap(projectDemandAttachedUnused, projectDemandPermitConsumed) {
+	if !permit.state.CompareAndSwap(projectDemandAttachedUnused, projectDemandStartEntered) {
 		return errProjectDemandRegistryChanged
 	}
+	defer permit.state.CompareAndSwap(projectDemandStartEntered, projectDemandPermitConsumed)
 	return start()
+}
+
+// DispatchProjectDemandReservation binds the exact attempt to the creator
+// before any native start. Only the active fresh start callback may claim the
+// transition. A failed or unconfirmed write never returns settlement authority.
+func (r *Registry) DispatchProjectDemandReservation(ctx context.Context, reserved ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64) (ProjectDemandReservation, error) {
+	permit := reserved.permit
+	launch := projectDemandLaunch{Owner: owner, CreatorGeneration: creatorID}
+	if ctx == nil || r == nil || permit == nil || permit.registryPath != r.path ||
+		reserved.value.Phase != projectDemandReserved || !launch.valid() {
+		return ProjectDemandReservation{}, errProjectDemandRegistryChanged
+	}
+	if err := ctx.Err(); err != nil {
+		return ProjectDemandReservation{}, err
+	}
+	if !permit.state.CompareAndSwap(projectDemandStartEntered, projectDemandDispatchClaimed) {
+		return ProjectDemandReservation{}, errProjectDemandRegistryChanged
+	}
+	dispatched, err := r.dispatchProjectDemand(ctx, reserved.value, launch)
+	if err != nil {
+		return ProjectDemandReservation{}, err
+	}
+	return ProjectDemandReservation{value: dispatched, permit: permit}, nil
+}
+
+// SettleDispatchedProjectDemandReservation consumes the verified dispatch for
+// the original creator's terminal proof, rechecking the exact on-disk attempt.
+func (r *Registry) SettleDispatchedProjectDemandReservation(ctx context.Context, dispatched ProjectDemandReservation, owner SupervisorLockOwner, creatorID uint64, outcome ProjectDemandCreatorOutcome) error {
+	permit := dispatched.permit
+	launch := projectDemandLaunch{Owner: owner, CreatorGeneration: creatorID}
+	if ctx == nil || r == nil || permit == nil || permit.registryPath != r.path ||
+		dispatched.value.Phase != projectDemandDispatched || dispatched.value.Launch != launch ||
+		(outcome != ProjectDemandNeverCreated && outcome != ProjectDemandCreatorClosed) {
+		return errProjectDemandRegistryChanged
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !permit.state.CompareAndSwap(projectDemandDispatchClaimed, projectDemandPermitConsumed) {
+		return errProjectDemandRegistryChanged
+	}
+	return r.settleProjectDemand(ctx, dispatched.value, projectDemandSettlement{
+		AttemptID: dispatched.value.AttemptID, Launch: launch, Kind: projectDemandSettlementKind(outcome),
+	})
 }
 
 // AbandonProjectDemandReservation consumes the unused authority for a fresh

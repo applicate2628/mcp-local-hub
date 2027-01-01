@@ -3775,6 +3775,7 @@ type daemonCreatorRecords struct {
 
 type daemonCreatorOperation struct {
 	id                       uint64
+	slot                     int // immutable index in the owner's append-only roster
 	task                     string
 	generation               int
 	pid                      int
@@ -3801,6 +3802,9 @@ type daemonCreatorOperation struct {
 	waiterDone               bool
 	waiterErr                error
 	complete                 bool
+	projectLaunch            *automaticCreatorTicket
+	preparedEntered          bool
+	unreleasedStartupJob     *process.Job
 
 	routeAggregateStarted chan struct{}
 	routeOwnerLaunch      *routeOwnerLaunch
@@ -3811,14 +3815,20 @@ func (r *daemonCreatorRecords) begin(task string) (*daemonCreatorOperation, erro
 	defer r.mu.Unlock()
 	for _, old := range r.operations {
 		startupReleased := old.startupReceipt && old.startupDisposition.StartupReleaseKnown && old.startupDisposition.StartupResourcesReleased
-		if old.task == task && (old.starting || (old.owner != nil && !startupReleased && (old.terminal == nil || old.terminal.Closure() == nil))) {
+		if old.task == task && (old.starting || old.unreleasedStartupJob != nil ||
+			(old.owner != nil && !startupReleased && (old.terminal == nil || old.terminal.Closure() == nil))) {
 			return nil, fmt.Errorf("daemon creator resources remain incomplete for task %s", task)
 		}
 	}
 	r.next++
-	operation := &daemonCreatorOperation{id: r.next, task: task, role: "daemon", starting: true, stdio: "not-configured-by-this-creator"}
+	operation := &daemonCreatorOperation{id: r.next, slot: len(r.operations), task: task, role: "daemon", starting: true, stdio: "not-configured-by-this-creator"}
 	r.operations = append(r.operations, operation)
 	return operation, nil
+}
+
+// ownsOperationLocked checks membership under the creator records mutex.
+func (r *daemonCreatorRecords) ownsOperationLocked(operation *daemonCreatorOperation) bool {
+	return operation != nil && operation.slot >= 0 && operation.slot < len(r.operations) && r.operations[operation.slot] == operation
 }
 
 func (r *daemonCreatorRecords) retain(operation *daemonCreatorOperation, owner *process.ProvisionalProcess) error {
@@ -3924,9 +3934,7 @@ func makeProductionSpawnFnWithWorkers(events *api.SupervisorEventLog, tracker *D
 }
 
 func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tracker *DaemonRuntimeTracker, statePath string, overlay *daemon_env_overlay.Overlay, overlayPath string, crashCh chan<- crashEvent, supervisorCtx context.Context, oneAPIInj *oneAPIInjector, strictJobProtection bool, workers spawnWorkerObserver, creators *daemonCreatorRecords) SpawnFunc {
-	if supervisorCtx == nil {
-		supervisorCtx = context.Background()
-	}
+	start := makePreparedDaemonStarter(events, tracker, statePath, overlay, overlayPath, crashCh, supervisorCtx, oneAPIInj, strictJobProtection, workers, creators)
 	return func(d api.SupervisorDaemon) (spawnErr error) {
 		var operation *daemonCreatorOperation
 		if creators != nil {
@@ -3936,6 +3944,81 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				return err
 			}
 			defer func() { creators.endStart(operation, spawnErr) }()
+		}
+		return start(context.Background(), d, operation)
+	}
+}
+
+type startPreparedDaemon func(context.Context, api.SupervisorDaemon, *daemonCreatorOperation) error
+
+// This receipt is specific to the original operation and is issued only after
+// the native starter was not invoked and local Job release was confirmed.
+type preparedDaemonNeverCreated struct {
+	operation *daemonCreatorOperation
+	cause     error
+}
+
+func (e *preparedDaemonNeverCreated) Error() string { return e.cause.Error() }
+func (e *preparedDaemonNeverCreated) Unwrap() error { return e.cause }
+
+func (r *daemonCreatorRecords) closeUnusedAutomaticJob(operation *daemonCreatorOperation, job *process.Job) error {
+	if job == nil {
+		return errors.New("original automatic startup Job is unavailable for release")
+	}
+	err := job.Close()
+	if err != nil {
+		r.mu.Lock()
+		operation.unreleasedStartupJob = job
+		r.mu.Unlock()
+	}
+	return err
+}
+
+// enterPreparedDaemon consumes exactly one operation from this creator owner.
+// The ordinary no-record wrapper may still use the shared starter without one.
+func (r *daemonCreatorRecords) enterPreparedDaemon(ctx context.Context, d api.SupervisorDaemon, operation *daemonCreatorOperation) (*automaticCreatorTicket, error) {
+	if ctx == nil {
+		return nil, errors.New("prepared daemon start requires a context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if r == nil && operation == nil {
+		return nil, nil
+	}
+	if r == nil || operation == nil {
+		return nil, errors.New("prepared daemon start requires its original creator operation")
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !r.ownsOperationLocked(operation) || operation.task != d.TaskName ||
+		!operation.starting || operation.preparedEntered || operation.owner != nil {
+		return nil, errors.New("prepared daemon start requires its exact unused creator operation")
+	}
+	ticket := operation.projectLaunch
+	if ticket != nil && (ticket.creators != r || r.projectDemand == nil || ticket.operation != operation ||
+		ticket.activation == nil || ticket.activation.generation == nil || ticket.accounted == nil ||
+		!api.SameLSPReallocationDescriptor(ticket.descriptor, d)) {
+		return nil, errors.New("automatic daemon start does not match its launch ticket")
+	}
+	operation.preparedEntered = true
+	return ticket, nil
+}
+
+func makePreparedDaemonStarter(events *api.SupervisorEventLog, tracker *DaemonRuntimeTracker, statePath string, overlay *daemon_env_overlay.Overlay, overlayPath string, crashCh chan<- crashEvent, supervisorCtx context.Context, oneAPIInj *oneAPIInjector, strictJobProtection bool, workers spawnWorkerObserver, creators *daemonCreatorRecords) startPreparedDaemon {
+	if supervisorCtx == nil {
+		supervisorCtx = context.Background()
+	}
+	return func(launchCtx context.Context, d api.SupervisorDaemon, operation *daemonCreatorOperation) (spawnErr error) {
+		projectLaunch, err := creators.enterPreparedDaemon(launchCtx, d, operation)
+		if err != nil {
+			return err
+		}
+		if projectLaunch != nil && runtime.GOOS != "windows" {
+			return errSpawnJobProtectionRefused
 		}
 		// NOTE (bot PR #246 r2 P2): the legacy nil-RuntimeSpec serena-proxy SKIP
 		// no longer lives here. r1 expressed it as `return nil` inside this
@@ -4243,7 +4326,15 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		// WITHOUT StartWithJob. The daemon spawns without orphan-
 		// protection; this matches the v0.5.x-pre-ADR fallback
 		// semantic at runSupervise:670-679.
+		if projectLaunch != nil {
+			if err := launchCtx.Err(); err != nil {
+				return err
+			}
+		}
 		daemonJob, jobErr := process.NewKillOnCloseJob()
+		if projectLaunch != nil && daemonJob == nil && jobErr == nil {
+			jobErr = errors.New("automatic daemon start did not obtain a dedicated Windows Job Object")
+		}
 		// Record per-spawn Job Object allocation state in the runtime
 		// tracker so it surfaces through supervisor-state.json + IPC
 		// status response + GUI Dashboard. process.JobProtectionStatus
@@ -4255,8 +4346,28 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		// spawn, and no-current-spawn transitions clear it.
 		// Closes consultant strategic concern #1 on PR #241
 		// (silent-degradation gap when fallback fires).
-		tracker.MarkJobProtection(d.TaskName, process.JobProtectionStatus(jobErr))
+		if projectLaunch == nil {
+			tracker.MarkJobProtection(d.TaskName, process.JobProtectionStatus(jobErr))
+		}
 		if jobErr != nil {
+			if projectLaunch != nil {
+				refused := errors.Join(errSpawnJobProtectionRefused, jobErr)
+				if daemonJob != nil {
+					refused = errors.Join(refused, creators.closeUnusedAutomaticJob(operation, daemonJob))
+				}
+				_ = events.Emit(api.SupervisorEvent{
+					Severity: "error",
+					Source:   "lifecycle",
+					Event:    "per-spawn-job-create-failed",
+					TaskName: d.TaskName,
+					Body: map[string]any{
+						"err":                   refused.Error(),
+						"strict_job_protection": true,
+						"action":                "automatic project launches require a dedicated Windows Job Object",
+					},
+				})
+				return refused
+			}
 			// FAIL-CLOSED gate (ROADMAP §11.3 + PR #242 runbook follow-up).
 			// On a host where running a daemon WITHOUT Job-Object
 			// orphan-protection is unacceptable, --strict-job-protection (or
@@ -4315,7 +4426,11 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		handedOff := false
 		defer func() {
 			if !handedOff && daemonJob != nil {
-				_ = daemonJob.Close()
+				if projectLaunch == nil {
+					_ = daemonJob.Close()
+				} else if err := creators.closeUnusedAutomaticJob(operation, daemonJob); err != nil {
+					spawnErr = errors.Join(spawnErr, err)
+				}
 			}
 		}()
 
@@ -4327,12 +4442,54 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			startupReceipt     bool
 		)
 		if daemonJob != nil && creators != nil && runtime.GOOS == "windows" {
-			creator, startErr = process.StartProvisionalWithJob(daemonJob, cmd, func(owner *process.ProvisionalProcess) error {
+			retain := func(owner *process.ProvisionalProcess) error {
 				// The callback receives transferred custody: clear the caller's
 				// close alias before registering the very same original owner.
 				handedOff, daemonJob = true, nil
 				return creators.retain(operation, owner)
-			})
+			}
+			if projectLaunch != nil {
+				invoked := false
+				guardErr := api.WithTrustedProjectLaunch(launchCtx, d.Workspace, func() error {
+					qualified := projectLaunch.creators.projectDemand.currentQualifiedOpening(launchCtx, projectLaunch.activation.generation)
+					if err := launchCtx.Err(); err != nil {
+						return err
+					}
+					if !qualified {
+						return errAggregatePeerChanged
+					}
+					invoked = true
+					creator, startErr = process.StartProvisionalWithJobContext(launchCtx, daemonJob, cmd, retain)
+					// Keep the process owner's direct startup receipt apart
+					// from the trust guard's shared lock release result.
+					return nil
+				})
+				if !invoked {
+					job := daemonJob
+					daemonJob = nil // settle this Job exactly once here
+					closeErr := creators.closeUnusedAutomaticJob(operation, job)
+					if guardErr == nil {
+						return errors.Join(errors.New("automatic project trust guard did not invoke native start"), closeErr)
+					}
+					// WithTrustedProjectLaunch uses ReleaseAndJoin when
+					// releasing its shared lock. A joined result cannot
+					// certify that release completed.
+					_, ambiguousRelease := guardErr.(interface{ Unwrap() []error })
+					if closeErr != nil || ambiguousRelease {
+						return errors.Join(guardErr, closeErr)
+					}
+					return &preparedDaemonNeverCreated{operation: operation, cause: guardErr}
+				}
+				tracker.MarkJobProtection(d.TaskName, process.JobProtectionStatus(nil))
+				if guardErr != nil {
+					// The original creator can already own a live child.
+					// Account for it and install the waiter before reporting
+					// trust-lock release or persistence failure to the worker.
+					defer func() { spawnErr = errors.Join(spawnErr, guardErr) }()
+				}
+			} else {
+				creator, startErr = process.StartProvisionalWithJob(daemonJob, cmd, retain)
+			}
 			if creator != nil {
 				handedOff, daemonJob = true, nil
 			}
@@ -4368,7 +4525,8 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			creators.mu.Unlock()
 		}
 		if startErr != nil {
-			isOrphan := errors.Is(startErr, process.ErrSpawnPostCreate)
+			isOrphan := errors.Is(startErr, process.ErrSpawnPostCreate) ||
+				(projectLaunch != nil && creator != nil && pid > 0 && !startupDisposition.StartupResourcesReleased)
 			tracker.MarkSpawnFailed(d.TaskName, startErr)
 			_ = events.Emit(api.SupervisorEvent{
 				Severity: "error",
@@ -4521,7 +4679,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			creators.mu.Lock()
 			operation.pid, operation.startedAt, operation.generation = pid, startedAt, spawnGen
 			creators.mu.Unlock()
-			if d.ProjectDemand != "" && creators.projectDemand != nil {
+			if projectLaunch == nil && d.ProjectDemand != "" && creators.projectDemand != nil {
 				creators.projectDemand.recordLaunch(&d, terminationExpectedTupleForTask(tracker, d.TaskName))
 			}
 		}
@@ -4776,7 +4934,16 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				}
 			}
 			if creator != nil {
-				if publicationErr := creators.publishAfterCreatorClosure(operation, publishExit); publicationErr != nil {
+				if publicationErr := creators.publishAfterCreatorClosure(operation, func() {
+					if projectLaunch != nil {
+						// Terminal cleanup owns no controller locks here. The
+						// launch worker releases this exact accounting gate
+						// even if the controller is shutting down.
+						<-projectLaunch.accounted
+						workerErr = errors.Join(workerErr, projectLaunch.creatorClosed())
+					}
+					publishExit()
+				}); publicationErr != nil {
 					// The real root outcome remains diagnostic data. Its cleanup
 					// failure is visible without claiming resource-closed retirement.
 					severity = "error"

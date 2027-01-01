@@ -61,6 +61,11 @@ type projectDemandGeneration struct {
 	owner     *projectDemand
 	key       projectDemandKey
 	automatic *projectDemandAutomaticBinding
+	creator   *automaticCreatorTicket
+	// The exact FIFO admission's slot in owner.launching. Retain creator
+	// identity after clearing the fence so the ticket cannot be admitted again.
+	creatorFence         chan struct{}
+	creatorPreviousState api.SMState
 
 	phase           projectDemandPhase
 	consumers       map[*projectDemandClaim]struct{}
@@ -551,6 +556,23 @@ func (d *projectDemand) current(task string) *projectDemandGeneration {
 	return d.byTask[canonicalSupervisorTaskName(task)]
 }
 
+// automaticProjectDescriptor projects only an automatic generation's exact
+// retained child. A nil result with automatic=true is an identity mismatch.
+func (d *projectDemand) automaticProjectDescriptor(task string, child terminationExpectedTuple) (descriptor *api.SupervisorDaemon, automatic bool) {
+	task = canonicalSupervisorTaskName(task)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g := d.byTask[task]
+	if g == nil || g.automatic == nil {
+		return nil, false
+	}
+	if !child.Valid || child.CanonicalTaskName != task || child != g.child {
+		return nil, true
+	}
+	projected := g.automatic.descriptor
+	return &projected, true
+}
+
 func (d *projectDemand) dormant(desc *api.SupervisorDaemon) bool {
 	if desc == nil {
 		return false
@@ -637,7 +659,7 @@ func (d *projectDemand) recordLaunch(desc *api.SupervisorDaemon, child terminati
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if g := d.byTask[key.taskName]; g != nil && g.key == key && g.phase == projectDemandStarting {
+	if g := d.byTask[key.taskName]; g != nil && g.key == key && g.phase == projectDemandStarting && g.automatic == nil {
 		g.child = child
 	}
 }
