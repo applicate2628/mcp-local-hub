@@ -34,6 +34,7 @@ type SMContext struct {
 	Failures           int    // count in 30-min sliding window
 	QueuedAction       string // "" | "respawn" | "none"
 	GracefulInProgress bool   // supervisor-wide flag
+	ProjectDormant     bool   // demand-managed project without active demand
 }
 
 // Transition implements the spec §"Restart policy state machine"
@@ -53,12 +54,18 @@ type SMContext struct {
 // spawn row to any other state would turn that latent race live; the guard is
 // TestStateMachineInvariant_TimerDueSpawnsOnlyFromBackoffWaiting, which goes RED
 // on exactly that edit.
+//
+// ProjectDormant suppresses new work. An in-flight spawn can still complete,
+// and stop, exit, and graceful drain still settle owned work.
 func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, side string, persistBefore bool, matched bool) {
 	switch state {
 	case StIdle:
 		switch ev {
 		case EvStart:
 			if ctx.IntentDesired == "running" && !ctx.IntentIsActiveStop {
+				if ctx.ProjectDormant {
+					return StIdle, "project demand suppresses spawn", false, true
+				}
 				return StSpawning, "bump pid_generation, create-process", true, true
 			}
 			return StIdle, "intent suppresses spawn", false, true
@@ -67,10 +74,16 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 				return StIdle, "", false, true
 			}
 			if ctx.IntentDesired == "running" && !ctx.IntentIsActiveStop {
+				if ctx.ProjectDormant {
+					return StIdle, "project demand suppresses spawn", false, true
+				}
 				return StSpawning, "bump pid_generation, create-process", true, true
 			}
 		case EvManualRestart:
 			if ctx.IntentDesired == "running" && !ctx.IntentIsActiveStop {
+				if ctx.ProjectDormant {
+					return StIdle, "project demand suppresses restart", false, true
+				}
 				return StSpawning, "bump pid_generation, create-process", true, true
 			}
 			return StIdle, "RESTART_REFUSED_INTENT_STOPPED", false, true
@@ -102,7 +115,7 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 			// instead of entering the backoff retry loop. Closes bot
 			// finding B on PR #236 1c0ea09 (pre-child retry overriding
 			// queued user stop).
-			if ctx.QueuedAction == "stop" || ctx.IntentDesired == "stopped" {
+			if ctx.ProjectDormant || ctx.QueuedAction == "stop" || ctx.IntentDesired == "stopped" {
 				return StIdle, "clear queued_action", true, true
 			}
 			return StBackoffWaiting, "arm timer at backoff(failures)", true, true
@@ -132,12 +145,18 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 	case StRunning:
 		switch ev {
 		case EvChildExit:
+			if ctx.ProjectDormant {
+				return StIdle, "clear queued_action", true, true
+			}
 			return StBackoffWaiting, "arm timer", true, true
 		case EvIntentUpdate:
 			if ctx.IntentDesired == "stopped" {
 				return StExiting, "issue terminate, queued_action=none", true, true
 			}
 		case EvManualRestart:
+			if ctx.ProjectDormant {
+				return StRunning, "project demand suppresses restart", false, true
+			}
 			return StExiting, "issue terminate, queued_action=respawn", true, true
 		case EvRequestGraceful:
 			return StExiting, "issue terminate, queued_action=none", true, true
@@ -151,6 +170,9 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 			if ctx.GracefulInProgress {
 				return StIdle, "drain wins (graceful-exit suppresses respawn)", false, true
 			}
+			if ctx.ProjectDormant {
+				return StIdle, "clear queued_action", true, true
+			}
 			if ctx.QueuedAction == "respawn" {
 				return StSpawning, "bump pid_generation, create-process", true, true
 			}
@@ -159,6 +181,10 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 			// graceful_exit_in_progress suppresses re-arm of queued_action.
 			if ctx.GracefulInProgress {
 				return StExiting, "deferred via graceful-exit", false, true
+			}
+			if ctx.ProjectDormant {
+				// A matched manual restart here can retry a failed termination.
+				break
 			}
 			return StExiting, "coalesce — set queued_action=respawn", true, true
 		case EvIntentUpdate:
@@ -169,6 +195,9 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 				return StExiting, "clear queued_action", true, true
 			}
 			if ctx.IntentDesired == "running" {
+				if ctx.ProjectDormant {
+					return StExiting, "clear queued_action", true, true
+				}
 				return StExiting, "set queued_action=respawn", true, true
 			}
 		case EvRequestGraceful:
@@ -185,7 +214,7 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 			// #236 1c0ea09 (timer fired blind to current intent state,
 			// could respawn even after user stop was queued during
 			// spawn or arrived during the backoff window).
-			if ctx.QueuedAction == "stop" || ctx.IntentDesired == "stopped" {
+			if ctx.ProjectDormant || ctx.QueuedAction == "stop" || ctx.IntentDesired == "stopped" {
 				return StIdle, "cancel timer, clear queued_action", true, true
 			}
 			if ctx.Failures < 10 {
@@ -197,9 +226,15 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 				return StIdle, "cancel timer", true, true
 			}
 			if ctx.IntentDesired == "running" {
+				if ctx.ProjectDormant {
+					return StIdle, "cancel timer, clear queued_action", true, true
+				}
 				return StSpawning, "cancel timer, bump pid_generation, create-process", true, true
 			}
 		case EvManualRestart:
+			if ctx.ProjectDormant {
+				return StIdle, "cancel timer, clear queued_action", true, true
+			}
 			return StSpawning, "cancel timer, bump pid_generation, create-process", true, true
 		case EvRequestGraceful:
 			return StIdle, "cancel timer", true, true
@@ -210,11 +245,13 @@ func Transition(state SMState, ev SMEvent, ctx SMContext) (newState SMState, sid
 			if ctx.IntentDesired == "stopped" {
 				return StQuarantined, "", false, true
 			}
-			if ctx.IntentDesired == "running" {
+			if !ctx.ProjectDormant && ctx.IntentDesired == "running" {
 				return StSpawning, "reset failures, bump pid_generation, create-process", true, true
 			}
 		case EvManualRestart:
-			return StSpawning, "reset failures, bump pid_generation, create-process", true, true
+			if !ctx.ProjectDormant {
+				return StSpawning, "reset failures, bump pid_generation, create-process", true, true
+			}
 		case EvRequestGraceful:
 			return StQuarantined, "no-op (already not running)", false, true
 		}

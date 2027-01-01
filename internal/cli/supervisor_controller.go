@@ -44,6 +44,9 @@ import (
 
 // supervisorController is the long-lived runtime owner.
 type supervisorController struct {
+	// Active holds are local to this supervisor generation. Persistent
+	// registrations are not evidence of a live consumer.
+	projectDemand  projectDemand
 	routeIntake    *mcpFrontRouteIntake
 	daemonCreators *daemonCreatorRecords
 	intentCache    *IntentCache
@@ -2876,6 +2879,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// are NOT rows in the SM table; running their mutations on this single loop
 	// goroutine is the class fix for Codex pr302 r3 findings A/B/C/H/I (the
 	// off-loop watcher / IPC / follow-up-timer goroutines now only DETECT + POST).
+	ownedExit := ev.Kind == evOwnedChildWaitExit
 	switch ev.Kind {
 	case evOwnedChildWaitExit, evForeignTerminationExit:
 		if request := c.recordExactStopReceiptExit(ev); request != nil {
@@ -2984,7 +2988,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 				return
 			}
 		}
-		if c.retryLSPRefreshOnTimer(routeKey) {
+		if cached, _ := c.intentCache.LookupCanonical(routeKey); !c.projectDemand.dormant(cached) && c.retryLSPRefreshOnTimer(routeKey) {
 			if d, ok := c.intentCache.LookupCanonical(routeKey); ok && d != nil && c.smStateIs(routeKey, api.StBackoffWaiting) {
 				c.armRespawnBackoffTimer(*d, routeKey, squatterForeignHoldDelay)
 			}
@@ -3096,6 +3100,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// a freshly-respawned child. Harmless for synthetic / foreign exits:
 	// those tasks have no reaperOutstanding entry, so Delete is a no-op.
 	if ev.Kind == api.EvChildExit {
+		c.projectDemand.recordExit(ev, ownedExit)
 		c.reaperOutstanding.Delete(ev.TaskName)
 	}
 	if ev.Kind == api.EvChildExit && c.routeIntake.holdsTask(ev.TaskName) {
@@ -3282,7 +3287,11 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	// and a dynamic proxy whose reallocation cap is exhausted (all after emitting
 	// their L3 event). The clean-exit guard above already returned for exit 0, so
 	// a bind-refused (non-zero) exit reaches here.
-	if c.maybeHandleBindRefusedExit(d, ev, currentState, now) {
+	projectDormant, unguard := c.projectDemand.guardTransition(d)
+	if unguard != nil {
+		defer unguard()
+	}
+	if !projectDormant && c.maybeHandleBindRefusedExit(d, ev, currentState, now) {
 		return
 	}
 
@@ -3319,6 +3328,7 @@ func (c *supervisorController) handleLoopEvent(ev api.LoopEvent) {
 	}
 
 	smCtx := api.SMContext{
+		ProjectDormant:     projectDormant,
 		IntentDesired:      intentDesired,
 		IntentIsActiveStop: activeStop,
 		Failures:           failures,
@@ -3466,13 +3476,10 @@ func (c *supervisorController) recordExactStopReceiptExit(ev api.LoopEvent) *sto
 	if c == nil || c.tracker == nil || strings.TrimSpace(c.statePath) == "" || (ev.Kind != evOwnedChildWaitExit && ev.Kind != evForeignTerminationExit) || ev.Body == nil {
 		return nil
 	}
-	pid, pidOK := ev.Body["pid"].(int)
-	generation, generationOK := ev.Body["pid_generation"].(int)
-	startedAt, startedAtOK := ev.Body["started_at"].(string)
-	if !pidOK || !generationOK || !startedAtOK {
+	expected := exitTuple(ev)
+	if !expected.Valid {
 		return nil
 	}
-	expected := terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}
 	receipt, recorded := c.advanceExactStopReceiptExit(expected)
 	if !recorded {
 		if c.events != nil {
@@ -3757,6 +3764,9 @@ func (c *supervisorController) executeSideEffect(
 			// #268 r11 P2). A previously-foreign warm-start PID flips to
 			// own-spawned here after its first terminate-then-respawn, so
 			// its SECOND restart relies on the real exit event.
+			if d.ProjectDemand != "" {
+				c.projectDemand.recordLaunch(d, terminationExpectedTupleForTask(c.tracker, d.TaskName))
+			}
 			c.ownSpawned.Store(d.TaskName, true)
 			// A fresh real reaper is now live and WILL post a real
 			// EvChildExit when this child exits. Mark it outstanding so the
@@ -4255,7 +4265,7 @@ func (c *supervisorController) armRespawnBackoffTimer(descriptor api.SupervisorD
 			// the controller and just want to assert the spawn fires
 			// after backoff: directly invoke spawn.
 			if c.spawn != nil {
-				_ = c.spawn(descriptor)
+				_ = c.projectDemand.spawnLegacyWithoutLoop(descriptor, c.spawn)
 			}
 		}
 	}()
@@ -4807,4 +4817,14 @@ func runCrashEventBridge(
 			})
 		}
 	}
+}
+
+func exitTuple(ev api.LoopEvent) terminationExpectedTuple {
+	pid, pidOK := ev.Body["pid"].(int)
+	generation, generationOK := ev.Body["pid_generation"].(int)
+	startedAt, startedAtOK := ev.Body["started_at"].(string)
+	if !pidOK || !generationOK || !startedAtOK {
+		return terminationExpectedTuple{}
+	}
+	return terminationExpectedTuple{CanonicalTaskName: canonicalSupervisorTaskName(ev.TaskName), PID: pid, StartedAt: startedAt, PIDGeneration: generation, Valid: true}
 }

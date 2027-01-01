@@ -1,0 +1,400 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+
+	"mcp-local-hub/internal/api"
+)
+
+type projectDemandKey struct {
+	taskName       string
+	registrationID string
+}
+
+type projectDemandKind uint8
+
+const (
+	projectDemandConsumer projectDemandKind = iota + 1
+	projectDemandOperation
+)
+
+type projectDemandPhase uint8
+
+const (
+	projectDemandStarting projectDemandPhase = iota
+	projectDemandReady
+	projectDemandStartFailed
+	projectDemandDraining
+	projectDemandDrainFailed
+	projectDemandDrained
+)
+
+// projectDemand accounts for local holds. The controller executes activation
+// and drain tickets outside the lock and reports their observed outcomes.
+type projectDemand struct {
+	mu     sync.Mutex
+	byTask map[string]*projectDemandGeneration
+	// A launch decision and its matched effect are one controller turn.
+	// Only settlement of this task waits for it; other projects can proceed.
+	launching map[string]chan struct{}
+}
+
+type projectDemandGeneration struct {
+	child  terminationExpectedTuple
+	exited bool
+	owner  *projectDemand
+	key    projectDemandKey
+
+	phase           projectDemandPhase
+	consumers       map[*projectDemandClaim]struct{}
+	operations      map[*projectDemandClaim]struct{}
+	started         chan struct{}
+	startErr        error
+	cleanupRequired bool
+	drained         chan struct{}
+	drainErr        error
+}
+
+type projectDemandClaim struct {
+	generation *projectDemandGeneration
+	kind       projectDemandKind
+}
+type projectDemandActivation struct{ generation *projectDemandGeneration }
+type projectDemandDrain struct{ generation *projectDemandGeneration }
+
+// acquire returns a hold and, for the first hold, the sole activation ticket.
+// The ticket owner must settle activation even if its own request is canceled.
+// The caller must release its hold on every exit, including a failed wait.
+func (d *projectDemand) acquire(ctx context.Context, key projectDemandKey, kind projectDemandKind) (*projectDemandClaim, *projectDemandActivation, error) {
+	if ctx == nil || key.taskName == "" || key.registrationID == "" ||
+		(kind != projectDemandConsumer && kind != projectDemandOperation) {
+		return nil, nil, errors.New("invalid project demand claim")
+	}
+	for {
+		d.mu.Lock()
+		if err := ctx.Err(); err != nil {
+			d.mu.Unlock()
+			return nil, nil, err
+		}
+		generation := d.byTask[key.taskName]
+		if generation == nil {
+			if d.launching[key.taskName] != nil {
+				d.mu.Unlock()
+				return nil, nil, errors.New("legacy launch already admitted for this project task")
+			}
+			generation = &projectDemandGeneration{
+				owner:   d,
+				key:     key,
+				started: make(chan struct{}),
+			}
+			if d.byTask == nil {
+				d.byTask = make(map[string]*projectDemandGeneration)
+			}
+			d.byTask[key.taskName] = generation
+			claim := generation.addClaim(kind)
+			d.mu.Unlock()
+			return claim, &projectDemandActivation{generation}, nil
+		}
+		if generation.key != key {
+			d.mu.Unlock()
+			return nil, nil, errors.New("previous project registration still owns demand for this task")
+		}
+		switch generation.phase {
+		case projectDemandStartFailed:
+			err := generation.startErr
+			d.mu.Unlock()
+			return nil, nil, err
+		case projectDemandDrainFailed:
+			err := generation.drainErr
+			d.mu.Unlock()
+			return nil, nil, fmt.Errorf("previous project demand drain failed: %w", err)
+		case projectDemandDraining:
+			drained := generation.drained
+			d.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			case <-drained:
+			}
+			// A settled drain can admit a new generation. Recheck the exact
+			// registration and drain result under the same lock as admission.
+		default:
+			claim := generation.addClaim(kind)
+			d.mu.Unlock()
+			return claim, nil, nil
+		}
+	}
+}
+
+func (g *projectDemandGeneration) addClaim(kind projectDemandKind) *projectDemandClaim {
+	claim := &projectDemandClaim{generation: g, kind: kind}
+	claims := g.claims(kind)
+	if *claims == nil {
+		*claims = make(map[*projectDemandClaim]struct{})
+	}
+	(*claims)[claim] = struct{}{}
+	return claim
+}
+
+func (g *projectDemandGeneration) claims(kind projectDemandKind) *map[*projectDemandClaim]struct{} {
+	if kind == projectDemandConsumer {
+		return &g.consumers
+	}
+	return &g.operations
+}
+
+func (g *projectDemandGeneration) held() bool {
+	return len(g.consumers) != 0 || len(g.operations) != 0
+}
+
+func (d *projectDemand) wanted(key projectDemandKey) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g := d.byTask[key.taskName]
+	return g.wanted(key)
+}
+
+func (g *projectDemandGeneration) wanted(key projectDemandKey) bool {
+	return g != nil && g.key == key && g.startErr == nil && g.held() &&
+		(g.phase == projectDemandStarting || g.phase == projectDemandReady)
+}
+
+func (c *projectDemandClaim) wait(ctx context.Context) error {
+	if c == nil || c.generation == nil || ctx == nil {
+		return errors.New("invalid project demand wait")
+	}
+	g := c.generation
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-g.started:
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	g.owner.mu.Lock()
+	defer g.owner.mu.Unlock()
+	if _, held := (*g.claims(c.kind))[c]; !held {
+		return errors.New("project demand claim is no longer held")
+	}
+	return g.startErr
+}
+
+// release may return the sole drain ticket. A duplicate or stale release has
+// no effect, even when the task already has a new demand generation.
+func (c *projectDemandClaim) release() *projectDemandDrain {
+	if c == nil || c.generation == nil {
+		return nil
+	}
+	g := c.generation
+	g.lockForSettlement()
+	defer g.owner.mu.Unlock()
+	claims := *g.claims(c.kind)
+	if _, held := claims[c]; !held {
+		return nil
+	}
+	delete(claims, c)
+	return g.settleUnheld()
+}
+
+func (a *projectDemandActivation) key() projectDemandKey { return a.generation.key }
+
+// complete reports readiness or the startup failure. Set cleanupRequired for
+// a failed activation when the generation may still own runtime resources.
+func (a *projectDemandActivation) complete(err error, cleanupRequired bool) *projectDemandDrain {
+	g := a.generation
+	g.lockForSettlement()
+	defer g.owner.mu.Unlock()
+	if g.phase != projectDemandStarting {
+		return nil
+	}
+	if g.startErr != nil {
+		err = errors.Join(g.startErr, err)
+	}
+	g.phase = projectDemandReady
+	g.startErr = err
+	g.cleanupRequired = cleanupRequired || g.child.Valid
+	if err != nil {
+		g.phase = projectDemandStartFailed
+	}
+	close(g.started)
+	return g.settleUnheld()
+}
+
+// settleUnheld runs with the owner lock held. Starting remains owned until
+// completion establishes whether runtime cleanup is necessary.
+func (g *projectDemandGeneration) settleUnheld() *projectDemandDrain {
+	if g.held() || g.phase == projectDemandStarting {
+		return nil
+	}
+	if g.exited || (g.phase == projectDemandStartFailed && !g.cleanupRequired) {
+		delete(g.owner.byTask, g.key.taskName)
+		return nil
+	}
+	g.phase = projectDemandDraining
+	g.drained = make(chan struct{})
+	return &projectDemandDrain{g}
+}
+
+func (d *projectDemandDrain) key() projectDemandKey { return d.generation.key }
+
+// complete releases the task only after a successful drain. An uncertain
+// drain retains the generation and refuses subsequent demand for the task.
+func (d *projectDemandDrain) complete(err error) {
+	g := d.generation
+	g.owner.mu.Lock()
+	defer g.owner.mu.Unlock()
+	if g.phase != projectDemandDraining {
+		return
+	}
+	if err != nil && !g.exited {
+		g.phase = projectDemandDrainFailed
+		g.drainErr = err
+	} else {
+		g.phase = projectDemandDrained
+		delete(g.owner.byTask, g.key.taskName)
+	}
+	close(g.drained)
+}
+
+// A live or unsettled generation also fences an unmarked replacement.
+// Dormancy is a launch guard, not a request to terminate a borrowed child.
+func (d *projectDemand) current(task string) *projectDemandGeneration {
+	if d == nil {
+		return nil
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.byTask[canonicalSupervisorTaskName(task)]
+}
+
+func (d *projectDemand) dormant(desc *api.SupervisorDaemon) bool {
+	if desc == nil {
+		return false
+	}
+	if desc.ProjectDemand == "" {
+		return d.current(desc.TaskName) != nil
+	}
+	key, ok := projectDemandKeyFor(desc)
+	return !ok || d == nil || !d.wanted(key)
+}
+
+// Only the controller loop can identify the launched generation and
+// acknowledge readiness. The historical direct test path cannot do either.
+func (d *projectDemand) spawnLegacyWithoutLoop(desc api.SupervisorDaemon, spawn SpawnFunc) error {
+	if desc.ProjectDemand != "" {
+		return errors.New("project demand requires the supervisor event loop")
+	}
+	if d != nil {
+		cold, finish := d.guardTransition(&desc)
+		if finish != nil {
+			defer finish()
+		}
+		if cold {
+			return errors.New("project generation still retained")
+		}
+	}
+	return spawn(desc)
+}
+
+// The controller loop serializes transitions. Admission and final release
+// contend only for a short snapshot; no process operation runs under mu.
+func (d *projectDemand) guardTransition(desc *api.SupervisorDaemon) (bool, func()) {
+	task := canonicalSupervisorTaskName(desc.TaskName)
+	key, eligible := projectDemandKeyFor(desc)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g := d.byTask[task]
+	if desc.ProjectDemand != "" || g != nil {
+		if !eligible || !g.wanted(key) {
+			return true, nil
+		}
+	} else if !api.IsWorkspaceLSPProxyDescriptor(*desc) {
+		return false, nil
+	}
+	if d.launching[task] != nil {
+		return true, nil
+	}
+	if d.launching == nil {
+		d.launching = make(map[string]chan struct{})
+	}
+	done := make(chan struct{})
+	d.launching[task] = done
+	return false, func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		delete(d.launching, task)
+		close(done)
+	}
+}
+
+// Returns with the owner lock held. The launch owner records the exact
+// child before either a late failure or the last release can lose it.
+func (g *projectDemandGeneration) lockForSettlement() {
+	d := g.owner
+	d.mu.Lock()
+	for d.byTask[g.key.taskName] == g {
+		done := d.launching[g.key.taskName]
+		if done == nil {
+			return
+		}
+		d.mu.Unlock()
+		<-done
+		d.mu.Lock()
+	}
+}
+
+func (d *projectDemand) recordLaunch(desc *api.SupervisorDaemon, child terminationExpectedTuple) {
+	if desc.ProjectDemand == "" || !child.Valid {
+		return
+	}
+	key, ok := projectDemandKeyFor(desc)
+	if !ok || key.taskName != child.CanonicalTaskName {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if g := d.byTask[key.taskName]; g != nil && g.key == key && g.phase == projectDemandStarting {
+		g.child = child
+	}
+}
+
+// An accepted exit invalidates readiness. Only the original child's
+// terminal observation can retire an otherwise uncertain drain.
+func (d *projectDemand) recordExit(ev api.LoopEvent, owned bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g := d.byTask[ev.TaskName]
+	if g == nil {
+		return
+	}
+	if owned && g.child.Valid && exitTuple(ev) == g.child {
+		g.exited = true
+		if g.phase == projectDemandDrainFailed {
+			g.phase = projectDemandDrained
+			delete(d.byTask, ev.TaskName)
+			return
+		}
+	}
+	if g.phase == projectDemandReady || g.phase == projectDemandStarting {
+		g.startErr = errors.New("project runtime exited; reinitialize the project session")
+		if g.phase == projectDemandReady {
+			g.phase = projectDemandStartFailed
+			g.cleanupRequired = !g.exited
+		}
+	}
+}
+
+func projectDemandKeyFor(desc *api.SupervisorDaemon) (projectDemandKey, bool) {
+	if desc == nil {
+		return projectDemandKey{}, false
+	}
+	id, ok := desc.ProjectDemandIdentity()
+	if !ok {
+		return projectDemandKey{}, false
+	}
+	return projectDemandKey{taskName: canonicalSupervisorTaskName(desc.TaskName), registrationID: id}, true
+}

@@ -91,6 +91,37 @@ func enrollSupervisorIntentUndo(transaction *registrationTransaction, label stri
 	}
 }
 
+// ProjectDemandRouteOnly is the opt-in for a project that can always be
+// reached through Route. Ordinary registrations must not infer this from
+// the presence of a project or a registration ID.
+const ProjectDemandRouteOnly = "route-only-v1"
+
+// ProjectDemandIdentity binds local activity to the exact launch definition.
+// The descriptor digest includes the registration generation and backend
+// arguments. A waiter for the previous registration cannot wake a replacement.
+func (d SupervisorDaemon) ProjectDemandIdentity() (string, bool) {
+	if d.ProjectDemand != ProjectDemandRouteOnly || !IsWorkspaceLSPProxyDescriptor(d) ||
+		d.LSPRegistrationID == "" || strings.TrimSpace(d.LSPRegistrationID) != d.LSPRegistrationID ||
+		d.Command == "" || d.Workspace == "" || d.Port <= 0 || d.Port > 65535 {
+		return "", false
+	}
+	language := lspDescriptorArgValue(d.Args, "--language")
+	if !validProjectDemandLanguage(language) {
+		return "", false
+	}
+	// Reuse the canonical launcher shape, including the port, task and
+	// arguments. This comparison alone never proves a live registration.
+	expected := BuildSupervisorDaemonForLSP(WorkspaceEntry{
+		WorkspacePath: d.Workspace, WorkspaceKey: WorkspaceKey(d.Workspace), Language: language, Port: d.Port, LSPRegistrationID: d.LSPRegistrationID,
+	}, d.Command)
+	expected.ProjectDemand = ProjectDemandRouteOnly
+	d.TaskName = canonicalIntentTaskKey(d.TaskName)
+	if !reflect.DeepEqual(expected, d) {
+		return "", false
+	}
+	return supervisorIntentTargetFingerprint(&d), true
+}
+
 // BuildSupervisorDaemonForLSP materializes a supervisor-owned descriptor for
 // the workspace-proxy launcher. The supervisor owns the mcphub proxy process;
 // the proxy then owns the real stdio LSP backend through StdioHost.

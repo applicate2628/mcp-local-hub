@@ -1599,6 +1599,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 
 	if intent != nil {
 		reconciler := NewReconciler(spawnFn, terminateFn)
+		reconciler.projectDemand = &ctrl.projectDemand
 		// Phase A.2: pass the event loop so the reconciler posts
 		// EvStart instead of calling spawnFn directly. The
 		// controller's handleLoopEvent then routes the spawn
