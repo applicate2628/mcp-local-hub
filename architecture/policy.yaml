@@ -15,6 +15,7 @@ import_rules:
       - internal/api/**
       - internal/binaryadmission/**
       - internal/mcproute/**
+      - internal/projectcontext/**
       - internal/config/**
       - internal/daemon/**
       - internal/process/**

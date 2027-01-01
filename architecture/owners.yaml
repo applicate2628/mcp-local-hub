@@ -65,6 +65,7 @@ rules:
       - internal/daemon/**
       - internal/mcpcompat/**
       - internal/mcproute/**
+      - internal/projectcontext/**
     owner: mcp-runtime
     work_package: WP-11E
     remove_by: 2027-03-31
