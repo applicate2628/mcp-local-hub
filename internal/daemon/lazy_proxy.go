@@ -48,10 +48,19 @@ type LazyProxyConfig struct {
 	// RegistryPath is the workspace registry YAML file. Lifecycle transitions
 	// are written here under flock.
 	RegistryPath string
+	// OrdinaryRuntimeWriter associates capacity with the original proxy
+	// process. The Supervisor's ordinary native Windows launch supplies it.
+	OrdinaryRuntimeWriter *api.LSPRuntimeWriter
 	// Readiness identifies this wrapper incarnation and supplies the bounded
 	// supervisor commit seam. Its zero value disables publication for callers
 	// that do not run under the supervisor (including standalone tests).
 	Readiness LazyProxyReadinessConfig
+	// ProjectProxy is the original automatic creator's bootstrap for scoped requests.
+	ProjectProxy *api.ProjectProxyBootstrapV1
+	// All three operation callbacks are required before an automatic tools/call.
+	RedeemProjectOperation      func(context.Context, api.ProjectOperationGrant) error
+	CheckProjectOperationCreate func(context.Context) error
+	AdmitProjectOperationSend   func(context.Context, api.ProjectOperationGrant) error
 
 	// InflightMinRetryGap defaults to 2 seconds when zero. Applied to the
 	// inflight gate's retry-throttle on materialization failures.
@@ -181,25 +190,12 @@ const (
 
 var materializedSlotPortLiveFn = lazyProxyPortLive
 
-// errColdStartSlotsBusy is the sentinel a cold-start-slot refusal satisfies via
-// errors.Is; the concrete coldStartSlotsBusyError carries the observed warming
-// count for the operator-facing 503 message.
-var errColdStartSlotsBusy = errors.New("cold-start slots busy")
-
 // errLazyProxyUnpublishable is returned by publishMaterializedEndpoint (and
 // surfaced by the materialize fn) when a freshly materialized endpoint cannot be
 // installed because the proxy is closing or mid-teardown. The endpoint is torn
 // down before it is returned; the caller treats it like any other materialize
 // failure but does NOT stamp the row Failed (see ensureMaterialized).
 var errLazyProxyUnpublishable = errors.New("lazy proxy closed before endpoint publish")
-
-type coldStartSlotsBusyError struct{ warming int }
-
-func (e *coldStartSlotsBusyError) Error() string {
-	return fmt.Sprintf("LSP cold-start slots busy (%d backends warming); retry in ~30s", e.warming)
-}
-
-func (e *coldStartSlotsBusyError) Is(target error) bool { return target == errColdStartSlotsBusy }
 
 // LazyProxy is the per-port HTTP proxy that answers synthetic handshake
 // traffic (initialize, tools/list, notifications/*) from the embedded tool
@@ -220,26 +216,28 @@ type LazyProxy struct {
 	cfg                    LazyProxyConfig
 	gate                   *InflightGate
 	server                 *http.Server
-	listener               net.Listener // populated by Bind; consumed by Serve
+	listener               net.Listener // owned from Bind until shutdown, under mu
 	readiness              *lazyProxyReadinessPublisher
 	startupProjectSelector string
 	projectBindingObserver *api.RegistrySnapshotObserver
-	// reserveMaterializedSlotFn is an invocation-local test seam for the
-	// reservation settlement boundary. Production leaves it nil and uses
-	// reserveMaterializedSlot directly.
-	reserveMaterializedSlotFn func() (bool, error)
+	// reserveRuntimeSlotFn is an invocation-local fault seam at the capacity
+	// owner's reservation boundary. It returns the exact writer when applied.
+	reserveRuntimeSlotFn func(context.Context) (api.LSPRuntimeWriter, bool, error)
 
 	// materializeMu fences the entire admitted cold launch and publication
 	// against the final backend stop. Never wait on it while holding mu.
 	materializeMu sync.Mutex
 
-	mu                    sync.Mutex
-	materializeCleanupErr error // disposal outcome of the last admitted launch
-	endpoint              MCPEndpoint
-	reaping               bool
-	closed                atomic.Bool
-	stopDone              chan struct{}
-	stopErr               error // published by closing stopDone
+	mu                     sync.Mutex
+	materializeCleanupErr  error                 // disposal outcome of the last admitted launch
+	runtimeCharge          *api.LSPRuntimeWriter // exact registry epoch for the admitted backend
+	runtimeChargeErr       error                 // retained cause while this exact charge is pending
+	runtimeChargeUncertain bool                  // reservation readback failed and creation was refused
+	endpoint               MCPEndpoint
+	reaping                bool
+	closed                 atomic.Bool
+	stopDone               chan struct{}
+	stopErr                error // published by closing stopDone
 
 	// warmed reports whether the materialized backend has served at least one
 	// SUCCESSFUL forwarded request since it was published. gopls-style backends
@@ -265,11 +263,9 @@ type LazyProxy struct {
 	// readinessReadyEpoch marks the first organic success whose publisher wait
 	// was already charged. Later successes may retry publication asynchronously.
 	readinessReadyEpoch uint64
-	// startingSince is when reserveMaterializedSlot last set this row Starting
-	// without an endpoint yet published. Cleared on publish and on every
-	// teardown. The probation watchdog's belt-and-braces branch uses it to reap
-	// an orphan Starting row that never got an endpoint published (e.g. if the
-	// publish-from-fn path were ever skipped), so the cold-start slot frees (F1).
+	// startingSince is when the owning flight reserved capacity, before it
+	// published an endpoint. The probation watchdog can use it to retry an
+	// orphaned Starting settlement after that flight has stopped.
 	startingSince time.Time
 	// lastWrittenLifecycle is the running-state lifecycle value this proxy last
 	// wrote to the registry via reconcileRegistryLifecycleLocked. It makes the
@@ -277,7 +273,7 @@ type LazyProxy struct {
 	// so warm request traffic does not churn the registry (Predicate 2). It is a
 	// SHADOW of the registry, so it MUST be reset ("") whenever an out-of-band
 	// writer changes the row: every endpointGeneration bump (publish + all four
-	// teardowns) and reserveMaterializedSlot's flock Starting write. The gen guard
+	// teardowns) and the owning flight's durable reservation. The gen guard
 	// prevents a WRONG write; the shadow reset prevents a MISSING write.
 	lastWrittenLifecycle string
 	// reapSeveredGeneration records the endpoint generation of an in-flight request
@@ -334,6 +330,16 @@ type LazyProxy struct {
 // and ToolsCallDebounce (5s) when zero. Returned proxy is not yet listening;
 // call ListenAndServe or attach Handler() to an httptest server.
 func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
+	if cfg.ProjectProxy != nil {
+		bootstrap := *cfg.ProjectProxy
+		cfg.ProjectProxy = &bootstrap
+		if cfg.Lifecycle == nil {
+			return &LazyProxy{cfg: cfg, stopDone: make(chan struct{})}
+		}
+	} else if cfg.OrdinaryRuntimeWriter != nil {
+		writer := *cfg.OrdinaryRuntimeWriter
+		cfg.OrdinaryRuntimeWriter = &writer
+	}
 	if cfg.InflightMinRetryGap == 0 {
 		cfg.InflightMinRetryGap = 2 * time.Second
 	}
@@ -397,7 +403,7 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 		stopDone: make(chan struct{}),
 		docRefs:  make(map[string]int),
 	}
-	if cfg.RegistryPath != "" {
+	if cfg.ProjectProxy == nil && cfg.RegistryPath != "" {
 		// Pin the directory this process will serve. A registered directory
 		// that has been replaced cannot acquire a new pin through restart.
 		// A pin alone grants no scoped access, including for unbound rows.
@@ -409,7 +415,9 @@ func NewLazyProxy(cfg LazyProxyConfig) *LazyProxy {
 			p.projectBindingObserver = api.NewRegistrySnapshotObserver(registry, cfg.RegistryPath, true)
 		}
 	}
-	p.readiness = newLazyProxyReadinessPublisher(cfg.Readiness, p.onBackendExit)
+	if cfg.ProjectProxy == nil || p.projectOperationsEnabled() {
+		p.readiness = newLazyProxyReadinessPublisher(cfg.Readiness, p.onBackendExit)
+	}
 	p.startIdleReaper()
 	return p
 }
@@ -445,6 +453,19 @@ func (p *LazyProxy) Handler() http.Handler {
 // path, or WriteConfiguredState for the explicit pre-Bind write that
 // uses the caller's already-loaded Registry instance.
 func (p *LazyProxy) Bind() error {
+	// Serialize socket creation and publication with the shutdown snapshot. A
+	// concurrent Stop must be able to settle even a socket not yet in Serve.
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed.Load() {
+		return http.ErrServerClosed
+	}
+	if p.server != nil {
+		return errors.New("lazy proxy is already bound")
+	}
+	if p.cfg.ProjectProxy != nil && !p.matchesProjectProxyBootstrap() {
+		return errors.New("project proxy bootstrap does not match listener configuration")
+	}
 	addr := fmt.Sprintf("127.0.0.1:%d", p.cfg.Port)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -456,13 +477,8 @@ func (p *LazyProxy) Bind() error {
 		ReadHeaderTimeout: 10 * time.Second,
 		// WriteTimeout 0: handlers own cancellation via r.Context().
 	}
-	// Publish listener + server under p.mu: Stop reads p.server on a different
-	// goroutine (the ListenAndServe-in-a-goroutine + concurrent Stop pattern), so
-	// an unsynchronized write here races that read.
-	p.mu.Lock()
 	p.listener = ln
 	p.server = srv
-	p.mu.Unlock()
 	return nil
 }
 
@@ -470,8 +486,12 @@ func (p *LazyProxy) Bind() error {
 // http.ErrServerClosed after a clean Stop.
 func (p *LazyProxy) Serve() error {
 	p.mu.Lock()
+	closed := p.closed.Load()
 	ln, srv := p.listener, p.server
 	p.mu.Unlock()
+	if closed {
+		return http.ErrServerClosed
+	}
 	if ln == nil || srv == nil {
 		return errors.New("proxy not bound — call Bind() first")
 	}
@@ -488,6 +508,12 @@ func (p *LazyProxy) runtimeRegistration() api.LSPRuntimeRegistration {
 }
 
 func (p *LazyProxy) runtimeWriter() api.LSPRuntimeWriter {
+	if p.cfg.ProjectProxy != nil {
+		return api.NewProjectProxyRuntimeWriter(*p.cfg.ProjectProxy)
+	}
+	if p.cfg.OrdinaryRuntimeWriter != nil {
+		return *p.cfg.OrdinaryRuntimeWriter
+	}
 	return api.NewLSPRuntimeWriter(p.cfg.RegistryPath, p.runtimeRegistration())
 }
 
@@ -497,6 +523,9 @@ func (p *LazyProxy) runtimeWriter() api.LSPRuntimeWriter {
 // registry-flock concerns). Production CLI uses the split form so the
 // flock wraps check-plus-bind atomically.
 func (p *LazyProxy) ListenAndServe() error {
+	if p.cfg.ProjectProxy != nil {
+		return errors.New("automatic project proxy requires the supervisor bind handoff")
+	}
 	_ = p.runtimeWriter().PutLifecycle(api.LifecycleConfigured, "")
 	if err := p.Bind(); err != nil {
 		return err
@@ -526,6 +555,10 @@ func (p *LazyProxy) Stop(ctx context.Context) error {
 
 func (p *LazyProxy) finishStop(ctx context.Context) {
 	defer close(p.stopDone)
+	if p.cfg.ProjectProxy != nil && p.cfg.Lifecycle == nil {
+		p.stopErr = p.shutdownListener(ctx)
+		return
+	}
 	p.stopIdleReaper()
 	p.readiness.stop()
 	p.mu.Lock()
@@ -535,12 +568,12 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 		p.endpoint = nil
 	}
 	p.endpointGeneration++
+	generation := p.endpointGeneration
 	p.lastWrittenLifecycle = "" // Predicate 2: reset the shadow on the gen bump
 	p.warmed = false
 	p.endpointPublishedAt = time.Time{}
 	p.startingSince = time.Time{}
 	p.lastBackendActivity = time.Time{}
-	srv := p.server
 	p.mu.Unlock()
 	p.resetDocRefs()
 
@@ -552,8 +585,20 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 		defer p.materializeMu.Unlock()
 		p.mu.Lock()
 		cleanupErr := p.materializeCleanupErr
+		charge := p.runtimeCharge
+		uncertain := p.runtimeChargeUncertain
 		p.mu.Unlock()
-		backendDone <- errors.Join(endpointErr, cleanupErr, p.cfg.Lifecycle.Stop())
+		if uncertain {
+			recoveryErr := p.reconcileUnstartedRuntime(context.WithoutCancel(ctx), generation)
+			backendDone <- errors.Join(endpointErr, cleanupErr, recoveryErr)
+			return
+		}
+		backendErr := p.cfg.Lifecycle.Stop()
+		var capacityErr error
+		if charge != nil {
+			capacityErr = p.finishStoppedBackend(charge, generation, api.LifecycleConfigured, nil, backendErr)
+		}
+		backendDone <- errors.Join(endpointErr, cleanupErr, backendErr, capacityErr)
 	}()
 	var stopErr error
 	var pending bool
@@ -562,10 +607,7 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 	case <-ctx.Done():
 		pending = true
 	}
-	var shutdownErr error
-	if srv != nil {
-		shutdownErr = srv.Shutdown(ctx)
-	}
+	shutdownErr := p.shutdownListener(ctx)
 	if pending {
 		stopErr = <-backendDone
 	}
@@ -578,6 +620,26 @@ func (p *LazyProxy) finishStop(ctx context.Context) {
 		return
 	}
 	p.stopErr = errors.Join(shutdownErr, stopErr)
+}
+
+func (p *LazyProxy) shutdownListener(ctx context.Context) error {
+	p.mu.Lock()
+	ln, srv := p.listener, p.server
+	p.listener = nil
+	p.mu.Unlock()
+	var err error
+	if srv != nil {
+		// Mark the server shutting down first so a concurrent Serve observes
+		// ErrServerClosed even when it has just received our listener.
+		err = srv.Shutdown(ctx)
+	}
+	if ln != nil {
+		// Shutdown can only close listeners already registered by Serve.
+		if closeErr := ln.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
+			err = errors.Join(err, closeErr)
+		}
+	}
+	return err
 }
 
 func (p *LazyProxy) inflightKey() string {
@@ -607,6 +669,11 @@ func (p *LazyProxy) handleMCPProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, projectScoped bool) {
+	automatic := p.cfg.ProjectProxy != nil
+	if automatic && !projectScoped {
+		http.NotFound(w, r)
+		return
+	}
 	// Content-Type is a syntactic gate (415 Unsupported Media Type) and
 	// fires before any auth/origin check (403). Browsers issuing
 	// non-JSON cross-origin posts get a clear 415 rather than a
@@ -622,7 +689,12 @@ func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, pro
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	if projectScoped {
+	if automatic {
+		if !p.projectProxyRequestReady(r) {
+			http.NotFound(w, r)
+			return
+		}
+	} else if projectScoped {
 		selector, language := r.PathValue("selector"), r.PathValue("language")
 		if selector == "" || selector != p.startupProjectSelector || language != p.cfg.Language {
 			http.NotFound(w, r)
@@ -636,15 +708,36 @@ func (p *LazyProxy) handleMCPRequest(w http.ResponseWriter, r *http.Request, pro
 			return
 		}
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20)) // 4 MiB cap
+	const maxBodyBytes = 4 << 20
+	var readLimit int64 = maxBodyBytes
+	if automatic {
+		// Detect an oversized request before hashing any truncated body.
+		readLimit++
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, readLimit))
 	if err != nil {
 		writeRPCError(w, nil, rpcErrParseError, "read body: "+err.Error())
+		return
+	}
+	if len(body) > maxBodyBytes {
+		http.Error(w, "project request body too large", http.StatusRequestEntityTooLarge)
 		return
 	}
 	var req JSONRPCRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeRPCError(w, nil, rpcErrParseError, "parse error: "+err.Error())
 		return
+	}
+	if automatic && req.Method != "initialize" && req.Method != "tools/list" {
+		var admitted *http.Request
+		if req.Method == "tools/call" {
+			admitted = p.redeemProjectToolsCall(r, &req, body)
+		}
+		if admitted == nil {
+			writeProjectOperationRefusal(w, req.ID)
+			return
+		}
+		r = admitted
 	}
 	switch req.Method {
 	case "initialize":
@@ -741,6 +834,10 @@ func isAllowedOrigin(origin string) bool {
 func (p *LazyProxy) handleToolsCall(w http.ResponseWriter, r *http.Request, req *JSONRPCRequest) {
 	ep, gen, err := p.ensureMaterialized(r.Context())
 	if err != nil {
+		if errors.Is(err, errProjectOperationRefused) {
+			writeProjectOperationRefusal(w, req.ID)
+			return
+		}
 		if p.writeColdStartRefusal(w, req.ID, err) {
 			return
 		}
@@ -769,6 +866,10 @@ func (p *LazyProxy) handleToolsCall(w http.ResponseWriter, r *http.Request, req 
 	resp, err := ep.SendRequest(callCtx, req)
 	stopHeld()
 	if err != nil {
+		if errors.Is(err, errProjectOperationRefused) {
+			writeProjectOperationRefusal(w, req.ID)
+			return
+		}
 		// Saturation refusal (SendRPC pending cap) FIRST: the error's identity
 		// proves nothing was written (pre-delivery) — that fact outranks every
 		// delivered-shaped classification below, including the reap-severed
@@ -816,7 +917,7 @@ func (p *LazyProxy) handleToolsCall(w http.ResponseWriter, r *http.Request, req 
 	p.markWarmedOnFirstSuccess(gen)
 	p.publishReadinessReady(gen)
 	// Only record the tools-call timestamp on successful forward.
-	p.debounceWriteToolsCallTimestamp()
+	p.debounceWriteToolsCallTimestamp(gen)
 	out, err := json.Marshal(resp)
 	if err != nil {
 		writeRPCError(w, req.ID, rpcErrInternalError, "marshal response: "+err.Error())
@@ -1018,7 +1119,7 @@ func (p *LazyProxy) writeColdStartRefusal(w http.ResponseWriter, id json.RawMess
 	case errors.Is(err, ErrMaterializeInFlight):
 		p.writeColdStartInProgress(w, id)
 		return true
-	case errors.Is(err, errColdStartSlotsBusy):
+	case errors.Is(err, api.ErrLSPColdStartSlotsBusy):
 		writeRPCErrorStatus(w, id, http.StatusServiceUnavailable, rpcErrInternalError, err.Error(), 30)
 		return true
 	}
@@ -1343,6 +1444,9 @@ func endpointBackendAlive(ep MCPEndpoint) bool {
 // a permanent Starting row that counts against every other proxy's cold-start
 // slot. Publishing from the fn makes publication independent of any waiter.
 func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64, error) {
+	if p.cfg.ProjectProxy != nil && (p.cfg.Lifecycle == nil || !p.matchesProjectProxyBootstrap()) {
+		return nil, 0, errors.New("automatic project proxy cannot materialize a backend")
+	}
 	// Fast path: cache hit.
 	for {
 		if p.closed.Load() {
@@ -1352,10 +1456,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 		if p.endpoint != nil {
 			ep := p.endpoint
 			gen := p.endpointGeneration
-			// Predicate 2: reconcile the row to its derived running-state at every
-			// endpoint acquisition. Idempotent (shadow) so warm traffic does not
-			// churn; authoritative so a row a concurrent reserve downgraded to
-			// Starting is restored to Active here.
+			// Retry any running-state write that the current endpoint still owns.
 			p.reconcileRegistryLifecycleLocked(gen)
 			p.beginBackendRequestLocked(time.Now().UTC())
 			p.mu.Unlock()
@@ -1377,79 +1478,61 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 		return nil, 0, errors.New("lazy proxy is closed")
 	}
 
-	// Finding 2: a concurrent caller may have published (and warmed) an endpoint
-	// between our fast-path miss above and here. Re-check under the lock before
-	// reserving a slot — reserveMaterializedSlot would otherwise downgrade the
-	// registry row Active->Starting and the gate would re-materialize a redundant
-	// wrapper that throws the warm backend back under probation.
-	p.mu.Lock()
-	if p.endpoint != nil {
-		ep := p.endpoint
-		gen := p.endpointGeneration
-		p.reconcileRegistryLifecycleLocked(gen)
-		p.beginBackendRequestLocked(time.Now().UTC())
-		p.mu.Unlock()
-		return ep, gen, nil
-	}
-	p.mu.Unlock()
-
-	// Slow path: reserve a cold-start slot (marks Starting BEFORE entering the
-	// gate so `status` shows "starting" while the singleflight is in flight),
-	// then go through the gate.
-	reserveSlot := p.reserveMaterializedSlot
-	if p.reserveMaterializedSlotFn != nil {
-		reserveSlot = p.reserveMaterializedSlotFn
-	}
-	wroteStarting, err := reserveSlot()
-	if err != nil {
-		if !wroteStarting || !errors.Is(err, api.ErrLockReleaseUnconfirmed) {
-			return nil, 0, err
-		}
-		// reserveMaterializedSlot's named result is true only after the Starting
-		// row reached durable storage. A final registry unlock error poisons this
-		// process's leaf, but abandoning here would strand the durable reservation
-		// forever because a retry cannot reacquire it. Continue this already-owned
-		// materialization and publish only a stable, path-free warning.
-		fmt.Fprintln(daemonDiagWriter(), "warn: lazy_proxy: materialized slot reservation applied; registry lock release unconfirmed; continuing materialization (restart mcphub before another cold start)")
-	}
-	if wroteStarting {
-		// reserve wrote Starting out-of-band under the flock — invalidate the
-		// reconcile shadow so the acquisition-return reconcile re-derives and
-		// re-writes the TRUE state (Active if a concurrent caller warmed the
-		// endpoint after our reserve). Without this the shadow could still read
-		// Active from a prior reconcile while the registry now reads Starting,
-		// leaving the row stuck Starting (Predicate 2).
-		p.mu.Lock()
-		p.lastWrittenLifecycle = ""
-		p.mu.Unlock()
-	}
-	p.markStartingReserved(time.Now().UTC())
-
 	key := p.inflightKey()
-	_, err = p.gate.DoBounded(ctx, key, p.cfg.MaterializeWaitBudget, func(fnCtx context.Context) (any, error) {
+	result, err := p.gate.DoBounded(ctx, key, p.cfg.MaterializeWaitBudget, func(fnCtx context.Context) (any, error) {
 		p.materializeMu.Lock()
 		defer p.materializeMu.Unlock()
-		// Finding 2 (tight-race backstop): if a concurrent caller published an
-		// endpoint after we reserved but before this singleflight fn ran, do NOT
-		// re-materialize — return the live endpoint so publishMaterializedEndpoint
-		// is skipped and warmed/generation are preserved.
+		// A caller can miss the endpoint before another flight publishes it.
+		// Recheck before acquiring capacity for a new backend.
 		p.mu.Lock()
 		if p.closed.Load() || p.reaping {
 			p.mu.Unlock()
 			return nil, errLazyProxyUnpublishable
 		}
 		if live := p.endpoint; live != nil {
-			// Predicate 2: restore the derived state (Active if the concurrent
-			// publisher already warmed) — this is a load-bearing site for the
-			// stuck-Starting fix when our own reserve downgraded the row.
 			p.reconcileRegistryLifecycleLocked(p.endpointGeneration)
 			p.mu.Unlock()
 			return live, nil
 		}
+		uncertain := p.runtimeChargeUncertain
+		if p.runtimeCharge != nil && !uncertain {
+			pending := p.runtimeChargeErr
+			p.mu.Unlock()
+			if pending == nil {
+				pending = errLazyProxyBackendUnsettled
+			}
+			return lazyProxyAdmissionRefusal{pending}, nil
+		}
+		generation := p.endpointGeneration
 		p.materializeCleanupErr = nil
 		p.mu.Unlock()
+		if uncertain {
+			if err := p.reconcileUnstartedRuntime(fnCtx, generation); err != nil {
+				return lazyProxyAdmissionRefusal{err}, nil
+			}
+			if p.closed.Load() {
+				return nil, errLazyProxyUnpublishable
+			}
+		}
+		charge, err := p.admitBackendRuntime(fnCtx, generation)
+		if err != nil {
+			return lazyProxyAdmissionRefusal{err}, nil
+		}
+		if p.closed.Load() {
+			// Stop waits for this flight and settles the admitted charge.
+			return nil, errLazyProxyUnpublishable
+		}
+		if p.cfg.ProjectProxy != nil {
+			fnCtx = withProjectRuntimeWriter(fnCtx, *charge)
+		}
 		ep, mErr := p.cfg.Lifecycle.Materialize(fnCtx)
 		if mErr != nil {
+			if p.cfg.ProjectProxy != nil && errors.Is(mErr, errProjectOperationRefused) {
+				// The original operation guard refused before native acquisition.
+				// Settle its unused reservation without caching a backend failure.
+				releaseErr := p.settleBackendRuntime(charge, generation, api.LifecycleConfigured, nil, false)
+				return lazyProxyAdmissionRefusal{errors.Join(mErr, releaseErr)}, nil
+			}
 			// Stamp the failure from INSIDE the fn so lifecycle bookkeeping does
 			// not depend on a bounded waiter still being present. An
 			// abandoned-but-FAILED materialize must still leave the row
@@ -1458,7 +1541,15 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 			if IsMissingBinaryErr(mErr) {
 				state = api.LifecycleMissing
 			}
-			_ = p.runtimeWriter().PutLifecycle(state, mErr.Error())
+			unsettled := p.backendUnsettled(mErr)
+			if _, reportsSettlement := p.cfg.Lifecycle.(interface{ BackendUnsettled() bool }); !reportsSettlement && IsMissingBinaryErr(mErr) {
+				// The typed LookPath failure proves no backend was created.
+				unsettled = false
+			}
+			writeErr := p.settleBackendRuntime(charge, generation, state, mErr, unsettled)
+			if writeErr != nil {
+				return nil, errors.Join(mErr, writeErr)
+			}
 			return nil, mErr
 		}
 		// Publish from INSIDE the fn too, so an abandoned-but-SUCCESSFUL
@@ -1475,44 +1566,19 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 		return ep, nil
 	})
 	if err != nil {
-		// ErrMaterializeInFlight: the materialize is still running (and will
-		// publish or stamp Failed from the fn); the handler maps it to a 503
-		// "cold start in progress". A caller-ctx cancel while joining is likewise
-		// not a failure this caller must record — the detached materialize
-		// continues and its fn owns the outcome. A genuine materialize error was
-		// already stamped inside the fn; a THROTTLE-cached error skipped the fn,
-		// so re-stamp here so the optimistic Starting row does not linger. Skip
-		// the stamp when closing (errLazyProxyUnpublishable) so a clean shutdown
-		// is not recorded as a failure.
-		if errors.Is(err, ErrMaterializeInFlight) || ctx.Err() != nil || p.closed.Load() {
-			// F2 (bot r3): this caller may have downgraded the row to Starting via
-			// its reserve and is now aborting WITHOUT reaching the acquisition-
-			// return reconcile. In the known race (a concurrent caller publishes +
-			// warms between our pre-reserve snapshot and the reserve's flock write)
-			// the registry would linger Starting while the proxy is live+warmed,
-			// until some later request reconciles. Restore the derived state here.
-			// Gated on endpoint != nil so the common budget-expiry 503 (no endpoint
-			// yet — the detached fn owns that outcome and reconciles at publish)
-			// does not churn a redundant Starting write; skipped when closing
-			// (Stop owns final state).
-			if !p.closed.Load() {
-				p.mu.Lock()
-				if p.endpoint != nil {
-					p.reconcileRegistryLifecycleLocked(p.endpointGeneration)
-				}
-				p.mu.Unlock()
+		if ctx.Err() != nil || errors.Is(err, ErrMaterializeInFlight) {
+			// The waiter owns no checkout. An endpoint that became usable
+			// meanwhile can still reconcile under its current generation.
+			p.mu.Lock()
+			if !p.closed.Load() && p.endpoint != nil && p.warmed {
+				p.reconcileRegistryLifecycleLocked(p.endpointGeneration)
 			}
-			return nil, 0, err
+			p.mu.Unlock()
 		}
-		if errors.Is(err, errLazyProxyUnpublishable) {
-			return nil, 0, err
-		}
-		state := api.LifecycleFailed
-		if IsMissingBinaryErr(err) {
-			state = api.LifecycleMissing
-		}
-		_ = p.runtimeWriter().PutLifecycle(state, err.Error())
 		return nil, 0, err
+	}
+	if refusal, ok := result.(lazyProxyAdmissionRefusal); ok {
+		return nil, 0, refusal.err
 	}
 	// The fn published the endpoint. Re-read it under the lock together with the
 	// current generation and register this caller's in-flight request. Losers of
@@ -1530,9 +1596,7 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 		return nil, 0, errors.New("materialized endpoint torn down before use")
 	}
 	gen := p.endpointGeneration
-	// Predicate 2: the authoritative acquisition-return reconcile. Every caller
-	// (winner + losers) passes here, so a row a concurrent reserve downgraded to
-	// Starting is reconciled back to its derived state before use.
+	// Reconcile only this endpoint's current generation before handing it out.
 	p.reconcileRegistryLifecycleLocked(gen)
 	p.beginBackendRequestLocked(time.Now().UTC())
 	p.mu.Unlock()
@@ -1549,27 +1613,14 @@ func (p *LazyProxy) ensureMaterialized(ctx context.Context) (MCPEndpoint, uint64
 // publishing into a dead proxy.
 func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	p.mu.Lock()
+	charge := p.runtimeCharge
+	generation := p.endpointGeneration
 	if p.closed.Load() || p.reaping {
-		// This flight is ending WITHOUT a publish (bot PR #492 r1 P2): release its
-		// startingSince marker so a mid-reap final reconcile cannot derive a
-		// phantom Starting row from it — a marker whose flight is dead counts
-		// against every other proxy's cold-start gate / hard cap (until Branch B's
-		// ≤5m probation timer) while no materialize exists to ever warm it. The
-		// clear is FLIGHT-SCOPED by the atomicity of this closed/reaping
-		// observation under p.mu: while reaping is held, ensureMaterialized's spin
-		// blocks every new caller BEFORE reserve/markStartingReserved, and a
-		// closed proxy refuses new callers outright — so no post-rejection flight
-		// can have re-armed the marker; any armed value was set by a caller
-		// feeding THIS singleflight (the fn is the flight's guaranteed terminal
-		// executor even when every bounded waiter abandoned the join, which is why
-		// the clear lives here and not in ensureMaterialized's error branch). No
-		// reconcile here: for the reaping case the reap's own final reconcile
-		// settles the row to derived truth (and writing Configured now would
-		// violate the Stop()-before-Configured ordering); for the closed case
-		// LazyProxy.Stop owns the final state (and clears the marker itself).
+		// The teardown owner settles this flight's charge after stopping its
+		// backend. A rejected publication must leave no pending-start marker.
 		p.startingSince = time.Time{}
 		p.mu.Unlock()
-		cleanupErr := p.disposeUnpublishedEndpoint(ep)
+		cleanupErr := p.disposeUnpublishedEndpoint(ep, charge, generation)
 		p.gate.Forget(p.inflightKey())
 		return errors.Join(errLazyProxyUnpublishable, cleanupErr)
 	}
@@ -1603,16 +1654,18 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 			p.startingSince = time.Time{}
 		}
 		p.mu.Unlock()
-		cleanupErr := p.disposeUnpublishedEndpoint(ep)
+		cleanupErr := p.disposeUnpublishedEndpoint(ep, charge, epoch)
 		p.gate.Forget(p.inflightKey())
 		return errors.Join(fmt.Errorf("publish lazy proxy readiness starting: %w", err), cleanupErr)
 	}
 
 	p.mu.Lock()
 	if p.closed.Load() || p.reaping || p.endpointGeneration != epoch || p.endpoint != nil {
-		p.startingSince = time.Time{}
+		if p.endpointGeneration == epoch && p.runtimeCharge == charge {
+			p.startingSince = time.Time{}
+		}
 		p.mu.Unlock()
-		cleanupErr := p.disposeUnpublishedEndpoint(ep)
+		cleanupErr := p.disposeUnpublishedEndpoint(ep, charge, epoch)
 		p.gate.Forget(p.inflightKey())
 		reason := fmt.Errorf("%w: readiness epoch invalidated before endpoint exposure", errLazyProxyUnpublishable)
 		return errors.Join(reason, cleanupErr)
@@ -1627,12 +1680,20 @@ func (p *LazyProxy) publishMaterializedEndpoint(ep MCPEndpoint) error {
 	return nil
 }
 
-// disposeUnpublishedEndpoint closes the wrapper even after shutdown starts.
-// The shutdown worker waits for this flight and then owns the backend stop.
-func (p *LazyProxy) disposeUnpublishedEndpoint(ep MCPEndpoint) error {
+// disposeUnpublishedEndpoint closes this wrapper. An existing reap or shutdown
+// worker owns backend stop and charge settlement after generation invalidation.
+func (p *LazyProxy) disposeUnpublishedEndpoint(ep MCPEndpoint, charge *api.LSPRuntimeWriter, generation uint64) error {
 	err := ep.Close()
-	if !p.closed.Load() {
-		err = errors.Join(err, p.cfg.Lifecycle.Stop())
+	p.mu.Lock()
+	mayStop := !p.closed.Load() && !p.reaping && p.runtimeCharge == charge && p.endpointGeneration == generation
+	p.mu.Unlock()
+	if mayStop {
+		stopErr := p.cfg.Lifecycle.Stop()
+		var capacityErr error
+		if charge != nil {
+			capacityErr = p.finishStoppedBackend(charge, generation, api.LifecycleFailed, errors.New("backend endpoint was not published"), stopErr)
+		}
+		err = errors.Join(err, stopErr, capacityErr)
 	}
 	if err != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: unpublished endpoint cleanup: %v\n", err)
@@ -1641,37 +1702,6 @@ func (p *LazyProxy) disposeUnpublishedEndpoint(ep MCPEndpoint) error {
 		p.mu.Unlock()
 	}
 	return err
-}
-
-// markStartingReserved records when reserveMaterializedSlot set this row Starting
-// without an endpoint yet published, so the probation watchdog's belt-and-braces
-// branch can reap an orphan Starting row (F1).
-//
-// Marker lifecycle (who clears startingSince, and why the not-cleared paths are
-// deliberate — bot PR #492 r1 P2 triage of every post-mark exit):
-//   - publish success → publishMaterializedEndpoint zeroes it (endpoint installed).
-//   - publish REJECTED (errLazyProxyUnpublishable) → the rejection branch zeroes it
-//     at the fn's terminal moment, so a mid-reap reconcile cannot derive a phantom
-//     Starting from a dead flight's marker (see the comment there).
-//   - teardowns (Stop / onSendFailure / both probation-reap branches / idle reap)
-//     zero it in their own critical sections.
-//   - ErrMaterializeInFlight / waiter ctx-cancel → KEPT armed: the detached flight
-//     is still running; the marker is the truthful "materializing" signal that the
-//     reconcile derives Starting from, and Branch B exempts active flights.
-//   - genuine materialize error (fn ran, failed) and throttle-cached error → KEPT
-//     armed DELIBERATELY: the fn/caller stamps Failed, and the armed marker is
-//     Branch B's only handle on the double-fault where that swallowed registry
-//     write fails (row stuck Starting with no flight — Branch B reaps it ≤5m via
-//     the marker; clearing here would orphan that row forever). When the Failed
-//     stamp landed, Branch B disarms the marker at its next tick without a write.
-func (p *LazyProxy) markStartingReserved(now time.Time) {
-	p.mu.Lock()
-	// Only arm the orphan timer while no endpoint is published; a concurrent
-	// publish/warm must win over a late reserve stamp.
-	if p.endpoint == nil {
-		p.startingSince = now
-	}
-	p.mu.Unlock()
 }
 
 // reconcileRegistryLifecycleLocked is the SINGLE authoritative writer of the
@@ -1692,16 +1722,16 @@ func (p *LazyProxy) markStartingReserved(now time.Time) {
 // Idempotent via the lastWrittenLifecycle shadow: it writes YAML only when the
 // derived state differs from what this proxy last wrote, so warm request traffic
 // (derived Active, shadow Active) does not churn the registry. The shadow is
-// reset on every generation bump and after reserveMaterializedSlot's out-of-band
-// Starting write, so a genuine transition is never missed.
+// reset on generation changes, reservations and terminal settlement so a
+// genuine transition is never missed.
 //
 // Lock order: p.mu is held across PutLifecycle (which takes the workspaces.yaml
 // flock internally) — i.e. p.mu → flock. This is safe because no path takes the
-// flock and THEN p.mu: reserveMaterializedSlot snapshots p.mu BEFORE its flock and
-// never re-acquires p.mu while holding it. A write only happens on an actual
+// flock and THEN p.mu: reservation publishes the exact writer under p.mu only
+// after the API transaction returns. A write only happens on an actual
 // state change (shadow miss), so warm traffic never holds p.mu across I/O.
 func (p *LazyProxy) reconcileRegistryLifecycleLocked(gen uint64) {
-	if gen != p.endpointGeneration {
+	if gen != p.endpointGeneration || (p.cfg.ProjectProxy != nil && p.runtimeCharge == nil) {
 		return
 	}
 	var derived string
@@ -1720,11 +1750,11 @@ func (p *LazyProxy) reconcileRegistryLifecycleLocked(gen uint64) {
 	if derived == api.LifecycleActive {
 		// Stamp LastMaterializedAt on the Starting→Active transition; a zero
 		// LastToolsCallAt preserves any existing value.
-		writeErr = p.runtimeWriter().PutLifecycleWithTimestamps(api.LifecycleActive, "",
+		writeErr = p.runtimeWriterLocked().PutLifecycleWithTimestamps(api.LifecycleActive, "",
 			time.Now().UTC(), time.Time{},
 		)
 	} else {
-		writeErr = p.runtimeWriter().PutLifecycle(derived, "")
+		writeErr = p.runtimeWriterLocked().PutLifecycle(derived, "")
 	}
 	if writeErr != nil {
 		// F1 (bot r3): do NOT record the shadow on a FAILED write. The shadow is a
@@ -1743,13 +1773,9 @@ func (p *LazyProxy) reconcileRegistryLifecycleLocked(gen uint64) {
 }
 
 // markWarmedOnFirstSuccess flips warmed true on a gen-matching successful
-// forwarded response and reconciles the row to Active. It is the fix for the
-// stuck-Starting class (Predicate 2): warmed is dropped from the WRITE decision
-// (it only avoids re-flipping) so that EVEN a "second" success (warmed already
-// true) reconciles→Active idempotently — restoring Active if a concurrent
-// reserveMaterializedSlot downgraded the row to Starting. gen-guarded (a stale
-// caller no-ops, preserving F6a). Registry I/O happens inside
-// reconcileRegistryLifecycleLocked, under p.mu.
+// forwarded response and reconciles the row to Active. Later successes can
+// retry a failed write for the same generation. An old request cannot update
+// a successor's state or capacity charge.
 func (p *LazyProxy) markWarmedOnFirstSuccess(gen uint64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -1766,94 +1792,6 @@ func (p *LazyProxy) isWarmed() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.warmed
-}
-
-// reserveMaterializedSlot marks this proxy's row Starting under the workspaces.yaml
-// flock (load-bearing for the cross-proxy cold-start gate's atomic check-and-set)
-// and reports whether it actually wrote Starting. It returns wroteStarting=false
-// without any registry write when this proxy already holds a published endpoint
-// (Predicate 2): a concurrent caller materialized after our fast-path miss, so
-// downgrading the row Active→Starting would flicker it — the acquisition-return
-// reconcile is the authoritative writer. The alreadyLive snapshot is taken under
-// p.mu strictly BEFORE the flock and p.mu is released before the flock, so the
-// p.mu→flock lock order is preserved (no AB-BA with reconcile).
-func (p *LazyProxy) reserveMaterializedSlot() (_ bool, err error) {
-	p.mu.Lock()
-	alreadyLive := p.endpoint != nil
-	p.mu.Unlock()
-	if alreadyLive {
-		return false, nil
-	}
-
-	reg := api.NewRegistry(p.cfg.RegistryPath)
-	capOn := p.cfg.MaterializedHardCap > 0
-	coldGateOn := p.cfg.ColdStartConcurrency > 0
-	unlock, err := reg.Lock()
-	if err != nil {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: %w", err)
-	}
-	defer api.ReleaseAndJoin(&err, unlock, "reserve materialized LSP backend slot: reservation stands, but could not release the registry lock")
-	if err := reg.Load(); err != nil {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: %w", err)
-	}
-	entry, ok := reg.Get(p.cfg.WorkspaceKey, p.cfg.Language)
-	if !ok {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: registry entry missing for %s/%s", p.cfg.WorkspaceKey, p.cfg.Language)
-	}
-	if !p.runtimeRegistration().Matches(entry) {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: stale runtime registration")
-	}
-	if capOn || coldGateOn {
-		// Count OTHER live LSP rows under the same flock: `active` (Starting|Active)
-		// for the total-materialized hard cap, `startingLive` (Starting only) for the
-		// cold-start-concurrency gate. Both exclude stale rows from crashed daemons
-		// via the port-live self-heal. Because the row stays Starting through indexing
-		// (probation), the cold-start gate bounds the expensive index window.
-		active := 0
-		startingLive := 0
-		for _, e := range reg.LSPEntries() {
-			if e.WorkspaceKey == p.cfg.WorkspaceKey && e.Language == p.cfg.Language {
-				continue
-			}
-			// Predicate 3: only Starting/Active rows contribute to the cap/gate, so
-			// gate the 300ms port dial behind the Lifecycle filter — a Configured /
-			// Failed / Missing row's dial is pure waste that lengthens the workspaces.yaml
-			// flock hold. This bounds the flock hold to (#Starting|Active) × 300ms.
-			if e.Lifecycle != api.LifecycleStarting && e.Lifecycle != api.LifecycleActive {
-				continue
-			}
-			live := e.Port > 0 && materializedSlotPortLiveFn != nil && materializedSlotPortLiveFn(e.Port)
-			if !live {
-				continue
-			}
-			active++
-			if e.Lifecycle == api.LifecycleStarting {
-				startingLive++
-			}
-		}
-		if capOn && active >= p.cfg.MaterializedHardCap {
-			return false, fmt.Errorf("materialized LSP backend cap reached: %d active/starting backends, cap %d",
-				active, p.cfg.MaterializedHardCap)
-		}
-		// Cold-start-concurrency gate: refuse to ENTER the materialize path (no
-		// spawn, no gate) when too many other backends are already warming. The
-		// client retry IS the queue — no in-process waiting, no held connection.
-		// EXCEPTION (F3): skip the gate when this proxy already has its OWN
-		// materialize in flight. A retry after a bounded-wait 503 merely JOINS the
-		// running singleflight (spawns nothing), so refusing it here would starve the
-		// very retry the 503 asked for and keep this backend from ever warming.
-		if coldGateOn && startingLive >= p.cfg.ColdStartConcurrency &&
-			!p.gate.HasActiveFlight(p.inflightKey()) {
-			return false, &coldStartSlotsBusyError{warming: startingLive}
-		}
-	}
-	entry.Lifecycle = api.LifecycleStarting
-	entry.LastError = ""
-	reg.Put(entry)
-	if err := reg.Save(); err != nil {
-		return false, fmt.Errorf("reserve materialized LSP backend slot: %w", err)
-	}
-	return true, nil
 }
 
 func (p *LazyProxy) beginBackendRequest() {
@@ -1943,7 +1881,6 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 		return
 	}
 	var ep MCPEndpoint
-	var gen uint64
 	p.mu.Lock()
 	if p.endpoint == nil ||
 		p.reaping ||
@@ -1957,11 +1894,9 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 	p.reaping = true
 	p.endpoint = nil
 	p.endpointGeneration++
-	// Capture the generation THIS reap bumped so the terminal Configured write
-	// (below) can no-op if a materialize republished an endpoint over our teardown
-	// and bumped the generation again (Edge 1).
-	gen = p.endpointGeneration
-	p.lastWrittenLifecycle = "" // Predicate 2: reset the shadow on the gen bump
+	charge := p.runtimeCharge
+	epoch := p.endpointGeneration
+	p.lastWrittenLifecycle = ""
 	p.warmed = false
 	p.endpointPublishedAt = time.Time{}
 	p.startingSince = time.Time{}
@@ -1970,47 +1905,20 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 
 	_ = ep.Close()
 	p.resetDocRefs()
-	if err := p.cfg.Lifecycle.Stop(); err != nil {
-		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: idle lifecycle stop: %v\n", err)
-		_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed,
-			fmt.Sprintf("idle reaper lifecycle stop: %v", err))
-		p.publishReadinessInvalidation(gen, "failed")
-		p.mu.Lock()
-		p.reaping = false
-		p.mu.Unlock()
-		return
+	stopErr := p.cfg.Lifecycle.Stop()
+	if stopErr != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: idle lifecycle stop: %v\n", stopErr)
+	}
+	if err := p.finishStoppedBackend(charge, epoch, api.LifecycleConfigured, errors.New("idle reaper"), stopErr); err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: idle capacity settlement: %v\n", err)
 	}
 	p.gate.Forget(p.inflightKey())
-	p.publishReadinessInvalidation(gen, "idle")
-	// Edge 1: route the terminal Configured write through the SINGLE authoritative
-	// lifecycle writer (reconcileRegistryLifecycleLocked) under p.mu instead of an
-	// out-of-band PutLifecycle. Post-teardown the derived state is Configured
-	// (endpoint nil, not starting). Two distinct protections replace the old bare
-	// write's stomp exposure:
-	//   - The gen guard: every OTHER generation bumper except LazyProxy.Stop
-	//     refuses while p.reaping is held, so the guard's real production trigger
-	//     is a concurrent proxy Stop() mid-reap — a stale reap's write then no-ops
-	//     instead of resurrecting a Configured row over a torn-down proxy.
-	//   - The reserve race (the bug doc's original stomp: a cold-path reserve's
-	//     flock Starting write landing before this reconcile): the reconcile
-	//     derives Starting from startingSince, so once markStartingReserved has
-	//     run this write preserves Starting instead of stomping it. RESIDUAL: a
-	//     reserve that has written its flock Starting but not yet returned to
-	//     markStartingReserved leaves a microseconds-wide gap where this
-	//     reconcile still derives Configured — narrowed from the old ~Stop()-wide
-	//     window, not fully closed; self-heals at publish-time reconcile.
-	//     The INVERSE hazard — a DEAD flight's stale startingSince making this
-	//     reconcile persist a phantom Starting (bot PR #492 r1 P2) — is closed at
-	//     the flight's terminal moment: publishMaterializedEndpoint's rejection
-	//     branch zeroes the marker before this reconcile can observe it (full
-	//     marker lifecycle: markStartingReserved doc).
-	// Folding it in also keeps the lastWrittenLifecycle shadow consistent with
-	// the registry — the last non-reconcile RUNNING-lifecycle Configured writer is
-	// removed (the pre-concurrency startup seeds in ListenAndServe and the CLI
-	// pre-Bind remain, both gen-0 before Serve). Stop() still precedes the write,
-	// preserving "don't claim Configured until the backend is actually stopped".
+	if stopErr != nil || p.backendUnsettled(stopErr) {
+		p.publishReadinessInvalidation(epoch, "failed")
+	} else {
+		p.publishReadinessInvalidation(epoch, "idle")
+	}
 	p.mu.Lock()
-	p.reconcileRegistryLifecycleLocked(gen)
 	p.reaping = false
 	p.mu.Unlock()
 }
@@ -2026,7 +1934,7 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 //	request IS the wedged one.
 //
 //	Branch B (belt-and-braces, F1): NO endpoint was ever published, but
-//	reserveMaterializedSlot set a Starting row that neither a publish nor a
+//	the owning flight reserved a Starting row that neither a publish nor a
 //	teardown cleared, and no materialize flight is currently running. Left alone
 //	this orphan Starting row would count against every other proxy's cold-start
 //	slots forever. This branch should be unreachable because publication now
@@ -2064,6 +1972,7 @@ func (p *LazyProxy) reapWedgedProbation(now time.Time) {
 		p.endpoint = nil
 		p.endpointGeneration++
 		epoch := p.endpointGeneration
+		charge := p.runtimeCharge
 		p.lastWrittenLifecycle = "" // Predicate 2: reset the shadow on the gen bump
 		p.warmed = false
 		p.endpointPublishedAt = time.Time{}
@@ -2073,7 +1982,7 @@ func (p *LazyProxy) reapWedgedProbation(now time.Time) {
 
 		_ = ep.Close()
 		p.resetDocRefs()
-		p.teardownWedgedLifecycle(fmt.Sprintf("backend never served a first response within %s", p.cfg.ColdStartMaxProbation), epoch)
+		p.teardownWedgedLifecycle(fmt.Sprintf("backend never served a first response within %s", p.cfg.ColdStartMaxProbation), epoch, charge)
 		return
 	}
 	// Branch B — orphan Starting row with no endpoint.
@@ -2115,22 +2024,25 @@ func (p *LazyProxy) reapWedgedProbation(now time.Time) {
 	p.startingSince = time.Time{}
 	p.endpointGeneration++
 	epoch := p.endpointGeneration
+	charge := p.runtimeCharge
 	p.lastWrittenLifecycle = ""
 	p.mu.Unlock()
 	p.resetDocRefs()
-	p.teardownWedgedLifecycle("backend never published an endpoint within "+p.cfg.ColdStartMaxProbation.String(), epoch)
+	p.teardownWedgedLifecycle("backend never published an endpoint within "+p.cfg.ColdStartMaxProbation.String(), epoch, charge)
 }
 
 // teardownWedgedLifecycle is the shared tail of reapWedgedProbation's two
 // branches: best-effort Stop the lifecycle, forget the gate, stamp Failed, and
 // clear the reaping flag.
-func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64) {
-	if err := p.cfg.Lifecycle.Stop(); err != nil {
-		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation watchdog lifecycle stop: %v\n", err)
-		reason = fmt.Sprintf("%s; lifecycle stop: %v", reason, err)
+func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64, charge *api.LSPRuntimeWriter) {
+	stopErr := p.cfg.Lifecycle.Stop()
+	if stopErr != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation watchdog lifecycle stop: %v\n", stopErr)
+	}
+	if err := p.finishStoppedBackend(charge, epoch, api.LifecycleFailed, errors.New(reason), stopErr); err != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation capacity settlement: %v\n", err)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed, reason)
 	p.publishReadinessInvalidation(epoch, "failed")
 	p.mu.Lock()
 	p.reaping = false
@@ -2145,6 +2057,18 @@ func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64) {
 // would permanently disarm the orphan reap. A missing row reads as (false, nil):
 // genuinely nothing to reap (unregistered).
 func (p *LazyProxy) registryRowIsStarting() (bool, error) {
+	p.mu.Lock()
+	charge := p.runtimeCharge
+	p.mu.Unlock()
+	if charge != nil {
+		return charge.IsStarting(context.Background())
+	}
+	if p.cfg.ProjectProxy != nil {
+		return false, nil
+	}
+	if p.cfg.OrdinaryRuntimeWriter != nil {
+		return p.runtimeWriter().IsStarting(context.Background())
+	}
 	reg := api.NewRegistry(p.cfg.RegistryPath)
 	if err := reg.Load(); err != nil {
 		return false, err
@@ -2186,6 +2110,7 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	}
 	p.endpointGeneration++
 	epoch := p.endpointGeneration
+	charge := p.runtimeCharge
 	p.lastWrittenLifecycle = "" // Predicate 2: reset the shadow on the gen bump
 	p.warmed = false
 	p.endpointPublishedAt = time.Time{}
@@ -2201,12 +2126,14 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 	// stop error into the registry message below so it survives where
 	// stderr might not — the LifecycleFailed registry write is the
 	// canonical durable surface for lazy-proxy failure attribution.
-	if stopErr := p.cfg.Lifecycle.Stop(); stopErr != nil {
+	stopErr := p.cfg.Lifecycle.Stop()
+	if stopErr != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: lifecycle stop after failure: %v\n", stopErr)
-		err = fmt.Errorf("%w; lifecycle stop: %w", err, stopErr)
+	}
+	if writeErr := p.finishStoppedBackend(charge, epoch, api.LifecycleFailed, err, stopErr); writeErr != nil {
+		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: backend capacity settlement: %v\n", writeErr)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = p.runtimeWriter().PutLifecycle(api.LifecycleFailed, err.Error())
 	p.publishReadinessInvalidation(epoch, "failed")
 	p.mu.Lock()
 	p.reaping = false
@@ -2225,7 +2152,13 @@ func (p *LazyProxy) onBackendExit(gen uint64) {
 // The debounce state is intentionally process-local: a proxy restart resets
 // lastToolsCallWrite, so the first call after restart always touches the
 // registry (the correct behavior for `status --last-used`).
-func (p *LazyProxy) debounceWriteToolsCallTimestamp() {
+func (p *LazyProxy) debounceWriteToolsCallTimestamp(generation ...uint64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if (len(generation) != 0 && (p.endpoint == nil || p.endpointGeneration != generation[0])) ||
+		(p.cfg.ProjectProxy != nil && p.runtimeCharge == nil) {
+		return
+	}
 	p.debounceMu.Lock()
 	now := time.Now()
 	due := now.Sub(p.lastToolsCallWrite) >= p.cfg.ToolsCallDebounce
@@ -2241,7 +2174,7 @@ func (p *LazyProxy) debounceWriteToolsCallTimestamp() {
 	// state; a tools/call timestamp refresh must not be a second Active-writer
 	// (which could otherwise overwrite a concurrent Failed on a dying backend).
 	// PutLastToolsCallAt preserves Lifecycle + LastError.
-	_ = p.runtimeWriter().PutLastToolsCallAt(now.UTC())
+	_ = p.runtimeWriterLocked().PutLastToolsCallAt(now.UTC())
 }
 
 // --- helpers ---------------------------------------------------------------
@@ -2251,9 +2184,10 @@ func (p *LazyProxy) debounceWriteToolsCallTimestamp() {
 // for missing-binary so status / CLI can distinguish it from generic
 // internal errors without parsing message text.
 const (
-	rpcErrParseError    = -32700
-	rpcErrInternalError = -32603
-	rpcErrMissingBinary = -32010
+	rpcErrParseError     = -32700
+	rpcErrMethodNotFound = -32601
+	rpcErrInternalError  = -32603
+	rpcErrMissingBinary  = -32010
 )
 
 func writeJSON(w http.ResponseWriter, body []byte) {

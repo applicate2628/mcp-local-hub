@@ -25,6 +25,102 @@ type originalMemberHeld struct {
 	borrowed bool
 }
 
+type originalJobMemberImageState string
+
+const (
+	originalJobMemberImageUnknown originalJobMemberImageState = "unknown"
+	originalJobMemberImageLive    originalJobMemberImageState = "live"
+	originalJobMemberImageExited  originalJobMemberImageState = "exited"
+)
+
+type originalJobMemberImageRefusal struct {
+	state originalJobMemberImageState
+	cause error
+}
+
+func (e *originalJobMemberImageRefusal) Error() string {
+	return fmt.Sprintf("same held original Job member status %s after image access denied: %v", e.state, e.cause)
+}
+
+func (e *originalJobMemberImageRefusal) Unwrap() error { return e.cause }
+
+// OriginalJobMemberImageFailure reports the process role and any recorded
+// same-handle wait state from one unambiguous image failure. Empty values
+// mean the corresponding evidence is unavailable. It performs no native read.
+func OriginalJobMemberImageFailure(err error, originalRootPID int) (role, heldState string) {
+	var image *pidObservationError
+	ambiguous := false
+	var visit func(error, originalJobMemberImageState)
+	visit = func(err error, state originalJobMemberImageState) {
+		if ambiguous {
+			return
+		}
+		switch failure := err.(type) {
+		case *originalJobMemberImageRefusal:
+			if failure != nil {
+				visit(failure.cause, failure.state)
+			}
+		case *pidObservationError:
+			if failure == nil {
+				return
+			}
+			if failure.stage == pidObservationImage {
+				ambiguous = image != nil
+				image, heldState = failure, string(state)
+			}
+			visit(failure.Unwrap(), state)
+		case interface{ Unwrap() []error }:
+			for _, cause := range failure.Unwrap() {
+				visit(cause, state)
+			}
+		case interface{ Unwrap() error }:
+			visit(failure.Unwrap(), state)
+		}
+	}
+	visit(err, "")
+	if ambiguous || image == nil {
+		return "", ""
+	}
+	if originalRootPID <= 0 || image.imagePID <= 0 {
+		return "", heldState
+	}
+	if image.imagePID == originalRootPID {
+		return "root", heldState
+	}
+	return "non-root", heldState
+}
+
+func classifyOriginalJobMemberImageRefusal(ctx context.Context, pid uint32, held *originalMemberHeld, wait func(windows.Handle) (uint32, error), cause error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return errors.Join(cause, ctxErr)
+	}
+	if held == nil || held.borrowed || held.handle == 0 || held.handle == windows.InvalidHandle || pid == 0 || wait == nil {
+		return cause
+	}
+	// The first held identity read wraps the typed observation once. Identity
+	// verification returns it directly. A joined failure has no such identity.
+	image, ok := cause.(*pidObservationError)
+	if !ok {
+		image, ok = errors.Unwrap(cause).(*pidObservationError)
+	}
+	if !ok || image == nil || image.imagePID != int(pid) || image.stage != pidObservationImage || !image.hasCode || image.code != uint32(windows.ERROR_ACCESS_DENIED) {
+		return cause
+	}
+	status, waitErr := wait(held.handle)
+	state := originalJobMemberImageUnknown
+	if ctxErr := ctx.Err(); waitErr != nil || ctxErr != nil {
+		cause = errors.Join(cause, waitErr, ctxErr)
+	} else {
+		switch status {
+		case uint32(windows.WAIT_TIMEOUT):
+			state = originalJobMemberImageLive
+		case windows.WAIT_OBJECT_0:
+			state = originalJobMemberImageExited
+		}
+	}
+	return &originalJobMemberImageRefusal{state: state, cause: cause}
+}
+
 func installOriginalMemberSource(job *Job, binding func() (originalMemberRootBinding, error)) (*originalMemberSource, error) {
 	if job == nil || binding == nil {
 		return nil, errors.New("original creator/Job binding required")
@@ -50,7 +146,7 @@ func installOriginalMemberSource(job *Job, binding func() (originalMemberRootBin
 		return acquireOriginalJobMemberHandles(ctx, binding, o, readOriginalJobMember)
 	}
 	source.revalidate = func(ctx context.Context, o *OriginalJobMemberObservation, pid uint32) error {
-		return revalidateOriginalJobMemberHandles(ctx, binding, o, pid)
+		return revalidateOriginalJobMemberHandles(ctx, binding, o, pid, readOriginalJobMember)
 	}
 	return source, nil
 }
@@ -172,7 +268,8 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 				return errors.New("successful member query has no original handle")
 			}
 		}
-		r := &originalMemberResource{view: OriginalJobMemberResourceV1{PID: pid, BorrowedOriginal: borrowed, Acquired: true}, native: &originalMemberHeld{handle: handle, borrowed: borrowed}}
+		held := &originalMemberHeld{handle: handle, borrowed: borrowed}
+		r := &originalMemberResource{view: OriginalJobMemberResourceV1{PID: pid, BorrowedOriginal: borrowed, Acquired: true}, native: held}
 		if !borrowed {
 			owned := handle
 			r.close = func() error { return ops.closeProcess(owned) }
@@ -180,27 +277,15 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 		o.resources = append(o.resources, r)
 		row, err := read(ctx, root, pid, handle)
 		if err != nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return errors.Join(err, ctxErr)
-			}
-			// The first held identity read wraps the typed observation once;
-			// verification returns it directly. A joined failure is not an
-			// image refusal alone. Never reopen a PID or repeat the query.
-			image, ok := err.(*pidObservationError)
-			if !ok {
-				image, ok = errors.Unwrap(err).(*pidObservationError)
-			}
-			if borrowed || !ok || image == nil || image.imagePID != int(pid) || image.stage != pidObservationImage || !image.hasCode || image.code != uint32(windows.ERROR_ACCESS_DENIED) {
+			err = classifyOriginalJobMemberImageRefusal(ctx, pid, held, ops.wait, err)
+			refusal, ok := err.(*originalJobMemberImageRefusal)
+			if !ok || refusal.state != originalJobMemberImageExited {
 				return err
-			}
-			wait, waitErr := ops.wait(handle)
-			if waitErr != nil || wait != windows.WAIT_OBJECT_0 || ctx.Err() != nil {
-				return errors.Join(err, waitErr, ctx.Err())
 			}
 			departed, identityErr = pid, err
 			break
 		}
-		r.native.(*originalMemberHeld).row = row
+		held.row = row
 		o.view.Rows = append(o.view.Rows, row)
 		o.view.Resources = append(o.view.Resources, r.view)
 	}
@@ -248,7 +333,9 @@ func sameOriginalMemberPIDs(a, b []uint32) bool {
 	return true
 }
 
-func revalidateOriginalJobMemberHandles(ctx context.Context, binding func() (originalMemberRootBinding, error), o *OriginalJobMemberObservation, pid uint32) error {
+func revalidateOriginalJobMemberHandles(ctx context.Context, binding func() (originalMemberRootBinding, error), o *OriginalJobMemberObservation, pid uint32,
+	read func(context.Context, originalMemberRootBinding, uint32, windows.Handle) (OriginalJobMemberRowV1, error),
+) error {
 	root, err := binding()
 	if err != nil {
 		return err
@@ -261,6 +348,7 @@ func revalidateOriginalJobMemberHandles(ctx context.Context, binding func() (ori
 		return errors.New("original Job accounting changed")
 	}
 	matched := pid == 0
+	ops := root.job.terminationOperations()
 	for i, r := range o.resources {
 		if list.PIDs[i] != r.view.PID {
 			return errors.New("original Job member set changed")
@@ -269,9 +357,9 @@ func revalidateOriginalJobMemberHandles(ctx context.Context, binding func() (ori
 		if !ok || held.handle == 0 {
 			return errors.New("original held member binding missing")
 		}
-		row, err := readOriginalJobMember(ctx, root, r.view.PID, held.handle)
+		row, err := read(ctx, root, r.view.PID, held.handle)
 		if err != nil {
-			return err
+			return classifyOriginalJobMemberImageRefusal(ctx, r.view.PID, held, ops.wait, err)
 		}
 		if row != held.row {
 			return errors.New("same held original member identity changed")

@@ -3,6 +3,7 @@ package daemon
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -33,9 +34,12 @@ func TestLazyProxyRegistrationSuccessor(t *testing.T) {
 
 	reserve := func(t *testing.T, p *LazyProxy) {
 		t.Helper()
-		ok, err := p.reserveMaterializedSlot()
-		if ok || err == nil {
-			t.Errorf("reserveMaterializedSlot: reserved=%t, error present=%t; want false, true", ok, err != nil)
+		ep, generation, err := p.ensureMaterialized(t.Context())
+		if ep != nil {
+			p.endBackendRequest()
+		}
+		if ep != nil || generation != 0 || !errors.Is(err, api.ErrLSPRuntimeStale) {
+			t.Errorf("ensureMaterialized: endpoint=%T generation=%d err=%v, want stale registration refusal", ep, generation, err)
 		}
 	}
 

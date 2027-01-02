@@ -54,6 +54,7 @@ import (
 	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/api/serena_routing"
 	"mcp-local-hub/internal/config"
+	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/mcproute"
 )
 
@@ -232,6 +233,14 @@ func buildRouteServer(cmd *cobra.Command, port int) (*mcproute.WorkspaceRoutes, 
 		// Read-only wiring (F1): nils AutoRegisterFn — see
 		// mcproute.WorkspaceRoutes.SetLSPRouterReadOnly's doc comment and the file header.
 		s.SetLSPRouterReadOnly(lspResolver, lspSessions, m.Languages)
+		s.SetLSPProjectDemand(routeProjectDemand)
+		s.SetLSPProjectEnrollment(func(ctx context.Context, in api.ProjectDemandEnrollment) (func(context.Context) error, error) {
+			launch, err := routeProjectDemandLaunch()
+			if err != nil {
+				return nil, err
+			}
+			return api.AcquireRouteProjectEnrollment(ctx, launch, in)
+		})
 		stores.lsp = lspSessions
 	}
 	return s, stores, nil
@@ -251,8 +260,8 @@ func buildRouteServer(cmd *cobra.Command, port int) (*mcproute.WorkspaceRoutes, 
 // test can drive a real sweep to completion instead of waiting an hour. ONE
 // ttl covers both routers because they age on one shared idle clock
 // (serena_routing.DefaultSessionTTL == lsp_routing.DefaultSessionTTL ==
-// daemonSessionTTL == 24h) — the same single-ttl shape runSessionCleanupTicker
-// already uses for the sticky router and the server-owned stores.
+// daemonSessionTTL == 24h). The LSP ticker also releases idle project
+// consumers on the backend idle window while retaining their MCP sessions.
 func runRouteSessionExpiry(ctx context.Context, s *mcproute.WorkspaceRoutes, stores *routeSessionStores, interval, ttl time.Duration) {
 	if stores == nil {
 		return
@@ -261,7 +270,7 @@ func runRouteSessionExpiry(ctx context.Context, s *mcproute.WorkspaceRoutes, sto
 		go runSessionCleanupTicker(ctx, s, stores.serena, interval, ttl)
 	}
 	if stores.lsp != nil {
-		go runLSPSessionCleanupTicker(ctx, stores.lsp, interval, ttl)
+		go runLSPSessionCleanupTicker(ctx, stores.lsp, min(interval, daemon.DefaultLSPIdleBackendCheckEvery), ttl, daemon.DefaultLSPIdleBackendTTL)
 	}
 }
 
@@ -279,6 +288,8 @@ func runRoute(ctx context.Context, cmd *cobra.Command, port int) error {
 		_ = ln.Close()
 		return err
 	}
+
+	defer s.CloseLSPProjectDemand()
 
 	// Expire this process's OWN session maps. Without it a long-lived,
 	// always-on route daemon grows one binding per MCP session forever — the

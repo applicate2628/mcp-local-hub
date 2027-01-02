@@ -1370,7 +1370,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			lspResolver := lsp_routing.NewWorkspaceResolverWithObserver(registryObserver, m.Languages)
 			lspSessions := lsp_routing.NewSessionRouter()
 			s.SetLSPRouterProduction(lspResolver, lspSessions, m.Languages)
-			go runLSPSessionCleanupTicker(ctx, lspSessions, sessionCleanupInterval, lsp_routing.DefaultSessionTTL)
+			go runLSPSessionCleanupTicker(ctx, lspSessions, sessionCleanupInterval, lsp_routing.DefaultSessionTTL, 0)
 		}
 		// Phase 5 (bot PR #253 finding 1): wire the one-time supervisor
 		// cutover the auto-register-on-miss path runs when introducing the
@@ -1757,8 +1757,9 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 	return nil
 }
 
-// sessionCleanupInterval is the cadence of every MCP session-expiry sweep in
-// this process family (serena + LSP, GUI + standalone route daemon).
+// sessionCleanupInterval is the base cadence of MCP session-expiry sweeps
+// (serena + LSP, GUI + standalone route daemon). Route LSP can tick earlier
+// to release idle project consumers.
 //
 // Single-owned because the route daemon became a THIRD driver of these same
 // sweeps (codex bot PR #588 — see runRouteSessionExpiry): three copies of a
@@ -1830,7 +1831,7 @@ func runSerenaBackendLossReconcileTicker(ctx context.Context, s *mcproute.Worksp
 	}
 }
 
-func runLSPSessionCleanupTicker(ctx context.Context, sessions *lsp_routing.SessionRouter, interval, ttl time.Duration) {
+func runLSPSessionCleanupTicker(ctx context.Context, sessions *lsp_routing.SessionRouter, interval, ttl, projectConsumerIdle time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -1839,6 +1840,9 @@ func runLSPSessionCleanupTicker(ctx context.Context, sessions *lsp_routing.Sessi
 			return
 		case now := <-ticker.C:
 			_ = sessions.CleanupWithTTL(now, ttl)
+			if projectConsumerIdle > 0 {
+				sessions.ReleaseIdleProjectConsumers(now, projectConsumerIdle)
+			}
 		}
 	}
 }

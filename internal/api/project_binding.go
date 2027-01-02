@@ -15,6 +15,10 @@ type projectBindingError string
 
 func (e projectBindingError) Error() string { return string(e) }
 
+// ErrProjectOriginAlias marks a registered alias whose physical directory
+// could not be verified.
+var ErrProjectOriginAlias = errors.New("cannot verify the registered project directory alias; register its physical directory")
+
 const (
 	errProjectBindingSelector            projectBindingError = "invalid project binding selector"
 	errProjectBindingRoot                projectBindingError = "project binding root unavailable"

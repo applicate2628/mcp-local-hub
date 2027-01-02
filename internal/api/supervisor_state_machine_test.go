@@ -163,3 +163,67 @@ func TestStateMachineInvariant_TimerDueSpawnsOnlyFromBackoffWaiting(t *testing.T
 		t.Errorf("EvTimerDue from StBackoffWaiting at Failures=10 spawned (side=%q); want StQuarantined", side)
 	}
 }
+
+func TestStateMachineDormantProjectSuppressesNewWork(t *testing.T) {
+	cases := []struct {
+		state   SMState
+		event   SMEvent
+		want    SMState
+		side    string
+		persist bool
+		matched bool
+	}{
+		{StIdle, EvStart, StIdle, "project demand suppresses spawn", false, true},
+		{StIdle, EvIntentUpdate, StIdle, "project demand suppresses spawn", false, true},
+		{StIdle, EvManualRestart, StIdle, "project demand suppresses restart", false, true},
+		{StSpawning, EvChildExit, StIdle, "clear queued_action", true, true},
+		{StRunning, EvChildExit, StIdle, "clear queued_action", true, true},
+		{StRunning, EvManualRestart, StRunning, "project demand suppresses restart", false, true},
+		{StExiting, EvChildExit, StIdle, "clear queued_action", true, true},
+		{StExiting, EvIntentUpdate, StExiting, "clear queued_action", true, true},
+		{StExiting, EvManualRestart, StExiting, "", false, false},
+		{StBackoffWaiting, EvTimerDue, StIdle, "cancel timer, clear queued_action", true, true},
+		{StBackoffWaiting, EvIntentUpdate, StIdle, "cancel timer, clear queued_action", true, true},
+		{StBackoffWaiting, EvManualRestart, StIdle, "cancel timer, clear queued_action", true, true},
+		{StQuarantined, EvIntentUpdate, StQuarantined, "", false, false},
+		{StQuarantined, EvManualRestart, StQuarantined, "", false, false},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.state)+"/"+string(tc.event), func(t *testing.T) {
+			ctx := SMContext{IntentDesired: "running", ProjectDormant: true, QueuedAction: "respawn"}
+			got, side, persist, matched := Transition(tc.state, tc.event, ctx)
+			if got != tc.want || side != tc.side || persist != tc.persist || matched != tc.matched {
+				t.Fatalf("got (%s, %q, %v, %v), want (%s, %q, %v, %v)",
+					got, side, persist, matched, tc.want, tc.side, tc.persist, tc.matched)
+			}
+		})
+	}
+}
+
+func TestStateMachineDormantProjectSettlesInFlightWork(t *testing.T) {
+	cases := []struct {
+		state SMState
+		event SMEvent
+		ctx   SMContext
+		want  SMState
+		side  string
+	}{
+		{StIdle, EvManualRestart, SMContext{IntentDesired: "stopped"}, StIdle, "RESTART_REFUSED_INTENT_STOPPED"},
+		{StSpawning, EvHealthOK, SMContext{IntentDesired: "running"}, StRunning, ""},
+		{StSpawning, EvIntentUpdate, SMContext{IntentDesired: "stopped"}, StSpawning, "set queued_action=stop"},
+		{StSpawning, EvHealthOK, SMContext{QueuedAction: "stop"}, StExiting, "issue terminate, queued_action=none"},
+		{StRunning, EvIntentUpdate, SMContext{IntentDesired: "stopped"}, StExiting, "issue terminate, queued_action=none"},
+		{StRunning, EvRequestGraceful, SMContext{GracefulInProgress: true}, StExiting, "issue terminate, queued_action=none"},
+		{StExiting, EvChildExit, SMContext{GracefulInProgress: true, QueuedAction: "respawn"}, StIdle, "drain wins (graceful-exit suppresses respawn)"},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.state)+"/"+string(tc.event), func(t *testing.T) {
+			ctx := tc.ctx
+			ctx.ProjectDormant = true
+			got, side, _, matched := Transition(tc.state, tc.event, ctx)
+			if got != tc.want || side != tc.side || !matched {
+				t.Fatalf("got (%s, %q, %v), want (%s, %q, true)", got, side, matched, tc.want, tc.side)
+			}
+		})
+	}
+}

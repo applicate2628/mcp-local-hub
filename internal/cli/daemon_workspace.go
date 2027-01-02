@@ -60,11 +60,41 @@ reads the registry to confirm the tuple is registered and the manifest to
 construct the backend lifecycle. Human invocation is not supported.`,
 		Hidden: true,
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
+			ordinaryLaunch, ordinaryErr := takeOrdinaryLSPRuntimeLaunch()
+			projectLaunch, err := takeWorkspaceProxyLaunch(cmd.Flags().Changed("registry"))
+			if err := errors.Join(ordinaryErr, err); err != nil {
+				return err
+			}
+			if ordinaryLaunch != nil && projectLaunch != nil {
+				return errors.New("workspace proxy cannot combine ordinary and automatic creator bindings")
+			}
 			if portFlag <= 0 {
 				return fmt.Errorf("--port is required and must be > 0")
 			}
 			if workspaceFlag == "" || languageFlag == "" {
 				return fmt.Errorf("--workspace and --language are required")
+			}
+			var ordinaryRuntime *ordinaryLSPRuntimeLaunch
+			var ordinaryStartedAt time.Time
+			if ordinaryLaunch != nil {
+				proof, err := api.ConfirmOrdinaryLSPProxyLaunch(cmd.Context(), *ordinaryLaunch)
+				if err != nil {
+					return err
+				}
+				pid := os.Getpid()
+				startedAt, ok := process.ProcessStartTime(pid)
+				if !ok || proof.ProxyPID != pid || proof.ProxyStartedAt != startedAt.UTC().Format(time.RFC3339Nano) ||
+					proof.Language != languageFlag || proof.Port != portFlag {
+					return errOrdinaryLSPRuntimeLaunch
+				}
+				ordinaryStartedAt = startedAt
+				ordinaryRuntime = &ordinaryLSPRuntimeLaunch{
+					RegistryPath: proof.RegistryPath, Workspace: proof.Workspace, Selector: proof.Selector,
+					Registration: api.LSPRuntimeRegistration{
+						WorkspaceKey: proof.WorkspaceKey, Language: proof.Language,
+						RegistrationID: proof.RegistrationID, Port: proof.Port,
+					},
+				}
 			}
 			if serverFlag == "" {
 				serverFlag = "mcp-language-server"
@@ -112,16 +142,22 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			if err != nil {
 				return fmt.Errorf("canonical workspace path: %w", err)
 			}
+			if ordinaryRuntime != nil && !samePath(ordinaryRuntime.Workspace, canonical) {
+				return errOrdinaryLSPRuntimeLaunch
+			}
 			wsKey := api.WorkspaceKey(canonical)
 			// Legacy key for one-shot migration of registry rows
 			// created before EvalSymlinks-based canonicalization
 			// landed. Computed up-front so the registry-load fallback
 			// below has it without re-reading the filesystem.
-			legacyCanonical, err := api.CanonicalWorkspacePathLegacyCompat(workspaceFlag)
-			if err != nil {
-				return fmt.Errorf("legacy canonical workspace path: %w", err)
+			var legacyWSKey string
+			if projectLaunch == nil {
+				legacyCanonical, err := api.CanonicalWorkspacePathLegacyCompat(workspaceFlag)
+				if err != nil {
+					return fmt.Errorf("legacy canonical workspace path: %w", err)
+				}
+				legacyWSKey = api.WorkspaceKey(legacyCanonical)
 			}
-			legacyWSKey := api.WorkspaceKey(legacyCanonical)
 			// Refine to the canonical lsp-<wsKey>-<lang>.log path now
 			// that wsKey is known; subsequent failures (registry, bind,
 			// manifest, …) land in the same file the proxy itself
@@ -134,103 +170,121 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			logPath = filepath.Join(logBaseDir(),
 				fmt.Sprintf("lsp-%s-%s.log", wsKey, languageFlag))
 			daemonLabel = "lsp-" + wsKey + "-" + languageFlag
-
-			regPath := registryOverride
-			if regPath == "" {
-				regPath, err = api.DefaultRegistryPath()
-				if err != nil {
-					return fmt.Errorf("registry path: %w", err)
-				}
-			}
-			reg := api.NewRegistry(regPath)
-			// Acquire the registry flock BEFORE the existence check and hold
-			// it through Bind so `mcphub unregister` can't race us out of
-			// the registry between check and listener.Bind. Once Bind returns
-			// the port is actually listening, so a post-unlock unregister's
-			// kill-by-port will find and terminate the proxy.
-			unlock, err := reg.Lock()
-			if err != nil {
-				return fmt.Errorf("registry lock: %w", err)
-			}
-			var releaseErr error
-			releaseUnlock := func() error {
-				if unlock != nil {
-					if unlockErr := unlock(); unlockErr != nil {
-						releaseErr = errors.Join(releaseErr, unlockErr)
-					}
-					unlock = nil
-				}
-				return releaseErr
-			}
+			sigCh := make(chan os.Signal, 1)
+			defer signal.Stop(sigCh)
+			var proxy *daemon.LazyProxy
 			defer func() {
-				if unlock != nil {
-					if deferredReleaseErr := releaseUnlock(); deferredReleaseErr != nil {
-						err = errors.Join(err, fmt.Errorf("workspace proxy %s/%s: could not release the registry lock: %w", wsKey, languageFlag, deferredReleaseErr))
-					}
+				if proxy != nil {
+					err = finishWorkspaceProxy(proxy.Stop, err, logPath, daemonLabel)
 				}
 			}()
-			if err := reg.Load(); err != nil {
-				return fmt.Errorf("load registry: %w", err)
-			}
-			entry, ok := reg.Get(wsKey, languageFlag)
-			activeWSKey := wsKey
-			if !ok && legacyWSKey != wsKey {
-				entry, ok = reg.Get(legacyWSKey, languageFlag)
-				if ok {
-					activeWSKey = legacyWSKey
-					// Re-refine logPath/daemonLabel so the proxy
-					// and the cli agree on the same log file. A
-					// proxy launched by a scheduler task created
-					// under the legacy key writes to the legacy
-					// filename; without this re-refine, our own
-					// error logging would split into the new-key
-					// filename and the operator would miss them.
-					logPath = filepath.Join(logBaseDir(),
-						fmt.Sprintf("lsp-%s-%s.log", activeWSKey, languageFlag))
-					daemonLabel = "lsp-" + activeWSKey + "-" + languageFlag
+
+			var entry api.WorkspaceEntry
+			var releaseUnlock func() error
+			regPath := registryOverride
+			if projectLaunch == nil {
+				if regPath == "" {
+					regPath, err = api.DefaultRegistryPath()
+					if err != nil {
+						return fmt.Errorf("registry path: %w", err)
+					}
 				}
-			}
-			if !ok {
-				return fmt.Errorf("not registered: workspace %s language %s (key %s)",
-					canonical, languageFlag, wsKey)
-			}
-			// Scheduler task args and the registry are two sources of truth
-			// that can drift (stale task XML, manual edits, partial recovery).
-			// If --port mismatches entry.Port, coming up anyway would bind a
-			// port clients and status-metadata don't expect, producing a
-			// silently-broken registration that still looks healthy in
-			// `mcphub workspaces`.
-			//
-			// FIX-3 (P1-2 root): distinguish a STALE REGISTRY ROW from a genuine
-			// mis-registration. When supervisor-intent (the authority the supervisor
-			// spawns this proxy FROM) agrees with our --port and ONLY the registry row
-			// disagrees, the divergence is the ephemeral-collision self-heal's
-			// crash/double-fault residue (registry=newPort / intent=oldPort, or the
-			// inverse). Returning a plain exit-1 there BRICKS the LSP daemon forever —
-			// the self-heal keys on exit-3, so it never re-drives, and the crash loop
-			// marches to quarantine → parole → same exit-1 → re-quarantine. Classify it
-			// as bind-refused-equivalent (exit-3) so the supervisor reallocates a fresh
-			// pool port and rewrites BOTH stores consistently. A genuine mis-registration
-			// (our --port itself is stale relative to intent, or intent has no matching
-			// descriptor) keeps the original fail-closed exit-1 ("run mcphub register")
-			// so it is never swept into a self-heal loop.
-			if entry.Port != portFlag {
-				var intent *api.SupervisorIntentFile
-				if ip, perr := api.ResolveSupervisorIntentPathForProxy(); perr == nil {
-					// nil on any read error → classify falls back to exit-1 (fail-closed).
-					intent, _ = api.ReadSupervisorIntent(ip)
+				if ordinaryRuntime != nil && !samePath(ordinaryRuntime.RegistryPath, regPath) {
+					return errOrdinaryLSPRuntimeLaunch
 				}
-				return classifyLSPPortMismatch(intent, workspaceFlag, languageFlag, portFlag, entry.Port, activeWSKey)
-			}
-			// Re-assert Configured lifecycle on startup using the already-
-			// loaded Registry (no new flock acquisition — we hold it).
-			// Bind does the same thing via PutLifecycle would deadlock
-			// the outer flock on Windows' non-reentrant LockFileEx.
-			entry.Lifecycle = api.LifecycleConfigured
-			entry.LastError = ""
-			reg.Put(entry)
-			if err := reg.Save(); err != nil {
-				return fmt.Errorf("persist configured state: %w", err)
+				reg := api.NewRegistry(regPath)
+				// Acquire the registry flock BEFORE the existence check and hold
+				// it through Bind so `mcphub unregister` can't race us out of
+				// the registry between check and listener.Bind. Once Bind returns
+				// the port is actually listening, so a post-unlock unregister's
+				// kill-by-port will find and terminate the proxy.
+				unlock, err := reg.Lock()
+				if err != nil {
+					return fmt.Errorf("registry lock: %w", err)
+				}
+				var releaseErr error
+				releaseUnlock = func() error {
+					if unlock != nil {
+						if unlockErr := unlock(); unlockErr != nil {
+							releaseErr = errors.Join(releaseErr, unlockErr)
+						}
+						unlock = nil
+					}
+					return releaseErr
+				}
+				defer func() {
+					if unlock != nil {
+						if deferredReleaseErr := releaseUnlock(); deferredReleaseErr != nil {
+							err = errors.Join(err, fmt.Errorf("workspace proxy %s/%s: could not release the registry lock: %w", wsKey, languageFlag, deferredReleaseErr))
+						}
+					}
+				}()
+				if err := reg.Load(); err != nil {
+					return fmt.Errorf("load registry: %w", err)
+				}
+				var ok bool
+				entry, ok = reg.Get(wsKey, languageFlag)
+				activeWSKey := wsKey
+				if !ok && legacyWSKey != wsKey {
+					entry, ok = reg.Get(legacyWSKey, languageFlag)
+					if ok {
+						activeWSKey = legacyWSKey
+						// Re-refine logPath/daemonLabel so the proxy
+						// and the cli agree on the same log file. A
+						// proxy launched by a scheduler task created
+						// under the legacy key writes to the legacy
+						// filename; without this re-refine, our own
+						// error logging would split into the new-key
+						// filename and the operator would miss them.
+						logPath = filepath.Join(logBaseDir(),
+							fmt.Sprintf("lsp-%s-%s.log", activeWSKey, languageFlag))
+						daemonLabel = "lsp-" + activeWSKey + "-" + languageFlag
+					}
+				}
+				if !ok {
+					return fmt.Errorf("not registered: workspace %s language %s (key %s)",
+						canonical, languageFlag, wsKey)
+				}
+				if ordinaryRuntime != nil {
+					if err := ordinaryRuntime.matches(regPath, canonical, entry); err != nil {
+						return err
+					}
+				}
+				// Scheduler task args and the registry are two sources of truth
+				// that can drift (stale task XML, manual edits, partial recovery).
+				// If --port mismatches entry.Port, coming up anyway would bind a
+				// port clients and status-metadata don't expect, producing a
+				// silently-broken registration that still looks healthy in
+				// `mcphub workspaces`.
+				//
+				// FIX-3 (P1-2 root): distinguish a STALE REGISTRY ROW from a genuine
+				// mis-registration. When supervisor-intent (the authority the supervisor
+				// spawns this proxy FROM) agrees with our --port and ONLY the registry row
+				// disagrees, the divergence is the ephemeral-collision self-heal's
+				// crash/double-fault residue (registry=newPort / intent=oldPort, or the
+				// inverse). Returning a plain exit-1 there BRICKS the LSP daemon forever —
+				// the self-heal keys on exit-3, so it never re-drives, and the crash loop
+				// marches to quarantine → parole → same exit-1 → re-quarantine. Classify it
+				// as bind-refused-equivalent (exit-3) so the supervisor reallocates a fresh
+				// pool port and rewrites BOTH stores consistently. A genuine mis-registration
+				// (our --port itself is stale relative to intent, or intent has no matching
+				// descriptor) keeps the original fail-closed exit-1 ("run mcphub register")
+				// so it is never swept into a self-heal loop.
+				if entry.Port != portFlag {
+					if err := reg.CheckLSPProxyStartupLocked(entry); err != nil {
+						return fmt.Errorf("admit workspace proxy startup: %w", err)
+					}
+					var intent *api.SupervisorIntentFile
+					if ip, perr := api.ResolveSupervisorIntentPathForProxy(); perr == nil {
+						// nil on any read error → classify falls back to exit-1 (fail-closed).
+						intent, _ = api.ReadSupervisorIntent(ip)
+					}
+					return classifyLSPPortMismatch(intent, workspaceFlag, languageFlag, portFlag, entry.Port, activeWSKey)
+				}
+				entry, err = reg.AdmitLSPProxyStartupLocked(entry)
+				if err != nil {
+					return fmt.Errorf("admit workspace proxy startup: %w", err)
+				}
 			}
 
 			// Load the manifest from the embedded FS and locate the language spec.
@@ -254,67 +308,83 @@ construct the backend lifecycle. Human invocation is not supported.`,
 				return fmt.Errorf("manifest %s lacks language %q", serverFlag, languageFlag)
 			}
 
-			// Reuse the canonical logPath (refined above to
-			// lsp-<wsKey>-<lang>.log after canonicalization) so the
-			// backend's child stdout/stderr and any pre-Serve
-			// mcphub-side diagnostic land in the same file. Two log
-			// files for one daemon would split the log dropdown in
-			// the GUI and confuse "where did the failure go?"
-			// debugging.
-			lc := buildWorkspaceBackendLifecycle(spec, canonical, languageFlag, logPath)
-			if lc == nil {
-				return fmt.Errorf("unsupported backend %q for language %q", spec.Backend, languageFlag)
-			}
-			wrapperPID := os.Getpid()
-			wrapperStartedAt, ok := process.ProcessStartTime(wrapperPID)
-			if !ok {
-				return fmt.Errorf("resolve workspace proxy kernel start time for readiness")
-			}
 			readinessFatalCh := make(chan error, 1)
 
-			proxy := daemon.NewLazyProxy(daemon.LazyProxyConfig{
-				WorkspaceKey:          activeWSKey,
-				WorkspacePath:         canonical,
-				ProjectSelector:       entry.ProjectSelector,
-				LSPRegistrationID:     entry.LSPRegistrationID,
-				Language:              languageFlag,
-				BackendKind:           spec.Backend,
-				Port:                  portFlag,
-				Lifecycle:             lc,
-				RegistryPath:          regPath,
-				MaterializedHardCap:   hardCapFlag,
-				IdleBackendTTL:        idleTTLFlag,
-				IdleBackendCheckEvery: 0,
-				Readiness: daemon.LazyProxyReadinessConfig{
-					TaskName: entry.TaskName, WrapperPID: wrapperPID,
-					WrapperStartedAt: wrapperStartedAt,
-					Commit:           api.DialSupervisorIPCCommitLazyProxyReadiness,
-					Fatal:            readinessFatalCh,
-				},
-			})
-
-			// SIGINT / SIGTERM triggers graceful shutdown. Bound to a fresh
-			// channel rather than cmd.Context() so the goroutine captures
-			// the specific signals without re-running anything on ctx cancel.
-			sigCh := make(chan os.Signal, 1)
-			signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-			defer signal.Stop(sigCh)
-
-			// Bind under the still-held registry lock so unregister cannot
-			// remove our row between the Get check above and the port being
-			// actually listening. Once the listener is bound, it is safe to
-			// release the lock — a subsequent unregister's kill-by-port will
-			// find the listening socket and terminate us.
-			if err := proxy.Bind(); err != nil {
-				// Bind refused because a foreign process holds this pool port
-				// (WSAEADDRINUSE/WSAEACCES) → exit exitBindRefused so the
-				// supervisor's ephemeral-collision self-heal reallocates a fresh
-				// pool port instead of crash-looping to quarantine. Any other
-				// bind failure keeps the existing cobra exit-1 (genuine crash).
-				return bindRefusedExit(fmt.Errorf("bind proxy: %w", err))
+			// Both registry owners hold their admission lock through Bind.
+			bind := func(row api.WorkspaceEntry, path string, project *api.ProjectProxyBootstrapV1) error {
+				cfg := daemon.LazyProxyConfig{
+					WorkspaceKey:        row.WorkspaceKey,
+					WorkspacePath:       canonical,
+					ProjectSelector:     row.ProjectSelector,
+					LSPRegistrationID:   row.LSPRegistrationID,
+					Language:            languageFlag,
+					BackendKind:         spec.Backend,
+					Port:                portFlag,
+					RegistryPath:        path,
+					MaterializedHardCap: hardCapFlag,
+					IdleBackendTTL:      idleTTLFlag,
+					ProjectProxy:        project,
+				}
+				if project != nil {
+					launch := *projectLaunch
+					cfg.RedeemProjectOperation = func(ctx context.Context, grant api.ProjectOperationGrant) error {
+						return api.RedeemProjectOperation(ctx, launch, grant)
+					}
+					cfg.CheckProjectOperationCreate = func(ctx context.Context) error {
+						return api.CheckProjectOperationCreate(ctx, launch)
+					}
+					cfg.AdmitProjectOperationSend = func(ctx context.Context, grant api.ProjectOperationGrant) error {
+						return api.AdmitProjectOperationSend(ctx, launch, grant)
+					}
+				}
+				cfg.Lifecycle = buildWorkspaceBackendLifecycle(spec, canonical, languageFlag, logPath)
+				if cfg.Lifecycle == nil {
+					return fmt.Errorf("unsupported backend %q for language %q", spec.Backend, languageFlag)
+				}
+				wrapperPID := os.Getpid()
+				wrapperStartedAt := ordinaryStartedAt
+				if ordinaryRuntime != nil {
+					writer := ordinaryRuntime.writer(wrapperPID, wrapperStartedAt)
+					cfg.OrdinaryRuntimeWriter = &writer
+				} else {
+					var ok bool
+					wrapperStartedAt, ok = process.ProcessStartTime(wrapperPID)
+					if !ok {
+						return fmt.Errorf("resolve workspace proxy kernel start time for readiness")
+					}
+				}
+				cfg.Readiness = daemon.LazyProxyReadinessConfig{
+					TaskName: row.TaskName, WrapperPID: wrapperPID, WrapperStartedAt: wrapperStartedAt,
+					Commit: api.DialSupervisorIPCCommitLazyProxyReadiness, Fatal: readinessFatalCh,
+				}
+				proxy = daemon.NewLazyProxy(cfg)
+				signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+				if err := proxy.Bind(); err != nil {
+					err = fmt.Errorf("bind proxy: %w", err)
+					if project == nil {
+						return bindRefusedExit(err)
+					}
+					return err
+				}
+				return nil
 			}
-			if releaseErr := releaseUnlock(); releaseErr != nil {
-				return fmt.Errorf("workspace proxy %s/%s: listener bound but could not release the registry lock before serving: %w", wsKey, languageFlag, releaseErr)
+			if projectLaunch != nil {
+				if err := bindAutomaticWorkspaceProxy(cmd.Context(), *projectLaunch, canonical, languageFlag, spec.Backend, portFlag, bind); err != nil {
+					return err
+				}
+				if err := cmd.Context().Err(); err != nil {
+					return err
+				}
+			} else {
+				if err := bind(entry, regPath, nil); err != nil {
+					return err
+				}
+				if releaseErr := releaseUnlock(); releaseErr != nil {
+					return fmt.Errorf("workspace proxy %s/%s: listener bound but could not release the registry lock before serving: %w", wsKey, languageFlag, releaseErr)
+				}
+			}
+			if proxy == nil {
+				return errors.New("workspace proxy bind did not return a listener owner")
 			}
 
 			errCh := make(chan error, 1)
@@ -332,7 +402,7 @@ construct the backend lifecycle. Human invocation is not supported.`,
 			case readinessErr := <-readinessFatalCh:
 				failure = fmt.Errorf("lazy proxy readiness settlement: %w", readinessErr)
 			}
-			return finishWorkspaceProxy(proxy.Stop, failure, logPath, daemonLabel)
+			return failure
 		},
 	}
 	c.Flags().IntVar(&portFlag, "port", 0, "TCP port to bind (required; allocated by `mcphub register`)")

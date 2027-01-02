@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -100,6 +99,13 @@ func (f *SupervisorIntentFile) EffectiveOwnerMode() OwnerMode {
 // prefix at compare time to match production install.go:1639-1642
 // BARE form planned map.
 type SupervisorDaemon struct {
+	// ProjectDemand is reserved for explicitly enrolled Route-only
+	// descriptors. Empty keeps existing shared and direct listeners eager.
+	// Registration must not publish this until all readers support wake.
+	ProjectDemand ProjectDemandMode `json:"project_demand,omitempty"`
+	// ProjectDemandSelector binds a Route-only descriptor to the physical
+	// directory selected at first enrollment. Older marked rows omit it.
+	ProjectDemandSelector string `json:"project_demand_selector,omitempty"`
 	// LSPRegistrationID identifies the registration that owns this LSP daemon.
 	LSPRegistrationID string `json:"lsp_registration_id,omitempty"`
 
@@ -375,6 +381,24 @@ func decodeSupervisorIntentFile(path string, raw []byte) (*SupervisorIntentFile,
 	return f, rawStops, nil
 }
 
+// Readers and writers must agree before a marked descriptor can affect
+// startup. Old, unmarked entries retain their existing admission rules.
+func validateSupervisorIntentBindings(f *SupervisorIntentFile) error {
+	if err := validatePreparedSupervisorIntent(f); err != nil {
+		return err
+	}
+	for i := range f.Daemons {
+		d := &f.Daemons[i]
+		if d.ProjectDemand == "" && d.ProjectDemandSelector == "" {
+			continue
+		}
+		if _, ok := d.ProjectDemandIdentity(); !ok {
+			return fmt.Errorf("invalid project demand declaration in supervisor daemon %d: expected a supported Route-only workspace registration", i)
+		}
+	}
+	return nil
+}
+
 // decodeOriginalSupervisorIntentFile shares parse/prepared validation without
 // normalizing or filtering away operands from the original byte snapshot.
 func decodeOriginalSupervisorIntentFile(path string, raw []byte) (*SupervisorIntentFile, error) {
@@ -387,7 +411,7 @@ func decodeOriginalSupervisorIntentFile(path string, raw []byte) (*SupervisorInt
 			return nil, err
 		}
 	}
-	if err := validatePreparedSupervisorIntent(&f); err != nil {
+	if err := validateSupervisorIntentBindings(&f); err != nil {
 		return nil, err
 	}
 	return &f, nil
@@ -463,7 +487,7 @@ func marshalSupervisorIntent(f *SupervisorIntentFile) ([]byte, error) {
 	if f != nil && f.SerenaPreparedConsumers != nil {
 		f.SerenaPreparedConsumers.canonicalize()
 	}
-	if err := validatePreparedSupervisorIntent(f); err != nil {
+	if err := validateSupervisorIntentBindings(f); err != nil {
 		return nil, err
 	}
 	normalizeAbsentOnlyStopWatermarks(f)
@@ -536,22 +560,38 @@ func normalizeDaemonIntentMapKeys(in map[string]DaemonIntent) map[string]DaemonI
 	if len(in) == 0 {
 		return nil
 	}
-	keys := make([]string, 0, len(in))
-	for taskName := range in {
-		keys = append(keys, taskName)
-	}
-	sort.Strings(keys)
-
 	out := make(map[string]DaemonIntent, len(in))
-	for _, taskName := range keys {
+	for taskName := range in {
 		canonical := canonicalIntentTaskKey(taskName)
-		next := in[taskName]
-		current, exists := out[canonical]
-		if !exists || next.UpdatedAt.After(current.UpdatedAt) || (next.UpdatedAt.Equal(current.UpdatedAt) && taskName == canonical) {
-			out[canonical] = next
+		if _, exists := out[canonical]; !exists {
+			intent, _ := supervisorStopForTask(in, canonical)
+			out[canonical] = intent
 		}
 	}
 	return out
+}
+
+func supervisorStopForTask(intents map[string]DaemonIntent, task string) (DaemonIntent, bool) {
+	canonical := canonicalIntentTaskKey(task)
+	selected, present := intents[canonical]
+	bare := strings.TrimPrefix(canonical, "\\")
+	if bare == "" || strings.HasPrefix(bare, "\\") {
+		return selected, present
+	}
+	if candidate, exists := intents[bare]; exists && (!present || candidate.UpdatedAt.After(selected.UpdatedAt)) {
+		return candidate, true
+	}
+	return selected, present
+}
+
+// CheckProjectDemandStop applies the stop policy for project launch and
+// readiness. A recorded stop stays in force until removed or replaced.
+func CheckProjectDemandStop(stops map[string]DaemonIntent, task string) error {
+	stop, present := supervisorStopForTask(stops, task)
+	if !present || stop.Desired == IntentDesiredRunning {
+		return nil
+	}
+	return fmt.Errorf("%w: project is blocked by supervisor stop intent", errProjectDemandIntent)
 }
 
 // DefaultSupervisorIntentPath returns the absolute path of
@@ -815,4 +855,21 @@ func marshalNextSupervisorIntent(f *SupervisorIntentFile) ([]byte, error) {
 	}
 	f.IntentGeneration++
 	return marshalSupervisorIntent(f)
+}
+
+// ProjectDemandMode distinguishes omission (the legacy launch policy) from
+// an explicit but invalid declaration. An empty or null value cannot opt a
+// project back into automatic startup by accident.
+type ProjectDemandMode string
+
+func (m *ProjectDemandMode) UnmarshalJSON(raw []byte) error {
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	if v != ProjectDemandRouteOnly {
+		return errors.New("unsupported project demand mode")
+	}
+	*m = ProjectDemandMode(v)
+	return nil
 }

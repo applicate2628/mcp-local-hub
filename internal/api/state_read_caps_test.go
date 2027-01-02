@@ -58,6 +58,11 @@ func TestStateFileReadCapResolverByKind(t *testing.T) {
 			want: maxWorkspaceRegistryFileBytes,
 		},
 		{
+			name: "project demand registry",
+			path: filepath.Join(stateDir, "workspaces.yaml"+projectDemandRegistrySuffix),
+			want: maxWorkspaceRegistryFileBytes,
+		},
+		{
 			name: "ordinary state",
 			path: filepath.Join(stateDir, "supervisor-state.json"),
 			want: 1 << 20,

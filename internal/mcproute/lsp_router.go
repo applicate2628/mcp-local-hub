@@ -56,11 +56,15 @@ type lspWorkspaceResolver interface {
 type lspRouterDeps struct {
 	Resolver               lspWorkspaceResolver
 	ProjectResolver        lspProjectResolver
+	ProjectContextResolver lspProjectContextResolver
 	Sessions               *lsp_routing.SessionRouter
 	HTTPClient             *http.Client
 	UpstreamURLFn          func(ws *api.WorkspaceEntry) string
 	UpstreamTimeout        time.Duration
 	BackendKindForLanguage func(language string) (string, bool)
+	ProjectDemand          func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)
+	ProjectEnrollment      func(context.Context, api.ProjectDemandEnrollment) (func(context.Context) error, error)
+	AutomaticProject       OpenAutomaticLSPProject
 	AutoRegisterFn         func(ctx context.Context, wsKey, workspacePath, language string) (*api.WorkspaceEntry, error)
 	// TrustedRootCheckFn is the authorization gate for FIRST-TOUCH
 	// auto-register. Given a resolved workspace root, it reports whether
@@ -157,9 +161,10 @@ func (s *WorkspaceRoutes) SetLSPRouterReadOnly(resolver *lsp_routing.WorkspaceRe
 		}
 	}
 	s.SetLSPRouterDeps(&lspRouterDeps{
-		Resolver:        resolver,
-		ProjectResolver: resolver,
-		Sessions:        sessions,
+		Resolver:               resolver,
+		ProjectResolver:        resolver,
+		ProjectContextResolver: resolver,
+		Sessions:               sessions,
 		BackendKindForLanguage: func(language string) (string, bool) {
 			kind, ok := backendByLanguage[language]
 			return kind, ok
@@ -196,6 +201,44 @@ func (s *WorkspaceRoutes) SetLSPRouterDeps(deps *lspRouterDeps) {
 	s.lspRouterDeps.Store(deps)
 }
 
+// SetLSPProjectDemand installs demand acquisition after SetLSPRouterReadOnly,
+// before serving requests. The callback receives the resolved registration
+// and is responsible for obtaining Supervisor authorization and readiness.
+// It returns a session hold for consumer=true and a single-call hold otherwise.
+// A successful hold lives until released, independently of the acquire context.
+// A nil release with no error at consumer admission identifies a legacy proxy.
+func (s *WorkspaceRoutes) SetLSPProjectDemand(acquire func(context.Context, api.WorkspaceEntry, bool) (func(context.Context) error, error)) {
+	deps := s.lspRouterDeps.Load()
+	if deps == nil || deps.AutoRegisterFn != nil {
+		return
+	}
+	configured := *deps
+	configured.ProjectDemand = acquire
+	s.SetLSPRouterDeps(&configured)
+}
+
+// SetLSPProjectEnrollment enables first-use enrollment for located tools/call
+// on standalone Route after SetLSPProjectDemand and before serving requests.
+// The callback obtains a Supervisor-owned provisioning hold. Route relinquishes
+// it once the normal native holds take over or the request fails.
+func (s *WorkspaceRoutes) SetLSPProjectEnrollment(enroll func(context.Context, api.ProjectDemandEnrollment) (func(context.Context) error, error)) {
+	deps := s.lspRouterDeps.Load()
+	if deps == nil || deps.AutoRegisterFn != nil || deps.ProjectContextResolver == nil || deps.ProjectDemand == nil {
+		return
+	}
+	configured := *deps
+	configured.ProjectEnrollment = enroll
+	s.SetLSPRouterDeps(&configured)
+}
+
+// CloseLSPProjectDemand settles this Route instance's project consumers. HTTP
+// shutdown should drain forwarding first. Active calls own their own holds.
+func (s *WorkspaceRoutes) CloseLSPProjectDemand() {
+	if deps := s.lspRouterDeps.Load(); deps != nil && deps.ProjectDemand != nil && deps.Sessions != nil {
+		deps.Sessions.CloseProjectSessions()
+	}
+}
+
 func (s *WorkspaceRoutes) lspRouterDepsProd() *lspRouterDeps {
 	if lspRouterTestSeam != nil {
 		return lspRouterTestSeam()
@@ -211,12 +254,12 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 	}
 	language := scope.Language
 	sessionID := r.Header.Get("Mcp-Session-Id")
-	if scope.Selector == "" && lsp_routing.IsProjectSessionID(sessionID) {
-		http.NotFound(w, r)
+	deps := s.lspRouterDepsProd()
+	scope, ok = resolveLSPProjectContext(w, r, deps, scope)
+	if !ok {
 		return
 	}
 	if r.Method == http.MethodDelete {
-		deps := s.lspRouterDepsProd()
 		if scope.Selector != "" {
 			deleteLSPProjectSession(w, r, deps, scope)
 			return
@@ -233,7 +276,6 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	deps := s.lspRouterDepsProd()
 	if deps == nil || deps.Resolver == nil {
 		writeJSONRPCError(w, nil, jsonrpcInternalError, "lsp router is not configured")
 		return
@@ -287,6 +329,9 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "missing required field: method", http.StatusBadRequest)
 		return
 	}
+	if !initializeLSPProjectContext(w, r, deps, &tb, &scope) {
+		return
+	}
 
 	projectWorkspace, projectSession, admitted := admitLSPProjectRequest(w, r, deps, &tb, scope)
 	if !admitted {
@@ -327,7 +372,7 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		return
 	default:
 		if strings.HasPrefix(tb.Method, "notifications/") {
-			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout, projectWorkspace, scope)
+			s.handleLSPNotification(w, r, deps, &tb, body, httpClient, upstreamURLFn, sessionID, upstreamTimeout, projectWorkspace, projectSession, scope)
 			return
 		}
 	}
@@ -351,11 +396,64 @@ func (s *WorkspaceRoutes) lspRouterHandler(w http.ResponseWriter, r *http.Reques
 		writeRequiredFieldError(w, "params.name")
 		return
 	}
-	if projectWorkspace != nil {
-		forwardBody, workspace := prepareLSPProjectToolCall(w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
-		if workspace != nil {
-			s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)
+	var finishEnrollment func()
+	if scope.LocatorDirectory != "" {
+		if deps.AutomaticProject != nil {
+			if !projectSession.AutomaticPinned() {
+				projectWorkspace = currentLocatedLSPWorkspace(r.Context(), deps, scope)
+			}
+			if projectWorkspace == nil {
+				if projectSession.OrdinaryProjectPinned() {
+					writeLocatedLSPProjectUnavailable(w, tb.ID)
+					return
+				}
+				s.handleLSPAutomaticToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, httpClient, upstreamTimeout)
+				return
+			}
+		} else {
+			projectWorkspace, finishEnrollment = admitLocatedLSPToolCall(w, r, deps, &tb, scope, projectSession, backendKind, body, upstreamTimeout)
+			if projectWorkspace == nil {
+				return
+			}
+			if finishEnrollment != nil {
+				defer finishEnrollment()
+			}
 		}
+	}
+	if projectWorkspace != nil {
+		forwardBody, workspace := prepareLSPProjectToolCall(r.Context(), w, tb.ID, deps, scope, projectSession, projectWorkspace, body)
+		if workspace == nil {
+			return
+		}
+		if deps.ProjectDemand != nil {
+			finish, ok := projectSession.BeginProjectOperation()
+			if !ok {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
+			}
+			defer finish()
+			release, allowed := acquireLSPProjectOperation(w, r, tb.ID, deps, scope, projectSession, *workspace, upstreamTimeout)
+			if !allowed {
+				return
+			}
+			if release != nil {
+				defer release()
+			}
+		}
+		if finishEnrollment != nil {
+			finishEnrollment()
+			current := currentLocatedLSPWorkspace(r.Context(), deps, scope)
+			if current == nil || current.LSPRegistrationID != workspace.LSPRegistrationID || current.Port != workspace.Port {
+				projectSession.Delete()
+				writeLocatedLSPProjectUnavailable(w, tb.ID)
+				return
+			}
+			if !projectSession.Refresh() {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
+			}
+		}
+		s.forwardLSPToWorkspace(w, r, forwardBody, httpClient, upstreamURLFn, workspace, upstreamTimeout, scope)
 		return
 	}
 	pathArgs, hasPath := lsp_routing.ExtractPathArgs(toolArguments)
@@ -840,12 +938,37 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	sessionID string,
 	upstreamTimeout time.Duration,
 	projectWorkspace *api.WorkspaceEntry,
+	projectSession *lsp_routing.ProjectSession,
 	scope lsp_routing.ProjectScope,
 ) {
 	if !isJSONRPCNotificationID(tb.ID) {
 		writeJSONRPCError(w, tb.ID, jsonrpcInvalidRequest,
 			"invalid request: notifications/* must not include id")
 		return
+	}
+	if scope.LocatorDirectory != "" && deps.AutomaticProject != nil && projectWorkspace == nil {
+		if projectSession.AutomaticPinned() {
+			if !projectSession.Refresh() {
+				writeLSPProjectSessionError(w, tb.ID)
+				return
+			}
+			forwardLSPAutomaticNotification(r, deps, tb.Method, scope, projectSession, body, httpClient, upstreamTimeout)
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		projectWorkspace = currentLocatedLSPWorkspace(r.Context(), deps, scope)
+		if projectWorkspace == nil && projectSession.OrdinaryProjectPinned() {
+			writeLocatedLSPProjectUnavailable(w, tb.ID)
+			return
+		}
+		if !projectSession.Refresh() {
+			writeLSPProjectSessionError(w, tb.ID)
+			return
+		}
+		if projectWorkspace == nil {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
 	}
 	if projectWorkspace == nil {
 		candidates := deps.Sessions.Candidates(sessionID)
@@ -866,11 +989,16 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 	// closing its connection right after the 202.
 	upstreamURL := upstreamURLFn(projectWorkspace)
 	if upstreamURL != "" {
-		hdrs := map[string]string{
-			"Content-Type":         r.Header.Get("Content-Type"),
-			"Accept":               r.Header.Get("Accept"),
-			"MCP-Protocol-Version": r.Header.Get("MCP-Protocol-Version"),
+		var finish func()
+		if projectSession != nil && deps.ProjectDemand != nil {
+			var managed bool
+			finish, managed = projectSession.BeginProjectNotification(*projectWorkspace)
+			if (managed || scope.LocatorDirectory != "") && finish == nil {
+				w.WriteHeader(http.StatusAccepted)
+				return
+			}
 		}
+		hdrs := lspNotificationHeaders(r)
 		method, port := tb.Method, projectWorkspace.Port
 		// Resolve the audit sink BEFORE the goroutine launches (P1-1 fix): the
 		// default (deps.AuditFn nil, every production/GUI caller) falls back
@@ -885,10 +1013,21 @@ func (s *WorkspaceRoutes) handleLSPNotification(
 		fwdCtx, cancel := cleanupContext(upstreamTimeout)
 		go func() {
 			defer cancel()
+			if finish != nil {
+				defer finish()
+			}
 			forwardLSPNotificationDetached(fwdCtx, httpClient, upstreamURL, method, hdrs, body, port, auditFn, scope)
 		}()
 	}
 	w.WriteHeader(http.StatusAccepted)
+}
+
+func lspNotificationHeaders(r *http.Request) map[string]string {
+	return map[string]string{
+		"Content-Type":         r.Header.Get("Content-Type"),
+		"Accept":               r.Header.Get("Accept"),
+		"MCP-Protocol-Version": r.Header.Get("MCP-Protocol-Version"),
+	}
 }
 
 // forwardLSPNotificationDetached POSTs a genuine notifications/* body to the
@@ -967,13 +1106,21 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 	}
 	upstreamReq.Header.Del("Mcp-Session-Id")
 
+	return forwardLSPUpstream(w, upstreamReq, httpClient, ws.Port, upstreamTimeout, scope)
+}
+
+func forwardLSPUpstream(w http.ResponseWriter, upstreamReq *http.Request, httpClient *http.Client, port int, upstreamTimeout time.Duration, scope lsp_routing.ProjectScope) bool {
 	upstreamResp, err := httpClient.Do(upstreamReq)
 	if err != nil {
 		if isTimeoutErr(err) {
-			http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d did not respond within %ds", ws.Port, int(upstreamTimeout/time.Second)), http.StatusGatewayTimeout)
+			http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d did not respond within %ds", port, int(upstreamTimeout/time.Second)), http.StatusGatewayTimeout)
 			return false
 		}
-		http.Error(w, fmt.Sprintf("upstream LSP proxy at port %d unreachable: %s", ws.Port, err.Error()), http.StatusBadGateway)
+		detail := fmt.Sprintf("upstream LSP proxy at port %d unreachable", port)
+		if upstreamReq.Header.Get(api.ProjectOperationHeader) == "" {
+			detail += ": " + err.Error()
+		}
+		http.Error(w, detail, http.StatusBadGateway)
 		return false
 	}
 	defer upstreamResp.Body.Close()
@@ -984,6 +1131,7 @@ func (s *WorkspaceRoutes) forwardLSPToWorkspace(
 
 	copyHeaders(w.Header(), upstreamResp.Header)
 	w.Header().Del("Mcp-Session-Id")
+	w.Header().Del(api.ProjectOperationHeader)
 	contentType := upstreamResp.Header.Get("Content-Type")
 	isSSE := strings.Contains(strings.ToLower(contentType), "text/event-stream")
 	w.WriteHeader(upstreamResp.StatusCode)

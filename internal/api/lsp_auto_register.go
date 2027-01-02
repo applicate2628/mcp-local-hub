@@ -69,23 +69,9 @@ func (a *API) ensureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 		return WorkspaceEntry{}, err
 	}
 
-	m, spec, err := loadLSPRegisterManifestFn(language)
+	m, spec, err := loadAdmittedLSPRegisterManifest(language)
 	if err != nil {
 		return WorkspaceEntry{}, err
-	}
-	// D-3 availability admission gate (shared single owner), run immediately
-	// after the manifest load and BEFORE any registry write, supervisor-intent
-	// upsert, reconcile, or spawn. It guards BOTH downstream branches below — the
-	// prior-row promotion branch (legacy → supervised) and the first-registration
-	// branch — so a watch / disabled-until-probe manifest whose install-probe has
-	// not passed never reaches an intent/reconcile mutation. ADDITIVE: the shipped
-	// mcp-language-server manifest carries no availability/install_probe, so this
-	// returns nil immediately (byte-identical first-touch behavior).
-	if err := AvailabilityAdmission(m); err != nil {
-		return WorkspaceEntry{}, err
-	}
-	if m.PortPool == nil {
-		return WorkspaceEntry{}, fmt.Errorf("manifest %s has no port_pool", m.Name)
 	}
 
 	regPath, err := registryPathForRegister()
@@ -95,11 +81,10 @@ func (a *API) ensureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	reg := NewRegistry(regPath)
 	alias := workspaceKey
 	if workspaceKey == computedKey {
-		legacyCanonical, legacyErr := CanonicalWorkspacePathLegacyCompat(workspacePath)
-		if legacyErr != nil {
-			return WorkspaceEntry{}, fmt.Errorf("derive LSP registration lease alias: %w", legacyErr)
+		alias, err = lspRegistrationLeaseAlias(workspacePath)
+		if err != nil {
+			return WorkspaceEntry{}, err
 		}
-		alias = WorkspaceKey(legacyCanonical)
 	}
 	languages := []string{language}
 	if ctxErr := ctx.Err(); ctxErr != nil {
@@ -365,17 +350,8 @@ func (a *API) ensureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 	if err := reg.checkLSPRegistrationProject(workspaceKey, canonical, requestedSelector); err != nil {
 		return fail(err)
 	}
-	entry := WorkspaceEntry{
-		WorkspaceKey:  workspaceKey,
-		WorkspacePath: canonical,
-		Language:      language,
-		Backend:       spec.Backend,
-		Port:          port,
-		TaskName:      LSPTaskNameForWorkspaceLanguage(workspaceKey, language),
-		ClientEntries: map[string]string{},
-		WeeklyRefresh: resolveWeeklyRefresh(a, RegisterOpts{}),
-		Lifecycle:     LifecycleConfigured,
-	}
+	entry := newEnsuredLSPRegistration(workspaceKey, canonical, language, spec.Backend, port)
+	entry.WeeklyRefresh = resolveWeeklyRefresh(a, RegisterOpts{})
 	registryChange := beginRegistrationRegistryRowChange(&entry, WorkspaceEntry{}, false)
 	transaction.AddCompensation(
 		"remove ensured LSP registry row "+entry.TaskName,
@@ -448,6 +424,27 @@ func (a *API) ensureLSPRegistered(ctx context.Context, workspaceKey, workspacePa
 
 var contendedLSPReadiness = verifyProxyReadyForServerNamesContext
 
+func lspRegistrationLeaseAlias(workspacePath string) (string, error) {
+	legacyCanonical, err := CanonicalWorkspacePathLegacyCompat(workspacePath)
+	if err != nil {
+		return "", fmt.Errorf("derive LSP registration lease alias: %w", err)
+	}
+	return WorkspaceKey(legacyCanonical), nil
+}
+
+func newEnsuredLSPRegistration(key, path, language, backend string, port int) WorkspaceEntry {
+	return WorkspaceEntry{
+		WorkspaceKey:  key,
+		WorkspacePath: path,
+		Language:      language,
+		Backend:       backend,
+		Port:          port,
+		TaskName:      LSPTaskNameForWorkspaceLanguage(key, language),
+		ClientEntries: map[string]string{},
+		Lifecycle:     LifecycleConfigured,
+	}
+}
+
 // An existing bound listener may serve a read while a writer owns its tuple.
 // Recheck the registration after probing without holding the registry lock.
 func readyContendedLSPRegistration(ctx context.Context, r *Registry, workspaceKey, canonical, language string) (WorkspaceEntry, bool, error) {
@@ -505,6 +502,21 @@ func readyContendedLSPRegistration(ctx context.Context, r *Registry, workspaceKe
 		return WorkspaceEntry{}, false, ctxErr
 	}
 	return current, true, nil
+}
+
+// Gate both new and existing LSP registration paths before any mutation.
+func loadAdmittedLSPRegisterManifest(language string) (*config.ServerManifest, config.LanguageSpec, error) {
+	m, spec, err := loadLSPRegisterManifestFn(language)
+	if err != nil {
+		return nil, config.LanguageSpec{}, err
+	}
+	if err := AvailabilityAdmission(m); err != nil {
+		return nil, config.LanguageSpec{}, err
+	}
+	if m.PortPool == nil {
+		return nil, config.LanguageSpec{}, fmt.Errorf("manifest %s has no port_pool", m.Name)
+	}
+	return m, spec, nil
 }
 
 func loadLSPRegisterManifest(language string) (*config.ServerManifest, config.LanguageSpec, error) {

@@ -85,6 +85,8 @@ const (
 	routeAggregateNativePeers routeAggregateNativeCase = iota
 	routeAggregateNativeStop
 	routeAggregateNativeWriteFailures
+	routeAggregateNativeProjectDemand
+	routeAggregateNativeProductDemand
 )
 
 func TestRouteAggregateStatusNativePeers(t *testing.T) {
@@ -155,6 +157,10 @@ func (c *routeAggregateFaultConn) Write(p []byte) (int, error) {
 
 func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeCase) {
 	t.Helper()
+	var product string
+	if scenario == routeAggregateNativeProductDemand {
+		product = nativeProjectDemandProduct(t)
+	}
 	deadline, finite := t.Deadline()
 	if !finite {
 		t.Fatal("aggregate status transport test requires its runner deadline")
@@ -163,7 +169,8 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	defer cancel()
 	stateDir := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
-	lock, err := api.AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	lockPath := filepath.Join(stateDir, "supervisor.lock")
+	lock, err := api.AcquireSupervisorLock(lockPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,6 +208,15 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	}
 	exe := owner.launch.Peer.ImagePath
 	fixtureDir := t.TempDir()
+	var demand *nativeProjectDemandFixture
+	if scenario == routeAggregateNativeProjectDemand || product != "" {
+		demand = newNativeProjectDemandFixture(t, fixtureDir, stateDir, exe, product)
+		if product != "" {
+			// The real proxy commits backend readiness over the same IPC
+			// dispatcher that authenticates the original Route generation.
+			tracker = demand.h.tracker
+		}
+	}
 	cmd := exec.Command(exe, "-test.run=^TestRouteAggregateStatusNativeChild$", "-test.timeout=20s")
 	cmd.Env = append(os.Environ(), routeAggregateFixtureChild+"="+fixtureDir)
 	creators.prepareRouteAggregateLaunch(operation, api.BuildBuiltinRouteDaemon(exe, api.DefaultMCPFrontPort), cmd)
@@ -252,11 +268,33 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	if scenario == routeAggregateNativeWriteFailures {
 		acceptor = routeAggregateFaultAcceptor{listener}
 	}
+	deps := ipcDispatchDeps{daemonCreators: creators, runtimeTracker: tracker, events: eventLog}
+	if demand != nil {
+		deps.controllerProvider = func() *supervisorController { return demand.h.ctrl }
+		deps.reconcileReady = &atomic.Bool{}
+		deps.reconcileReady.Store(true)
+		deps.automaticProjectLookup = demand.automaticLookup
+		if demand.firstUse != nil {
+			originalOwner := lock.Owner()
+			deps.projectEnrollment = &projectEnrollmentRuntime{
+				executable: product,
+				resolver:   demand.firstUse.resolver,
+				verify: func(ctx context.Context) error {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					observed, err := api.ReadSupervisorLockOwner(lockPath)
+					if err != nil || observed != originalOwner {
+						return errors.Join(api.ErrSupervisorControlGenerationChanged, err)
+					}
+					return ctx.Err()
+				},
+			}
+		}
+	}
 	go func() {
 		defer close(session.acceptDone)
-		acceptIPCConnectionsWithSession(acceptor, ipcDispatchDeps{
-			daemonCreators: creators, runtimeTracker: tracker, events: eventLog,
-		}, session)
+		acceptIPCConnectionsWithSession(acceptor, deps, session)
 	}()
 	stopIPC := sync.OnceFunc(session.stop)
 	t.Cleanup(stopIPC)
@@ -280,6 +318,11 @@ func testRouteAggregateStatusNative(t *testing.T, scenario routeAggregateNativeC
 	operation.generation = tracker.MarkSpawned(api.BuiltinRouteTaskName, original.PID, birth)
 	creators.mu.Unlock()
 	creators.endStart(operation, nil)
+	if demand != nil {
+		demand.verify(t, ctx, fixtureDir)
+		finishRoute()
+		return
+	}
 	waitBinding := func(prior *routeAggregateBinding) *routeAggregateBinding {
 		t.Helper()
 		ticker := time.NewTicker(5 * time.Millisecond)
@@ -688,6 +731,12 @@ func TestRouteAggregateStatusNativeChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", launch.StateDir)
+	if selector, err := os.ReadFile(filepath.Join(fixtureDir, nativeProjectDemandSelectorFile)); err == nil {
+		runNativeProjectDemandChild(t, ctx, launch, fixtureDir, string(selector))
+		return
+	} else if !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
 	serveDone := make(chan error, 1)
 	go func() {
 		var observed int

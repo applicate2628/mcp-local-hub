@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/lsp_routing"
@@ -47,7 +49,7 @@ func lspForwardClient(client *http.Client, scope lsp_routing.ProjectScope) *http
 }
 
 func validateLSPProjectEnvelope(w http.ResponseWriter, body []byte, scope lsp_routing.ProjectScope) bool {
-	if scope.Selector == "" {
+	if scope.Selector == "" && scope.LocatorDirectory == "" {
 		return true
 	}
 	if err := lsp_routing.ValidateProjectRequestEnvelope(body); err != nil {
@@ -80,26 +82,35 @@ func admitLSPProjectRequest(w http.ResponseWriter, r *http.Request, deps *lspRou
 			return nil, nil, false
 		}
 	}
-	workspace := admitLSPProject(w, tb.ID, deps, scope, session)
-	if workspace == nil {
-		return nil, nil, false
+	var workspace *api.WorkspaceEntry
+	forwardsNotification := tb.Method != "notifications/initialized" && strings.HasPrefix(tb.Method, "notifications/")
+	if scope.LocatorDirectory == "" || (forwardsNotification && (deps.AutomaticProject == nil || session.OrdinaryProjectPinned())) {
+		workspace = admitLSPProject(r.Context(), w, tb.ID, deps, scope, session)
+		if workspace == nil {
+			return nil, nil, false
+		}
 	}
-	if session != nil && tb.Method != "tools/call" && !session.Refresh() {
+	resolveNotification := scope.LocatorDirectory != "" && forwardsNotification && workspace == nil
+	if session != nil && tb.Method != "tools/call" && !resolveNotification && !session.Refresh() {
 		writeLSPProjectSessionError(w, tb.ID)
 		return nil, nil, false
 	}
 	return workspace, session, true
 }
 
-func prepareLSPProjectToolCall(w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession, ws *api.WorkspaceEntry, body []byte) ([]byte, *api.WorkspaceEntry) {
+func prepareLSPProjectToolCall(ctx context.Context, w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession, ws *api.WorkspaceEntry, body []byte) ([]byte, *api.WorkspaceEntry) {
 	forwardBody, err := deps.ProjectResolver.NormalizeProjectToolCall(body, ws)
 	if err != nil {
-		writeJSONRPCError(w, id, jsonrpcInvalidParams, err.Error())
+		detail := err.Error()
+		if scope.LocatorDirectory != "" {
+			detail = "tool arguments are invalid for the selected LSP project"
+		}
+		writeJSONRPCError(w, id, jsonrpcInvalidParams, detail)
 		return nil, nil
 	}
 	// Path checks may involve filesystem reads. Reobserve the registration
 	// afterwards, and use that registration's current forwarding target.
-	workspace := admitLSPProject(w, id, deps, scope, session)
+	workspace := admitLSPProject(ctx, w, id, deps, scope, session)
 	if workspace == nil {
 		return nil, nil
 	}
@@ -108,6 +119,97 @@ func prepareLSPProjectToolCall(w http.ResponseWriter, id json.RawMessage, deps *
 		return nil, nil
 	}
 	return forwardBody, workspace
+}
+
+func acquireLSPProjectOperation(w http.ResponseWriter, r *http.Request, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession, ws api.WorkspaceEntry, timeout time.Duration) (func(), bool) {
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+	managed, err := session.AcquireConsumer(ctx, ws, func(ctx context.Context) (func(), error) {
+		release, err := deps.ProjectDemand(ctx, ws, true)
+		return lspProjectDemandRelease(deps, release, true), err
+	})
+	if err != nil {
+		if errors.Is(err, lsp_routing.ErrProjectSessionClosed) {
+			writeLSPProjectSessionError(w, id)
+			return nil, false
+		}
+		if errors.Is(err, lsp_routing.ErrProjectSessionRegistration) {
+			session.Delete()
+		}
+		writeLSPProjectDemandUnavailable(w, id, scope)
+		return nil, false
+	}
+	if !session.Refresh() {
+		writeLSPProjectSessionError(w, id)
+		return nil, false
+	}
+	if ctx.Err() != nil {
+		writeLSPProjectDemandUnavailable(w, id, scope)
+		return nil, false
+	}
+	if !managed {
+		if scope.LocatorDirectory != "" {
+			writeLSPProjectDemandUnavailable(w, id, scope)
+			return nil, false
+		}
+		return nil, true
+	}
+
+	release, err := deps.ProjectDemand(ctx, ws, false)
+	settle := lspProjectDemandRelease(deps, release, false)
+	if err != nil || ctx.Err() != nil || settle == nil {
+		if settle != nil {
+			settle()
+		}
+		writeLSPProjectDemandUnavailable(w, id, scope)
+		return nil, false
+	}
+	// Readiness can take time. Never use its hold to forward to a different
+	// registration, or let a subsequently closed session start forwarding.
+	current, err := observeLSPProject(ctx, deps, scope)
+	if err != nil || current == nil || current.LSPRegistrationID != ws.LSPRegistrationID || current.Port != ws.Port {
+		settle()
+		session.Delete()
+		writeLSPProjectDemandUnavailable(w, id, scope)
+		return nil, false
+	}
+	if !session.Refresh() {
+		settle()
+		writeLSPProjectSessionError(w, id)
+		return nil, false
+	}
+	if ctx.Err() != nil {
+		settle()
+		writeLSPProjectDemandUnavailable(w, id, scope)
+		return nil, false
+	}
+	return settle, true
+}
+
+func writeLSPProjectDemandUnavailable(w http.ResponseWriter, id json.RawMessage, scope lsp_routing.ProjectScope) {
+	if scope.LocatorDirectory != "" {
+		writeLocatedLSPProjectUnavailable(w, id)
+		return
+	}
+	writeJSONRPCErrorStatus(w, id, http.StatusServiceUnavailable, jsonrpcInternalError,
+		"LSP project unavailable; check its registration, workspace trust, and Supervisor readiness", nil)
+}
+
+func lspProjectDemandRelease(deps *lspRouterDeps, release func(context.Context) error, consumer bool) func() {
+	if release == nil {
+		return nil
+	}
+	return func() {
+		ctx, cancel := context.WithTimeout(context.Background(), api.DefaultReconcileTimeout+api.SupervisorAggregateStatusTimeout)
+		defer cancel()
+		if err := release(ctx); err != nil {
+			audit := deps.AuditFn
+			if audit == nil {
+				audit = routeReadOnlySink
+			}
+			_ = audit("warn", "lsp-project-demand-release-failed", map[string]any{"consumer": consumer})
+		}
+	}
 }
 
 func openLSPRouterSession(sessions *lsp_routing.SessionRouter, scope lsp_routing.ProjectScope) string {
@@ -145,9 +247,27 @@ func writeLSPProjectSessionError(w http.ResponseWriter, id json.RawMessage) {
 		"no LSP project session matches this endpoint", nil)
 }
 
-func admitLSPProject(w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession) *api.WorkspaceEntry {
-	ws, err := deps.ProjectResolver.ResolveProjectBinding(scope.Selector, scope.Language)
+func observeLSPProject(ctx context.Context, deps *lspRouterDeps, scope lsp_routing.ProjectScope) (*api.WorkspaceEntry, error) {
+	if scope.LocatorDirectory == "" {
+		return deps.ProjectResolver.ResolveProjectBinding(scope.Selector, scope.Language)
+	}
+	_, selector, err := deps.ProjectContextResolver.ResolveProjectDirectory(ctx, scope.LocatorDirectory)
+	if err != nil {
+		return nil, err
+	}
+	if selector != scope.Selector {
+		return nil, errors.New("located LSP project identity changed")
+	}
+	return deps.ProjectContextResolver.ResolveProjectDemand(ctx, scope.Selector, scope.Language)
+}
+
+func admitLSPProject(ctx context.Context, w http.ResponseWriter, id json.RawMessage, deps *lspRouterDeps, scope lsp_routing.ProjectScope, session *lsp_routing.ProjectSession) *api.WorkspaceEntry {
+	ws, err := observeLSPProject(ctx, deps, scope)
 	if err != nil || ws == nil || ws.Port <= 0 || ws.Port > 65535 {
+		if scope.LocatorDirectory != "" {
+			writeLocatedLSPProjectUnavailable(w, id)
+			return nil
+		}
 		// Invalidate only this exact session instance once its live binding
 		// cannot be verified. A subsequent registration requires initialize.
 		if session != nil {
@@ -170,7 +290,7 @@ func deleteLSPProjectSession(w http.ResponseWriter, r *http.Request, deps *lspRo
 		http.NotFound(w, r)
 		return
 	}
-	if admitLSPProject(w, nil, deps, scope, session) == nil {
+	if scope.LocatorDirectory == "" && admitLSPProject(r.Context(), w, nil, deps, scope, session) == nil {
 		return
 	}
 	if !session.Delete() {

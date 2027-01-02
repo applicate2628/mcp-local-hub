@@ -764,7 +764,14 @@ func loadRegistryAllocatedPorts() (map[int]bool, error) {
 	if err := reg.Load(); err != nil {
 		return nil, fmt.Errorf("load registry: %w", err)
 	}
-	return reg.AllocatedPorts(), nil
+	return reg.checkedAllocatedPorts()
+}
+
+func registryPortReadFailure(err error) (reason, fix string) {
+	if errors.Is(err, errReadProjectDemandPorts) {
+		return "the project demand port reservations could not be read", "Resolve the project demand registry read error before allocating a pool port."
+	}
+	return "the workspace registry could not be read or resolved (register reads it before allocating a pool port)", "Fix or remove the corrupt workspaces.yaml registry (register reads it before allocating a pool port)."
 }
 
 func portPoolFullyAllocatedByRegistry(p *config.PortPool, allocatedPorts map[int]bool) bool {
@@ -803,12 +810,13 @@ func admissionPortPoolFindings(m *config.ServerManifest) []AdmissionFinding {
 
 	allocatedPorts, registryErr := loadRegistryAllocatedPorts()
 	if registryErr != nil {
+		reason, fix := registryPortReadFailure(registryErr)
 		for _, pp := range pools {
 			p := pp.pool
 			if p == nil || p.End < p.Start {
 				continue
 			}
-			add("port-pool-registry", portPoolName(p), "the workspace registry could not be read or resolved (register reads it before allocating a pool port)", "Fix or remove the corrupt workspaces.yaml registry (register reads it before allocating a pool port).", false)
+			add("port-pool-registry", portPoolName(p), reason, fix, false)
 		}
 		return findings
 	}

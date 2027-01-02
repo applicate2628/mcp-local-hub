@@ -1029,11 +1029,12 @@ func (l *lockingClient) ConditionalManagedRegistrationBackupRestore(ctx context.
 					return managedRegistrationError(ManagedRegistrationFailureRestoreRequestInvalid)
 				}
 				appliedBytes, err := replaceCodexTransportBytes(backupBytes, inverse.SourceEntryName, inverse.TargetEntryName, inverse.Target)
-				if err != nil || managedRegistrationBytesSHA256(appliedBytes) != request.ExpectedApplied.ConfigSHA256 {
-					// The older renderer can only prove the captured full-config
-					// hash. The inverse restores the source from the verified backup.
-					appliedBytes, err = renderCodexTransportBytes(backupBytes, inverse.SourceEntryName, inverse.TargetEntryName, inverse.Target, codexPreIsolationHTTPProof)
-					if err != nil || managedRegistrationBytesSHA256(appliedBytes) != request.ExpectedApplied.ConfigSHA256 {
+				matchesApplied := func(candidate []byte) bool {
+					return managedRegistrationBytesSHA256(candidate) == request.ExpectedApplied.ConfigSHA256
+				}
+				if err != nil || !matchesApplied(appliedBytes) {
+					appliedBytes, err = matchCodexHistoricalHTTPReplacement(backupBytes, inverse, matchesApplied)
+					if err != nil || appliedBytes == nil {
 						return managedRegistrationError(ManagedRegistrationFailureBackupReferenceInvalid)
 					}
 				}

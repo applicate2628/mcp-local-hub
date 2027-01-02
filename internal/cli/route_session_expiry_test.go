@@ -29,6 +29,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/lsp_routing"
 	"mcp-local-hub/internal/api/serena_routing"
+	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/mcproute"
 
 	"github.com/spf13/cobra"
@@ -117,6 +118,54 @@ func TestRouteDaemon_SessionExpiryActuallyReclaimsBoundSessions(t *testing.T) {
 		synctest.Wait()
 		if stores.lsp.Len() != 0 {
 			t.Fatal("the refreshed peer survived its own idle TTL")
+		}
+	})
+}
+
+func TestRouteDaemon_SessionExpiryReleasesIdleProjectConsumer(t *testing.T) {
+	redirectMCPFrontTestEnv(t)
+	routes, stores, err := buildRouteServer(&cobra.Command{}, 0)
+	if err != nil || stores == nil || stores.lsp == nil {
+		t.Fatalf("build Route session stores: %v", err)
+	}
+	synctest.Test(t, func(t *testing.T) {
+		scope := lsp_routing.ProjectScope{Selector: strings.Repeat("a", 64), Language: "go"}
+		id := stores.lsp.OpenProjectSession("idle-project", scope)
+		session := stores.lsp.FindProjectSession(id, scope)
+		if session == nil {
+			t.Fatal("project session was not opened")
+		}
+		finish, ok := session.BeginProjectOperation()
+		if !ok {
+			t.Fatal("project operation was not admitted")
+		}
+		released := make(chan struct{}, 2)
+		managed, err := session.AcquireConsumer(t.Context(), api.WorkspaceEntry{LSPRegistrationID: "idle-registered", Port: 9131}, func(context.Context) (func(), error) {
+			return func() { released <- struct{}{} }, nil
+		})
+		finish()
+		if !managed || err != nil {
+			t.Fatalf("fixture did not acquire a project consumer: %v", err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		runRouteSessionExpiry(ctx, routes, stores, sessionCleanupInterval, lsp_routing.DefaultSessionTTL)
+		synctest.Wait()
+
+		time.Sleep(daemon.DefaultLSPIdleBackendTTL - time.Nanosecond)
+		synctest.Wait()
+		if len(released) != 0 {
+			t.Fatal("Route released the consumer before its idle window")
+		}
+		time.Sleep(daemon.DefaultLSPIdleBackendCheckEvery + time.Nanosecond)
+		synctest.Wait()
+		if len(released) != 1 || stores.lsp.FindProjectSession(id, scope) == nil {
+			t.Fatal("Route sweep did not release only the idle consumer")
+		}
+		time.Sleep(daemon.DefaultLSPIdleBackendCheckEvery)
+		synctest.Wait()
+		if len(released) != 1 {
+			t.Fatal("a later Route sweep released the same consumer again")
 		}
 	})
 }

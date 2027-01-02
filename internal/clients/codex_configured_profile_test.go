@@ -133,6 +133,57 @@ func TestCodexConfiguredMCPPreservesNativeStates(t *testing.T) {
 	}
 }
 
+func TestCodexConfiguredMCPPreservesHTTPHelperEnvironment(t *testing.T) {
+	const helper = `"http_headers_helper":`
+	const helperEnv = `"http_headers_helper_env_vars":`
+	for _, test := range []struct {
+		name  string
+		field string
+		value string
+	}{
+		{name: "legacy", field: `null`},
+		{name: "without helper", field: `null`, value: `[]`},
+		{name: "helper without environment", field: `"<redacted>"`, value: `[]`},
+		{name: "helper with environment", field: `"<redacted>"`, value: `["SYNTHETIC_ONE", " ", "SYNTHETIC_ONE"]`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			fields := helper + test.field
+			if test.value != "" {
+				fields += "," + helperEnv + test.value
+			}
+			raw := strings.Replace(configuredHTTPFixture, helper+`null`, fields, 1)
+			value, err := decodeCodexConfiguredMCP([]byte(raw), "graphify")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(value.transport["http_headers_helper"]) != test.field || string(value.transport["http_headers_helper_env_vars"]) != test.value {
+				t.Fatal("HTTP helper observation changed")
+			}
+		})
+	}
+}
+
+func TestCodexConfiguredMCPRefusesInvalidHTTPHelperEnvironment(t *testing.T) {
+	const helper = `"http_headers_helper":null`
+	const helperEnv = `"http_headers_helper_env_vars":`
+	for name, fields := range map[string]string{
+		"scalar":             helper + "," + helperEnv + `"SYNTHETIC_ONE"`,
+		"null":               helper + "," + helperEnv + `null`,
+		"null element":       helper + "," + helperEnv + `[null]`,
+		"structured element": helper + "," + helperEnv + `[{"name":"SYNTHETIC_ONE","source":"local"}]`,
+		"duplicate key":      helper + "," + helperEnv + `[],` + helperEnv + `[]`,
+		"unknown key":        helper + "," + helperEnv + `[],"unknown":null`,
+		"missing helper":     helperEnv + `[]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			raw := strings.Replace(configuredHTTPFixture, helper, fields, 1)
+			if _, err := decodeCodexConfiguredMCP([]byte(raw), "graphify"); err == nil {
+				t.Fatal("invalid native HTTP helper observation was accepted")
+			}
+		})
+	}
+}
+
 func TestCodexConfiguredMCPRefusesAmbiguousProtocol(t *testing.T) {
 	cases := map[string]string{
 		"duplicate":            strings.Replace(configuredStdioFixture, `"enabled":false`, `"enabled":false,"enabled":true`, 1),

@@ -486,7 +486,7 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 				action = api.ReconcileActionNeedsManualReview
 			}
 		} else {
-			action = classifyDriftAction(schedState, hasSched, intentDesired, smState, cachedDescriptor, newDescriptor)
+			action = classifyProjectDrift(deps, schedState, hasSched, intentDesired, smState, cachedDescriptor, newDescriptor)
 		}
 
 		// Slice 3 observation-only field: classify this daemon's hot-swap
@@ -844,6 +844,25 @@ func normalizeSchedulerState(raw string) string {
 		// mask scheduler-side anomalies.
 		return raw
 	}
+}
+
+// Never translate a cold definition into a persistent user stop. In
+// particular a drift restart must not tear down a still-borrowed listener.
+func classifyProjectDrift(deps ipcDispatchDeps, schedState string, hasSched bool, intentDesired string, smState api.SMState, cached, next *api.SupervisorDaemon) string {
+	action := classifyDriftAction(schedState, hasSched, intentDesired, smState, cached, next)
+	if intentDesired != api.ReconcileIntentDesiredRunning || (action != api.ReconcileActionPostEvIntentUpdate && action != reconcileActionPostEvManualRestart) || next == nil {
+		return action
+	}
+	var demand *projectDemand
+	if deps.controllerProvider != nil {
+		if c := deps.controllerProvider(); c != nil {
+			demand = &c.projectDemand
+		}
+	}
+	if demand.dormant(next) {
+		return api.ReconcileActionNoOp
+	}
+	return action
 }
 
 // classifyDriftAction computes the Action field per (scheduler-state,

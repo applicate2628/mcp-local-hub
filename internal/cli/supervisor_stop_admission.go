@@ -154,6 +154,10 @@ func (t *DaemonRuntimeTracker) tryReconcileTargetReadiness(taskName string, expe
 		return expected, "target runtime snapshot is busy"
 	}
 	defer t.mu.RUnlock()
+	return t.reconcileTargetReadinessLocked(taskName, expected)
+}
+
+func (t *DaemonRuntimeTracker) reconcileTargetReadinessLocked(taskName string, expected DaemonRuntimeEntry) (DaemonRuntimeEntry, string) {
 	current, present := t.entries[taskName]
 	if !present || current.State != daemonRuntimeStateRunning ||
 		current.CurrentPID != expected.CurrentPID || current.PIDGeneration != expected.PIDGeneration ||

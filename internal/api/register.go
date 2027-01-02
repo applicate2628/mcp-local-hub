@@ -2639,7 +2639,7 @@ func (a *API) registerOneLanguage(
 
 // publishLSPProjectBinding runs under the registry lock after readiness. The
 // current row may already contain lifecycle writes from the running proxy.
-func (r *Registry) publishLSPProjectBinding(entry WorkspaceEntry, selector string, change *registrationRegistryRowChange) (WorkspaceEntry, error) {
+func (r *Registry) publishLSPProjectBinding(entry WorkspaceEntry, selector string, change *registrationRegistryRowChange, beforeWrite ...func(*Registry) error) (WorkspaceEntry, error) {
 	if selector == "" {
 		return entry, nil
 	}
@@ -2649,6 +2649,11 @@ func (r *Registry) publishLSPProjectBinding(entry WorkspaceEntry, selector strin
 	}
 	if err := r.checkLSPRegistrationProject(entry.WorkspaceKey, entry.WorkspacePath, selector); err != nil {
 		return entry, err
+	}
+	for _, check := range beforeWrite {
+		if err := check(r); err != nil {
+			return entry, err
+		}
 	}
 	if current.ProjectSelector == selector {
 		return current, nil
@@ -2663,23 +2668,58 @@ func (r *Registry) publishLSPProjectBinding(entry WorkspaceEntry, selector strin
 	return current, nil
 }
 
-func publishLSPProjectBindingAfterReadiness(path string, entry WorkspaceEntry, selector string, change *registrationRegistryRowChange) (result WorkspaceEntry, err error) {
+type lspBindingPublicationCheck struct {
+	ctx        context.Context
+	lockIntent func() (func() error, error)
+	verify     func(*Registry) error
+}
+
+func publishLSPProjectBindingAfterReadiness(path string, entry WorkspaceEntry, selector string, change *registrationRegistryRowChange, checks ...lspBindingPublicationCheck) (result WorkspaceEntry, err error) {
 	if selector == "" {
 		return entry, nil
 	}
 	reg := NewRegistry(path)
-	unlock, err := reg.Lock()
+	var unlock func() error
+	var beforeWrite []func(*Registry) error
+	if len(checks) == 0 {
+		unlock, err = reg.Lock()
+	} else {
+		unlock, err = lockLSPRegistrationRegistry(checks[0].ctx, reg)
+		beforeWrite = []func(*Registry) error{checks[0].verify}
+	}
 	if err != nil {
 		return entry, fmt.Errorf("acquire registry lock to publish project binding: %w", err)
 	}
 	defer func() {
-		applied := err == nil && result.ProjectSelector != entry.ProjectSelector
+		applied := result.ProjectSelector != entry.ProjectSelector
 		releaseAndJoinApplied(&err, unlock, "release registry lock after publishing project binding", applied)
 	}()
 	if err := reg.Load(); err != nil {
 		return entry, fmt.Errorf("reload registry to publish project binding: %w", err)
 	}
-	return reg.publishLSPProjectBinding(entry, selector, change)
+	if len(checks) != 0 {
+		// The registry is already locked. A busy intent owner must be allowed
+		// to finish before any compensation waits for its lock.
+		releaseIntent, lockErr := checks[0].lockIntent()
+		if lockErr != nil {
+			return entry, lockErr
+		}
+		defer func() {
+			applied := result.ProjectSelector != entry.ProjectSelector
+			releaseSupervisorIntentAndJoinApplied(&err, releaseIntent, "release project binding intent lock", applied)
+		}()
+	}
+	result, err = reg.publishLSPProjectBinding(entry, selector, change, beforeWrite...)
+	if err != nil || len(checks) == 0 {
+		return result, err
+	}
+	if err := reg.Load(); err != nil {
+		return result, fmt.Errorf("read back published project binding: %w", err)
+	}
+	if _, err := reg.registrationRegistryRow(result); err != nil {
+		return result, fmt.Errorf("read back published project binding: %w", err)
+	}
+	return result, nil
 }
 
 func persistRegistrationForwardReceipts(

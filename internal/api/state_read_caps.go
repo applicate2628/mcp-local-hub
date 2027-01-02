@@ -51,6 +51,9 @@ func stateFileReadCapBytes(path string) int64 {
 	if strings.HasSuffix(base, ".snapshot") {
 		return maxIntentFileBytes
 	}
+	if strings.HasSuffix(base, projectDemandRegistrySuffix) {
+		return maxWorkspaceRegistryFileBytes
+	}
 	switch base {
 	case intentFileLeaf, supervisorIntentFileLeaf:
 		return maxIntentFileBytes

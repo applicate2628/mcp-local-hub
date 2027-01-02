@@ -125,10 +125,9 @@ func formatTCPPortRanges(ranges []tcpPortRange) string {
 	return strings.Join(parts, ", ")
 }
 
-// AllocatePort returns the lowest free port in pool that is BOTH not
-// recorded in the registry AND currently unbound at the OS level. First-free
-// (not round-robin) so hole-filling is predictable and user-visible ports
-// stay dense.
+// AllocatePort returns the lowest port in pool with no workspace assignment
+// or project demand reservation that is also available at the OS level.
+// First-free allocation keeps hole-filling predictable and ports dense.
 //
 // Without the OS-level bind check, an unrelated local process occupying
 // e.g. 9400 would still have that port returned; Register would write
@@ -142,7 +141,10 @@ func AllocatePort(reg *Registry, pool config.PortPool) (int, error) {
 	if pool.Start <= 0 || pool.End < pool.Start {
 		return 0, fmt.Errorf("invalid port pool {start=%d,end=%d}", pool.Start, pool.End)
 	}
-	taken := reg.AllocatedPorts()
+	taken, err := reg.checkedAllocatedPorts()
+	if err != nil {
+		return 0, err
+	}
 	excluded, excludedErr := excludedTCPPortRanges()
 	excludedInPool := excludedRangesInPool(pool, excluded)
 	occupiedByProcess := 0

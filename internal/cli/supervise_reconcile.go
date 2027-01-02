@@ -67,8 +67,9 @@ type TerminateFunc func(d api.SupervisorDaemon) error
 // EventLoop and fall back to the direct r.spawn call (no behavior
 // change for the existing reconciler tests).
 type Reconciler struct {
-	spawn     SpawnFunc
-	terminate TerminateFunc
+	projectDemand *projectDemand
+	spawn         SpawnFunc
+	terminate     TerminateFunc
 
 	// EventLoop is the supervisor's FIFO event loop. When non-nil,
 	// the reconciler posts EvStart events onto the loop for the
@@ -247,6 +248,9 @@ func (r *Reconciler) Reconcile(
 
 		switch {
 		case !isStopped && !running:
+			if r.projectDemand.dormant(&d) {
+				continue
+			}
 			// Phase A.2: post EvStart through the controller's
 			// event loop instead of calling spawn directly. The
 			// controller routes through api.Transition which
@@ -261,7 +265,7 @@ func (r *Reconciler) Reconcile(
 					TaskName: d.TaskName,
 				})
 			} else {
-				_ = r.spawn(d)
+				_ = r.projectDemand.spawnLegacyWithoutLoop(d, r.spawn)
 			}
 		case isStopped && running:
 			_ = r.terminate(d)
