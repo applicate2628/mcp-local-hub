@@ -45,8 +45,19 @@ func VerifiedAttemptFinalizationError(settlement api.CommandSettlementV1, err er
 }
 
 // Marketplace is the production entry point for both graphical and headless
-// Marketplace installs.
-func Marketplace(ctx context.Context, a *api.API, req api.MarketplaceInstallRequest, hooks api.MarketplaceInstallHooks) (api.MarketplaceInstallResult, error) {
+// Marketplace installs. A qualified host can supply its component owner for
+// this invocation. Without one, provider installs that require the gate remain pending.
+func Marketplace(ctx context.Context, a *api.API, req api.MarketplaceInstallRequest, hooks api.MarketplaceInstallHooks,
+	providerHosts ...MarketplaceProviderComponentHost,
+) (api.MarketplaceInstallResult, error) {
+	if len(providerHosts) > 1 {
+		return api.MarketplaceInstallResult{}, ErrProviderUpdateEvidence
+	}
+	// Only the application-owned gate can consume the provider observation here.
+	hooks.ProviderComponents = nil
+	if len(providerHosts) == 1 && providerHosts[0] != nil {
+		hooks.ProviderComponents = providerHosts[0].check
+	}
 	return marketplace(ctx, a, req, hooks, Server)
 }
 

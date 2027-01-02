@@ -157,7 +157,24 @@ See also: install, logs, restart, status.`,
 			if server == "" || daemonName == "" {
 				return fmt.Errorf("--server and --daemon are required")
 			}
-			m, spec, launchContext, err := selectFixedDaemonLaunch(cmd.Context(), server, daemonName)
+			ctx := cmd.Context()
+			var trailManifest *api.ManifestSourceObservation
+			if api.IsManagedTrailManifestName(server) {
+				trailManifest, err = api.NewAPI().ManifestGetObserved(ctx, server)
+				if err != nil || trailManifest == nil {
+					return errors.Join(api.ErrTrailRuntimeStartUnavailable, err)
+				}
+			}
+			m, spec, launchContext, err := selectFixedDaemonLaunch(ctx, server, daemonName, trailManifest)
+			if trailManifest != nil {
+				if err != nil {
+					return errors.Join(api.ErrTrailRuntimeStartUnavailable, err)
+				}
+				if m.Kind != "global" || m.Transport != config.TransportStdioBridge ||
+					len(m.Daemons) != 1 || spec.Name != "default" {
+					return api.ErrTrailRuntimeStartUnavailable
+				}
+			}
 			if errors.Is(err, config.ErrInvalidDaemonMCPStdioState) ||
 				errors.Is(err, config.ErrAmbiguousDaemonMCPStdioState) ||
 				errors.Is(err, daemon.ErrIsolatedStdioUnavailable) {
@@ -310,7 +327,7 @@ See also: install, logs, restart, status.`,
 						fmt.Fprintln(cmd.ErrOrStderr(), "mcp-cbuild project endpoint unavailable:", err)
 					}
 				}
-				h, err := launchContext.NewStdioHost(daemon.HostConfig{
+				hostConfig := daemon.HostConfig{
 					Command:                  cmdPath,
 					Args:                     childArgs,
 					Env:                      env,
@@ -325,12 +342,22 @@ See also: install, logs, restart, status.`,
 					// the host's Start().
 					WorkingDir:                      spec.Cwd,
 					MCPProtocolCompatibilityProfile: spec.MCPProtocolCompatibilityProfile,
-				})
+				}
+				var h *daemon.StdioHost
+				if trailManifest != nil {
+					h, err = daemon.NewPreparedStdioHost(ctx, daemon.StdioLaunchInputs{Config: hostConfig, Context: launchContext})
+				} else {
+					h, err = launchContext.NewStdioHost(hostConfig)
+				}
 				if err != nil {
 					return fmt.Errorf("NewStdioHost: %w", err)
 				}
-				ctx := cmd.Context()
-				if err := h.Start(ctx); err != nil {
+				if trailManifest != nil {
+					err = startManagedTrailDaemon(ctx, server, daemonName, spec, trailManifest, h)
+				} else {
+					err = h.Start(ctx)
+				}
+				if err != nil {
 					return fmt.Errorf("host.Start: %w", err)
 				}
 				srv := &http.Server{
@@ -384,19 +411,25 @@ See also: install, logs, restart, status.`,
 
 // selectFixedDaemonLaunch reads the selected manifest and settles descriptor
 // refusal before the caller can reach any launch preparation.
-func selectFixedDaemonLaunch(ctx context.Context, server, daemonName string) (*config.ServerManifest, *config.DaemonSpec, *daemon.StdioLaunchContext, error) {
+func selectFixedDaemonLaunch(ctx context.Context, server, daemonName string, observed *api.ManifestSourceObservation) (*config.ServerManifest, *config.DaemonSpec, *daemon.StdioLaunchContext, error) {
 	if err := api.CheckManifestName(server); err != nil {
 		return nil, nil, nil, err
 	}
-	raw, err := api.NewAPI().ManifestGet(server)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("load manifest %s: %w", server, err)
+	var raw []byte
+	if observed != nil {
+		raw = observed.Bytes()
+	} else {
+		manifest, err := api.NewAPI().ManifestGet(server)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("load manifest %s: %w", server, err)
+		}
+		raw = []byte(manifest)
 	}
 	launchContext, err := daemon.CaptureStdioLaunchContext(ctx)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	m, spec, err := launchContext.ParseFixedDaemonLaunchManifest(bytes.NewReader([]byte(raw)), server, daemonName)
+	m, spec, err := launchContext.ParseFixedDaemonLaunchManifest(bytes.NewReader(raw), server, daemonName)
 	if err != nil {
 		return nil, nil, nil, err
 	}

@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/daemon"
@@ -89,5 +91,74 @@ func TestProjectServiceCLIOmissionKeepsLegacyBuilder(t *testing.T) {
 	command.SetArgs([]string{"entry", "--client", "codex-cli"})
 	if err := command.Execute(); !errors.Is(err, want) || !legacyCalled {
 		t.Fatal("omitted common selectors did not retain the original legacy builder")
+	}
+}
+
+func TestProjectServiceOptionalVaultUsesQualifiedLeafAbsence(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	root := t.TempDir()
+	keyPath := filepath.Join(root, "unused-key")
+	vaultPath := filepath.Join(root, "empty-settings")
+	source := &projectServiceLaunchReadSource{}
+	vault, err := source.openOptionalVault(ctx, keyPath, vaultPath)
+	if len(source.references) != 1 || !source.references[0].absent || source.references[0].cause == nil {
+		t.Fatal("the original qualified vault absence was not retained")
+	}
+	if err != nil || vault != nil {
+		t.Fatalf("qualified absence should produce no vault and no error: %v", err)
+	}
+}
+
+func TestProjectServiceOptionalVaultRejectsUnqualifiedRead(t *testing.T) {
+	for _, name := range []string{"missing parent", "directory", "canceled"} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			root := t.TempDir()
+			keyPath := filepath.Join(root, "unused-key")
+			vaultPath := filepath.Join(root, "empty-settings")
+			switch name {
+			case "missing parent":
+				vaultPath = filepath.Join(root, "missing", "empty-settings")
+			case "directory":
+				vaultPath = root
+			case "canceled":
+				cancel()
+			}
+			source := &projectServiceLaunchReadSource{}
+			vault, err := source.openOptionalVault(ctx, keyPath, vaultPath)
+			if len(source.references) != 1 || source.references[0].absent {
+				t.Fatal("read was classified as a qualified vault absence")
+			}
+			if err == nil || err != source.references[0].cause || vault != nil {
+				t.Fatalf("original failure was not returned: %v", err)
+			}
+			if name == "missing parent" && !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("expected the nonqualifying missing-parent cause: %v", err)
+			}
+			if name == "canceled" && !errors.Is(err, context.Canceled) {
+				t.Fatalf("expected the original context cancellation: %v", err)
+			}
+		})
+	}
+}
+
+func TestProjectServiceOptionalVaultKeepsRequiredKeyFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	root := t.TempDir()
+	keyPath := filepath.Join(root, "missing-key")
+	vaultPath := filepath.Join(root, "empty-settings")
+	if err := os.WriteFile(vaultPath, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	source := &projectServiceLaunchReadSource{}
+	vault, err := source.openOptionalVault(ctx, keyPath, vaultPath)
+	if len(source.references) != 2 || source.references[0].absent || !source.references[1].absent {
+		t.Fatal("required key absence did not remain distinct from the optional file read")
+	}
+	if err == nil || !errors.Is(err, source.references[1].cause) || vault != nil {
+		t.Fatalf("required key read did not report its original failure: %v", err)
 	}
 }

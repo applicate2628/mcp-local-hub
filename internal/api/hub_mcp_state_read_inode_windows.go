@@ -36,8 +36,12 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -324,6 +328,10 @@ func readStateFileFromAdmittedWindowsParent(
 	if len(qualifyOriginal) > 1 || len(qualifyOriginal) == 1 && qualifyOriginal[0] == nil {
 		return nil, fmt.Errorf("expected at most one non-nil state leaf observer")
 	}
+	digestOnly := b != nil && b.retention == stateFileReadRetainDigest
+	if digestOnly && (consume || exactOpenedSize || b.leafCapture != nil || len(qualifyOriginal) != 0) {
+		return nil, errors.New("digest retention cannot use raw state options")
+	}
 	fileHandle, err := openExistingStateReadLeafAtWindows(ctx, b, parentHandle, path, consume)
 	if err != nil {
 		return nil, err
@@ -363,19 +371,40 @@ func readStateFileFromAdmittedWindowsParent(
 	// Pre-allocate based on the file size we already have from
 	// GetFileInformationByHandle to avoid reslicing.
 	fileSize := int64(fi.FileSizeHigh)<<32 | int64(fi.FileSizeLow)
+	if digestOnly {
+		if err := observedStateReadBoundary(ctx, b, "digest-extent"); err != nil {
+			return nil, err
+		}
+		if err := windows.GetFileInformationByHandle(fileHandle, &fi); err != nil {
+			return nil, fmt.Errorf("digest extent: %w", err)
+		}
+		extent := uint64(fi.FileSizeHigh)<<32 | uint64(fi.FileSizeLow)
+		if extent >= uint64(math.MaxInt64) {
+			return nil, errors.New("original digest extent plus probe is not representable")
+		}
+		fileSize = int64(extent)
+		b.digestExtent, b.digestExtentDefined = fileSize, true
+	}
 	if consume && fileSize != maxBytes {
 		return nil, fmt.Errorf("consume state secret %s: size = %d, want %d bytes", path, fileSize, maxBytes)
 	}
-	if fileSize > maxBytes {
+	if !digestOnly && fileSize > maxBytes {
 		return nil, fmt.Errorf("hub-mcp state read %s: file size %d exceeds cap %d (OOM-protection)", path, fileSize, maxBytes)
 	}
 	if fileSize < 0 {
 		return nil, fmt.Errorf("hub-mcp state read %s: invalid file size %d", path, fileSize)
 	}
-	buf := make([]byte, 0, fileSize)
+	var buf []byte
+	var streamed hash.Hash
+	var streamedCount int64
+	if digestOnly {
+		streamed = sha256.New()
+	} else {
+		buf = make([]byte, 0, fileSize)
+	}
 	readSucceeded := false
 	defer func() {
-		if b != nil {
+		if b != nil && !digestOnly {
 			b.captureBytes(buf)
 		}
 		if !readSucceeded {
@@ -389,12 +418,31 @@ func readStateFileFromAdmittedWindowsParent(
 			return nil, err
 		}
 		var read uint32
-		err := windows.ReadFile(fileHandle, chunk, &read, nil)
+		requested := len(chunk)
+		if digestOnly {
+			remaining := fileSize - streamedCount
+			if remaining < 0 {
+				return nil, errors.New("digest read exceeded original extent")
+			}
+			if remaining+1 < int64(requested) {
+				requested = int(remaining + 1)
+			}
+		}
+		err := windows.ReadFile(fileHandle, chunk[:requested], &read, nil)
+		if digestOnly {
+			// Preserve bytes+error/probe facts before cancellation or interpretation.
+			_, _ = streamed.Write(chunk[:read])
+			streamedCount += int64(read)
+			b.captureDigest(streamedCount, hex.EncodeToString(streamed.Sum(nil)))
+		}
 		if contextErr := observedStateReadBoundary(ctx, b, "read"); contextErr != nil {
-			if read > 0 {
+			if !digestOnly && read > 0 {
 				buf = append(buf, chunk[:read]...)
 			}
 			return nil, errors.Join(err, contextErr)
+		}
+		if digestOnly && streamedCount > fileSize {
+			return nil, errors.Join(err, errors.New("digest asset grew beyond original extent"))
 		}
 		if err != nil {
 			// ERROR_HANDLE_EOF (38) or zero-read on a regular file
@@ -407,10 +455,32 @@ func readStateFileFromAdmittedWindowsParent(
 		if read == 0 {
 			break
 		}
+		if digestOnly {
+			continue
+		}
 		buf = append(buf, chunk[:read]...)
 		if int64(len(buf)) > maxBytes {
 			return nil, fmt.Errorf("hub-mcp state read %s: content exceeds cap %d (OOM-protection)", path, maxBytes)
 		}
+	}
+	if digestOnly {
+		if streamedCount != fileSize {
+			return nil, errors.New("digest asset ended before original extent")
+		}
+		if err := observedStateReadBoundary(ctx, b, "digest-after-read"); err != nil {
+			return nil, err
+		}
+		var after windows.ByHandleFileInformation
+		if err := windows.GetFileInformationByHandle(fileHandle, &after); err != nil {
+			return nil, fmt.Errorf("digest after-read identity/extent: %w", err)
+		}
+		if observedStateReadWindowsIdentity(after) != observedStateReadWindowsIdentity(fi) || after.FileSizeHigh != fi.FileSizeHigh || after.FileSizeLow != fi.FileSizeLow || after.LastWriteTime != fi.LastWriteTime || after.NumberOfLinks != fi.NumberOfLinks {
+			return nil, errors.New("digest original identity/extent/write metadata changed")
+		}
+		if err := observedStateReadBoundary(ctx, b, "digest-after-read"); err != nil {
+			return nil, err
+		}
+		return nil, nil
 	}
 	if exactOpenedSize && int64(len(buf)) != fileSize {
 		return nil, errors.New("bounded config read changed size from original opened leaf")

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -138,11 +139,7 @@ func (s *projectServiceLaunchReadSource) ObserveProjectServiceLaunch(ctx context
 			return projection, err
 		}
 	}
-	vault, vaultErr := secrets.OpenVaultOptionalWithReader(defaultKeyPath(), defaultVaultPath(), func(path string) ([]byte, error) {
-		read := readProjectServiceReference(ctx, path)
-		s.references = append(s.references, read)
-		return bytes.Clone(read.bytes), read.cause
-	})
+	vault, vaultErr := s.openOptionalVault(ctx, defaultKeyPath(), defaultVaultPath())
 	// Strict qualification retains an irrelevant optional-vault failure but does
 	// not manufacture original reference closure; it cannot attest that failure.
 	if vaultErr != nil {
@@ -223,6 +220,18 @@ func mapProjectServiceKeys(values map[string]string) []string {
 	return keys
 }
 
+func (s *projectServiceLaunchReadSource) openOptionalVault(ctx context.Context, keyPath, vaultPath string) (*secrets.Vault, error) {
+	return secrets.OpenVaultOptionalWithReader(keyPath, vaultPath, func(path string) ([]byte, error) {
+		read := readProjectServiceReference(ctx, path)
+		s.references = append(s.references, read)
+		if path == vaultPath && read.absent {
+			// The vault reader recognizes os.IsNotExist; the original joined error stays in references.
+			return nil, os.ErrNotExist
+		}
+		return bytes.Clone(read.bytes), read.cause
+	})
+}
+
 func readProjectServiceReference(ctx context.Context, path string) projectServiceReferenceRead {
 	raw, proof, err := api.ReadStateFileInodeAnchoredObserved(ctx, path, 64<<20)
 	read := projectServiceReferenceRead{path: path, bytes: bytes.Clone(raw), proof: proof, cause: err}
@@ -263,7 +272,7 @@ func (s *projectServiceLaunchReadSource) ValidateProjectServiceLaunchRead(ctx co
 		if _, err := s.sourcePrepared.ObserveExecutionProfile(ctx); err != nil {
 			return err
 		}
-	} else if s.sourceKind != api.ProjectServiceManagedDefinition || s.sourcePrepared != nil {
+	} else if (s.sourceKind != api.ProjectServiceManagedDefinition && s.sourceKind != api.ProjectServiceInstalledNPM) || s.sourcePrepared != nil {
 		return errors.New("PROJECT_SERVICE_CLI_SOURCE_KIND_CHANGED")
 	}
 	_, err := s.manifestPrepared.ObserveExecutionProfile(ctx)
@@ -422,6 +431,39 @@ func (s *projectServiceLaunchReadSource) ReadProjectServiceProviderInputs(ctx co
 		value := api.ProjectServiceProviderFileRead{Observation: observed.proof, Raw: bytes.Clone(observed.bytes)}
 		input.Reads = append(input.Reads, value)
 		return value, observed.cause
+	}
+	if kind == api.ProjectServiceInstalledNPM {
+		metadata, entry, err := request.InstalledPackageForPreparation(ctx)
+		if err != nil {
+			return input, err
+		}
+		readDigest := func(path string) error {
+			value, err := api.ReadProjectServiceProviderDigest(ctx, path)
+			input.Reads = append(input.Reads, value)
+			return err
+		}
+		if err := readDigest(profile.CommandPath); err != nil {
+			return input, err
+		}
+		metadataRead, err := api.ReadTrailInstalledProjectServiceMetadata(ctx, metadata)
+		observed := projectServiceReferenceRead{path: metadata, bytes: bytes.Clone(metadataRead.Raw), proof: metadataRead.Observation, cause: err}
+		if err != nil && observed.proof != nil {
+			observed.absent = observed.proof.ValidateAbsence(ctx, metadata, api.StateFileReadLeafNotFound) == nil
+		}
+		s.providerPasses[pass] = append(s.providerPasses[pass], observed)
+		input.Reads = append(input.Reads, metadataRead)
+		if err != nil {
+			return input, err
+		}
+		if err := readDigest(entry); err != nil {
+			return input, err
+		}
+		input.Files = []api.ProjectServiceProviderFileInput{
+			{Role: api.ProjectServiceProviderInterpreter, Path: profile.CommandPath},
+			{Role: api.ProjectServiceProviderMetadata, Path: metadata},
+			{Role: api.ProjectServiceProviderEntry, Path: entry},
+		}
+		return input, nil
 	}
 	// The prepared command, not ambient PATH or a package/cache inventory,
 	// selects the first original file. Its actual bytes supply the shim edge.

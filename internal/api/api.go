@@ -37,6 +37,9 @@ type API struct {
 	state                            *State
 	bus                              *EventBus
 
+	// Private Trail package source receiving composition.
+	projectProviderPackageComposition *projectProviderPackageComposition
+
 	// Original provisional children and in-flight acquisition reservations are
 	// owned by this handle, including cleanup refusals after an operation returns.
 	stdioBridgeAdmissions stdioBridgeAdmissionCustody

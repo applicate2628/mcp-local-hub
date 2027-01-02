@@ -63,6 +63,13 @@ type StateFileReadSnapshotV1 struct {
 	CleanupErrors             []StateFileReadFailureV1          `json:"cleanup_errors"`
 }
 
+type stateFileReadRetention uint8
+
+const (
+	stateFileReadRetainRaw stateFileReadRetention = iota + 1
+	stateFileReadRetainDigest
+)
+
 type stateFileReadIssuer struct{ marker byte }
 type stateFileReadResource struct {
 	view          StateFileReadResourceSnapshotV1
@@ -74,30 +81,38 @@ type stateFileReadResource struct {
 // Only the actual anchored-reader finalizer issues this capability. Its
 // snapshot is data and has no constructor that can reconstruct authority.
 type StateFileReadObservation struct {
-	issuer           *stateFileReadIssuer
-	view             StateFileReadSnapshotV1
-	path             string
-	maxBytes         int64
-	deadline         time.Time
-	deadlineDefined  bool
-	finalized        bool
-	resources        []*stateFileReadResource
-	absenceQualified bool
+	retention           stateFileReadRetention
+	digestExtent        int64
+	digestExtentDefined bool
+	self                *StateFileReadObservation
+	originalContext     context.Context
+	issuer              *stateFileReadIssuer
+	view                StateFileReadSnapshotV1
+	path                string
+	maxBytes            int64
+	deadline            time.Time
+	deadlineDefined     bool
+	finalized           bool
+	resources           []*stateFileReadResource
+	absenceQualified    bool
 }
 
 type stateFileReadBuilder struct {
-	leafCapture   func(uintptr, []byte) error
-	issuer        *stateFileReadIssuer
-	ctx           context.Context
-	path          string
-	maxBytes      int64
-	view          StateFileReadSnapshotV1
-	resources     []*stateFileReadResource
-	borrowed      []*StateFileReadObservation
-	borrowedErr   error
-	policy        *StateReadPolicyObservation
-	absenceResult error
-	absenceNative error
+	retention           stateFileReadRetention
+	digestExtent        int64
+	digestExtentDefined bool
+	leafCapture         func(uintptr, []byte) error
+	issuer              *stateFileReadIssuer
+	ctx                 context.Context
+	path                string
+	maxBytes            int64
+	view                StateFileReadSnapshotV1
+	resources           []*stateFileReadResource
+	borrowed            []*StateFileReadObservation
+	borrowedErr         error
+	policy              *StateReadPolicyObservation
+	absenceResult       error
+	absenceNative       error
 }
 
 // The platform core calls this only after its existing native missing-result
@@ -122,7 +137,7 @@ func stateReadRequestPath(path string) (string, error) {
 }
 
 func newStateFileReadBuilder(ctx context.Context, path string, maxBytes int64) *stateFileReadBuilder {
-	b := &stateFileReadBuilder{issuer: &stateFileReadIssuer{marker: 1}, ctx: ctx, path: path, maxBytes: maxBytes, view: StateFileReadSnapshotV1{Schema: StateFileReadObservationSchema, Version: 1, Stage: "input", Absence: "none", Resources: make([]StateFileReadResourceSnapshotV1, 0), CleanupErrors: make([]StateFileReadFailureV1, 0)}}
+	b := &stateFileReadBuilder{retention: stateFileReadRetainRaw, issuer: &stateFileReadIssuer{marker: 1}, ctx: ctx, path: path, maxBytes: maxBytes, view: StateFileReadSnapshotV1{Schema: StateFileReadObservationSchema, Version: 1, Stage: "input", Absence: "none", Resources: make([]StateFileReadResourceSnapshotV1, 0), CleanupErrors: make([]StateFileReadFailureV1, 0)}}
 	for _, slot := range []string{"parent", "leaf"} {
 		b.resources = append(b.resources, &stateFileReadResource{view: StateFileReadResourceSnapshotV1{Slot: slot, Ownership: "not-acquired"}})
 	}
@@ -194,8 +209,10 @@ func (b *stateFileReadBuilder) closeResource(slot string) error {
 }
 
 func (b *stateFileReadBuilder) captureBytes(raw []byte) {
-	count := int64(len(raw))
-	digest := stateFileReadObservationDigest(raw)
+	b.captureDigest(int64(len(raw)), stateFileReadObservationDigest(raw))
+}
+
+func (b *stateFileReadBuilder) captureDigest(count int64, digest string) {
 	b.view.BytesDefined = true
 	b.view.BytesRead = &count
 	b.view.ContentSHA256 = &digest
@@ -240,7 +257,11 @@ func (b *stateFileReadBuilder) finish(raw []byte, primary error) ([]byte, *State
 		b.view.Stage = "complete"
 	}
 	absenceQualified := b.absenceResult != nil && b.absenceNative != nil && primary == b.absenceResult && b.view.ReadAttempted && b.view.PolicyQualified && b.view.OwnedResourcesComplete && b.view.BorrowedResourcesComplete && borrowedErr == nil && contextErr == nil && errors.Join(cleanup...) == nil
-	observation := &StateFileReadObservation{issuer: b.issuer, view: copyStateFileReadSnapshot(b.view), path: b.path, maxBytes: b.maxBytes, finalized: true, resources: append([]*stateFileReadResource(nil), b.resources...), absenceQualified: absenceQualified}
+	observation := &StateFileReadObservation{retention: b.retention, issuer: b.issuer, view: copyStateFileReadSnapshot(b.view), path: b.path, maxBytes: b.maxBytes, finalized: true, resources: append([]*stateFileReadResource(nil), b.resources...), absenceQualified: absenceQualified}
+	if b.retention == stateFileReadRetainDigest {
+		observation.digestExtent, observation.digestExtentDefined = b.digestExtent, b.digestExtentDefined
+		observation.self, observation.originalContext = observation, b.ctx
+	}
 	if b.ctx != nil {
 		observation.deadline, observation.deadlineDefined = b.ctx.Deadline()
 	}
@@ -314,7 +335,7 @@ func (o *StateFileReadObservation) Validate(ctx context.Context, path string, ma
 // under the originating deadline. It cannot admit a new read or caller;
 // current observations must always pass Validate with their own context.
 func (o *StateFileReadObservation) validateFinalizedBinding(path string, maxBytes int64, raw []byte, expectedSHA256 string) error {
-	if o == nil || o.issuer == nil || !o.finalized || !o.view.Complete {
+	if o == nil || o.issuer == nil || o.retention != stateFileReadRetainRaw || !o.finalized || !o.view.Complete {
 		return errors.New("original complete reader observation required")
 	}
 	resolved, err := stateReadRequestPath(path)
@@ -330,7 +351,7 @@ func (o *StateFileReadObservation) validateFinalizedBinding(path string, maxByte
 // ValidateAbsence qualifies only the captured original missing result. It does
 // not qualify an owned receiving namespace, content, writer, or lease.
 func (o *StateFileReadObservation) ValidateAbsence(ctx context.Context, path string, expected StateFileReadAbsence) error {
-	if o == nil || o.issuer == nil || !o.finalized || !o.absenceQualified || ctx == nil || (expected != StateFileReadParentNotFound && expected != StateFileReadLeafNotFound) || o.view.Absence != string(expected) || o.maxBytes <= 0 {
+	if o == nil || o.issuer == nil || o.retention != stateFileReadRetainRaw || !o.finalized || !o.absenceQualified || ctx == nil || (expected != StateFileReadParentNotFound && expected != StateFileReadLeafNotFound) || o.view.Absence != string(expected) || o.maxBytes <= 0 {
 		return errors.New("original qualified state read absence required")
 	}
 	if err := ctx.Err(); err != nil {
@@ -357,16 +378,33 @@ func ReadStateFileInodeAnchoredObserved(ctx context.Context, path string, maxByt
 }
 
 func readStateFileInodeAnchoredObservedWithLeafCapture(ctx context.Context, path string, maxBytes int64, capture func(uintptr, []byte) error) ([]byte, *StateFileReadObservation, error) {
+	return readStateFileInodeAnchoredObservedRetention(ctx, path, maxBytes, capture, stateFileReadRetainRaw)
+}
+
+// Both retention modes use the same policy, anchored read, and finalizer.
+func readStateFileInodeAnchoredObservedRetention(ctx context.Context, path string, maxBytes int64, capture func(uintptr, []byte) error, retention stateFileReadRetention) ([]byte, *StateFileReadObservation, error) {
 	b := newStateFileReadBuilder(ctx, path, maxBytes)
-	b.leafCapture = capture
+	b.retention, b.leafCapture = retention, capture
 	if err := b.checkContext(); err != nil {
 		return b.finish(nil, err)
 	}
 	if b.view.PathIdentitySHA256 == "" {
 		return b.finish(nil, errors.New(stateFileReadPathCapacityError))
 	}
-	if err := ValidateStateFileReadCapacity(maxBytes); err != nil {
-		return b.finish(nil, err)
+	switch retention {
+	case stateFileReadRetainRaw:
+		if err := ValidateStateFileReadCapacity(maxBytes); err != nil {
+			return b.finish(nil, err)
+		}
+	case stateFileReadRetainDigest:
+		if maxBytes != 0 || capture != nil {
+			return b.finish(nil, errors.New("digest retention does not accept raw state capacity or capture"))
+		}
+		if _, finite := ctx.Deadline(); !finite {
+			return b.finish(nil, errors.New("finite original digest read context required"))
+		}
+	default:
+		return b.finish(nil, errors.New("unsupported state file read retention"))
 	}
 	policy, policyErr := ResolveStateReadPolicyObserved(ctx)
 	b.policy = policy

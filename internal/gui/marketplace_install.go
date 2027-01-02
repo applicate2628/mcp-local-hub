@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"mcp-local-hub/internal/api"
 	appinstall "mcp-local-hub/internal/app/install"
@@ -31,11 +32,13 @@ type directClientWriter interface {
 type directFailure = api.MarketplaceDirectFailure
 
 type marketplaceInstallRequest struct {
-	ID      string   `json:"id"`
-	Mode    string   `json:"mode"`
-	Name    string   `json:"name"`
-	Port    int      `json:"port"`
-	Clients []string `json:"clients"`
+	ID            string   `json:"id"`
+	Mode          string   `json:"mode"`
+	Name          string   `json:"name"`
+	Port          int      `json:"port"`
+	Clients       []string `json:"clients"`
+	ProjectRoot   string   `json:"project_root,omitempty"`
+	ActionTimeout *string  `json:"action_timeout,omitempty"`
 }
 
 func registerMarketplaceInstallRoutes(s *Server) {
@@ -49,6 +52,16 @@ func registerMarketplaceInstallRoutes(s *Server) {
 		if err := decodeJSONBodyLimited(w, r, &req, maxControlBodyBytes); err != nil {
 			writeDecodeBodyError(w, err, "BAD_REQUEST")
 			return
+		}
+		actionCtx := r.Context()
+		if strings.TrimSpace(req.ID) == "trail" && strings.TrimSpace(req.Mode) == "hub" && req.ActionTimeout != nil {
+			ctx, cancel, err := api.ResolveCodexSharedStdioActionContext(actionCtx, req.ActionTimeout)
+			if err != nil {
+				writeAPIError(w, err, http.StatusBadRequest, "BAD_REQUEST")
+				return
+			}
+			defer cancel()
+			actionCtx = ctx
 		}
 		var hooks api.MarketplaceInstallHooks
 		switch creator := s.manifestCreator; creator.(type) {
@@ -73,8 +86,9 @@ func registerMarketplaceInstallRoutes(s *Server) {
 		if s.marketplaceDirectWriter != nil {
 			hooks.WriteDirect = s.marketplaceDirectWriter.WriteDirect
 		}
-		result, err := appinstall.Marketplace(r.Context(), s.api, api.MarketplaceInstallRequest{
+		result, err := appinstall.Marketplace(actionCtx, s.api, api.MarketplaceInstallRequest{
 			ID: req.ID, Mode: req.Mode, Name: req.Name, Port: req.Port, Clients: req.Clients, GUIPort: s.Port(),
+			ProjectSourceRoot: req.ProjectRoot,
 		}, hooks)
 		for _, warning := range result.Warnings {
 			log.Printf("/api/marketplace/install draft warning name=%q: %s", result.Name, warning)
@@ -106,7 +120,23 @@ func registerMarketplaceInstallRoutes(s *Server) {
 }
 
 func writeMarketplaceInstallFailure(ctx context.Context, w http.ResponseWriter, id string, result api.MarketplaceInstallResult, err error) {
+	isTrail := strings.TrimSpace(id) == "trail"
 	if result.PendingStage != "" {
+		if isTrail {
+			message := "Trail installation could not be verified."
+			switch result.PendingStage {
+			case "project_provider_package":
+				message = "Trail package preparation could not be verified."
+			case "project_native_wiring":
+				message = "Trail native wiring is unverified for the selected project."
+			case "project_service":
+				message = "Trail setup could not be verified for the selected project service."
+			case "project_http":
+				message = "Trail project HTTP readiness could not be verified."
+			}
+			writeAPIError(w, errors.New(message), http.StatusInternalServerError, "INSTALL_FAILED")
+			return
+		}
 		writeMarketplaceInstallPending(w, result.Name, result.PendingStage, result.ManifestHash, result.Settlement, err)
 		return
 	}
@@ -130,6 +160,9 @@ func writeMarketplaceInstallFailure(ctx context.Context, w http.ResponseWriter, 
 	case api.MarketplaceEntryMissing:
 		writeAPIError(w, err, http.StatusNotFound, "ENTRY_NOT_FOUND")
 	case api.MarketplaceUnavailable:
+		if isTrail {
+			err = errors.New("Trail package selection is unavailable.")
+		}
 		writeAPIError(w, err, http.StatusPreconditionFailed, "AVAILABILITY_PROBE_PENDING")
 	case api.MarketplaceNameLookupFailed:
 		log.Printf("/api/marketplace/install ServerExists name=%q: %v", result.Name, err)

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // The discriminator and full subject are durable metadata. None of these
@@ -17,14 +18,71 @@ type ProjectServiceKind string
 const (
 	ProjectServiceGraphify ProjectServiceKind = "graphify"
 	ProjectServiceGraft    ProjectServiceKind = "graft"
+	ProjectServiceTrail    ProjectServiceKind = "trail"
+)
+
+const (
+	projectServiceCreatedSchemaV1            = "project-service-created-v1"
+	projectServiceInstalledNPMOriginSchemaV1 = "installed-npm-origin-v1"
 )
 
 type ProjectServiceProvenanceV1 struct {
-	Schema        string             `json:"schema"`
-	Service       ProjectServiceKind `json:"service"`
-	WorkspacePath string             `json:"workspace_path"`
-	WorkspaceKey  string             `json:"workspace_key"`
-	ProfileSHA256 string             `json:"profile_sha256"`
+	Schema        string                         `json:"schema"`
+	Service       ProjectServiceKind             `json:"service"`
+	WorkspacePath string                         `json:"workspace_path"`
+	WorkspaceKey  string                         `json:"workspace_key"`
+	ProfileSHA256 string                         `json:"profile_sha256"`
+	CreatedOrigin *ProjectServiceCreatedOriginV1 `json:"created_origin,omitempty"`
+}
+
+// ProjectServiceCreatedOriginV1 records installed selection and compatibility
+// data. A persisted record cannot qualify a launch or grant access to a path.
+type ProjectServiceCreatedOriginV1 struct {
+	Schema                  string `json:"schema"`
+	LogicalEntryName        string `json:"logical_entry_name"`
+	DeclaredManifestPath    string `json:"declared_manifest_path"`
+	DeclaredManifestSHA256  string `json:"declared_manifest_sha256"`
+	ProviderPackageJSONPath string `json:"provider_package_json_path"`
+	DefinitionSHA256        string `json:"definition_sha256"`
+}
+
+func (p *ProjectServiceProvenanceV1) UnmarshalJSON(raw []byte) error {
+	type plain ProjectServiceProvenanceV1
+	var wire struct {
+		plain
+		Origin json.RawMessage `json:"created_origin"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return err
+	}
+	if wire.Schema == projectServiceCreatedSchemaV1 {
+		if err := requireProjectServiceCreatedFields(raw, "schema", "service", "workspace_path", "workspace_key", "profile_sha256", "created_origin"); err != nil {
+			return err
+		}
+		if err := requireProjectServiceCreatedFields(wire.Origin, "schema", "logical_entry_name", "declared_manifest_path", "declared_manifest_sha256", "provider_package_json_path", "definition_sha256"); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(wire.Origin, &wire.CreatedOrigin); err != nil {
+			return err
+		}
+	} else if wire.Origin != nil {
+		return errors.New("PROJECT_SERVICE_LEGACY_CREATED_ORIGIN_FORBIDDEN")
+	}
+	*p = ProjectServiceProvenanceV1(wire.plain)
+	return nil
+}
+
+func requireProjectServiceCreatedFields(raw []byte, names ...string) error {
+	fields, err := marketplaceProviderObjectFields(raw)
+	if err != nil || len(fields) != len(names) {
+		return errors.New("PROJECT_SERVICE_CREATED_FIELDS_INVALID")
+	}
+	for _, name := range names {
+		if value, ok := fields[name]; !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return errors.New("PROJECT_SERVICE_CREATED_FIELDS_INVALID")
+		}
+	}
+	return nil
 }
 
 type GraphifyTargetAttachmentState string
@@ -39,7 +97,8 @@ var errGraphifyServiceOperationRequired = errors.New("GRAPHIFY_PROJECT_SERVICE_O
 
 func validateProjectServiceRecord(rec AdoptProvenanceRecord) error {
 	p := rec.ProjectService
-	validSubjectKind := p != nil && (p.Schema == "graphify-project-service-v1" && p.Service == ProjectServiceGraphify ||
+	created := p != nil && p.Schema == projectServiceCreatedSchemaV1 && p.Service == ProjectServiceTrail
+	validSubjectKind := created || p != nil && (p.Schema == "graphify-project-service-v1" && p.Service == ProjectServiceGraphify ||
 		p.Schema == "project-service-v1" && (p.Service == ProjectServiceGraphify || p.Service == ProjectServiceGraft))
 	if !validSubjectKind || !filepath.IsAbs(p.WorkspacePath) || filepath.Clean(p.WorkspacePath) != p.WorkspacePath || p.WorkspaceKey != WorkspaceKey(p.WorkspacePath) {
 		return errors.New("GRAPHIFY_PROJECT_SERVICE_SUBJECT_INVALID")
@@ -47,7 +106,10 @@ func validateProjectServiceRecord(rec AdoptProvenanceRecord) error {
 	if _, ok := decodeLowerProjectAdoptSHA256(p.ProfileSHA256); !ok {
 		return errors.New("GRAPHIFY_PROJECT_SERVICE_PROFILE_INVALID")
 	}
-	if checkManifestName(rec.ManifestName) != nil || !slices.Contains(adoptSupportedClients, rec.SourceClient) || rec.SourceEntryName == "" || rec.Port < 1 || rec.Port > 65535 || rec.CreatedAt.IsZero() || rec.UpdatedAt.IsZero() {
+	if checkManifestName(rec.ManifestName) != nil || rec.Port < 1 || rec.Port > 65535 || rec.CreatedAt.IsZero() || rec.UpdatedAt.IsZero() {
+		return errors.New("GRAPHIFY_PROJECT_SERVICE_PROVENANCE_INVALID")
+	}
+	if !created && (p.CreatedOrigin != nil || !slices.Contains(adoptSupportedClients, rec.SourceClient) || rec.SourceEntryName == "") {
 		return errors.New("GRAPHIFY_PROJECT_SERVICE_PROVENANCE_INVALID")
 	}
 	if _, ok := decodeLowerProjectAdoptSHA256(rec.AdoptManifestHash); !ok {
@@ -55,6 +117,9 @@ func validateProjectServiceRecord(rec AdoptProvenanceRecord) error {
 	}
 	if _, ok := decodeLowerProjectAdoptSHA256(rec.ExpectedManifestHash); !ok {
 		return errors.New("GRAPHIFY_PROJECT_SERVICE_GENERATION_INVALID")
+	}
+	if created {
+		return validateInstalledTrailProjectServiceRecord(rec)
 	}
 	switch rec.OperationState {
 	case AdoptOperationStateAdopting, AdoptOperationStateDefined, AdoptOperationStateAdopted, AdoptOperationStateClosed:
@@ -73,6 +138,38 @@ func validateProjectServiceRecord(rec AdoptProvenanceRecord) error {
 		default:
 			return errors.New("GRAPHIFY_PROJECT_SERVICE_ATTACHMENT_INVALID")
 		}
+	}
+	return nil
+}
+
+func validateInstalledTrailProjectServiceRecord(rec AdoptProvenanceRecord) error {
+	p := rec.ProjectService
+	subject := projectServiceSubject{workspace: p.WorkspacePath, service: p.Service}
+	if rec.ManifestName != projectServiceSlot(subject) {
+		return errors.New("PROJECT_SERVICE_CREATED_MANIFEST_INVALID")
+	}
+	if rec.SourceClient != "" || rec.SourceEntryName != "" || rec.ProviderSource != nil {
+		return errors.New("PROJECT_SERVICE_CREATED_SOURCE_INVALID")
+	}
+	if len(rec.Clients) != 0 || len(rec.AdoptClients) != 0 || len(rec.RoutedSecretKeys) != 0 {
+		return errors.New("PROJECT_SERVICE_CREATED_INITIAL_TARGETS_INVALID")
+	}
+	if rec.OperationState != AdoptOperationStateAdopting && rec.OperationState != AdoptOperationStateDefined {
+		return errors.New("PROJECT_SERVICE_CREATED_STATE_INVALID")
+	}
+	if rec.AdoptManifestHash != rec.ExpectedManifestHash {
+		return errors.New("PROJECT_SERVICE_CREATED_GENERATION_INVALID")
+	}
+	origin := p.CreatedOrigin
+	if origin == nil || origin.Schema != projectServiceInstalledNPMOriginSchemaV1 || validateProjectServiceLogicalEntry(origin.LogicalEntryName) != nil || origin.DeclaredManifestPath != "" || origin.DeclaredManifestSHA256 != "" {
+		return errors.New("PROJECT_SERVICE_CREATED_ORIGIN_INVALID")
+	}
+	path := origin.ProviderPackageJSONPath
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path || filepath.Base(path) != "package.json" || strings.ContainsRune(path, 0) {
+		return errors.New("PROJECT_SERVICE_CREATED_PATH_INVALID")
+	}
+	if _, ok := decodeLowerProjectAdoptSHA256(origin.DefinitionSHA256); !ok {
+		return errors.New("PROJECT_SERVICE_CREATED_DIGEST_INVALID")
 	}
 	return nil
 }
@@ -109,7 +206,7 @@ type projectServiceSubject struct {
 // acquire the subject slot before this selection and then the actual manifest
 // lease before qualifying or publishing the selected generation.
 func readProjectServiceAssociation(subject projectServiceSubject) (record *AdoptProvenanceRecord, preimage []byte, resultErr error) {
-	if subject.workspace == "" || (subject.service != ProjectServiceGraphify && subject.service != ProjectServiceGraft) {
+	if subject.workspace == "" || (subject.service != ProjectServiceGraphify && subject.service != ProjectServiceGraft && subject.service != ProjectServiceTrail) {
 		return nil, nil, errors.New("PROJECT_SERVICE_SUBJECT_INVALID")
 	}
 	canonical, err := CanonicalWorkspacePath(subject.workspace)
@@ -265,6 +362,15 @@ func validateAdoptedEntriesPublication(m *AdoptedEntries, postimage []byte) erro
 		if !bytes.Equal(oldNames, newNames) {
 			return errors.New("GRAPHIFY_PROVENANCE_RECORD_ORDER_CHANGED")
 		}
+	}
+	return nil
+}
+
+// An installed Trail definition uses the provider's logical entry. The
+// workspace-derived manifest name is addressed separately by projectServiceSlot.
+func validateProjectServiceLogicalEntry(logical string) error {
+	if logical != string(ProjectServiceTrail) {
+		return errors.New("PROJECT_SERVICE_LOGICAL_ENTRY_INVALID")
 	}
 	return nil
 }

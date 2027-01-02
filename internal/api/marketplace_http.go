@@ -331,6 +331,12 @@ func sortedAllowedMarketplaceHeaders() string {
 // Authorization, Cookie and Proxy-Authorization — is refused with an
 // error before the request is built.
 func MarketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL, ifNoneMatch string, extraHeaders map[string]string) (*MarketplaceFetchResult, error) {
+	return marketplaceFetchWithClient(ctx, client, rawURL, ifNoneMatch, extraHeaders, nil)
+}
+
+// The optional URL receiver is for fresh provider selection. Ordinary
+// fetches retain their existing request, response and error contracts.
+func marketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL, ifNoneMatch string, extraHeaders map[string]string, effectiveURL *string) (*MarketplaceFetchResult, error) {
 	u, err := parseMarketplacePublicHTTPSURL(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("marketplace url must be public https:// without embedded credentials or unsafe characters (got %q): %w", urlredact.MarketplaceURLForError(rawURL), err)
@@ -360,6 +366,9 @@ func MarketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL
 	// Explicit identity (defense-in-depth alongside transport-level
 	// DisableCompression: true).
 	req.Header.Set("Accept-Encoding", "identity")
+	if effectiveURL != nil {
+		req.Header.Set("Cache-Control", "no-cache, no-store")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, redactMarketplaceHTTPError(err)
@@ -387,6 +396,15 @@ func MarketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL
 	}
 	if int64(len(body)) > marketplaceCacheMaxBodyBytes {
 		return nil, fmt.Errorf("body exceeds %d-byte cap (gzip-bomb defense)", marketplaceCacheMaxBodyBytes)
+	}
+	if effectiveURL != nil {
+		if resp.Request == nil || resp.Request.URL == nil {
+			return nil, errors.New("marketplace response is missing the effective request URL")
+		}
+		if err := validateMarketplacePublicHTTPSParsedURL(resp.Request.URL); err != nil {
+			return nil, errors.New("marketplace response has an unsafe effective request URL")
+		}
+		*effectiveURL = resp.Request.URL.String()
 	}
 	return &MarketplaceFetchResult{
 		Status: resp.StatusCode,
