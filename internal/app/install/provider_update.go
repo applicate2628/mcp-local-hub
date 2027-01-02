@@ -96,6 +96,8 @@ type ProviderUpdateOwner struct {
 
 	// Set by adapters whose component verification is qualified for one project.
 	componentProjectRoot string
+	// Verifies current native registration for connected setup after wiring.
+	verifyConnectedHooks func(context.Context) error
 }
 
 // ProviderUpdateResult retains the initial plan, the verified successor

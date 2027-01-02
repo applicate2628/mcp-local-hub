@@ -19,6 +19,7 @@ import (
 // retained. Complete original stdout/stderr remain in StrictRunResult.
 type codexConfiguredReadSequence struct {
 	initialize, read []byte
+	resultKeys       []string
 	inputLimit       int
 	started, ready   bool
 	complete         bool
@@ -31,7 +32,26 @@ type codexConfiguredReadSequence struct {
 var _ process.StrictRunInputSequence = (*codexConfiguredReadSequence)(nil)
 
 func newCodexConfiguredReadSequence(root string) (*codexConfiguredReadSequence, error) {
+	return newCodexAppServerReadSequence(root, codexNativeConfiguredRead)
+}
+
+func newCodexAppServerReadSequence(root string, kind codexNativeReadKind) (*codexConfiguredReadSequence, error) {
 	if !filepath.IsAbs(root) {
+		return nil, ErrProjectClientInvalid
+	}
+	var method string
+	var params map[string]any
+	var resultKeys []string
+	switch kind {
+	case codexNativeConfiguredRead:
+		method = "config/read"
+		params = map[string]any{"cwd": root, "includeLayers": true}
+		resultKeys = []string{"config", "origins", "layers"}
+	case codexNativeHooksList:
+		method = "hooks/list"
+		params = map[string]any{"cwds": []string{root}}
+		resultKeys = []string{"data"}
+	default:
 		return nil, ErrProjectClientInvalid
 	}
 	version, _, _ := buildinfo.Get()
@@ -52,12 +72,12 @@ func newCodexConfiguredReadSequence(root string) (*codexConfiguredReadSequence, 
 	if err != nil {
 		return nil, err
 	}
-	read, err := frame(map[string]any{"id": 1, "method": "config/read", "params": map[string]any{"cwd": root, "includeLayers": true}})
+	read, err := frame(map[string]any{"id": 1, "method": method, "params": params})
 	if err != nil {
 		return nil, err
 	}
 	followup := append(initialized, read...)
-	return &codexConfiguredReadSequence{initialize: initialize, read: followup, inputLimit: len(initialize) + len(followup), observed: sha256.New()}, nil
+	return &codexConfiguredReadSequence{initialize: initialize, read: followup, resultKeys: resultKeys, inputLimit: len(initialize) + len(followup), observed: sha256.New()}, nil
 }
 
 func (s *codexConfiguredReadSequence) Advance(ctx context.Context, chunk []byte, eof bool) ([]byte, bool, error) {
@@ -123,7 +143,7 @@ func (s *codexConfiguredReadSequence) Advance(ctx context.Context, chunk []byte,
 				s.ready = true
 				next = bytes.Clone(s.read)
 			} else {
-				if len(next) != 0 || !bytes.Equal(message["id"], []byte("1")) || !codexConfiguredKeys(result, "config", "origins", "layers") {
+				if len(next) != 0 || !bytes.Equal(message["id"], []byte("1")) || !codexConfiguredKeys(result, s.resultKeys...) {
 					return nil, false, errors.New("configured read response ID or shape invalid")
 				}
 				s.response, s.complete = bytes.Clone(line), true

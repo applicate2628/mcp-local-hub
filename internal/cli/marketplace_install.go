@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -17,16 +18,21 @@ import (
 
 func newMarketplaceInstallCmd(newAPI func() *api.API) *cobra.Command {
 	var projectRoot, timeout string
+	var connectedProjects bool
 	cmd := &cobra.Command{
-		Use:     "install trail --project-root <absolute-path> --action-timeout <duration>",
-		Short:   "Install Trail through the Hub for one project",
-		Example: "  mcphub marketplace install trail --project-root <absolute-path> --action-timeout 5m",
-		Args:    cobra.ExactArgs(1),
+		Use:   "install trail (--project-root <absolute-path> | --connected-projects) --action-timeout <duration>",
+		Short: "Set up Trail through the Hub for one project or all connected projects",
+		Example: "  mcphub marketplace install trail --project-root <absolute-path> --action-timeout 5m\n" +
+			"  mcphub marketplace install trail --connected-projects --action-timeout 5m",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			if args[0] != "trail" {
 				return errors.New("marketplace install only supports trail")
 			}
-			if !filepath.IsAbs(projectRoot) {
+			if connectedProjects && cmd.Flags().Changed("project-root") {
+				return errors.New("--connected-projects and --project-root are mutually exclusive")
+			}
+			if !connectedProjects && !filepath.IsAbs(projectRoot) {
 				return errors.New("--project-root must specify an absolute project path")
 			}
 
@@ -51,15 +57,42 @@ func newMarketplaceInstallCmd(newAPI func() *api.API) *cobra.Command {
 					err = errors.Join(err, closeErr)
 				}
 			}()
-			result, err := appinstall.Marketplace(ctx, a, api.MarketplaceInstallRequest{
+			result, projects, err := appinstall.MarketplaceWithProjectSelection(ctx, a, api.MarketplaceInstallRequest{
 				ID: "trail", Mode: "hub", ProjectSourceRoot: projectRoot,
-			}, api.MarketplaceInstallHooks{})
+			}, api.MarketplaceInstallHooks{}, connectedProjects)
+			if projects != nil {
+				return writeMarketplaceConnectedProjects(cmd.OutOrStdout(), projects, err)
+			}
 			return marketplaceTrailInstallOutcome(result, err)
 		},
 	}
 	cmd.Flags().StringVar(&projectRoot, "project-root", "", "absolute path to the project directory")
+	cmd.Flags().BoolVar(&connectedProjects, "connected-projects", false, "set up Trail for all connected projects")
 	cmd.Flags().StringVar(&timeout, "action-timeout", "", "maximum action duration (for example, 5m)")
 	return cmd
+}
+
+func writeMarketplaceConnectedProjects(out io.Writer, projects *appinstall.MarketplaceConnectedProjectsResult, err error) error {
+	if len(projects.Projects) == 0 && projects.DiscoveryComplete {
+		_, outputErr := fmt.Fprintln(out, "No connected Trail projects found.")
+		return errors.Join(err, outputErr)
+	}
+	for _, project := range projects.Projects {
+		if _, outputErr := fmt.Fprintf(out, "Trail project %s wiring_verified=%t hook_registration_verified=%t dispatch_observed=%t status=%s\n",
+			project.ProjectID, project.WiringVerified, project.HookRegistrationVerified, project.DispatchObserved, project.Status); outputErr != nil {
+			return errors.Join(err, outputErr)
+		}
+	}
+	if !projects.DiscoveryComplete {
+		if _, outputErr := fmt.Fprintln(out, "Connected Trail project discovery was incomplete."); outputErr != nil {
+			return errors.Join(err, outputErr)
+		}
+	}
+	if projects.Guidance != "" {
+		_, outputErr := fmt.Fprintln(out, projects.Guidance)
+		return errors.Join(err, outputErr)
+	}
+	return err
 }
 
 func marketplaceTrailInstallOutcome(result api.MarketplaceInstallResult, err error) error {

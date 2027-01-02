@@ -32,13 +32,14 @@ type directClientWriter interface {
 type directFailure = api.MarketplaceDirectFailure
 
 type marketplaceInstallRequest struct {
-	ID            string   `json:"id"`
-	Mode          string   `json:"mode"`
-	Name          string   `json:"name"`
-	Port          int      `json:"port"`
-	Clients       []string `json:"clients"`
-	ProjectRoot   string   `json:"project_root,omitempty"`
-	ActionTimeout *string  `json:"action_timeout,omitempty"`
+	ID                string   `json:"id"`
+	Mode              string   `json:"mode"`
+	Name              string   `json:"name"`
+	Port              int      `json:"port"`
+	Clients           []string `json:"clients"`
+	ProjectRoot       string   `json:"project_root,omitempty"`
+	ConnectedProjects bool     `json:"connected_projects,omitempty"`
+	ActionTimeout     *string  `json:"action_timeout,omitempty"`
 }
 
 func registerMarketplaceInstallRoutes(s *Server) {
@@ -86,10 +87,14 @@ func registerMarketplaceInstallRoutes(s *Server) {
 		if s.marketplaceDirectWriter != nil {
 			hooks.WriteDirect = s.marketplaceDirectWriter.WriteDirect
 		}
-		result, err := appinstall.Marketplace(actionCtx, s.api, api.MarketplaceInstallRequest{
+		result, projects, err := appinstall.MarketplaceWithProjectSelection(actionCtx, s.api, api.MarketplaceInstallRequest{
 			ID: req.ID, Mode: req.Mode, Name: req.Name, Port: req.Port, Clients: req.Clients, GUIPort: s.Port(),
 			ProjectSourceRoot: req.ProjectRoot,
-		}, hooks)
+		}, hooks, req.ConnectedProjects)
+		if projects != nil {
+			writeMarketplaceConnectedProjects(w, projects, err)
+			return
+		}
 		for _, warning := range result.Warnings {
 			log.Printf("/api/marketplace/install draft warning name=%q: %s", result.Name, warning)
 		}
@@ -117,6 +122,22 @@ func registerMarketplaceInstallRoutes(s *Server) {
 			"clients_updated": result.ClientsUpdated, "clients_failed": result.ClientsFailed, "mode": result.Mode,
 		})
 	}))
+}
+
+func writeMarketplaceConnectedProjects(w http.ResponseWriter, result *appinstall.MarketplaceConnectedProjectsResult, err error) {
+	status := http.StatusOK
+	body := map[string]any{
+		"name": "trail", "mode": "hub", "discovery_complete": result.DiscoveryComplete, "projects": result.Projects,
+	}
+	if result.Guidance != "" {
+		body["guidance"] = result.Guidance
+	}
+	if err != nil {
+		status = http.StatusInternalServerError
+		body["code"] = "INSTALL_FAILED"
+		body["error"] = "Trail setup could not be verified for all selected connected projects."
+	}
+	writeJSON(w, status, body)
 }
 
 func writeMarketplaceInstallFailure(ctx context.Context, w http.ResponseWriter, id string, result api.MarketplaceInstallResult, err error) {

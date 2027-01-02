@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -36,11 +37,11 @@ func qualifyProjectServiceTrailNativeWiring(ctx context.Context, workspace, cont
 	if err != nil {
 		return errors.Join(errors.New("TRAIL_READINESS_REAL_STAMP_REQUIRED"), err)
 	}
-	hosts, err := decodeTrailWiringStamp(raw, installed.version)
+	stamp, err := decodeTrailWiringStamp(raw, installed.version, true)
 	if err != nil {
 		return err
 	}
-	for _, host := range hosts {
+	for _, host := range stamp.hosts {
 		wired, err := trailNativeHostWired(ctx, workspace, host)
 		if err != nil || !wired {
 			return errors.Join(errors.New("TRAIL_READINESS_STAMP_HOST_NOT_CURRENT"), err)
@@ -57,56 +58,175 @@ func qualifyProjectServiceTrailNativeWiring(ctx context.Context, workspace, cont
 	return ctx.Err()
 }
 
-// Distinguish the saved project configuration from the process-wide defaults.
-// Upkeep would otherwise default a missing opts.mcp to true. The other booleans
-// are independent user choices. A generated stamp may also record laptop hosts.
-func decodeTrailWiringStamp(raw []byte, installedVersion string) ([]string, error) {
-	invalid := errors.New("TRAIL_READINESS_CURRENT_STAMP_REQUIRED")
-	fields, err := projectProviderNPMObjectFields(raw)
-	if err != nil || len(fields) != 4 {
-		return nil, invalid
+// VerifyTrailProjectWiring observes the default project-local Trail wiring
+// for the selected package version. A false result without an error identifies
+// a project that can receive the installer's default wiring. Native hook trust
+// and dispatch require their own host verification.
+func VerifyTrailProjectWiring(ctx context.Context, projectRoot, version string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
 	}
-	var version, at string
-	var hosts []string
-	if json.Unmarshal(fields["version"], &version) != nil || version == "" || version != installedVersion ||
-		json.Unmarshal(fields["at"], &at) != nil ||
-		json.Unmarshal(fields["hosts"], &hosts) != nil || len(hosts) == 0 || !slices.IsSorted(hosts) {
-		return nil, invalid
+	if !filepath.IsAbs(projectRoot) || strings.TrimSpace(version) == "" {
+		return false, errors.New("TRAIL_PROJECT_WIRING_ROOT_AND_VERSION_REQUIRED")
 	}
-	if _, err := time.Parse(time.RFC3339Nano, at); err != nil {
-		return nil, invalid
+	rootIdentity, err := projectBindingDirectoryIdentity(projectRoot)
+	if err != nil {
+		return false, err
 	}
-	options, err := projectProviderNPMObjectFields(fields["opts"])
-	if err != nil || len(options) < 4 || len(options) > 5 {
-		return nil, invalid
+	stampPath := filepath.Join(".trail", "cache", ".cache", "wiring-stamp.json")
+	rawStamp, err := readTrailProjectWiringFile(ctx, projectRoot, stampPath)
+	if err != nil {
+		return false, err
 	}
-	if string(bytes.TrimSpace(options["mcp"])) != "false" {
-		return nil, errors.New("TRAIL_READINESS_MCP_OPT_OUT_REQUIRED")
-	}
-	for _, key := range []string{"global", "hooks", "statusline"} {
-		switch string(bytes.TrimSpace(options[key])) {
-		case "true", "false":
-		default:
-			return nil, invalid
+	var legacyPath string
+	var legacyStamp []byte
+	if rawStamp == nil {
+		legacyPath = filepath.Join("graft", ".cache", "wiring-stamp.json")
+		legacyStamp, err = readTrailProjectWiringFile(ctx, projectRoot, legacyPath)
+		if err != nil {
+			return false, err
 		}
 	}
-	if len(options) == 5 {
-		var laptop []string
-		if json.Unmarshal(options["laptop"], &laptop) != nil || laptop == nil {
-			return nil, invalid
+	const agentsPath = "AGENTS.md"
+	rawAgents, err := readTrailProjectWiringFile(ctx, projectRoot, agentsPath)
+	if err != nil {
+		return false, err
+	}
+	sections := scanTrailInstructionSections(rawAgents)
+	if sections.conflict {
+		return false, errors.New("TRAIL_PROJECT_WIRING_AGENTS_SECTION_CONFLICT")
+	}
+	if rawStamp == nil && sections.trail {
+		return false, errors.New("TRAIL_PROJECT_WIRING_CURRENT_SECTION_WITHOUT_STAMP")
+	}
+	savedStamp := rawStamp
+	if savedStamp == nil {
+		savedStamp = legacyStamp
+	}
+	current := false
+	if savedStamp != nil {
+		stamp, err := decodeTrailWiringStamp(savedStamp, "", false)
+		if err != nil {
+			return false, err
 		}
-		for _, host := range laptop {
-			if host == "" || !slices.Contains(hosts, host) {
-				return nil, invalid
+		if !slices.Contains(stamp.hosts, "agents") || stamp.mcp || !stamp.hooks {
+			return false, errors.New("TRAIL_PROJECT_WIRING_SETTINGS_CONFLICT")
+		}
+		current = rawStamp != nil && stamp.version == version && sections.trail
+		if !current && (len(stamp.hosts) != 1 || stamp.global || !stamp.statusline || len(stamp.laptop) != 0) {
+			return false, errors.New("TRAIL_PROJECT_WIRING_REINIT_SETTINGS_CONFLICT")
+		}
+		if current {
+			for _, host := range stamp.hosts {
+				if host == "agents" {
+					continue // AGENTS.md was checked above.
+				}
+				wired, err := trailNativeHostWired(ctx, projectRoot, host)
+				if err != nil || !wired {
+					return false, errors.Join(errors.New("TRAIL_PROJECT_WIRING_HOST_UNVERIFIED"), err)
+				}
 			}
 		}
 	}
-	for i, host := range hosts {
-		if host == "" || (i > 0 && hosts[i-1] == host) {
-			return nil, invalid
+	for _, input := range []struct {
+		path string
+		raw  []byte
+	}{{stampPath, rawStamp}, {agentsPath, rawAgents}, {legacyPath, legacyStamp}} {
+		if input.path == "" {
+			continue
+		}
+		reread, err := readTrailProjectWiringFile(ctx, projectRoot, input.path)
+		if err != nil {
+			return false, err
+		}
+		if (input.raw == nil) != (reread == nil) || !bytes.Equal(reread, input.raw) {
+			return false, fmt.Errorf("TRAIL_PROJECT_WIRING_CHANGED: %s", input.path)
 		}
 	}
-	return hosts, nil
+	currentIdentity, err := projectBindingDirectoryIdentity(projectRoot)
+	if err != nil || currentIdentity != rootIdentity {
+		return false, errors.Join(errors.New("TRAIL_PROJECT_WIRING_ROOT_CHANGED"), err)
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return current, nil
+}
+
+// Only the native reader's lone open-missing outcome qualifies as absent.
+func readTrailProjectWiringFile(ctx context.Context, projectRoot, path string) ([]byte, error) {
+	raw, err := readTrailNativeWiringFile(ctx, projectRoot, path)
+	if err != nil {
+		readErr, direct := err.(*StateFileReadError)
+		if direct && readErr.Operation != "open-root" && stateReadBeneathRootAbsent(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("read Trail project wiring %s: %w", path, err)
+	}
+	return raw, nil
+}
+
+type trailWiringStamp struct {
+	version                        string
+	hosts, laptop                  []string
+	global, mcp, hooks, statusline bool
+}
+
+// Distinguish the saved project configuration from the process-wide defaults.
+// Upkeep would otherwise default a missing opts.mcp to true. The other booleans
+// are independent user choices. A generated stamp may also record laptop hosts.
+func decodeTrailWiringStamp(raw []byte, installedVersion string, requireMCPOptOut bool) (trailWiringStamp, error) {
+	var stamp trailWiringStamp
+	invalid := errors.New("TRAIL_READINESS_CURRENT_STAMP_REQUIRED")
+	fields, err := projectProviderNPMObjectFields(raw)
+	if err != nil || len(fields) != 4 {
+		return trailWiringStamp{}, invalid
+	}
+	var at string
+	if json.Unmarshal(fields["version"], &stamp.version) != nil || stamp.version == "" ||
+		(requireMCPOptOut && stamp.version != installedVersion) ||
+		json.Unmarshal(fields["at"], &at) != nil ||
+		json.Unmarshal(fields["hosts"], &stamp.hosts) != nil || len(stamp.hosts) == 0 || !slices.IsSorted(stamp.hosts) {
+		return trailWiringStamp{}, invalid
+	}
+	if _, err := time.Parse(time.RFC3339Nano, at); err != nil {
+		return trailWiringStamp{}, invalid
+	}
+	options, err := projectProviderNPMObjectFields(fields["opts"])
+	if err != nil || len(options) < 4 || len(options) > 5 {
+		return trailWiringStamp{}, invalid
+	}
+	if requireMCPOptOut && string(bytes.TrimSpace(options["mcp"])) != "false" {
+		return trailWiringStamp{}, errors.New("TRAIL_READINESS_MCP_OPT_OUT_REQUIRED")
+	}
+	for _, option := range []struct {
+		key   string
+		value *bool
+	}{{"mcp", &stamp.mcp}, {"global", &stamp.global}, {"hooks", &stamp.hooks}, {"statusline", &stamp.statusline}} {
+		switch string(bytes.TrimSpace(options[option.key])) {
+		case "true":
+			*option.value = true
+		case "false":
+		default:
+			return trailWiringStamp{}, invalid
+		}
+	}
+	if len(options) == 5 {
+		if json.Unmarshal(options["laptop"], &stamp.laptop) != nil || stamp.laptop == nil {
+			return trailWiringStamp{}, invalid
+		}
+		for _, host := range stamp.laptop {
+			if host == "" || !slices.Contains(stamp.hosts, host) {
+				return trailWiringStamp{}, invalid
+			}
+		}
+	}
+	for i, host := range stamp.hosts {
+		if host == "" || (i > 0 && stamp.hosts[i-1] == host) {
+			return trailWiringStamp{}, invalid
+		}
+	}
+	return stamp, nil
 }
 
 func readTrailNativeWiringFile(ctx context.Context, workspace, relative string) ([]byte, error) {
@@ -196,10 +316,20 @@ func trailNativeHostWired(ctx context.Context, workspace, host string) (bool, er
 // A shared file qualifies through a complete, nonempty instruction section.
 // Upstream sections.js reads LF and CRLF and recognizes trimmed marker lines.
 func hasTrailInstructionSection(raw []byte) bool {
+	sections := scanTrailInstructionSections(raw)
+	return sections.trail || sections.graft
+}
+
+type trailInstructionSections struct {
+	trail, graft, conflict bool
+}
+
+func scanTrailInstructionSections(raw []byte) trailInstructionSections {
 	const trailEnd = "<!-- trail:end -->"
 	const graftEnd = "<!-- graft:end -->"
+	var sections trailInstructionSections
 	var expectedEnd string
-	var hasBody bool
+	var hasBody, seenStart bool
 	for rawLine := range bytes.SplitSeq(raw, []byte{'\n'}) {
 		line := bytes.TrimFunc(rawLine, func(r rune) bool {
 			// Match JavaScript String.trim(), including a leading UTF-8 BOM.
@@ -207,12 +337,19 @@ func hasTrailInstructionSection(raw []byte) bool {
 		})
 		switch string(line) {
 		case "<!-- trail:start -->":
+			sections.conflict = sections.conflict || seenStart
+			seenStart = true
 			expectedEnd, hasBody = trailEnd, false
 		case "<!-- graft:start -->":
+			sections.conflict = sections.conflict || seenStart
+			seenStart = true
 			expectedEnd, hasBody = graftEnd, false
 		case trailEnd, graftEnd:
-			if string(line) == expectedEnd && hasBody {
-				return true
+			if string(line) != expectedEnd {
+				sections.conflict = true
+			} else if hasBody {
+				sections.trail = sections.trail || expectedEnd == trailEnd
+				sections.graft = sections.graft || expectedEnd == graftEnd
 			}
 			expectedEnd, hasBody = "", false
 		case "":
@@ -220,7 +357,8 @@ func hasTrailInstructionSection(raw []byte) bool {
 			hasBody = expectedEnd != ""
 		}
 	}
-	return false
+	sections.conflict = sections.conflict || expectedEnd != ""
+	return sections
 }
 
 // Node's win32 isAbsolute includes a current-drive-rooted operand (\path).
