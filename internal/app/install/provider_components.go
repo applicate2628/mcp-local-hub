@@ -43,6 +43,9 @@ func (h MarketplaceProviderComponentHost) bind(ctx context.Context, observe func
 	if owner.ObservePackage == nil {
 		return marketplaceProviderComponentBinding{}, fmt.Errorf("%w: provider package owner unavailable", ErrProviderUpdateEvidence)
 	}
+	if owner.componentProjectRoot != "" && owner.componentProjectRoot != release.ProjectRoot {
+		return marketplaceProviderComponentBinding{}, fmt.Errorf("%w: Marketplace provider component owner belongs to another project", ErrProviderUpdateStale)
+	}
 	owner.RequiredComponents = slices.Clone(owner.RequiredComponents)
 	binding := marketplaceProviderComponentBinding{release: release, owner: owner}
 	if err := binding.settle(ctx, observe, true); err != nil {

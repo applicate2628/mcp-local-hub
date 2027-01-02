@@ -12,6 +12,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 func TestTrailCodexComponentRepairsPrivateProfile(t *testing.T) {
@@ -85,48 +87,60 @@ func TestTrailCodexComponentRepairsPrivateProfile(t *testing.T) {
 	preparations, observations := 0, 0
 	lastAdmission, activeAdmission := 0, 0
 	trustedFixture, dispatchedFixture := false, false
-	owner, err := WithTrailCodexHooks(base, TrailCodexHookAdmission{
-		Installation: packageRoot, Release: release, NodeExecutable: node, Scope: scope,
-		WithAdmission: func(ctx context.Context, writing bool, run func(context.Context) error) error {
-			checkProfile()
-			if writing {
-				preparations++
-			}
-			lastAdmission++
-			activeAdmission = lastAdmission
-			defer func() { activeAdmission = 0 }()
-			before := observations
-			err := run(context.WithValue(ctx, admissionContextKey{}, activeAdmission))
-			if observations == before {
+	projectA, projectB := t.TempDir(), t.TempDir()
+	proofProject := projectA
+	refuseTerminal := false
+	admissionFor := func(projectRoot string) TrailCodexHookAdmission {
+		return TrailCodexHookAdmission{
+			Installation: packageRoot, Release: release, ProjectRoot: projectRoot, NodeExecutable: node, Scope: scope,
+			WithAdmission: func(ctx context.Context, writing bool, run func(context.Context) error) error {
+				checkProfile()
+				if writing {
+					preparations++
+				}
+				lastAdmission++
+				activeAdmission = lastAdmission
+				defer func() { activeAdmission = 0 }()
+				before := observations
+				err := run(context.WithValue(ctx, admissionContextKey{}, activeAdmission))
+				if observations == before {
+					return err
+				}
+				var want error
+				switch {
+				case proofProject != projectRoot:
+					want = ErrTrailCodexHookDispatchUnverified
+				case !trustedFixture:
+					want = ErrTrailCodexHookTrustPending
+				case !dispatchedFixture:
+					want = ErrTrailCodexHookDispatchUnverified
+				}
+				if !errors.Is(err, want) {
+					t.Fatalf("admission callback returned %v, want %v", err, want)
+				}
+				if err == nil && refuseTerminal {
+					return terminalRefusal
+				}
 				return err
-			}
-			switch {
-			case !trustedFixture:
-				if !errors.Is(err, ErrTrailCodexHookTrustPending) {
-					t.Fatalf("admission callback did not expose pending trust: %v", err)
+			},
+			ObserveDispatch: func(ctx context.Context) (TrailCodexHookDispatchEvidence, error) {
+				if activeAdmission == 0 || ctx.Value(admissionContextKey{}) != activeAdmission {
+					t.Fatal("dispatch observation escaped its active admission or derived context")
 				}
-			case !dispatchedFixture:
-				if !errors.Is(err, ErrTrailCodexHookDispatchUnverified) {
-					t.Fatalf("admission callback did not expose unverified dispatch: %v", err)
-				}
-			default:
-				if err != nil {
-					t.Fatalf("fixture's exact positive evidence failed before the terminal check: %v", err)
-				}
-				return terminalRefusal
-			}
-			return err
-		},
-		ObserveDispatch: func(ctx context.Context) (TrailCodexHookDispatchEvidence, error) {
-			if activeAdmission == 0 || ctx.Value(admissionContextKey{}) != activeAdmission {
-				t.Fatal("dispatch observation escaped its active admission or derived context")
-			}
-			observations++
-			return TrailCodexHookDispatchEvidence{
-				Installation: packageRoot, Release: release, Scope: scope, Trusted: trustedFixture, Dispatched: dispatchedFixture,
-			}, nil
-		},
-	})
+				observations++
+				return TrailCodexHookDispatchEvidence{
+					Installation: packageRoot, Release: release, ProjectRoot: proofProject, Scope: scope,
+					Trusted: trustedFixture, Dispatched: dispatchedFixture,
+				}, nil
+			},
+		}
+	}
+	for _, invalid := range []string{"", "relative-project", projectA + string(filepath.Separator)} {
+		if _, err := WithTrailCodexHooks(base, admissionFor(invalid)); !errors.Is(err, ErrProviderUpdateEvidence) {
+			t.Fatalf("admission with invalid project root %q returned %v", invalid, err)
+		}
+	}
+	owner, err := WithTrailCodexHooks(base, admissionFor(projectA))
 	if err != nil {
 		t.Fatalf("admit the private Trail hook component: %v", err)
 	}
@@ -167,9 +181,52 @@ func TestTrailCodexComponentRepairsPrivateProfile(t *testing.T) {
 	// Even synthetic positive host evidence has no effect if its admission
 	// owner refuses at the terminal check.
 	dispatchedFixture = true
+	refuseTerminal = true
 	settled, err = owner.SettleProviderComponents(ctx, ProviderUpdateOptions{Apply: true}, pin)
 	if !errors.Is(err, terminalRefusal) || !slices.Equal(settled, []ProviderUpdateComponentResult{wantPending}) || preparations != 1 {
 		t.Fatalf("refused terminal admission = %+v, %v, preparations=%d", settled, err, preparations)
+	}
+	refuseTerminal = false
+
+	bindProject := func(projectRoot string, selectedOwner ProviderUpdateOwner) error {
+		host := MarketplaceProviderComponentHost(func(context.Context, api.MarketplaceProviderRelease) (ProviderUpdateOwner, error) {
+			return selectedOwner, nil
+		})
+		observe := func(context.Context) (api.MarketplaceProviderRelease, error) {
+			return api.MarketplaceProviderRelease{
+				Provider: "trail", ProjectRoot: projectRoot, Installation: packageRoot, Source: release.Source, Version: release.Version,
+			}, nil
+		}
+		binding, err := host.bind(ctx, observe)
+		if err != nil {
+			return err
+		}
+		return binding.settle(ctx, observe, false)
+	}
+	if err := bindProject(projectA, owner); err != nil {
+		t.Fatalf("project A did not verify with its own dispatch: %v", err)
+	}
+	before := lastAdmission
+	if err := bindProject(projectB, owner); !errors.Is(err, ErrProviderUpdateStale) || lastAdmission != before {
+		t.Fatalf("project B used project A's owner: error=%v, admissions before=%d after=%d", err, before, lastAdmission)
+	}
+	if _, err := WithTrailCodexHooks(owner, admissionFor(projectB)); !errors.Is(err, ErrProviderUpdateStale) {
+		t.Fatalf("project A's owner accepted a contradictory project B registration: %v", err)
+	}
+	ownerB, err := WithTrailCodexHooks(base, admissionFor(projectB))
+	if err != nil {
+		t.Fatalf("admit project B with the same global registration: %v", err)
+	}
+	if err := bindProject(projectB, ownerB); !errors.Is(err, ErrTrailCodexHookDispatchUnverified) {
+		t.Fatalf("project B accepted dispatch from project A: %v", err)
+	}
+	proofProject, dispatchedFixture = projectB, false
+	if err := bindProject(projectB, ownerB); !errors.Is(err, ErrTrailCodexHookDispatchUnverified) {
+		t.Fatalf("project B accepted trust without dispatch: %v", err)
+	}
+	dispatchedFixture = true
+	if err := bindProject(projectB, ownerB); err != nil || preparations != 1 {
+		t.Fatalf("project B did not verify independently without repeating global preparation: error=%v, preparations=%d", err, preparations)
 	}
 	if !bytes.Equal(readTrailCodexTestFile(t, shim), shimBytes) || !bytes.Equal(readTrailCodexTestFile(t, hint), hintBytes) || !bytes.Equal(readTrailCodexTestFile(t, metadataPath), metadataBytes) {
 		t.Fatal("repeat changed hook artifacts or package metadata")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -38,6 +39,7 @@ type ProviderUpdatePackage struct {
 type ProviderUpdateInstance struct {
 	Installation   string
 	Source         string
+	ProjectRoot    string // Canonical project root observed by the consumer owner.
 	TaskName       string
 	Supervisor     api.SupervisorLockOwner
 	PID            int
@@ -72,9 +74,10 @@ type ProviderUpdateComponentResult struct {
 // package and Supervisor owners. Settled observations exclude unresolved
 // effects of an earlier attempt. Install compares the package and consumer
 // preimages at its mutation point. Before disrupting the original, Replace
-// checks its exact generation, current stop state and the target's qualified
-// physical source and version at the mutation point. It confirms the original
-// exit and returns the exact successor.
+// checks its exact generation, qualified project (when scoped), current stop
+// state and the target's qualified physical source and version at the mutation
+// point. It confirms the original exit and returns the exact successor.
+// ObserveCohort covers the full installation, including other projects.
 // ReportedVersion verifies readiness and settles its initialization session.
 // RequiredComponents comes from the qualified provider. An empty catalogue
 // must be declared explicitly. VerifyComponent attests actual dispatch for
@@ -90,6 +93,9 @@ type ProviderUpdateOwner struct {
 	RequiredComponents []string
 	VerifyComponent    func(ctx context.Context, installation string, release ProviderUpdateRelease, component string) (ProviderUpdateComponentState, error)
 	PrepareComponent   func(ctx context.Context, installation string, release ProviderUpdateRelease, component string) error
+
+	// Set by adapters whose component verification is qualified for one project.
+	componentProjectRoot string
 }
 
 // ProviderUpdateResult retains the initial plan, the verified successor
@@ -133,6 +139,9 @@ func UpdateProvider(ctx context.Context, opts ProviderUpdateOptions, owner Provi
 	}
 	for _, instance := range cohort.Instances {
 		if instance.Installation != initial.Installation || !instance.Active || instance.Stopped {
+			continue
+		}
+		if owner.componentProjectRoot != "" && instance.ProjectRoot != owner.componentProjectRoot {
 			continue
 		}
 		current, err := owner.reportsTarget(ctx, instance, initial.Target)
@@ -236,6 +245,10 @@ func (o ProviderUpdateOwner) observeUpdateCohort(ctx context.Context, installati
 		}
 		if !instance.validGeneration() || seen[instance.key()] {
 			return ProviderUpdateCohort{}, fmt.Errorf("%w: invalid or ambiguous active consumer", ErrProviderUpdateEvidence)
+		}
+		if o.componentProjectRoot != "" && (!filepath.IsAbs(instance.ProjectRoot) ||
+			filepath.Clean(instance.ProjectRoot) != instance.ProjectRoot || strings.ContainsRune(instance.ProjectRoot, 0)) {
+			return ProviderUpdateCohort{}, fmt.Errorf("%w: active consumer project unverified", ErrProviderUpdateEvidence)
 		}
 		seen[instance.key()] = true
 	}
@@ -492,7 +505,8 @@ func (o ProviderUpdateOwner) applyInstanceUpdate(ctx context.Context, pin Provid
 	if err != nil {
 		return fmt.Errorf("replace provider consumer %q: %w", original.TaskName, err)
 	}
-	if !validProviderSuccessor(original, successor, pin.Target) {
+	if !validProviderSuccessor(original, successor, pin.Target) ||
+		(o.componentProjectRoot != "" && successor.ProjectRoot != original.ProjectRoot) {
 		return fmt.Errorf("%w: invalid successor for %q", ErrProviderUpdateEvidence, original.TaskName)
 	}
 	ready, err := o.reportsTarget(ctx, successor, pin.Target)

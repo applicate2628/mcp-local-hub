@@ -46,6 +46,7 @@ type TrailCodexHookScope struct {
 type TrailCodexHookAdmission struct {
 	Installation   string
 	Release        ProviderUpdateRelease
+	ProjectRoot    string // Canonical root for native trust and dispatch observation.
 	NodeExecutable string
 	Scope          TrailCodexHookScope
 	WithAdmission  func(ctx context.Context, apply bool, run func(context.Context) error) error
@@ -54,10 +55,11 @@ type TrailCodexHookAdmission struct {
 }
 
 // TrailCodexHookDispatchEvidence comes from independent native trust and actual
-// dispatch observations for the exact registration and release.
+// dispatch observations for the exact registration, release and project.
 type TrailCodexHookDispatchEvidence struct {
 	Installation string
 	Release      ProviderUpdateRelease
+	ProjectRoot  string
 	Scope        TrailCodexHookScope
 	Trusted      bool
 	Dispatched   bool
@@ -72,12 +74,16 @@ func WithTrailCodexHooks(owner ProviderUpdateOwner, admission TrailCodexHookAdmi
 		return ProviderUpdateOwner{}, ErrProviderUpdateEvidence
 	}
 	scope := admission.Scope
-	for _, path := range []string{admission.NodeExecutable, scope.Home, scope.TrailHome, scope.PackageRoot,
+	for _, path := range []string{admission.ProjectRoot, admission.NodeExecutable, scope.Home, scope.TrailHome, scope.PackageRoot,
 		scope.HooksPath, scope.HooksRealPath, scope.ShimPath, scope.HintPath, scope.PriorDist} {
 		if !filepath.IsAbs(path) || filepath.Clean(path) != path || strings.ContainsRune(path, 0) {
 			return ProviderUpdateOwner{}, ErrProviderUpdateEvidence
 		}
 	}
+	if owner.componentProjectRoot != "" && owner.componentProjectRoot != admission.ProjectRoot {
+		return ProviderUpdateOwner{}, ErrProviderUpdateStale
+	}
+	owner.componentProjectRoot = admission.ProjectRoot
 	owner.RequiredComponents = slices.Clone(owner.RequiredComponents)
 	if !slices.Contains(owner.RequiredComponents, TrailCodexHooksComponent) {
 		owner.RequiredComponents = append(owner.RequiredComponents, TrailCodexHooksComponent)
@@ -121,7 +127,7 @@ func (a TrailCodexHookAdmission) verify(ctx context.Context) (ProviderUpdateComp
 		if err != nil {
 			return errors.Join(ErrTrailCodexHookDispatchUnverified, err)
 		}
-		if proof.Installation != a.Installation || proof.Release != a.Release || proof.Scope != a.Scope {
+		if proof.Installation != a.Installation || proof.Release != a.Release || proof.ProjectRoot != a.ProjectRoot || proof.Scope != a.Scope {
 			return ErrTrailCodexHookDispatchUnverified
 		}
 		if !proof.Trusted {
