@@ -824,14 +824,54 @@ func waitRouteAggregateFixtureFile(ctx context.Context, path string) ([]byte, er
 	defer ticker.Stop()
 	for {
 		value, err := os.ReadFile(path)
-		if !os.IsNotExist(err) {
+		// The published Windows file can briefly be unavailable for reading.
+		if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
 			return value, err
 		}
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
 		case <-ticker.C:
 		}
+		if waitErr := ctx.Err(); waitErr != nil {
+			return nil, fmt.Errorf("waiting for fixture file %q: %w (last read: %w)", path, waitErr, err)
+		}
+	}
+}
+
+func TestWaitRouteAggregateFixtureFileRetainsSharingViolationAtDeadline(t *testing.T) {
+	path := filepath.Join(t.TempDir(), nativeAutomaticProxyRoutePort)
+	want := []byte("9347")
+	if err := os.WriteFile(path, want, 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("held by a Windows handle", func(t *testing.T) {
+		wide, err := windows.UTF16PtrFromString(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		handle, err := windows.CreateFile(wide, windows.GENERIC_READ, 0, nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := windows.CloseHandle(handle); err != nil {
+				t.Errorf("close held fixture file: %v", err)
+			}
+		}()
+		if _, err := os.ReadFile(path); !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+			t.Fatalf("expected native sharing violation, got %v", err)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+		got, err := waitRouteAggregateFixtureFile(ctx, path)
+		if got != nil || !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+			t.Fatalf("waiting for held fixture returned %q, %v", got, err)
+		}
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if got, err := waitRouteAggregateFixtureFile(ctx, path); err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("reading released fixture returned %q, %v", got, err)
 	}
 }
 
