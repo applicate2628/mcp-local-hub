@@ -32,9 +32,9 @@ func TestConnectedTrailPackageSessionSharesPublisherProofAcrossProjects(t *testi
 		node: connectedTrailFilePin{path: "selected-node.exe", leaf: "selected-node-identity", digest: "selected-node-content"},
 	}
 	publisherComparisons, localDistributionChecks := 0, 0
-	comparePublisher := func(context.Context) (func(context.Context) error, error) {
+	comparePublisher := func(context.Context) (*connectedTrailDistributionProof, error) {
 		publisherComparisons++
-		return func(context.Context) error { localDistributionChecks++; return nil }, nil
+		return &connectedTrailDistributionProof{revalidate: func(context.Context) error { localDistributionChecks++; return nil }, files: []string{"package.json"}}, nil
 	}
 	checks := map[string]int{}
 	staleRoot := ""
@@ -80,7 +80,7 @@ func TestConnectedTrailPackageSessionRetainsPublisherFailure(t *testing.T) {
 	pin := connectedTrailDistributionPin{installation: "selected-installation", version: "1.2.3"}
 	publisherComparisons := 0
 	failed := errors.New("publisher unavailable")
-	compare := func(context.Context) (func(context.Context) error, error) {
+	compare := func(context.Context) (*connectedTrailDistributionProof, error) {
 		publisherComparisons++
 		return nil, failed
 	}

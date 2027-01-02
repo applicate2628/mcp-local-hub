@@ -31,9 +31,9 @@ func (s *ConnectedTrailPackageSession) Observe(ctx context.Context, a *API, root
 	if s == nil || a == nil || ctx == nil {
 		return nil, ErrConnectedTrailPackageUnverified
 	}
-	// The publisher owner reads one Node checksum list and two npm responses.
-	ctx, cancel := context.WithTimeout(ctx, 3*marketplaceHTTPTimeout)
-	defer cancel()
+	if _, bounded := ctx.Deadline(); !bounded {
+		return nil, errors.Join(ErrConnectedTrailPackageUnverified, errors.New("installed Trail discovery requires an operation deadline"))
+	}
 	route, err := a.verifyConnectedTrailProjectRoute(ctx, root)
 	if err != nil {
 		return nil, errors.Join(ErrConnectedTrailPackageUnverified, err)
@@ -82,7 +82,7 @@ func (s *ConnectedTrailPackageSession) Observe(ctx context.Context, a *API, root
 		}
 		return nil
 	}
-	comparePublisher := func(ctx context.Context) (func(context.Context) error, error) {
+	comparePublisher := func(ctx context.Context) (*connectedTrailDistributionProof, error) {
 		if err := verifyConnectedTrailSignature(ctx, files.node); err != nil {
 			return nil, errors.Join(errors.New("installed Node signature is unverified"), err)
 		}

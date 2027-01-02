@@ -7,6 +7,6 @@ import (
 	"errors"
 )
 
-func verifyConnectedTrailDistribution(context.Context, string, string, string) (func(context.Context) error, error) {
+func verifyConnectedTrailDistribution(context.Context, string, string, string) (*connectedTrailDistributionProof, error) {
 	return nil, errors.New("connected Trail distribution verification requires an ordinary Windows Node executable")
 }

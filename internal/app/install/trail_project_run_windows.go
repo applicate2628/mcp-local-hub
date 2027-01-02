@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/process"
 )
 
@@ -22,6 +24,8 @@ type TrailProjectInitProcessError struct {
 	Result       process.ForegroundResult
 	Finalization TrailProjectInitFinalization
 	Cause        error
+	// Retained with the exact original when the custody owner refused transfer.
+	untransferredLoader *trailInitModuleFence
 }
 
 // TrailProjectInitFinalization records only observations acquired after the
@@ -38,7 +42,17 @@ func (e *TrailProjectInitProcessError) Error() string {
 }
 func (e *TrailProjectInitProcessError) Unwrap() error { return e.Cause }
 
-func runTrailProjectInit(ctx context.Context, admission TrailProjectAdmission) (effectsPossible bool, retErr error) {
+func runTrailProjectInit(ctx context.Context, admission TrailProjectAdmission) (bool, error) {
+	if err := api.RequireTrailInitCustody(ctx, admission.Installation); err != nil {
+		return false, errors.Join(ErrProviderUpdateEvidence, err)
+	}
+	return runTrailProjectInitBound(ctx, admission, api.HeldTrailModulePaths, openTrailInitModuleFence)
+}
+
+func runTrailProjectInitBound(ctx context.Context, admission TrailProjectAdmission,
+	heldModules func(context.Context, string) ([]string, error),
+	openFence func(context.Context, []byte) (*trailInitModuleFence, error),
+) (effectsPossible bool, retErr error) {
 	gitDir := filepath.Dir(admission.GitExecutable)
 	if !strings.EqualFold(filepath.Base(admission.GitExecutable), "git.exe") || strings.ContainsRune(gitDir, os.PathListSeparator) {
 		return false, fmt.Errorf("%w: Git must have an unambiguous executable directory", ErrProviderUpdateEvidence)
@@ -46,6 +60,30 @@ func runTrailProjectInit(ctx context.Context, admission TrailProjectAdmission) (
 	if !strings.EqualFold(filepath.Base(admission.NodeExecutable), "node.exe") ||
 		filepath.Base(admission.PackageEntrypoint) != "trail.js" {
 		return false, fmt.Errorf("%w: native Node and Trail CLI required", ErrProviderUpdateEvidence)
+	}
+	modules, err := heldModules(ctx, admission.Installation)
+	if err != nil {
+		return false, errors.Join(ErrProviderUpdateEvidence, err)
+	}
+	data, err := encodeTrailInitModuleManifest(admission.Installation, admission.PackageEntrypoint, modules)
+	if err != nil {
+		return false, err
+	}
+	fence, err := openFence(ctx, data)
+	closeFence := true
+	if fence != nil {
+		defer func() {
+			if !closeFence {
+				return
+			}
+			if err := fence.close(); err != nil {
+				effectsPossible = true
+				retErr = errors.Join(retErr, err)
+			}
+		}()
+	}
+	if err != nil || fence == nil {
+		return false, errors.Join(ErrProviderUpdateEvidence, err)
 	}
 	standard, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if err != nil {
@@ -60,14 +98,15 @@ func runTrailProjectInit(ctx context.Context, admission TrailProjectAdmission) (
 	cmd := exec.Command(admission.NodeExecutable, admission.PackageEntrypoint,
 		"init", ".", "--no-build", "--no-global", "--just-me", "--no-mcp", "--agents", "agents", "--plain", "--yes")
 	cmd.Dir = admission.ProjectRoot
-	// Do not inherit Node preload/input options, Git redirection, or Trail
-	// overrides. Trail's private per-project files use the admitted home.
+	// Start with the controlled environment. Node inherits only this loader
+	// and its held inputs in Trail's existing branch refresh subprocess.
 	cmd.Env = append(installedTrailGitEnvironment(admission.GitExecutable),
 		"TRAIL_HOME="+admission.TrailHome,
 		"TRAIL_INVOKED_AS=trail",
 		"TRAIL_NO_FETCH=1",
 		"DO_NOT_TRACK=1",
 	)
+	cmd.Env = append(cmd.Env, fence.environment()...)
 	process.NoConsole(cmd)
 	guard := trailProjectCreateGuard{ctx: ctx, node: admission.NodeExecutable}
 	result, err := process.RunForegroundAdmitted(ctx, cmd, standard, standard, standard, guard)
@@ -77,12 +116,28 @@ func runTrailProjectInit(ctx context.Context, admission TrailProjectAdmission) (
 	if err == nil && result.Root.ExitCode != 0 {
 		err = fmt.Errorf("Trail init exited with status %d", result.Root.ExitCode)
 	}
+	if result.Root.Known && result.Settlement.Complete() {
+		err = errors.Join(err, fence.verify())
+	}
 	if err != nil {
 		failure := &TrailProjectInitProcessError{Result: result, Cause: err}
 		if result.Original != nil {
 			var finalizeErr error
 			failure.Finalization, finalizeErr = receiveTrailProjectInitOriginal(ctx, result.Original, result)
 			failure.Cause = errors.Join(failure.Cause, finalizeErr)
+			if final := failure.Finalization.Settlement; final.Complete() && final.Snapshot().RootWaitKnown {
+				failure.Cause = errors.Join(failure.Cause, fence.verify())
+			}
+			if !result.Settlement.Complete() && !failure.Finalization.Settlement.Complete() {
+				retained, retainErr := api.RetainTrailInitOriginal(ctx, result, failure.Finalization.Native,
+					failure.Finalization.Root, failure.Finalization.Settlement, fence.receiveAndClose)
+				closeFence = false
+				if !retained {
+					failure.untransferredLoader = fence
+					retainErr = errors.Join(ErrProviderUpdateEvidence, retainErr)
+				}
+				failure.Cause = errors.Join(failure.Cause, retainErr)
+			}
 		}
 		// Proof received during finalization does not clear the initial failure
 		// or its durable pending marker.

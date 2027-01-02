@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 )
 
@@ -26,10 +27,15 @@ type connectedTrailDistributionPin struct {
 }
 
 type connectedTrailDistributionAttempt struct {
-	pin        connectedTrailDistributionPin
-	done       chan struct{}
+	pin   connectedTrailDistributionPin
+	done  chan struct{}
+	proof *connectedTrailDistributionProof
+	err   error
+}
+
+type connectedTrailDistributionProof struct {
 	revalidate func(context.Context) error
-	err        error
+	files      []string
 }
 
 // ConnectedTrailPackage identifies the physical runtime of one verified
@@ -48,6 +54,7 @@ type ConnectedTrailPackage struct {
 type connectedTrailPackageProof struct {
 	packagePin [6]string
 	revalidate func(context.Context) error
+	files      []string
 }
 
 // ObserveConnectedTrailPackage verifies the installed runtime of one project.
@@ -57,18 +64,19 @@ func (a *API) ObserveConnectedTrailPackage(ctx context.Context, root string) (*C
 }
 
 func (s *ConnectedTrailPackageSession) bindProject(ctx context.Context, result *ConnectedTrailPackage, pin connectedTrailDistributionPin,
-	checkProject func(context.Context) error, comparePublisher func(context.Context) (func(context.Context) error, error)) (*ConnectedTrailPackage, error) {
+	checkProject func(context.Context) error, comparePublisher func(context.Context) (*connectedTrailDistributionProof, error)) (*ConnectedTrailPackage, error) {
 	attempt, err := s.publisherAttempt(ctx, pin, comparePublisher)
 	if err != nil {
 		return nil, errors.Join(ErrConnectedTrailPackageUnverified, err)
 	}
 	result.proof = &connectedTrailPackageProof{
 		packagePin: result.pin(),
+		files:      slices.Clone(attempt.proof.files),
 		revalidate: func(ctx context.Context) error {
 			if err := checkProject(ctx); err != nil {
 				return err
 			}
-			return attempt.revalidate(ctx)
+			return attempt.proof.revalidate(ctx)
 		},
 	}
 	if err := result.Validate(ctx); err != nil {
@@ -78,7 +86,7 @@ func (s *ConnectedTrailPackageSession) bindProject(ctx context.Context, result *
 }
 
 func (s *ConnectedTrailPackageSession) publisherAttempt(ctx context.Context, pin connectedTrailDistributionPin,
-	compare func(context.Context) (func(context.Context) error, error)) (*connectedTrailDistributionAttempt, error) {
+	compare func(context.Context) (*connectedTrailDistributionProof, error)) (*connectedTrailDistributionAttempt, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -91,7 +99,7 @@ func (s *ConnectedTrailPackageSession) publisherAttempt(ctx context.Context, pin
 		// Keep the outcome even on a failure so every matching project reports
 		// it without repeating publisher requests during this operation.
 		defer close(attempt.done)
-		attempt.revalidate, attempt.err = compare(ctx)
+		attempt.proof, attempt.err = compare(ctx)
 	} else {
 		s.mu.Unlock()
 		if attempt.pin != pin {
@@ -103,7 +111,7 @@ func (s *ConnectedTrailPackageSession) publisherAttempt(ctx context.Context, pin
 			return nil, ctx.Err()
 		}
 	}
-	if attempt.err != nil || attempt.revalidate == nil {
+	if attempt.err != nil || attempt.proof == nil || attempt.proof.revalidate == nil || len(attempt.proof.files) == 0 {
 		return nil, errors.Join(errors.New("installed Trail distribution is unverified"), attempt.err)
 	}
 	return attempt, ctx.Err()

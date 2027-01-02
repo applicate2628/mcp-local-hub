@@ -16,13 +16,24 @@ func TestConnectedTrailInputsHeldDuringValidationAndRun(t *testing.T) {
 	p, published := connectedTrailGuardFixture(t)
 	var checks int
 	var heldCtx context.Context
-	p.proof = &connectedTrailPackageProof{packagePin: p.pin(), revalidate: func(ctx context.Context) error {
+	p.proof = &connectedTrailPackageProof{packagePin: p.pin(), files: []string{connectedTrailPublicBin}, revalidate: func(ctx context.Context) error {
 		checks++
 		_, err := readConnectedTrailPackage(ctx, p.Installation, published)
 		return err
 	}}
 	err := p.WithInputsHeld(ctx, func(ctx context.Context) error {
 		heldCtx = ctx
+		approved, err := HeldTrailModulePaths(ctx, p.Installation)
+		if err != nil || len(approved) != 1 || approved[0] != connectedTrailPublicBin {
+			t.Fatalf("held paths = %v, err = %v", approved, err)
+		}
+		approved[0] = "untrusted.js"
+		if current, err := HeldTrailModulePaths(ctx, p.Installation); err != nil || len(current) != 1 || current[0] != connectedTrailPublicBin {
+			t.Fatalf("caller changed the held paths: %v, %v", current, err)
+		}
+		if _, err := HeldTrailModulePaths(ctx, filepath.Dir(p.Installation)); !errors.Is(err, ErrConnectedTrailPackageUnverified) {
+			t.Fatalf("foreign installation received held paths: %v", err)
+		}
 		if err := p.Validate(ctx); err != nil {
 			return err
 		}
@@ -45,6 +56,9 @@ func TestConnectedTrailInputsHeldDuringValidationAndRun(t *testing.T) {
 	}
 	if err := p.Validate(heldCtx); err == nil || !strings.Contains(err.Error(), "already been released") {
 		t.Fatalf("escaped held context still validates after release: %v", err)
+	}
+	if _, err := HeldTrailModulePaths(heldCtx, p.Installation); !errors.Is(err, ErrConnectedTrailPackageUnverified) {
+		t.Fatalf("released guard disclosed held paths: %v", err)
 	}
 	if err := os.WriteFile(p.PackageEntrypoint, []byte("after release"), 0o600); err != nil {
 		t.Fatalf("input handle was not released: %v", err)

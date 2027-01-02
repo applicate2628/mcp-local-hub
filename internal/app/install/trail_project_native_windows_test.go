@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,114 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/process"
 )
+
+func TestTrailInitModuleManifestRequiresExactHeldPaths(t *testing.T) {
+	root := t.TempDir()
+	entry := filepath.Join(root, "dist", "bin", "trail.js")
+	const main = "dist/bin/trail.js"
+	if _, err := encodeTrailInitModuleManifest(root, entry, []string{main}); err != nil {
+		t.Fatal(err)
+	}
+	for _, files := range [][]string{
+		nil, {"dist/bin/other.js"}, {"../escape.js", main}, {main, main},
+		{main, "node_modules\\local.js"}, {main, "node_modules/thing.js:stream"},
+	} {
+		if _, err := encodeTrailInitModuleManifest(root, entry, files); !errors.Is(err, ErrProviderUpdateEvidence) {
+			t.Fatalf("unexpected manifest admission for %q: %v", files, err)
+		}
+	}
+	if _, err := encodeTrailInitModuleManifest(root, filepath.Join(root, "trail.js"), []string{main}); !errors.Is(err, ErrProviderUpdateEvidence) {
+		t.Fatalf("selected entrypoint was not bound to the held path: %v", err)
+	}
+}
+
+func TestTrailInitLoaderReceiptRequiresBranchTerminalProof(t *testing.T) {
+	for _, ready := range []string{"R0000", "RLCS0"} {
+		if err := checkTrailInitLoaderReceipt([]byte(ready)); err != nil {
+			t.Fatalf("completed receipt %q refused: %v", ready, err)
+		}
+	}
+	for _, incomplete := range []string{"", "RC0", "RL000", "RLC00", "RL0S0", "R0CS0", "RLCF0", "RLCSX"} {
+		if err := checkTrailInitLoaderReceipt([]byte(incomplete)); err == nil {
+			t.Fatalf("unsettled or malformed receipt %q accepted", incomplete)
+		}
+	}
+}
+
+func TestTrailInitLoaderReceivesDetachedChildCompletion(t *testing.T) {
+	node := os.Getenv("MCPHUB_TEST_TRAIL_CODEX_NODE")
+	if node == "" {
+		t.Skip("requires an admitted physical Node executable")
+	}
+	physicalNode, err := process.CanonicalizePathStrict(node)
+	if err != nil || !trailProjectAbsolute(node) || !strings.EqualFold(physicalNode, node) {
+		t.Fatalf("native fixture input must name the physical Node executable: %v", err)
+	}
+	trailNativeFixtureTemp(t)
+	t.Run("admitted worker completes", func(t *testing.T) { runTrailInitBranchFixture(t, node, true) })
+	t.Run("worker denied", func(t *testing.T) { runTrailInitBranchFixture(t, node, false) })
+}
+
+func runTrailInitBranchFixture(t *testing.T, node string, admitDependency bool) {
+	t.Helper()
+	base := t.TempDir()
+	packageRoot, state := filepath.Join(base, "package"), filepath.Join(base, "state")
+	if err := api.SecureCreateParentDirForConfigLock(state); err != nil {
+		t.Fatal(err)
+	}
+	trailProjectFixtureWrite(t, packageRoot, "package.json", `{"type":"module"}`)
+	trailProjectFixtureWrite(t, packageRoot, "dist/bin/branch-dependency.js", `
+import { writeFileSync } from 'node:fs';
+writeFileSync('branch-dependency-executed', 'executed');
+`)
+	trailProjectFixtureWrite(t, packageRoot, "dist/bin/trail.js", `
+import { spawn } from 'node:child_process';
+if (process.argv[2] === '_trail-branches') {
+    try { await import('./branch-dependency.js'); } catch { }
+} else {
+    const child = spawn(process.execPath, [process.argv[1], '_trail-branches', process.cwd()], {
+        detached: true, stdio: 'ignore', windowsHide: true,
+    });
+    child.unref();
+}
+`)
+	modules := []string{"dist/bin/trail.js", "package.json"}
+	if admitDependency {
+		modules = append([]string{"dist/bin/branch-dependency.js"}, modules...)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	attempted, err := runTrailProjectInitBound(ctx, TrailProjectAdmission{
+		Installation: packageRoot, ProjectRoot: base, NodeExecutable: node,
+		PackageEntrypoint: filepath.Join(packageRoot, "dist", "bin", "trail.js"),
+		GitExecutable:     filepath.Join(base, "git.exe"), TrailHome: base,
+	}, func(context.Context, string) ([]string, error) {
+		return modules, nil
+	}, func(ctx context.Context, manifest []byte) (*trailInitModuleFence, error) {
+		return openTrailInitModuleFenceAt(ctx, state, manifest)
+	})
+	sentinel := filepath.Join(base, "branch-dependency-executed")
+	if admitDependency {
+		if !attempted || err != nil {
+			t.Fatalf("detached completion did not reach the owning operation: attempted=%t err=%v", attempted, err)
+		}
+		if body, err := os.ReadFile(sentinel); err != nil || string(body) != "executed" {
+			t.Fatalf("successful detached worker did not evaluate its admitted dependency: %v", err)
+		}
+	} else {
+		var failed *TrailProjectInitProcessError
+		if !attempted || !errors.As(err, &failed) || !failed.Result.Root.Known || failed.Result.Root.ExitCode != 0 ||
+			!strings.Contains(err.Error(), "refused an unqualified module") {
+			t.Fatalf("detached denial did not reach the owning operation: attempted=%t err=%v", attempted, err)
+		}
+		if _, err := os.Lstat(sentinel); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("unadmitted dependency was evaluated: %v", err)
+		}
+	}
+	if entries, err := os.ReadDir(state); err != nil || len(entries) != 0 {
+		t.Fatalf("loader temp files unsettled: count=%d err=%v", len(entries), err)
+	}
+}
 
 func TestTrailInitReceivesOnlyMissingOriginalReleaseProof(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
@@ -71,6 +180,17 @@ func (f *trailInitOriginalFixture) ReleaseOriginal() (*process.ContainedProcessS
 	return nil, f.releaseErr
 }
 
+func trailNativeFixtureTemp(t *testing.T) {
+	t.Helper()
+	temp, err := process.CanonicalizePathStrict(os.TempDir())
+	if err != nil {
+		t.Fatalf("resolve private fixture temporary directory: %v", err)
+	}
+	if drive := filepath.VolumeName(temp); drive == "" || strings.EqualFold(drive, "C:") || strings.EqualFold(drive, os.Getenv("SystemDrive")) {
+		t.Fatal("native fixture requires TEMP on an admitted non-system volume")
+	}
+}
+
 // The opt-in inputs must be the runner's qualified installed distribution and
 // signed executables. This exercises project init, not native hook dispatch.
 func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
@@ -89,13 +209,7 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 			t.Fatalf("native fixture input must name the physical installation: %v", err)
 		}
 	}
-	temp, err := process.CanonicalizePathStrict(os.TempDir())
-	if err != nil {
-		t.Fatalf("resolve private fixture temporary directory: %v", err)
-	}
-	if drive := filepath.VolumeName(temp); drive == "" || strings.EqualFold(drive, "C:") || strings.EqualFold(drive, os.Getenv("SystemDrive")) {
-		t.Fatal("native fixture requires TEMP on an admitted non-system volume")
-	}
+	trailNativeFixtureTemp(t)
 
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
@@ -128,10 +242,13 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 	trailHome := filepath.Join(home, ".trail")
 	state := filepath.Join(base, "hub-state")
 	roaming, local, scratch := filepath.Join(home, "roaming"), filepath.Join(home, "local"), filepath.Join(base, "tmp")
-	for _, dir := range []string{project, trailHome, state, roaming, local, scratch} {
+	for _, dir := range []string{project, trailHome, roaming, local, scratch} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := api.SecureCreateParentDirForConfigLock(state); err != nil {
+		t.Fatalf("open private fixture state root: %v", err)
 	}
 	for name, value := range map[string]string{
 		"HOME": home, "USERPROFILE": home, "APPDATA": roaming, "LOCALAPPDATA": local,
@@ -188,6 +305,34 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 	}
 	release := ProviderUpdateRelease{Source: packageRoot, Version: distribution.Version}
 	pin := ProviderUpdatePackage{Installation: packageRoot, Current: release, Target: release, Qualified: true, Settled: true}
+	// This opt-in fixture owns its module inventory and temp-root admission.
+	// Production only receives publisher-qualified names from WithInputsHeld.
+	var fixtureModules []string
+	if err := fs.WalkDir(os.DirFS(packageRoot), ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.Type().IsRegular() {
+			fixtureModules = append(fixtureModules, path)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(fixtureModules)
+	runFixture := func(ctx context.Context, admission TrailProjectAdmission) (bool, error) {
+		return runTrailProjectInitBound(ctx, admission,
+			func(ctx context.Context, selected string) ([]string, error) {
+				if selected != packageRoot {
+					return nil, ErrProviderUpdateStale
+				}
+				return fixtureModules, ctx.Err()
+			},
+			func(ctx context.Context, manifest []byte) (*trailInitModuleFence, error) {
+				return openTrailInitModuleFenceAt(ctx, state, manifest)
+			},
+		)
+	}
 	writeAdmissions := 0
 	settle := func() []ProviderUpdateComponentResult {
 		t.Helper()
@@ -198,7 +343,7 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 				return captureInstalledTrailGitPreimage(ctx, project, git, runInstalledTrailGit)
 			},
 		}
-		owner, err := WithTrailProjectWiring(ProviderUpdateOwner{
+		owner, err := withTrailProjectWiring(ProviderUpdateOwner{
 			RequiredComponents: []string{},
 			ObservePackage: func(ctx context.Context) (ProviderUpdatePackage, error) {
 				return pin, verifyRoute(ctx)
@@ -212,7 +357,7 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 				}
 				return admission.withAdmission(ctx, apply, run)
 			},
-		})
+		}, api.VerifyTrailProjectWiring, runFixture)
 		if err != nil {
 			t.Fatal(err)
 		}

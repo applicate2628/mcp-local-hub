@@ -231,10 +231,16 @@ type connectedTrailPackageRead struct {
 	published map[string]connectedTrailPackageEntry
 	matched   int
 	inventory hash.Hash
+	inspect   func(string, connectedTrailPackageEntry)
 }
 
 func readConnectedTrailPackage(ctx context.Context, root string, published map[string]connectedTrailPackageEntry) (string, error) {
-	read := connectedTrailPackageRead{ctx: ctx, root: root, published: published, inventory: sha256.New()}
+	return scanConnectedTrailPackage(ctx, root, published, nil)
+}
+
+func scanConnectedTrailPackage(ctx context.Context, root string, published map[string]connectedTrailPackageEntry,
+	inspect func(string, connectedTrailPackageEntry)) (string, error) {
+	read := connectedTrailPackageRead{ctx: ctx, root: root, published: published, inventory: sha256.New(), inspect: inspect}
 	err := withConnectedTrailPath(ctx, root, true, func(h windows.Handle) error {
 		return walkConnectedTrailTree(ctx, root, "", h, nil, read.visit)
 	})
@@ -253,13 +259,14 @@ func (r *connectedTrailPackageRead) visit(h windows.Handle, relative string, ide
 	}
 	installed := connectedTrailPackageEntry{directory: identity.Directory}
 	first, _, _ := strings.Cut(relative, "/")
+	expected, found := r.published[relative]
+	qualifiedByTopRelease := relative != "" && (first != "node_modules" || found)
 	if relative == "node_modules" && !identity.Directory {
 		return errors.New("installed Trail dependencies must occupy an ordinary directory")
 	}
 	if !identity.Directory {
 		installed.size = identity.Bytes
-		if first != "node_modules" {
-			expected, found := r.published[relative]
+		if qualifiedByTopRelease {
 			if !found || expected.directory || expected.size != installed.size {
 				return fmt.Errorf("installed Trail file differs from the official inventory: %q", relative)
 			}
@@ -270,11 +277,14 @@ func (r *connectedTrailPackageRead) visit(h windows.Handle, relative string, ide
 			return err
 		}
 	}
-	if relative != "" && first != "node_modules" {
-		if expected, found := r.published[relative]; !found || expected != installed {
+	if qualifiedByTopRelease {
+		if !found || expected != installed {
 			return fmt.Errorf("installed Trail path differs from the official inventory: %q", relative)
 		}
 		r.matched++
+	}
+	if r.inspect != nil {
+		r.inspect(relative, installed)
 	}
 	fmt.Fprintf(r.inventory, "%q %t %d %s %s %s %d %d\n", relative, installed.directory, installed.size,
 		installed.digest, identity.Device, identity.FileID, identity.Links, identity.Modified)

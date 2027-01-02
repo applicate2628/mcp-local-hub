@@ -3,16 +3,16 @@ package api
 import (
 	"archive/tar"
 	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"path"
 	"strings"
+	"unicode/utf8"
 )
 
 type connectedTrailPackageEntry struct {
@@ -21,85 +21,107 @@ type connectedTrailPackageEntry struct {
 	digest    string
 }
 
-// The registry's SRI qualifies the whole compressed object before decoding.
-// Unlike npm pack, a direct registry response has no local pack inventory.
-// Derive the inventory and content hashes from the authenticated archive,
-// then use the shared tar verifier for the manifest and complete framing.
 func readConnectedTrailArchive(ctx context.Context, raw []byte, release *projectProviderRelease) (map[string]connectedTrailPackageEntry, error) {
+	if release == nil || release.bin == "" || release.binPath == "" {
+		return nil, errors.New("official Trail tarball requires its public entry point")
+	}
+	entries, _, err := readConnectedNPMArchive(ctx, raw, release, "package")
+	return entries, err
+}
+
+// Authenticate the whole compressed object before decoding. Retain only the
+// manifest and file inventory, and stream all other member bytes into digests.
+func readConnectedNPMArchive(ctx context.Context, raw []byte, release *projectProviderRelease, archiveRoot string) (map[string]connectedTrailPackageEntry, []byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if release == nil {
+		return nil, nil, errors.New("official npm tarball requires an exact registry release")
+	}
 	if sha512.Sum512(raw) != release.digest {
-		return nil, errors.New("official Trail tarball fails release SHA-512 integrity")
+		return nil, nil, errors.New("official npm tarball fails release SHA-512 integrity")
 	}
-	reader, err := gzip.NewReader(bytes.NewReader(raw))
-	if err != nil {
-		return nil, err
-	}
-	defer reader.Close()
-	reader.Multistream(false)
-	archive := tar.NewReader(&projectProviderArchiveReader{ctx: ctx, reader: reader})
 	entries := make(map[string]connectedTrailPackageEntry)
-	fileSizes := make(map[string]int64)
+	seen := make(map[string]struct{})
 	caseNames := make(map[string]string)
 	add := func(name string, entry connectedTrailPackageEntry) error {
 		folded := strings.ToUpper(name)
 		if other, found := caseNames[folded]; found && (other != name || entries[name] != entry) {
-			return errors.New("official Trail tarball has conflicting Windows paths")
+			return errors.New("official npm tarball has conflicting Windows paths")
 		}
 		caseNames[folded] = name
 		entries[name] = entry
 		return nil
 	}
-	for {
-		header, err := archive.Next()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		name, inPackage := strings.CutPrefix(header.Name, "package/")
+	var manifest []byte
+	archive := &projectProviderArchiveReader{ctx: ctx, reader: bytes.NewReader(raw)}
+	err := walkProjectProviderTar(ctx, archive, archiveRoot, func(name string, header *tar.Header, data io.Reader) error {
 		clean := strings.TrimSuffix(name, "/")
 		first, _, _ := strings.Cut(clean, "/")
-		if !inPackage || !projectProviderArchivePath(clean) || strings.EqualFold(first, "node_modules") {
-			return nil, errors.New("official Trail tarball path falls outside the supported publisher tree")
+		if release.bin != "" && strings.EqualFold(first, "node_modules") {
+			return errors.New("official Trail tarball path falls outside the supported publisher tree")
 		}
-		if _, duplicate := fileSizes[name]; duplicate {
-			return nil, errors.New("official Trail tarball contains a duplicate path")
+		if _, duplicate := seen[clean]; duplicate {
+			return errors.New("official npm tarball contains a duplicate path")
 		}
-		entry := connectedTrailPackageEntry{size: header.Size}
-		switch header.Typeflag {
-		case tar.TypeDir:
-			if name == clean || header.Size != 0 {
-				return nil, errors.New("official Trail tarball contains an invalid directory")
+		seen[clean] = struct{}{}
+		entry := connectedTrailPackageEntry{directory: header.Typeflag == tar.TypeDir, size: header.Size}
+		switch {
+		case clean == "package.json":
+			if entry.directory || header.Size <= 0 || header.Size > marketplaceCacheMaxBodyBytes {
+				return errors.New("official npm tarball manifest is not a bounded regular file")
 			}
-			entry.directory = true
-		case tar.TypeReg:
-			if name != clean || header.Linkname != "" || (name == "package.json" && header.Size > marketplaceCacheMaxBodyBytes) {
-				return nil, errors.New("official Trail tarball contains an invalid regular file")
+			raw, err := io.ReadAll(data)
+			if err != nil {
+				return err
 			}
+			if err := verifyConnectedNPMArchiveManifest(raw, release); err != nil {
+				return err
+			}
+			manifest = raw
+			digest := sha256.Sum256(manifest)
+			entry.digest = hex.EncodeToString(digest[:])
+		case !entry.directory:
 			hash := sha256.New()
-			if _, err := io.Copy(hash, archive); err != nil {
-				return nil, err
+			if _, err := io.Copy(hash, data); err != nil {
+				return err
 			}
 			entry.digest = hex.EncodeToString(hash.Sum(nil))
-		default:
-			return nil, errors.New("official Trail tarball contains a link or unsupported entry")
 		}
 		if err := add(clean, entry); err != nil {
-			return nil, err
+			return err
 		}
 		for parent := path.Dir(clean); parent != "."; parent = path.Dir(parent) {
+			if existing := entries[parent]; existing.directory {
+				break
+			}
 			if err := add(parent, connectedTrailPackageEntry{directory: true}); err != nil {
-				return nil, err
+				return err
 			}
 		}
-		fileSizes[name] = header.Size
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
 	}
-	if fileSizes["package.json"] <= 0 || fileSizes[release.binPath] <= 0 {
-		return nil, errors.New("official Trail tarball lacks its manifest or public entry point")
+	if len(manifest) == 0 || release.bin != "" && entries[release.binPath].size <= 0 {
+		return nil, nil, errors.New("official npm tarball lacks its manifest or required public entry point")
 	}
-	fullArchive := &projectProviderArchiveReader{ctx: ctx, reader: bytes.NewReader(raw)}
-	if _, digest, err := verifyProjectProviderTar(ctx, fullArchive, fileSizes, release); err != nil || digest != entries[release.binPath].digest {
-		return nil, fmt.Errorf("verify complete Trail tar framing and release manifest: %w", errors.Join(err, errors.New("Trail archive verification failed")))
+	return entries, manifest, ctx.Err()
+}
+
+func verifyConnectedNPMArchiveManifest(raw []byte, release *projectProviderRelease) error {
+	if release.bin != "" {
+		return verifyProjectProviderTarManifest(raw, release)
 	}
-	return entries, ctx.Err()
+	if !utf8.Valid(raw) {
+		return errors.New("official npm tarball manifest is not UTF-8 JSON")
+	}
+	fields, err := projectProviderNPMObjectFields(raw)
+	var name, version string
+	if err != nil || json.Unmarshal(fields["name"], &name) != nil || name != release.name ||
+		json.Unmarshal(fields["version"], &version) != nil || version != release.version {
+		return errors.Join(err, errors.New("official npm tarball manifest differs from the exact registry release"))
+	}
+	return nil
 }

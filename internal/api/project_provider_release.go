@@ -89,22 +89,12 @@ func (t projectProviderMetadataTransport) RoundTrip(req *http.Request) (*http.Re
 	return resp, err
 }
 func parseProjectProviderRelease(raw []byte, name, bin string) (*projectProviderRelease, error) {
-	if !utf8.Valid(raw) || !json.Valid(raw) {
-		return nil, errors.New("official npm release metadata is not a single JSON document")
-	}
-	fields, err := marketplaceProviderObjectFields(raw)
+	release, fields, err := parseOfficialNPMRelease(raw, name)
 	if err != nil {
-		return nil, errors.New("official npm release metadata is ambiguous or malformed")
+		return nil, err
 	}
-
-	release := &projectProviderRelease{bin: bin}
-	if json.Unmarshal(fields["name"], &release.name) != nil || release.name != name ||
-		json.Unmarshal(fields["version"], &release.version) != nil || !projectProviderNPMReleaseVersion.MatchString(release.version) {
-		return nil, errors.New("official npm release metadata has the wrong package name or an invalid version")
-	}
-
 	bins, err := marketplaceProviderObjectFields(fields["bin"])
-	if err != nil || json.Unmarshal(bins[bin], &release.binPath) != nil || !validProjectProviderReleaseBinPath(release.binPath) {
+	if err != nil || bin == "" || json.Unmarshal(bins[bin], &release.binPath) != nil || !validProjectProviderReleaseBinPath(release.binPath) {
 		return nil, errors.New("official npm release metadata has no valid public bin")
 	}
 	for key := range bins {
@@ -112,22 +102,42 @@ func parseProjectProviderRelease(raw []byte, name, bin string) (*projectProvider
 			return nil, errors.New("official npm release metadata has ambiguous public bins")
 		}
 	}
+	release.bin = bin
+	return release, nil
+}
+
+// Generic dependencies do not need a public bin. The registry origin, exact
+// package identity and one canonical SHA-512 integrity apply to every release.
+func parseOfficialNPMRelease(raw []byte, name string) (*projectProviderRelease, map[string]json.RawMessage, error) {
+	if !utf8.Valid(raw) || !json.Valid(raw) {
+		return nil, nil, errors.New("official npm release metadata is not a single JSON document")
+	}
+	fields, err := marketplaceProviderObjectFields(raw)
+	if err != nil {
+		return nil, nil, errors.New("official npm release metadata is ambiguous or malformed")
+	}
+
+	release := &projectProviderRelease{}
+	if !projectProviderNPMPackageName.MatchString(name) || json.Unmarshal(fields["name"], &release.name) != nil || release.name != name ||
+		json.Unmarshal(fields["version"], &release.version) != nil || !projectProviderNPMReleaseVersion.MatchString(release.version) {
+		return nil, nil, errors.New("official npm release metadata has the wrong package name or an invalid version")
+	}
 
 	dist, err := marketplaceProviderObjectFields(fields["dist"])
 	tarballURL := projectProviderNPMRegistry + "/" + name + "/-/" + path.Base(name) + "-" + release.version + ".tgz"
 	if err != nil || json.Unmarshal(dist["tarball"], &release.tarball) != nil || release.tarball != tarballURL {
-		return nil, errors.New("official npm release metadata has an invalid tarball URL")
+		return nil, nil, errors.New("official npm release metadata has an invalid tarball URL")
 	}
 	if json.Unmarshal(dist["integrity"], &release.integrity) != nil {
-		return nil, errors.New("official npm release metadata has invalid integrity")
+		return nil, nil, errors.New("official npm release metadata has invalid integrity")
 	}
 	encoded, sha512Integrity := strings.CutPrefix(release.integrity, "sha512-")
 	digest, err := base64.StdEncoding.Strict().DecodeString(encoded)
 	if !sha512Integrity || err != nil || len(digest) != len(release.digest) || base64.StdEncoding.EncodeToString(digest) != encoded {
-		return nil, errors.New("official npm release metadata requires one canonical SHA-512 integrity value")
+		return nil, nil, errors.New("official npm release metadata requires one canonical SHA-512 integrity value")
 	}
 	copy(release.digest[:], digest)
-	return release, nil
+	return release, fields, nil
 }
 
 func validProjectProviderReleaseBinPath(binPath string) bool {

@@ -47,6 +47,7 @@ var settleStdioBridgeProvisionalFn = (*process.ProvisionalProcess).TerminateAndW
 
 type stdioBridgeAdmissionOwner struct {
 	packagePreparation *projectProviderPackageOperation
+	trailInit          *connectedTrailInitOperation
 	task               string
 	request            FrozenStdioBridgeAdmissionRequest
 	child              *process.ProvisionalProcess
@@ -107,6 +108,9 @@ func (e *projectProviderPackageUnsettledError) Error() string {
 func (e *projectProviderPackageUnsettledError) Unwrap() error { return e.cause }
 
 func (a *API) ownedOperationUnsettled(entry *stdioBridgeAdmissionOwner, cause error) error {
+	if entry != nil && entry.trailInit != nil {
+		return &connectedTrailInitUnsettledError{cause: cause, owner: a}
+	}
 	if entry != nil && entry.packagePreparation != nil {
 		return &projectProviderPackageUnsettledError{cause: cause, owner: a, op: entry.packagePreparation}
 	}
@@ -146,6 +150,9 @@ func (a *API) CloseOwnedOperations(ctx context.Context) error {
 		if entry.packagePreparation != nil && entry.active && entry.packagePreparation.cancel != nil {
 			entry.packagePreparation.cancel()
 		}
+		if entry.trailInit != nil && entry.active {
+			entry.trailInit.cancel()
+		}
 	}
 	c.notifyLocked()
 	c.mu.Unlock()
@@ -178,7 +185,7 @@ func (a *API) settleOwnedOperations(ctx context.Context, tasks map[string]bool, 
 		c.mu.Lock()
 		var keys []string
 		for key, entry := range c.entries {
-			if (!includePackages && entry.packagePreparation != nil) || (tasks != nil && !tasks[key]) {
+			if (!includePackages && (entry.packagePreparation != nil || entry.trailInit != nil)) || (tasks != nil && !tasks[key]) {
 				continue
 			}
 			keys = append(keys, key)
@@ -213,7 +220,7 @@ func (a *API) settleOwnedOperations(ctx context.Context, tasks map[string]bool, 
 				causes := append([]error(nil), refusals...)
 				c.mu.Lock()
 				for _, entry := range pendingOwners {
-					if entry.packagePreparation == nil {
+					if entry.packagePreparation == nil && entry.trailInit == nil {
 						causes = append(causes, entry.cause, entry.cleanupErr)
 					} else {
 						causes = append(causes, a.ownedOperationUnsettled(entry, errors.Join(entry.cause, entry.cleanupErr, cleanupCtx.Err())))
@@ -224,9 +231,19 @@ func (a *API) settleOwnedOperations(ctx context.Context, tasks map[string]bool, 
 			}
 		}
 		attempted[candidate] = true
-		var cleanupErr error
+		var receiptErr, cleanupErr error
 		if cleanupCtx.Err() != nil {
 			cleanupErr = cleanupCtx.Err()
+		} else if candidate.trailInit != nil {
+			var complete bool
+			if candidate.packagePreparation != nil || candidate.child != nil {
+				cleanupErr = errors.New("owned operation: conflicting original owners")
+			} else {
+				complete, receiptErr, cleanupErr = candidate.trailInit.settleOriginal(cleanupCtx)
+			}
+			if !complete {
+				cleanupErr = errors.Join(cleanupErr, errors.New("connected Trail init custody incomplete"))
+			}
 		} else if candidate.packagePreparation != nil && candidate.child != nil {
 			cleanupErr = errors.New("owned operation: conflicting original owners")
 		} else if candidate.packagePreparation != nil {
@@ -252,8 +269,11 @@ func (a *API) settleOwnedOperations(ctx context.Context, tasks map[string]bool, 
 		candidate.cleanupErr = cleanupErr
 		if cleanupErr == nil {
 			delete(c.entries, candidate.task)
+			if receiptErr != nil {
+				refusals = append(refusals, errors.Join(candidate.cause, receiptErr))
+			}
 		} else {
-			refusals = append(refusals, a.ownedOperationUnsettled(candidate, errors.Join(candidate.cause, fmt.Errorf("reap original task %s: %w", candidate.task, cleanupErr))))
+			refusals = append(refusals, a.ownedOperationUnsettled(candidate, errors.Join(candidate.cause, receiptErr, fmt.Errorf("reap original task %s: %w", candidate.task, cleanupErr))))
 		}
 		c.notifyLocked()
 		c.mu.Unlock()

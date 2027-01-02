@@ -14,12 +14,10 @@ import (
 
 const connectedTrailPublicBin = "dist/bin/trail.js"
 
-// verifyConnectedTrailDistribution qualifies the physical Node executable and
-// every file shipped in the exact official Trail package. Installed third-party
-// node_modules have a separate local currentness check, with no publisher
-// provenance claim. The returned check rereads the same paths and contents
-// without another network request. It does not pin paths across a later launch.
-func verifyConnectedTrailDistribution(ctx context.Context, nodeExecutable, installation, version string) (func(context.Context) error, error) {
+// verifyConnectedTrailDistribution qualifies physical Node and every reachable
+// dependency against its exact publisher inventory. Generated package-manager
+// files are checked for local currentness and excluded from the module paths.
+func verifyConnectedTrailDistribution(ctx context.Context, nodeExecutable, installation, version string) (*connectedTrailDistributionProof, error) {
 	transport := newMarketplaceFetchTransportWithResolver(nil, true)
 	defer transport.CloseIdleConnections()
 	// Use the direct dial guard and normal system TLS verification regardless
@@ -29,7 +27,7 @@ func verifyConnectedTrailDistribution(ctx context.Context, nodeExecutable, insta
 	return verifyConnectedTrailDistributionWithClient(ctx, nodeExecutable, installation, version, transport)
 }
 
-func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecutable, installation, version string, transport http.RoundTripper) (func(context.Context) error, error) {
+func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecutable, installation, version string, transport http.RoundTripper) (*connectedTrailDistributionProof, error) {
 	if !strings.EqualFold(filepath.Base(nodeExecutable), "node.exe") || !connectedTrailPhysicalPath(installation) ||
 		!projectProviderNPMReleaseVersion.MatchString(version) || transport == nil {
 		return nil, errors.New("connected Trail distribution identity is incomplete")
@@ -38,13 +36,7 @@ func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecuta
 	if err != nil {
 		return nil, fmt.Errorf("inspect physical Node executable: %w", err)
 	}
-	client := &http.Client{
-		Transport: projectProviderMetadataTransport{transport},
-		Timeout:   marketplaceHTTPTimeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	client := newConnectedTrailPublisherClient(transport)
 	nodeURL := "https://nodejs.org/dist/v" + node.version + "/SHASUMS256.txt"
 	sums, err := fetchConnectedTrailOfficial(ctx, client, nodeURL)
 	if err != nil {
@@ -56,8 +48,7 @@ func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecuta
 	}
 
 	name, bin, _ := projectProviderOfficialPackage("trail")
-	metadataURL := projectProviderNPMRegistry + "/" + strings.Replace(name, "/", "%2f", 1) + "/" + url.PathEscape(version)
-	metadata, err := fetchConnectedTrailOfficial(ctx, client, metadataURL)
+	metadata, err := fetchConnectedNPMReleaseMetadata(ctx, client, name, version)
 	if err != nil {
 		return nil, fmt.Errorf("fetch official Trail package metadata: %w", err)
 	}
@@ -73,7 +64,11 @@ func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecuta
 	if err != nil {
 		return nil, fmt.Errorf("verify official Trail package contents: %w", err)
 	}
-	local, err := readConnectedTrailPackage(ctx, installation, published)
+	local, paths, err := qualifyConnectedTrailDependencies(ctx, installation, published,
+		connectedTrailDependencyRelease{name: name, version: version},
+		func(ctx context.Context, name, version string) (map[string]connectedTrailPackageEntry, []byte, error) {
+			return readConnectedDependencyRelease(ctx, client, name, version)
+		})
 	if err != nil {
 		return nil, fmt.Errorf("verify installed Trail package contents: %w", err)
 	}
@@ -91,16 +86,39 @@ func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecuta
 		}
 		return ctx.Err()
 	}
-	// Network retrieval can outlast the first executable observation. Do not
-	// issue a result based on an executable changed during those requests.
-	currentNode, err := readConnectedTrailNode(ctx, nodeExecutable)
-	if err != nil || currentNode != node {
-		return nil, errors.Join(err, errors.New("verified Node executable changed"))
+	// Publisher requests can outlast the first local inventory. Issue proof
+	// only after the executable and full package still match that inventory.
+	if err := revalidate(ctx); err != nil {
+		return nil, err
 	}
-	return revalidate, ctx.Err()
+	return &connectedTrailDistributionProof{revalidate: revalidate, files: paths}, nil
+}
+
+// The operation uses one publisher client for Node, Trail and dependencies.
+// Its direct transport is supplied by the distribution owner. Redirects,
+// cookies and unbounded requests are unavailable through this client.
+func newConnectedTrailPublisherClient(transport http.RoundTripper) *http.Client {
+	return &http.Client{
+		Transport: projectProviderMetadataTransport{transport},
+		Timeout:   marketplaceHTTPTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func fetchConnectedNPMReleaseMetadata(ctx context.Context, client *http.Client, name, version string) ([]byte, error) {
+	if !projectProviderNPMPackageName.MatchString(name) || !projectProviderNPMReleaseVersion.MatchString(version) {
+		return nil, errors.New("official npm release requires an exact package name and version")
+	}
+	address := projectProviderNPMRegistry + "/" + strings.Replace(name, "/", "%2f", 1) + "/" + url.PathEscape(version)
+	return fetchConnectedTrailOfficial(ctx, client, address)
 }
 
 func fetchConnectedTrailOfficial(ctx context.Context, client *http.Client, address string) ([]byte, error) {
+	if ctx == nil || client == nil || client.Transport == nil {
+		return nil, errors.New("official distribution requires an operation publisher client and context")
+	}
 	var effectiveURL string
 	result, err := marketplaceFetchWithClient(ctx, client, address, "", nil, &effectiveURL)
 	if err != nil {

@@ -49,7 +49,9 @@ func installedTrailProjectOwner(ctx context.Context, a *api.API, releases *api.C
 	admission := installedTrailAdmission{
 		root: root, version: connected.Version,
 		stateDir: api.DaemonStateDirReadOnly, verify: verify,
-		withInputsHeld: connected.WithInputsHeld,
+		withInputsHeld: func(ctx context.Context, run func(context.Context) error) error {
+			return a.WithConnectedTrailInitCustody(ctx, root, connected, run)
+		},
 		gitPreimage: func(ctx context.Context) (installedTrailGitPreimage, error) {
 			return captureInstalledTrailGitPreimage(ctx, root, connected.GitExecutable, runInstalledTrailGit)
 		},

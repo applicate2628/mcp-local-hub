@@ -249,63 +249,112 @@ func (r *projectProviderArchiveReader) Read(buf []byte) (int, error) {
 }
 
 func verifyProjectProviderTar(ctx context.Context, source io.Reader, files map[string]int64, release *projectProviderRelease) ([]byte, string, error) {
+	if release == nil || release.bin == "" || release.binPath == "" || files["package.json"] <= 0 || files[release.binPath] <= 0 {
+		return nil, "", errors.New("provider tar requires its manifest and public bin")
+	}
+	var manifest []byte
+	var binSHA string
+	err := walkProjectProviderTar(ctx, source, "package", func(name string, header *tar.Header, entry io.Reader) error {
+		size, expected := files[name]
+		if !expected || size != header.Size {
+			return errors.New("tar contents differ from npm pack inventory")
+		}
+		switch name {
+		case "package.json":
+			raw, err := io.ReadAll(entry)
+			if err != nil {
+				return err
+			}
+			if err := verifyProjectProviderTarManifest(raw, release); err != nil {
+				return err
+			}
+			manifest = raw
+		case release.binPath:
+			hash := sha256.New()
+			if _, err := io.Copy(hash, entry); err != nil {
+				return err
+			}
+			binSHA = hex.EncodeToString(hash.Sum(nil))
+		}
+		delete(files, name)
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if len(files) != 0 {
+		return nil, "", errors.New("tar is missing npm pack inventory entries")
+	}
+	return manifest, binSHA, nil
+}
+
+func verifyProjectProviderTarManifest(manifest []byte, release *projectProviderRelease) error {
+	meta, err := parseGlobalProjectProviderMetadata(manifest, release.name, release.bin)
+	if err != nil || meta.version != release.version || meta.binPath != release.binPath {
+		return errors.Join(err, errors.New("tar manifest differs from the selected release"))
+	}
+	return nil
+}
+
+// An empty root selects the archive's single ordinary top-level directory.
+// Provider installs pass "package" to retain their exact packaging contract.
+// Visit runs synchronously with the current entry's streaming reader.
+func walkProjectProviderTar(ctx context.Context, source io.Reader, root string, visit func(string, *tar.Header, io.Reader) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	compressed := bufio.NewReader(source)
 	gz, err := gzip.NewReader(compressed)
 	if err != nil {
-		return nil, "", err
+		return err
 	}
 	defer gz.Close()
 	gz.Multistream(false)
 	contents := &projectProviderArchiveReader{ctx: ctx, reader: gz}
 	tarball := tar.NewReader(contents)
-	var manifest []byte
-	var binSHA string
+	allowRootEntry := root == ""
 	for {
 		header, err := tarball.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return nil, "", err
+			return err
 		}
-		name, underPackage := strings.CutPrefix(header.Name, "package/")
-		size, expected := files[name]
-		if !underPackage || !expected || size != header.Size {
-			return nil, "", errors.New("tar contents differ from npm pack inventory")
+		component, name, underRoot := strings.Cut(header.Name, "/")
+		if root == "" && projectProviderArchiveComponent(component) {
+			root = component
+		}
+		if !underRoot || component != root || root == "" {
+			return errors.New("tar does not contain a single supported package root")
+		}
+		if name == "" && allowRootEntry && header.Typeflag == tar.TypeDir && header.Size == 0 && header.Linkname == "" {
+			allowRootEntry = false
+			continue
+		}
+		if !projectProviderArchivePath(strings.TrimSuffix(name, "/")) || header.Linkname != "" {
+			return errors.New("tar contains a link or an unsupported inventory path")
+		}
+		for key := range header.PAXRecords {
+			if strings.HasPrefix(key, "GNU.sparse.") {
+				return errors.New("tar contains an unsupported sparse entry")
+			}
 		}
 		switch header.Typeflag {
 		case tar.TypeDir:
 			if header.Size != 0 || !strings.HasSuffix(name, "/") {
-				return nil, "", errors.New("tar directory lacks an ordinary inventory path")
+				return errors.New("tar directory lacks an ordinary inventory path")
 			}
 		case tar.TypeReg:
 			if strings.HasSuffix(name, "/") {
-				return nil, "", errors.New("tar file lacks an ordinary inventory path")
+				return errors.New("tar file lacks an ordinary inventory path")
 			}
 		default:
-			return nil, "", errors.New("tar contains an unsupported entry type")
+			return errors.New("tar contains an unsupported entry type")
 		}
-		switch name {
-		case "package.json":
-			manifest, err = io.ReadAll(tarball)
-			if err != nil {
-				return nil, "", err
-			}
-			meta, err := parseGlobalProjectProviderMetadata(manifest, release.name, release.bin)
-			if err != nil || meta.version != release.version || meta.binPath != release.binPath {
-				return nil, "", errors.Join(err, errors.New("tar manifest differs from the selected release"))
-			}
-		case release.binPath:
-			hash := sha256.New()
-			if _, err := io.Copy(hash, tarball); err != nil {
-				return nil, "", err
-			}
-			binSHA = hex.EncodeToString(hash.Sum(nil))
+		if err := visit(name, header, tarball); err != nil {
+			return err
 		}
-		delete(files, name)
-	}
-	if len(files) != 0 {
-		return nil, "", errors.New("tar is missing npm pack inventory entries")
 	}
 	// Read the gzip checksum after tar EOF. Only ordinary tar block padding
 	// may follow the end marker, and no second gzip stream may follow it.
@@ -314,18 +363,18 @@ func verifyProjectProviderTar(ctx context.Context, source io.Reader, files map[s
 		n, err := contents.Read(padding[:])
 		for _, b := range padding[:n] {
 			if b != 0 {
-				return nil, "", errors.New("nonzero data follows tar end marker")
+				return errors.New("nonzero data follows tar end marker")
 			}
 		}
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return nil, "", err
+			return err
 		}
 	}
 	if _, err := compressed.Peek(1); !errors.Is(err, io.EOF) {
-		return nil, "", errors.Join(err, errors.New("unexpected bytes after gzip stream"))
+		return errors.Join(err, errors.New("unexpected bytes after gzip stream"))
 	}
-	return manifest, binSHA, nil
+	return ctx.Err()
 }
