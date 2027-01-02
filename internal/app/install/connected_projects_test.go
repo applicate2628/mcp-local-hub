@@ -20,6 +20,8 @@ func TestMarketplaceConnectedProjectsSettlesIndependentRoots(t *testing.T) {
 	first := filepath.Join(base, "private-failed")
 	drifted := filepath.Join(base, "private-drifted")
 	disconnected := filepath.Join(base, "private-disconnected")
+	unowned := filepath.Join(base, "private-no-writer")
+	untrusted := filepath.Join(base, "private-trust-required")
 	last := filepath.Join(base, "private-verified")
 	incompleteDiscovery := errors.New("private-discovery-error")
 	connectionLost := errors.New("private-connection-lost")
@@ -38,7 +40,7 @@ func TestMarketplaceConnectedProjectsSettlesIndependentRoots(t *testing.T) {
 	ops := connectedTrailOperations{
 		discover: func(got context.Context) ([]string, error) {
 			assertContext(got)
-			return []string{first, drifted, disconnected, first, last}, incompleteDiscovery
+			return []string{first, drifted, disconnected, first, unowned, untrusted, last}, incompleteDiscovery
 		},
 		verify: func(got context.Context, root string) error {
 			assertContext(got)
@@ -68,7 +70,7 @@ func TestMarketplaceConnectedProjectsSettlesIndependentRoots(t *testing.T) {
 					if installation != pin.Installation || release != pin.Target || component != TrailProjectWiringComponent {
 						t.Fatal("component gate received an unqualified pin")
 					}
-					if root == last && preparedLast {
+					if root == untrusted || (root == last && preparedLast) {
 						return ProviderUpdateComponentVerified, nil
 					}
 					return ProviderUpdateComponentMissing, nil
@@ -79,22 +81,28 @@ func TestMarketplaceConnectedProjectsSettlesIndependentRoots(t *testing.T) {
 					if root == first {
 						return ErrTrailProjectWiringPending
 					}
+					if root == unowned {
+						return errTrailProjectWriterUnverified
+					}
 					preparedLast = true
 					return nil
 				},
 				verifyConnectedHooks: func(got context.Context) error {
 					assertContext(got)
+					hooksVerified = append(hooksVerified, root)
+					if root == untrusted {
+						return ErrTrailCodexHookTrustPending
+					}
 					if root != last || !preparedLast {
 						t.Fatal("native registration was queried before project wiring settled")
 					}
-					hooksVerified = append(hooksVerified, root)
 					return nil
 				},
 			}, observedPin, nil
 		},
 	}
 	report, err := settleMarketplaceTrailSelection(ctx, "", ops)
-	for _, cause := range []error{incompleteDiscovery, ErrTrailProjectWiringPending, ErrProviderUpdateStale, connectionLost} {
+	for _, cause := range []error{incompleteDiscovery, ErrTrailProjectWiringPending, ErrProviderUpdateStale, connectionLost, errTrailProjectWriterUnverified, ErrTrailCodexHookTrustPending} {
 		if !errors.Is(err, cause) {
 			t.Fatalf("connected setup lost a disposition cause %v: %v", cause, err)
 		}
@@ -103,21 +111,26 @@ func TestMarketplaceConnectedProjectsSettlesIndependentRoots(t *testing.T) {
 		{ProjectID: api.WorkspaceKey(first), Status: "wiring_pending"},
 		{ProjectID: api.WorkspaceKey(drifted), Status: "package_unverified"},
 		{ProjectID: api.WorkspaceKey(disconnected), Status: "connection_unverified"},
+		{ProjectID: api.WorkspaceKey(unowned), Status: "wiring_unverified"},
+		{ProjectID: api.WorkspaceKey(untrusted), Status: "trust_pending", WiringVerified: true},
 		{ProjectID: api.WorkspaceKey(last), Status: "configured", WiringVerified: true, HookRegistrationVerified: true},
 	}
 	if report.DiscoveryComplete || !reflect.DeepEqual(report.Projects, want) {
 		t.Fatalf("report = %+v, want partial report with %+v", report, want)
 	}
-	if !reflect.DeepEqual(bound, []string{first, drifted, last}) || !reflect.DeepEqual(prepared, []string{first, last}) {
+	if !reflect.DeepEqual(bound, []string{first, drifted, unowned, untrusted, last}) || !reflect.DeepEqual(prepared, []string{first, unowned, last}) {
 		t.Fatalf("owner bindings %v, preparation attempts %v", bound, prepared)
 	}
-	if !reflect.DeepEqual(hooksVerified, []string{last}) {
-		t.Fatalf("native hook registration reads %v, want one read for the settled project", hooksVerified)
+	if !reflect.DeepEqual(hooksVerified, []string{untrusted, last}) {
+		t.Fatalf("native hook registration reads %v, want reads for both projects with verified wiring", hooksVerified)
 	}
 	for _, root := range observed {
-		if root != first && root != last {
+		if root == drifted || root == disconnected {
 			t.Fatalf("observed excluded package for %q", root)
 		}
+	}
+	if !strings.Contains(report.Guidance, "Review and trust") || !strings.Contains(report.Guidance, "exact write targets and exclusive access") {
+		t.Fatalf("combined guidance = %q, want both hook trust and writer guidance", report.Guidance)
 	}
 	encoded, marshalErr := json.Marshal(report)
 	if marshalErr != nil || strings.Contains(string(encoded)+err.Error(), "private-") {

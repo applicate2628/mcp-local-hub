@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -25,6 +26,7 @@ func TestInstalledTrailAdmissionRetainsUnsettledAttempt(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			a := testInstalledTrailAdmission(t)
+			a.withWriterAdmission = func(_ context.Context, apply func() error) error { return apply() }
 			a.withInputsHeld = func(ctx context.Context, apply func(context.Context) error) error {
 				if err := apply(ctx); err != nil {
 					return err
@@ -54,7 +56,7 @@ func TestInstalledTrailAdmissionRetainsUnsettledAttempt(t *testing.T) {
 					t.Fatal("a new owner entered an unsettled project")
 					return nil
 				})
-				if !errors.Is(err, ErrTrailProjectWiringPending) {
+				if !errors.Is(err, ErrTrailProjectWiringPending) || errors.Is(err, errTrailProjectWriterUnverified) {
 					t.Fatalf("retry apply=%v error = %v, want pending", apply, err)
 				}
 			}
@@ -66,9 +68,7 @@ func TestInstalledTrailAdmissionReleasesVerifiedAndUnchangedAttempts(t *testing.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	a := testInstalledTrailAdmission(t)
-	a.withInputsHeld = func(ctx context.Context, apply func(context.Context) error) error {
-		return apply(ctx)
-	}
+	a.withWriterAdmission = func(_ context.Context, apply func() error) error { return apply() }
 	refused := errors.New("component rejected input before launch")
 	for _, want := range []error{refused, nil, nil} {
 		calls := 0
@@ -78,6 +78,48 @@ func TestInstalledTrailAdmissionReleasesVerifiedAndUnchangedAttempts(t *testing.
 		})
 		if !errors.Is(err, want) || calls != 1 {
 			t.Fatalf("calls = %d, error = %v, want one call and %v", calls, err, want)
+		}
+	}
+}
+
+func TestInstalledTrailAdmissionWithoutWriterDoesNotStartEitherProject(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	state := t.TempDir()
+	for range 2 {
+		a := testInstalledTrailAdmission(t)
+		a.stateDir = func() (string, error) { return state, nil }
+		a.gitPreimage = func(context.Context) (installedTrailGitPreimage, error) {
+			t.Fatal("ran Git preflight without writer admission")
+			return installedTrailGitPreimage{}, nil
+		}
+		a.withInputsHeld = func(context.Context, func(context.Context) error) error {
+			t.Fatal("entered input custody without writer admission")
+			return nil
+		}
+		reads := 0
+		err := a.withAdmission(ctx, false, func(context.Context) error {
+			reads++
+			return nil
+		})
+		if err != nil || reads != 1 {
+			t.Fatalf("read-only admission ran %d times with error %v", reads, err)
+		}
+		err = a.withAdmission(ctx, true, func(context.Context) error {
+			t.Fatal("entered Trail init without writer admission")
+			return nil
+		})
+		if !errors.Is(err, errTrailProjectWriterUnverified) || errors.Is(err, ErrTrailProjectWiringPending) {
+			t.Fatalf("unowned write error = %v, want missing writer admission without pending effects", err)
+		}
+	}
+	entries, err := os.ReadDir(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), ".pending.lock") {
+			t.Errorf("unowned setup left unexpected Hub state %s", entry.Name())
 		}
 	}
 }

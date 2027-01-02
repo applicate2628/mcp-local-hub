@@ -15,6 +15,8 @@ import (
 	"mcp-local-hub/internal/process"
 )
 
+var errTrailProjectWriterUnverified = errors.New("Trail init write targets and exclusive ownership are unverified")
+
 func installedTrailProjectOwner(ctx context.Context, a *api.API, releases *api.ConnectedTrailPackageSession, root string) (ProviderUpdateOwner, ProviderUpdatePackage, error) {
 	if ctx == nil || a == nil || releases == nil {
 		return ProviderUpdateOwner{}, ProviderUpdatePackage{}, ErrProviderUpdateEvidence
@@ -55,6 +57,8 @@ func installedTrailProjectOwner(ctx context.Context, a *api.API, releases *api.C
 		gitPreimage: func(ctx context.Context) (installedTrailGitPreimage, error) {
 			return captureInstalledTrailGitPreimage(ctx, root, connected.GitExecutable, runInstalledTrailGit)
 		},
+		// This owner verifies existing wiring. Write admission requires proof
+		// of the exact per-repo destination and custody of shared Trail state.
 	}
 	owner, err := WithTrailProjectWiring(ProviderUpdateOwner{
 		RequiredComponents: []string{},
@@ -88,6 +92,11 @@ type installedTrailAdmission struct {
 	verify         func(context.Context) error
 	gitPreimage    func(context.Context) (installedTrailGitPreimage, error)
 	withInputsHeld func(context.Context, func(context.Context) error) error
+
+	// A writer must bind the exact init destinations, including shared Trail
+	// home state, and hold exclusive access through its synchronous callback.
+	// It returns only after validating and releasing that custody.
+	withWriterAdmission func(context.Context, func() error) error
 }
 
 func (a installedTrailAdmission) withAdmission(ctx context.Context, apply bool, run func(context.Context) error) (retErr error) {
@@ -143,6 +152,9 @@ func (a installedTrailAdmission) withAdmission(ctx context.Context, apply bool, 
 		if !apply {
 			return errors.Join(run(ctx), a.verify(ctx))
 		}
+		if a.withWriterAdmission == nil {
+			return errTrailProjectWriterUnverified
+		}
 		record := []byte("hub-trail-project-init/v1\n" + a.version + "\n")
 		var original fs.FileInfo
 		var runErr error
@@ -164,12 +176,12 @@ func (a installedTrailAdmission) withAdmission(ctx context.Context, apply bool, 
 			}
 			return errors.Join(before.verify(heldCtx), a.verify(heldCtx))
 		}
-		var guardErr error
-		if a.withInputsHeld != nil {
-			guardErr = a.withInputsHeld(ctx, applyProject)
-		} else {
-			guardErr = applyProject(ctx)
-		}
+		guardErr := a.withWriterAdmission(ctx, func() error {
+			if a.withInputsHeld != nil {
+				return a.withInputsHeld(ctx, applyProject)
+			}
+			return applyProject(ctx)
+		})
 		if err := errors.Join(guardErr, ctx.Err()); err != nil {
 			if original != nil && !errors.Is(err, ErrTrailProjectWiringPending) {
 				return errors.Join(ErrTrailProjectWiringPending, runErr, err)
@@ -179,8 +191,7 @@ func (a installedTrailAdmission) withAdmission(ctx context.Context, apply bool, 
 		if original == nil {
 			return ErrProviderUpdateEvidence
 		}
-		// The input guard's final validation and handle closure are part of
-		// settlement. Clear the marker only after both finish under the lease.
+		// Clear the marker after guard validation and release, under the lease.
 		if err := settleInstalledTrailAttempt(state, leaf, original, record); err != nil {
 			return errors.Join(ErrTrailProjectWiringPending, runErr, err)
 		}

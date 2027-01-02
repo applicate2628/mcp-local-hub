@@ -74,6 +74,7 @@ If the project already has a `.codex/config.toml` with different contents, revie
 | `mcphub status` | Inspect the state of managed servers. |
 | `mcphub scan` | Inspect supported client configurations. |
 | `mcphub marketplace search` | Browse catalog recipes and documentation entries. |
+| `mcphub marketplace install trail --connected-projects --action-timeout 5m` | Verify existing Trail wiring and Codex hook registration across connected projects. Reports a setup hold for missing wiring. |
 | `mcphub manifest show memory` | Read the Memory server recipe. |
 | `mcphub stop --server memory` | Stop the managed Memory instance. |
 
@@ -147,7 +148,7 @@ The npm instructions apply to the published package. This matrix describes the f
 | Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
 | HFSS saved-source query | ⚠ Preview | Reads saved declarations from an owned project copy with AEDT 2021 R2. Live solver qualification is pending. |
 | HFSS saved export port metadata (`hfss_port_info`) | ⚠ Preview | Reads native generalized Gamma and port impedance from an existing HFSS export using its job ID and current `hfss_export_sparams` manifest SHA-256. Does not start a solver or produce an export. |
-| Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
+| Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. Connected Trail checks verify existing wiring and hook registration. First-time wiring for connected projects is on hold pending verified write targets and exclusive access. Fresh unconnected installation remains unverified. Hook dispatch requires a separate check. |
 
 ## Documentation
 

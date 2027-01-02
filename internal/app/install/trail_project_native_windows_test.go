@@ -306,7 +306,7 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 	release := ProviderUpdateRelease{Source: packageRoot, Version: distribution.Version}
 	pin := ProviderUpdatePackage{Installation: packageRoot, Current: release, Target: release, Qualified: true, Settled: true}
 	// This opt-in fixture owns its module inventory and temp-root admission.
-	// Production only receives publisher-qualified names from WithInputsHeld.
+	// Connected setup only receives publisher-qualified names from WithInputsHeld.
 	var fixtureModules []string
 	if err := fs.WalkDir(os.DirFS(packageRoot), ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -342,6 +342,9 @@ func TestTrailProjectWiringRunsInstalledCLIOnce(t *testing.T) {
 			gitPreimage: func(ctx context.Context) (installedTrailGitPreimage, error) {
 				return captureInstalledTrailGitPreimage(ctx, project, git, runInstalledTrailGit)
 			},
+			// The project and the complete Trail home are private to this
+			// fixture. No other setup or upkeep can write any destination.
+			withWriterAdmission: func(_ context.Context, apply func() error) error { return apply() },
 		}
 		owner, err := withTrailProjectWiring(ProviderUpdateOwner{
 			RequiredComponents: []string{},

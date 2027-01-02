@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"mcp-local-hub/internal/api"
 )
@@ -97,9 +98,14 @@ func settleMarketplaceTrailSelection(ctx context.Context, selectedRoot string, o
 		}
 	}
 	if err := errors.Join(failures...); err != nil {
+		var guidance []string
 		if errors.Is(err, ErrTrailCodexHookTrustPending) {
-			report.Guidance = "Open /hooks in Codex for the affected project. Review and trust the expected Trail registrations, then rerun setup."
+			guidance = append(guidance, "Open /hooks in Codex for the affected project. Review and trust the expected Trail registrations, then rerun setup.")
 		}
+		if errors.Is(err, errTrailProjectWriterUnverified) {
+			guidance = append(guidance, "Setup for projects with missing Trail wiring is on hold until the exact write targets and exclusive access can be verified.")
+		}
+		report.Guidance = strings.Join(guidance, " ")
 		return report, &marketplaceConnectedProjectsError{cause: err}
 	}
 	return report, nil
