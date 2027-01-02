@@ -16,9 +16,10 @@ import (
 // MarketplaceInstallRequest describes an explicit install. Generating a draft
 // remains a separate, read-only operation.
 type MarketplaceInstallRequest struct {
-	ID, Mode, Name string
-	Port, GUIPort  int
-	Clients        []string
+	ID, Mode, Name    string
+	Port, GUIPort     int
+	Clients           []string
+	ProjectSourceRoot string `json:",omitempty"`
 }
 
 type MarketplaceDirectFailure struct {
@@ -34,6 +35,9 @@ type MarketplaceInstallResult struct {
 	Warnings, ClientsUpdated                              []string
 	ClientsFailed                                         []MarketplaceDirectFailure
 	Settlement                                            CommandSettlementV1
+	ProjectProviderPackage                                *ProjectProviderPackageResult `json:",omitempty"`
+	// ProjectService reports the last verified definition stage for Trail.
+	ProjectService *ProjectServicePlanInfo `json:",omitempty"`
 }
 
 type MarketplaceInstallFailure string
@@ -76,6 +80,11 @@ type MarketplaceInstallHooks struct {
 	CreateManifest func(string, string) (string, error)
 	Install        func(context.Context, string, string, int) (CommandSettlementV1, error)
 	WriteDirect    func(*MarketplaceEntry, []string) ([]string, []MarketplaceDirectFailure)
+	// ProviderComponents settles the qualified provider's required components
+	// and returns a read-only recheck for the same owner and release. Both
+	// calls must read their supplied observer within the call. The recheck
+	// runs under the project-service leases and must not reacquire them.
+	ProviderComponents func(context.Context, MarketplaceProviderComponentObserver) (MarketplaceProviderComponentCheck, error)
 }
 
 // InstallMarketplace runs the same admission, publication, and settlement
@@ -87,6 +96,12 @@ func (a *API) InstallMarketplace(ctx context.Context, req MarketplaceInstallRequ
 	}
 	if mode != "hub" && mode != "direct" {
 		return MarketplaceInstallResult{}, &MarketplaceInstallError{MarketplaceInvalid, errors.New("mode must be \"hub\" or \"direct\"")}
+	}
+	if id == "trail" {
+		if mode == "direct" {
+			return MarketplaceInstallResult{}, &MarketplaceInstallError{MarketplaceDirectTransport, errors.New("Trail project provider requires hub mode")}
+		}
+		return a.installMarketplaceTrail(ctx, req, hooks.ProviderComponents)
 	}
 	if mode == "hub" && hooks.Install == nil {
 		return MarketplaceInstallResult{}, ErrMarketplaceInstallPortRequired

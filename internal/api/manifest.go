@@ -530,11 +530,17 @@ func (a *API) manifestCreateWithAdoptLeaseHeld(name, yaml string) error {
 }
 
 func (a *API) manifestCreateInWithAdoptLeaseHeld(dir, name, yaml string) error {
+	return manifestCreateUnderVaultLock(name, func() error {
+		return a.ManifestCreateIn(dir, name, yaml)
+	})
+}
+
+func manifestCreateUnderVaultLock(name string, create func() error) error {
 	// Capture the write result inside the transaction. Its own unlock can
 	// fail after publication, before the outer manifest lease is released.
 	published := false
 	err := runManifestMutationUnderVaultLock(name, func() error {
-		writeErr := a.ManifestCreateIn(dir, name, yaml)
+		writeErr := create()
 		published = writeErr == nil
 		return writeErr
 	})
@@ -593,6 +599,10 @@ var ErrManifestNameExists = errors.New("manifest name already exists")
 
 // ManifestCreateIn is the tempdir-capable form of ManifestCreate.
 func (a *API) ManifestCreateIn(dir, name, yaml string) error {
+	return a.manifestCreateIn(dir, name, yaml, nil)
+}
+
+func (a *API) manifestCreateIn(dir, name, yaml string, pending *projectServicePendingManifestAbsence) error {
 	if err := checkManifestName(name); err != nil {
 		return err
 	}
@@ -620,12 +630,15 @@ func (a *API) ManifestCreateIn(dir, name, yaml string) error {
 	if _, err := a.ManifestValidateMode(yaml, ValidateModeStrict); err != nil {
 		return fmt.Errorf("manifest rejected by strict validation: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-		return err
-	}
 	storage := a.manifestStorage
 	if storage == nil {
 		storage = &manifestCreateStorage{write: (*os.File).Write, publish: publishManifestNoReplace, remove: os.Remove}
+	}
+	if pending != nil {
+		return pending.createManifest(*storage, target, []byte(yaml))
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		return err
 	}
 	return storage.create(target, []byte(yaml))
 }

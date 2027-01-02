@@ -46,13 +46,15 @@ var startStdioBridgeProvisionalFn = process.StartProvisional
 var settleStdioBridgeProvisionalFn = (*process.ProvisionalProcess).TerminateAndWait
 
 type stdioBridgeAdmissionOwner struct {
-	task       string
-	request    FrozenStdioBridgeAdmissionRequest
-	child      *process.ProvisionalProcess
-	active     bool
-	settling   bool
-	cause      error
-	cleanupErr error
+	packagePreparation *projectProviderPackageOperation
+	trailInit          *connectedTrailInitOperation
+	task               string
+	request            FrozenStdioBridgeAdmissionRequest
+	child              *process.ProvisionalProcess
+	active             bool
+	settling           bool
+	cause              error
+	cleanupErr         error
 }
 
 type stdioBridgeAdmissionCustody struct {
@@ -94,6 +96,27 @@ func (a *API) unsettledStdioBridgeAdmission(cause error) error {
 	return &stdioBridgeAdmissionUnsettledError{cause: cause, owner: a}
 }
 
+type projectProviderPackageUnsettledError struct {
+	cause error
+	owner *API
+	op    *projectProviderPackageOperation
+}
+
+func (e *projectProviderPackageUnsettledError) Error() string {
+	return "project provider package custody incomplete"
+}
+func (e *projectProviderPackageUnsettledError) Unwrap() error { return e.cause }
+
+func (a *API) ownedOperationUnsettled(entry *stdioBridgeAdmissionOwner, cause error) error {
+	if entry != nil && entry.trailInit != nil {
+		return &connectedTrailInitUnsettledError{cause: cause, owner: a}
+	}
+	if entry != nil && entry.packagePreparation != nil {
+		return &projectProviderPackageUnsettledError{cause: cause, owner: a, op: entry.packagePreparation}
+	}
+	return a.unsettledStdioBridgeAdmission(cause)
+}
+
 // SettleStdioBridgeAdmissions retries only original-child cleanup, never an
 // install or a new spawn. A refusal retains the identical child/reservation.
 func (a *API) SettleStdioBridgeAdmissions(ctx context.Context) error {
@@ -103,34 +126,69 @@ func (a *API) SettleStdioBridgeAdmissions(ctx context.Context) error {
 // CloseStdioBridgeAdmissions is terminal: it closes admission atomically before
 // settling, including starters that already reserved but have not returned.
 func (a *API) CloseStdioBridgeAdmissions(ctx context.Context) error {
+	if ctx == nil {
+		return errors.New("stdio bridge admission: context required")
+	}
+	bounded, cancel := context.WithTimeout(ctx, provisionalStdioBridgeCleanupDeadline)
+	defer cancel()
+	return a.CloseOwnedOperations(bounded)
+}
+
+// CloseOwnedOperations closes the shared admission fence, cancels active
+// package work, and receives each original owner before removing its entry.
+func (a *API) CloseOwnedOperations(ctx context.Context) error {
 	if a == nil {
 		return errors.New("stdio bridge admission: nil API lifetime owner")
+	}
+	if ctx == nil {
+		return errors.New("owned operation cleanup: context required")
 	}
 	c := &a.stdioBridgeAdmissions
 	c.mu.Lock()
 	c.closed = true
+	for _, entry := range c.entries {
+		if entry.packagePreparation != nil && entry.active && entry.packagePreparation.cancel != nil {
+			entry.packagePreparation.cancel()
+		}
+		if entry.trailInit != nil && entry.active {
+			entry.trailInit.cancel()
+		}
+	}
 	c.notifyLocked()
 	c.mu.Unlock()
-	return a.settleStdioBridgeAdmissions(ctx, nil)
+	return a.settleOwnedOperations(ctx, nil, true)
 }
 
 func (a *API) settleStdioBridgeAdmissions(ctx context.Context, tasks map[string]bool) error {
+	return a.settleOwnedOperations(ctx, tasks, false)
+}
+
+func (a *API) settleOwnedOperations(ctx context.Context, tasks map[string]bool, includePackages bool) error {
 	if a == nil {
 		return errors.New("stdio bridge admission: nil API lifetime owner")
 	}
-	cleanupCtx, cancel := context.WithTimeout(ctx, provisionalStdioBridgeCleanupDeadline)
+	if ctx == nil {
+		return errors.New("owned operation cleanup: context required")
+	}
+	var cleanupCtx context.Context
+	var cancel context.CancelFunc
+	if includePackages {
+		cleanupCtx, cancel = context.WithCancel(ctx)
+	} else {
+		cleanupCtx, cancel = context.WithTimeout(ctx, provisionalStdioBridgeCleanupDeadline)
+	}
 	defer cancel()
-	deadline, _ := cleanupCtx.Deadline()
 	attempted := make(map[*stdioBridgeAdmissionOwner]bool)
 	var refusals []error
 	c := &a.stdioBridgeAdmissions
 	for {
 		c.mu.Lock()
 		var keys []string
-		for key := range c.entries {
-			if tasks == nil || tasks[key] {
-				keys = append(keys, key)
+		for key, entry := range c.entries {
+			if (!includePackages && (entry.packagePreparation != nil || entry.trailInit != nil)) || (tasks != nil && !tasks[key]) {
+				continue
 			}
+			keys = append(keys, key)
 		}
 		sort.Strings(keys)
 		var candidate *stdioBridgeAdmissionOwner
@@ -162,34 +220,112 @@ func (a *API) settleStdioBridgeAdmissions(ctx context.Context, tasks map[string]
 				causes := append([]error(nil), refusals...)
 				c.mu.Lock()
 				for _, entry := range pendingOwners {
-					causes = append(causes, entry.cause, entry.cleanupErr)
+					if entry.packagePreparation == nil && entry.trailInit == nil {
+						causes = append(causes, entry.cause, entry.cleanupErr)
+					} else {
+						causes = append(causes, a.ownedOperationUnsettled(entry, errors.Join(entry.cause, entry.cleanupErr, cleanupCtx.Err())))
+					}
 				}
 				c.mu.Unlock()
 				return a.unsettledStdioBridgeAdmission(errors.Join(append(causes, cleanupCtx.Err())...))
 			}
 		}
 		attempted[candidate] = true
-		remaining := time.Until(deadline).Truncate(time.Millisecond)
-		var cleanupErr error
-		if remaining <= 0 || cleanupCtx.Err() != nil {
+		var receiptErr, cleanupErr error
+		if cleanupCtx.Err() != nil {
 			cleanupErr = cleanupCtx.Err()
-			if cleanupErr == nil {
-				cleanupErr = context.DeadlineExceeded
+		} else if candidate.trailInit != nil {
+			var complete bool
+			if candidate.packagePreparation != nil || candidate.child != nil {
+				cleanupErr = errors.New("owned operation: conflicting original owners")
+			} else {
+				complete, receiptErr, cleanupErr = candidate.trailInit.settleOriginal(cleanupCtx)
+			}
+			if !complete {
+				cleanupErr = errors.Join(cleanupErr, errors.New("connected Trail init custody incomplete"))
+			}
+		} else if candidate.packagePreparation != nil && candidate.child != nil {
+			cleanupErr = errors.New("owned operation: conflicting original owners")
+		} else if candidate.packagePreparation != nil {
+			var complete bool
+			complete, cleanupErr = candidate.packagePreparation.settleOriginal(cleanupCtx)
+			if !complete {
+				cleanupErr = errors.Join(cleanupErr, errors.New("package preparation custody incomplete"))
 			}
 		} else if candidate.child != nil {
-			cleanupErr = settleStdioBridgeProvisionalFn(candidate.child, remaining)
+			deadline := time.Now().Add(provisionalStdioBridgeCleanupDeadline)
+			if requested, ok := cleanupCtx.Deadline(); ok && requested.Before(deadline) {
+				deadline = requested
+			}
+			remaining := time.Until(deadline).Truncate(time.Millisecond)
+			if remaining <= 0 {
+				cleanupErr = context.DeadlineExceeded
+			} else {
+				cleanupErr = settleStdioBridgeProvisionalFn(candidate.child, remaining)
+			}
 		}
 		c.mu.Lock()
 		candidate.settling = false
 		candidate.cleanupErr = cleanupErr
 		if cleanupErr == nil {
 			delete(c.entries, candidate.task)
+			if receiptErr != nil {
+				refusals = append(refusals, errors.Join(candidate.cause, receiptErr))
+			}
 		} else {
-			refusals = append(refusals, a.unsettledStdioBridgeAdmission(errors.Join(candidate.cause, fmt.Errorf("reap original task %s: %w", candidate.task, cleanupErr))))
+			refusals = append(refusals, a.ownedOperationUnsettled(candidate, errors.Join(candidate.cause, receiptErr, fmt.Errorf("reap original task %s: %w", candidate.task, cleanupErr))))
 		}
 		c.notifyLocked()
 		c.mu.Unlock()
 	}
+}
+
+var errProjectProviderPackageAdmissionClosed = errors.New("owned operation admission closed")
+
+// Package preparation shares the same admission fence and lifetime map. Its
+// key is disjoint from supervisor task keys; it has no daemon stop authority.
+func (a *API) reserveProjectProviderPackage(ctx context.Context, op *projectProviderPackageOperation) (*stdioBridgeAdmissionOwner, error) {
+	if a == nil || op == nil || op.api != a || op.validateFrame(ctx) != nil || op.cancel == nil {
+		return nil, errors.New("PROJECT_PROVIDER_OPERATION_UNQUALIFIED")
+	}
+	c := &a.stdioBridgeAdmissions
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return nil, errProjectProviderPackageAdmissionClosed
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	key := "project-provider:" + op.key
+	if previous := c.entries[key]; previous != nil {
+		return nil, a.ownedOperationUnsettled(previous, errors.New("project provider package already owned"))
+	}
+	if c.entries == nil {
+		c.entries = make(map[string]*stdioBridgeAdmissionOwner)
+	}
+	entry := &stdioBridgeAdmissionOwner{task: key, packagePreparation: op, active: true}
+	c.entries[key] = entry
+	c.notifyLocked()
+	return entry, nil
+}
+
+// The producer calls this only after retaining every acquired outcome on op.
+// The entry remains until the original settlement owner is received.
+func (a *API) finishProjectProviderPackage(entry *stdioBridgeAdmissionOwner, cause error) error {
+	if a == nil || entry == nil || entry.packagePreparation == nil || entry.child != nil {
+		return errors.New("PROJECT_PROVIDER_OPERATION_UNQUALIFIED")
+	}
+	c := &a.stdioBridgeAdmissions
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries[entry.task] != entry || !entry.active {
+		return errors.New("PROJECT_PROVIDER_OPERATION_OWNER_CHANGED")
+	}
+	entry.active = false
+	entry.cause = cause
+	c.notifyLocked()
+	return nil
 }
 
 func (a *API) reserveStdioBridgeAdmissions(ctx context.Context, requests []FrozenStdioBridgeAdmissionRequest) ([]*stdioBridgeAdmissionOwner, error) {

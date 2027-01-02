@@ -56,13 +56,16 @@ type projectServicePlan struct {
 	source              *clients.CodexConfiguredProjectProfile
 	projectIdentity     clients.CodexProjectIdentity
 	projectConfigSHA256 string
+	installedTrail      *projectServiceInstalledTrailSource
 	record              *AdoptProvenanceRecord
 	storePreimage       []byte
 	manifest            []byte
 	manifestRead        *ManifestSourceObservation
+	pendingAbsence      *projectServicePendingManifestAbsence
 	request             *ProjectServiceLaunchPreparationRequest
 	observation         *ProjectServiceLaunchPreparationObservation
 	publicDigest        string
+	receivedState       AdoptOperationState
 	mu                  sync.Mutex
 	consumed            bool
 }
@@ -102,17 +105,21 @@ func sameProjectServiceRecord(a, b *AdoptProvenanceRecord) (bool, error) {
 	}
 	return bytes.Equal(left, right), nil
 }
-func validateProjectServiceOptions(ctx context.Context, opts ProjectServiceOpts) (projectServiceSubject, error) {
+func validateProjectServiceContext(ctx context.Context) error {
 	if ctx == nil {
-		return projectServiceSubject{}, ErrCodexSharedStdioActionBudgetRequired
+		return ErrCodexSharedStdioActionBudgetRequired
 	}
 	if !sameProjectServiceContext(ctx, ctx) {
-		return projectServiceSubject{}, errors.New("PROJECT_SERVICE_ACTION_CONTEXT_IDENTITY_REQUIRED")
+		return errors.New("PROJECT_SERVICE_ACTION_CONTEXT_IDENTITY_REQUIRED")
 	}
 	if _, finite := ctx.Deadline(); !finite {
-		return projectServiceSubject{}, ErrCodexSharedStdioActionBudgetRequired
+		return ErrCodexSharedStdioActionBudgetRequired
 	}
-	if err := ctx.Err(); err != nil {
+	return ctx.Err()
+}
+
+func validateProjectServiceOptions(ctx context.Context, opts ProjectServiceOpts) (projectServiceSubject, error) {
+	if err := validateProjectServiceContext(ctx); err != nil {
 		return projectServiceSubject{}, err
 	}
 	if opts.Service != ProjectServiceGraphify && opts.Service != ProjectServiceGraft {
@@ -216,9 +223,12 @@ func findProjectServiceBindExisting(subject projectServiceSubject, identity clie
 	})
 	return selected, resultErr
 }
-func chooseProjectServiceDefinitionPort(requested int, inventory *adoptPortInventoryObservation) (port int, resultErr error) {
+func chooseProjectServiceDefinitionPort(requested int, inventory *adoptPortInventoryObservation, pending *AdoptProvenanceRecord) (port int, resultErr error) {
 	if inventory == nil || inventory.cause != nil || inventory.used == nil {
 		return 0, errors.New("PROJECT_SERVICE_PORT_INVENTORY_UNQUALIFIED")
+	}
+	if pending != nil && (pending.OperationState != AdoptOperationStateAdopting || requested == 0 || requested != pending.Port) {
+		return 0, errors.New("PROJECT_SERVICE_PENDING_RESERVATION_CHANGED")
 	}
 	resultErr = withAdoptedEntriesLock(func() error {
 		store, err := readCanonicalGraphifyAdoptedEntries()
@@ -226,10 +236,25 @@ func chooseProjectServiceDefinitionPort(requested int, inventory *adoptPortInven
 			return err
 		}
 		reserved := make(map[int]bool, len(store.Records))
+		pendingFound := pending == nil
 		for _, record := range store.Records {
+			if pending != nil && record.ManifestName == pending.ManifestName {
+				same, err := sameProjectServiceRecord(&record, pending)
+				if err != nil {
+					return err
+				}
+				if !same {
+					return errors.New("PROJECT_SERVICE_PENDING_RESERVATION_CHANGED")
+				}
+				pendingFound = true
+				continue
+			}
 			if record.OperationState != AdoptOperationStateClosed {
 				reserved[record.Port] = true
 			}
+		}
+		if !pendingFound {
+			return errors.New("PROJECT_SERVICE_PENDING_RESERVATION_CHANGED")
 		}
 		if requested != 0 {
 			if requested < adoptPortStart || requested > adoptPortEnd || inventory.used[requested] || reserved[requested] {
@@ -291,20 +316,59 @@ func (a *API) acquireProjectServicePlan(ctx context.Context, opts ProjectService
 	return private, nil
 }
 
+// Both inputs are selected by the original marketplace invocation.
+type projectServiceInstalledTrailSource struct {
+	rootSelector     projectBindingRoot
+	packageRead      *projectProviderInstalledObservation
+	wiringOverride   string
+	verifyComponents func(context.Context) error
+}
+
+func (a *API) buildInstalledTrailStoppedPlan(ctx context.Context, root string, original projectBindingRoot, installed *projectProviderInstalledObservation, wiringOverride string, verifyComponents func(context.Context) error) (*AdoptPlan, error) {
+	if err := validateProjectServiceContext(ctx); err != nil {
+		return nil, err
+	}
+	if err := recheckMarketplaceTrailProject(root, original); err != nil {
+		return nil, err
+	}
+	if err := installed.validateOriginal(ctx, a); err != nil {
+		return nil, err
+	}
+	if installed.operation.entry.Service != string(ProjectServiceTrail) {
+		return nil, errors.New("PROJECT_SERVICE_INSTALLED_SOURCE_UNQUALIFIED")
+	}
+	if verifyComponents == nil {
+		return nil, marketplaceTrailComponentFailure(errMarketplaceProviderComponentOwnerRequired)
+	}
+	if a.projectServicePreparationFactory == nil || a.projectServicePreparationFactory.api != a || a.projectServicePreparationFactory.reader == nil {
+		return nil, errors.New("PROJECT_SERVICE_PREPARATION_OWNER_UNAVAILABLE")
+	}
+	private := &projectServicePlan{
+		api: a, ctx: ctx,
+		opts:           ProjectServiceOpts{Service: ProjectServiceTrail, Intent: ProjectServiceDefineStopped, EntryName: string(ProjectServiceTrail), ProjectSourceRoot: root},
+		subject:        projectServiceSubject{workspace: original.path, service: ProjectServiceTrail},
+		installedTrail: &projectServiceInstalledTrailSource{rootSelector: original, packageRead: installed, wiringOverride: wiringOverride, verifyComponents: verifyComponents},
+	}
+	return private.continueBuild()
+}
+
 func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr error) {
 	defer func() { resultErr = private.retainFailure(resultErr) }()
 	a, ctx, opts := private.api, private.ctx, private.opts
 	subject, source, identity := private.subject, private.source, private.projectIdentity
-	snapshot, err := clients.ReadCodexProjectConfigSnapshot(identity.CanonicalRoot())
-	if err != nil {
-		return nil, err
+	installed := private.installedTrail
+	if installed == nil {
+		snapshot, err := clients.ReadCodexProjectConfigSnapshot(identity.CanonicalRoot())
+		if err != nil {
+			return nil, err
+		}
+		private.projectConfigSHA256 = snapshot.ConfigSHA256()
 	}
-	private.projectConfigSHA256 = snapshot.ConfigSHA256()
 	commitState := "uncommitted"
-	err = a.withProjectServiceLeases(subject, nil, &commitState, func(record *AdoptProvenanceRecord, preimage []byte, manifestName string) error {
+	err := a.withProjectServiceLeases(subject, nil, &commitState, func(record *AdoptProvenanceRecord, preimage []byte, manifestName string) error {
 		private.record, private.storePreimage = record, bytes.Clone(preimage)
 		bindExisting := false
-		if record == nil {
+		if record == nil && installed == nil {
 			candidate, err := findProjectServiceBindExisting(subject, identity, opts.EntryName)
 			if err != nil {
 				return err
@@ -327,10 +391,26 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 		}
 		request := &ProjectServiceLaunchPreparationRequest{api: a, factory: a.projectServicePreparationFactory, service: opts.Service, canonicalWorkspace: subject.workspace, source: source, manifestName: manifestName, ctx: ctx}
 		private.request = request
+		var installedNode, installedBin, draftCommand string
+		if installed != nil {
+			var err error
+			installedNode, installedBin, err = installed.prepareRequest(request, record)
+			if err != nil {
+				return err
+			}
+			draftCommand = installedNode
+			if draftCommand == "" {
+				draftCommand = "node"
+			}
+			if record != nil && record.OperationState == AdoptOperationStateAdopting {
+				private.receivedState = record.OperationState
+			}
+		}
 		port := 0
 		protocol := opts.MCPProtocolCompatibilityProfile
 		if record != nil {
-			if record.OperationState != AdoptOperationStateDefined && record.OperationState != AdoptOperationStateAdopted {
+			pending := installed != nil && record.OperationState == AdoptOperationStateAdopting
+			if !pending && record.OperationState != AdoptOperationStateDefined && record.OperationState != AdoptOperationStateAdopted {
 				return errors.New("PROJECT_SERVICE_GENERATION_REQUIRES_EXPLICIT_RECOVERY")
 			}
 			if opts.Port != 0 && opts.Port != record.Port {
@@ -340,22 +420,34 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 				return errors.New("PROJECT_SERVICE_PROFILE_CONFLICT")
 			}
 			port, protocol = record.Port, record.MCPProtocolCompatibilityProfile
-			observation, err := a.ManifestGetObserved(ctx, record.ManifestName)
+			var err error
+			if pending {
+				private.manifestRead, private.pendingAbsence, err = a.inspectPendingTrailManifest(ctx, record.ManifestName)
+			} else {
+				private.manifestRead, err = a.ManifestGetObserved(ctx, record.ManifestName)
+			}
 			if err != nil {
 				return err
 			}
-			private.manifestRead = observation
-			private.manifest = observation.Bytes()
-			if ManifestHashContent(private.manifest) != record.ExpectedManifestHash {
+			if private.pendingAbsence != nil {
+				request.trailProvisionalCommand = installedNode == ""
+				private.manifest = renderInstalledTrailStoppedManifest(manifestName, draftCommand, installedBin, subject.workspace, port, protocol)
+			} else {
+				private.manifest = private.manifestRead.Bytes()
+			}
+			if !request.trailProvisionalCommand && ManifestHashContent(private.manifest) != record.ExpectedManifestHash {
 				return errors.New("PROJECT_SERVICE_MANIFEST_GENERATION_CHANGED")
 			}
-			request.sourceKind, request.selectedExisting = ProjectServiceManagedDefinition, true
+			request.selectedExisting = private.pendingAbsence == nil
+			if installed == nil {
+				request.sourceKind = ProjectServiceManagedDefinition
+			}
 			if bindExisting {
 				if err := verifyProjectServiceLegacyTargets(record, private.manifest); err != nil {
 					return err
 				}
 				request.bindExisting = record
-			} else {
+			} else if request.selectedExisting {
 				request.managed = record
 			}
 		} else {
@@ -373,38 +465,47 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 			if exists || embeddedManifestNamesContains(manifestName) {
 				return errors.New("PROJECT_SERVICE_SUBJECT_LOCATOR_CONFLICT")
 			}
-			launch, err := source.ConfiguredStdioLaunch()
-			if err != nil {
-				return err
-			}
-			env, _ := launch.Environment()
-			if len(env) != 0 {
-				return errors.New("PROJECT_SERVICE_SECRET_MATERIALIZATION_REQUIRED")
+			var launch *clients.CodexConfiguredStdioLaunch
+			var env map[string]string
+			if installed == nil {
+				launch, err = source.ConfiguredStdioLaunch()
+				if err != nil {
+					return err
+				}
+				env, _ = launch.Environment()
+				if len(env) != 0 {
+					return errors.New("PROJECT_SERVICE_SECRET_MATERIALIZATION_REQUIRED")
+				}
 			}
 			inventory, err := collectUsedAdoptPortsObserved()
 			if err != nil {
 				return err
 			}
-			port, err = chooseProjectServiceDefinitionPort(opts.Port, inventory)
+			port, err = chooseProjectServiceDefinitionPort(opts.Port, inventory, nil)
 			if err != nil {
 				return err
 			}
-			forward := make([]string, 0, len(launch.EnvironmentReferences()))
-			for _, reference := range launch.EnvironmentReferences() {
-				if reference.Source() != "local" {
-					return errors.New("PROJECT_SERVICE_REMOTE_ENV_MATERIALIZATION_REQUIRED")
+			if installed != nil {
+				request.trailProvisionalCommand = installedNode == ""
+				private.manifest = renderInstalledTrailStoppedManifest(manifestName, draftCommand, installedBin, subject.workspace, port, protocol)
+			} else {
+				var forward []string
+				var cwd string
+				for _, reference := range launch.EnvironmentReferences() {
+					if reference.Source() != "local" {
+						return errors.New("PROJECT_SERVICE_REMOTE_ENV_MATERIALIZATION_REQUIRED")
+					}
+					forward = append(forward, reference.Name())
 				}
-				forward = append(forward, reference.Name())
+				if value := launch.ConfiguredCWD(); value != nil {
+					cwd = *value
+				}
+				request.sourceKind, request.launch = ProjectServiceConfiguredStdio, launch
+				private.manifest = []byte(renderProviderStdioBridgeManifestYAML(manifestName, launch.Command(), launch.Args(), env, forward, cwd, port, []config.ClientBinding{}, protocol))
 			}
-			cwd := ""
-			if value := launch.ConfiguredCWD(); value != nil {
-				cwd = *value
-			}
-			private.manifest = []byte(renderProviderStdioBridgeManifestYAML(manifestName, launch.Command(), launch.Args(), env, forward, cwd, port, []config.ClientBinding{}, protocol))
 			if _, err := a.ManifestValidateMode(string(private.manifest), ValidateModeStrict); err != nil {
 				return err
 			}
-			request.sourceKind, request.launch = ProjectServiceConfiguredStdio, launch
 		}
 		request.manifest, request.manifestHash = bytes.Clone(private.manifest), ManifestHashContent(private.manifest)
 		observation, err := a.projectServicePreparationFactory.reader.ReadPreparedProjectServiceLaunch(ctx, request)
@@ -418,6 +519,20 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 		if err := observation.original.validate(ctx, request); err != nil {
 			return err
 		}
+		if installed != nil {
+			if request.trailProvisionalCommand {
+				return errors.New("PROJECT_SERVICE_TRAIL_COMMAND_BINDING_REQUIRED")
+			}
+			private.manifest = bytes.Clone(request.manifest)
+			if record != nil {
+				if request.manifestHash != record.ExpectedManifestHash {
+					return errors.New("PROJECT_SERVICE_MANIFEST_GENERATION_CHANGED")
+				}
+				if record.ProjectService.CreatedOrigin.DefinitionSHA256 != observation.original.recipe.definitionSHA256 {
+					return errors.New("PROJECT_SERVICE_DEFINITION_CONFLICT")
+				}
+			}
+		}
 		if record != nil && !bindExisting && record.ProjectService.ProfileSHA256 != observation.original.recipe.profileSHA256 {
 			return errors.New("PROJECT_SERVICE_COLD_PROFILE_QUALIFICATION_REQUIRED")
 		}
@@ -427,9 +542,14 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 		}
 		plan = &AdoptPlan{EntryName: opts.EntryName, SourceClient: opts.Client, ManifestName: manifestName, Port: port, AdoptClients: []string{}, MCPProtocolCompatibilityProfile: protocol,
 			ProjectService: &ProjectServicePlanInfo{Service: opts.Service, Intent: opts.Intent, State: state, BindExisting: bindExisting}, projectService: private}
-		fingerprint, err := source.Fingerprint()
-		if err != nil {
-			return err
+		var fingerprint string
+		if installed != nil {
+			fingerprint = installed.rootSelector.selector
+		} else {
+			fingerprint, err = source.Fingerprint()
+			if err != nil {
+				return err
+			}
 		}
 		recordBytes, err := projectServiceRecordBytes(record)
 		if err != nil {
@@ -458,7 +578,47 @@ func (private *projectServicePlan) continueBuild() (plan *AdoptPlan, resultErr e
 	}
 	return plan, nil
 }
+func (s *projectServiceInstalledTrailSource) prepareRequest(r *ProjectServiceLaunchPreparationRequest, record *AdoptProvenanceRecord) (string, string, error) {
+	metadata, bin, err := s.packageRead.installedPaths(r.ctx, r.api)
+	if err != nil {
+		return "", "", err
+	}
+	node, exact, err := installedProjectProviderNode(r.ctx, r.api, s.packageRead)
+	if err != nil {
+		return "", "", err
+	}
+	if (node == "") != (exact == nil) || node != "" && !isPinnedProjectServiceTrailNode(node) {
+		return "", "", errors.New("PROJECT_SERVICE_TRAIL_COMMAND_BINDING_INVALID")
+	}
+	r.installedNode = exact
+	r.sourceKind = ProjectServiceInstalledNPM
+	r.logicalEntryName = string(ProjectServiceTrail)
+	r.packageJSONPath = metadata
+	r.installed = s.packageRead
+	r.workspaceSelector = s.rootSelector.selector
+	if record != nil {
+		p := record.ProjectService
+		if record.OperationState != AdoptOperationStateDefined && record.OperationState != AdoptOperationStateAdopting {
+			return "", "", errors.New("PROJECT_SERVICE_GENERATION_REQUIRES_EXPLICIT_RECOVERY")
+		}
+		if p == nil || p.Schema != projectServiceCreatedSchemaV1 || p.CreatedOrigin == nil ||
+			p.CreatedOrigin.Schema != projectServiceInstalledNPMOriginSchemaV1 ||
+			p.CreatedOrigin.LogicalEntryName != r.logicalEntryName || p.CreatedOrigin.ProviderPackageJSONPath != metadata ||
+			record.ManifestName != projectServiceSlot(projectServiceSubject{workspace: r.canonicalWorkspace, service: r.service}) {
+			return "", "", errors.New("PROJECT_SERVICE_CREATED_ASSOCIATION_CONFLICT")
+		}
+	}
+	return node, bin, nil
+}
+
 func projectServiceCurrentSource(ctx context.Context, p *projectServicePlan) error {
+	if source := p.installedTrail; source != nil {
+		present, matches := p.observation.original.desiredPrepared.EnvironmentValueMatches("GRAFT_DIR", source.wiringOverride)
+		if (present && !matches) || (!present && source.wiringOverride != "") {
+			return &marketplaceTrailNativeWiringError{cause: errors.New("TRAIL_READINESS_EFFECTIVE_CONTEXT_OVERRIDE_CHANGED")}
+		}
+		return p.api.recheckInstalledTrailWiring(ctx, p.opts.ProjectSourceRoot, source.rootSelector, source.packageRead, source.wiringOverride)
+	}
 	if err := p.sourceOwner.VerifyConfiguredProjectProfile(ctx, p.source); err != nil {
 		return err
 	}
@@ -471,6 +631,17 @@ func projectServiceCurrentSource(ctx context.Context, p *projectServicePlan) err
 	}
 	return nil
 }
+
+// The installed source is checked under the existing project-service leases
+// immediately before accepting or changing the definition. Component
+// preparation has already settled and cannot run here.
+func projectServiceCurrentInstalledActivationSource(ctx context.Context, p *projectServicePlan) error {
+	if err := projectServiceCurrentSource(ctx, p); err != nil {
+		return err
+	}
+	return p.installedTrail.verifyComponents(ctx)
+}
+
 func verifyProjectServiceLegacyTargets(record *AdoptProvenanceRecord, manifest []byte) error {
 	bindings, err := expectedAdoptBindingsFromManifestBytes(record, manifest)
 	if err != nil {
@@ -516,9 +687,21 @@ func projectServicePrepareBoundRecord(p *projectServicePlan, plan *AdoptPlan) (A
 		return record, validateProjectServiceRecord(record)
 	}
 	now := time.Now().UTC()
-	return AdoptProvenanceRecord{ManifestName: plan.ManifestName, SourceClient: plan.SourceClient, SourceEntryName: plan.EntryName, Port: plan.Port, MCPProtocolCompatibilityProfile: plan.MCPProtocolCompatibilityProfile,
+	record := AdoptProvenanceRecord{ManifestName: plan.ManifestName, SourceClient: plan.SourceClient, SourceEntryName: plan.EntryName, Port: plan.Port, MCPProtocolCompatibilityProfile: plan.MCPProtocolCompatibilityProfile,
 		AdoptClients: []string{}, AdoptManifestHash: p.request.manifestHash, ExpectedManifestHash: p.request.manifestHash, OperationState: AdoptOperationStateAdopting, CreatedAt: now, UpdatedAt: now, Clients: []AdoptClientProvenance{},
-		ProjectService: &ProjectServiceProvenanceV1{Schema: "project-service-v1", Service: p.subject.service, WorkspacePath: p.subject.workspace, WorkspaceKey: WorkspaceKey(p.subject.workspace), ProfileSHA256: profile}}, nil
+		ProjectService: &ProjectServiceProvenanceV1{Schema: "project-service-v1", Service: p.subject.service, WorkspacePath: p.subject.workspace, WorkspaceKey: WorkspaceKey(p.subject.workspace), ProfileSHA256: profile}}
+	if p.installedTrail != nil {
+		record.SourceClient, record.SourceEntryName = "", ""
+		record.ProjectService.Schema = projectServiceCreatedSchemaV1
+		record.ProjectService.CreatedOrigin = &ProjectServiceCreatedOriginV1{
+			Schema:                  projectServiceInstalledNPMOriginSchemaV1,
+			LogicalEntryName:        p.request.logicalEntryName,
+			ProviderPackageJSONPath: p.request.packageJSONPath,
+			DefinitionSHA256:        p.observation.original.recipe.definitionSHA256,
+		}
+		return record, validateProjectServiceRecord(record)
+	}
+	return record, nil
 }
 func projectServicePublishRecord(expected *AdoptProvenanceRecord, next AdoptProvenanceRecord, subject projectServiceSubject, inventory *adoptPortInventoryObservation) error {
 	if expected == nil && (inventory == nil || inventory.cause != nil || inventory.used == nil) {
@@ -530,6 +713,7 @@ func projectServicePublishRecord(expected *AdoptProvenanceRecord, next AdoptProv
 			return err
 		}
 		selected := -1
+		reservesPort := inventory != nil || (subject.service == ProjectServiceTrail && expected != nil && expected.OperationState == AdoptOperationStateAdopting)
 		for index, record := range store.Records {
 			if record.ProjectService != nil && record.ProjectService.WorkspacePath == subject.workspace && record.ProjectService.Service == subject.service && record.ManifestName != next.ManifestName {
 				return fmt.Errorf("%w: PROJECT_SERVICE_SUBJECT_CHANGED", clients.ErrCodexProjectSourceChanged)
@@ -537,7 +721,7 @@ func projectServicePublishRecord(expected *AdoptProvenanceRecord, next AdoptProv
 			if record.ManifestName == next.ManifestName {
 				selected = index
 			}
-			if inventory != nil && record.OperationState != AdoptOperationStateClosed && record.Port == next.Port && record.ManifestName != next.ManifestName {
+			if reservesPort && record.OperationState != AdoptOperationStateClosed && record.Port == next.Port && record.ManifestName != next.ManifestName {
 				return fmt.Errorf("%w: PROJECT_SERVICE_PORT_CONFLICT", clients.ErrCodexProjectSourceChanged)
 			}
 		}
@@ -630,13 +814,19 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 				return fmt.Errorf("%w: PROJECT_SERVICE_SUBJECT_CHANGED", clients.ErrCodexProjectSourceChanged)
 			}
 		}
-		if err := projectServiceCurrentSource(p.ctx, p); err != nil {
-			return err
+		if p.installedTrail == nil {
+			if err := projectServiceCurrentSource(p.ctx, p); err != nil {
+				return err
+			}
 		}
 		if err := p.observation.recheck(p.ctx); err != nil {
 			return err
 		}
-		if p.record != nil {
+		resume := p.installedTrail != nil && current != nil && current.OperationState == AdoptOperationStateAdopting
+		if resume {
+			p.receivedState = current.OperationState
+		}
+		if p.record != nil && !resume {
 			manifest, err := a.ManifestGetObserved(p.ctx, p.record.ManifestName)
 			if err != nil {
 				return err
@@ -647,6 +837,12 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 			if p.request.bindExisting == nil {
 				if current.ProjectService.ProfileSHA256 != p.observation.original.recipe.profileSHA256 {
 					return errors.New("PROJECT_SERVICE_COLD_PROFILE_QUALIFICATION_REQUIRED")
+				}
+				if p.installedTrail != nil {
+					if err := projectServiceCurrentInstalledActivationSource(p.ctx, p); err != nil {
+						return err
+					}
+					p.receivedState = current.OperationState
 				}
 				return nil
 			}
@@ -664,30 +860,62 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 			commitState = "committed_unverified"
 			return nil
 		}
-		inventory, err := collectUsedAdoptPortsObserved()
-		if err != nil {
-			return err
-		}
-		if inventory.used[plan.Port] {
-			return fmt.Errorf("%w: PROJECT_SERVICE_PREVIEW_PORT_CHANGED", clients.ErrCodexProjectSourceChanged)
-		}
-		if _, err := adoptPortBindableObserved(plan.Port); err != nil {
-			return err
+		var inventory *adoptPortInventoryObservation
+		var err error
+		if resume {
+			commitState = "committed_unverified"
+			if p.pendingAbsence != nil {
+				commitState = "pending"
+				if err := a.verifyPendingTrailManifest(p); err != nil {
+					return newAdoptStageError("pending-port-verify", commitState, err)
+				}
+			}
+		} else {
+			inventory, err = collectUsedAdoptPortsObserved()
+			if err != nil {
+				return err
+			}
+			if inventory.used[plan.Port] {
+				return fmt.Errorf("%w: PROJECT_SERVICE_PREVIEW_PORT_CHANGED", clients.ErrCodexProjectSourceChanged)
+			}
+			if _, err := adoptPortBindableObserved(plan.Port); err != nil {
+				return err
+			}
 		}
 		record, err := projectServicePrepareBoundRecord(p, plan)
 		if err != nil {
 			return err
 		}
-		commitState = "pending"
-		if err := projectServicePublishRecord(nil, record, p.subject, inventory); err != nil {
-			return newAdoptStageError("provenance-capture", commitState, err)
-		}
-		if err := a.manifestCreateWithAdoptLeaseHeld(plan.ManifestName, string(p.manifest)); err != nil {
-			var published *ManifestCreatedError
-			if errors.As(err, &published) {
-				commitState = "committed_unverified"
+		if p.installedTrail != nil {
+			if err := projectServiceCurrentInstalledActivationSource(p.ctx, p); err != nil {
+				return err
 			}
-			return newAdoptStageError("manifest-create", commitState, err)
+		}
+		if !resume {
+			commitState = "pending"
+			if err := projectServicePublishRecord(nil, record, p.subject, inventory); err != nil {
+				return newAdoptStageError("provenance-capture", commitState, err)
+			}
+			if p.installedTrail != nil {
+				if err := p.receiveInstalledTrailRecord(&record); err != nil {
+					return newAdoptStageError("provenance-verify", commitState, err)
+				}
+			}
+		}
+		if !resume || p.pendingAbsence != nil {
+			var err error
+			if resume {
+				err = a.manifestCreatePendingTrailWithAdoptLeaseHeld(plan.ManifestName, string(p.manifest), p.pendingAbsence)
+			} else {
+				err = a.manifestCreateWithAdoptLeaseHeld(plan.ManifestName, string(p.manifest))
+			}
+			if err != nil {
+				var published *ManifestCreatedError
+				if errors.As(err, &published) {
+					commitState = "committed_unverified"
+				}
+				return newAdoptStageError("manifest-create", commitState, err)
+			}
 		}
 		readback, err := a.ManifestGetObserved(p.ctx, plan.ManifestName)
 		if err != nil {
@@ -696,6 +924,20 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 		if !bytes.Equal(readback.Bytes(), p.manifest) {
 			return newAdoptStageError("manifest-verify", "committed_unverified", errors.New("PROJECT_SERVICE_MANIFEST_READBACK_CHANGED"))
 		}
+		if p.installedTrail != nil {
+			commitState = "committed_unverified"
+			if err := p.observation.recheck(p.ctx); err != nil {
+				return newAdoptStageError("installed-profile-verify", commitState, err)
+			}
+			if resume && p.pendingAbsence == nil {
+				if err := a.verifyPendingTrailManifest(p); err != nil {
+					return newAdoptStageError("pending-port-verify", commitState, err)
+				}
+			}
+			if err := projectServiceCurrentInstalledActivationSource(p.ctx, p); err != nil {
+				return newAdoptStageError("installed-source-verify", commitState, err)
+			}
+		}
 		defined := record
 		defined.OperationState = AdoptOperationStateDefined
 		defined.UpdatedAt = time.Now().UTC()
@@ -703,6 +945,11 @@ func (a *API) executeProjectServicePlan(plan *AdoptPlan, w io.Writer, opts Execu
 			return newAdoptStageError("provenance-defined", "committed_unverified", err)
 		}
 		commitState = "committed_unverified"
+		if p.installedTrail != nil {
+			if err := p.receiveInstalledTrailRecord(&defined); err != nil {
+				return newAdoptStageError("provenance-verify", commitState, err)
+			}
+		}
 		return nil
 	})
 	if settledErr := errors.Join(operationErr, resultErr); settledErr != nil {

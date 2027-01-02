@@ -1,7 +1,7 @@
 // internal/cli/marketplace.go — G5 Marketplace CLI subcommands.
 //
 // Spec: docs/superpowers/specs/2026-05-12-g5-marketplace-draft-import-design.md
-// §"CLI surface". Four leaves: search, show, generate, refresh.
+// §"CLI surface" covers discovery and draft commands.
 //
 // Output discipline (mirrors G7's codex P2 fix on PR #160): table +
 // YAML + status output all go to stdout; warnings (stale-cache
@@ -47,14 +47,15 @@ into draft mcphub manifests. The catalog defaults to:
 
   ` + DefaultMarketplaceRegistryURL + `
 
-Zero auto-install side effects — drafts are printed to stdout; the
-operator runs ` + "`mcphub manifest create`" + ` + ` + "`mcphub install`" + ` separately.
+Generate prints a draft to stdout for use with ` + "`mcphub manifest create`" + ` and ` + "`mcphub install`" + `.
+Install uses the Hub for Trail in an explicitly selected project.
 
 Subcommands:
   search [query]     List catalog entries matching query (empty = list all).
   show <id>          Print one entry's metadata block + Readme URL.
   generate <id>      Print draft manifest YAML to stdout (operator must edit).
-  refresh            Force unconditional re-fetch of the catalog.`,
+  refresh            Force unconditional re-fetch of the catalog.
+  install trail      Install Trail through the Hub for one project.`,
 		// Mirror NewRootCmd: callers like the G6 deferral path
 		// return an actionable error message via stderr — usage
 		// banners on top of that would pollute stdout (which
@@ -66,6 +67,9 @@ Subcommands:
 	c.AddCommand(newMarketplaceShowCmd())
 	c.AddCommand(newMarketplaceGenerateCmd())
 	c.AddCommand(newMarketplaceRefreshCmd())
+	c.AddCommand(newMarketplaceInstallCmd(func() *api.API {
+		return api.NewAPIWithSerenaAndProjectServicePreparation(nil, newProjectServiceLaunchPreparationReader())
+	}))
 	return c
 }
 

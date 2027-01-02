@@ -14,13 +14,16 @@ import (
 	"sort"
 	"strings"
 
+	"gopkg.in/yaml.v3"
+
 	"mcp-local-hub/internal/config"
 )
 
 type projectServiceRecipe struct {
-	service       ProjectServiceKind
-	dataset       string
-	profileSHA256 string
+	service          ProjectServiceKind
+	dataset          string
+	profileSHA256    string
+	definitionSHA256 string
 }
 
 func (projectServiceRecipe) String() string                  { return "project-service recipe (private)" }
@@ -53,7 +56,7 @@ func projectServiceProviderFiles(ctx context.Context, input ProjectServiceProvid
 			return nil, err
 		}
 		actual, ok := byPath[original.Observation.path]
-		if !ok || actual.Observation != original.Observation || !bytes.Equal(actual.Raw, original.Raw) {
+		if !ok || actual.Observation != original.Observation || actual.digest != original.digest || !bytes.Equal(actual.Raw, original.Raw) {
 			return nil, errors.New("PROJECT_SERVICE_PROVIDER_SELECTION_READ_CHANGED")
 		}
 	}
@@ -81,6 +84,39 @@ func projectServiceProviderFiles(ctx context.Context, input ProjectServiceProvid
 	}
 	return byRole, nil
 }
+
+// Compare two actual reads of one provider file, including byte-preserving replacements.
+func sameProjectServiceFileRead(ctx context.Context, a, b ProjectServiceProviderFileRead) bool {
+	if a.validate(ctx) != nil || b.validate(ctx) != nil {
+		return false
+	}
+	if a.digest != nil || b.digest != nil {
+		return a.digest != nil && b.digest != nil && b.digest.validateSameRead(ctx, a.digest) == nil
+	}
+	if a.Observation.path != b.Observation.path || !bytes.Equal(a.Raw, b.Raw) {
+		return false
+	}
+	x, y := a.Observation.view, b.Observation.view
+	sameIdentity := func(left, right *string) bool { return left != nil && right != nil && *left == *right }
+	return x.ParentIdentityDefined && y.ParentIdentityDefined && x.LeafIdentityDefined && y.LeafIdentityDefined && x.PathIdentitySHA256 == y.PathIdentitySHA256 && sameIdentity(x.ParentIdentitySHA256, y.ParentIdentitySHA256) && sameIdentity(x.LeafIdentitySHA256, y.LeafIdentitySHA256)
+}
+
+func sameProjectServiceFileReads(ctx context.Context, before, after []ProjectServiceProviderFileRead) bool {
+	if len(before) != len(after) {
+		return false
+	}
+	byPath := make(map[string]ProjectServiceProviderFileRead, len(after))
+	for _, read := range after {
+		byPath[read.Observation.path] = read
+	}
+	for _, original := range before {
+		if !sameProjectServiceFileRead(ctx, original, byPath[original.Observation.path]) {
+			return false
+		}
+	}
+	return true
+}
+
 func requireProjectServiceRoles(files map[string]ProjectServiceProviderFileRead, roles ...string) error {
 	if len(files) != len(roles) {
 		return errors.New("PROJECT_SERVICE_PROVIDER_CONTRIBUTORS_UNSUPPORTED")
@@ -294,6 +330,12 @@ func qualifyProjectServiceRecipe(ctx context.Context, r *ProjectServiceLaunchPre
 		operand, err = qualifyGraphifyProjectService(p, prepared, files)
 	case ProjectServiceGraft:
 		operand, err = qualifyGraftProjectService(r, p, prepared, files)
+	case ProjectServiceTrail:
+		if r.sourceKind != ProjectServiceInstalledNPM {
+			return nil, errors.New("PROJECT_SERVICE_INSTALLED_SOURCE_UNQUALIFIED")
+		}
+		err = qualifyTrailInstalledProjectService(ctx, r, p, prepared, files)
+		operand = r.canonicalWorkspace
 	default:
 		err = errors.New("PROJECT_SERVICE_KIND_INVALID")
 	}
@@ -314,29 +356,183 @@ func qualifyProjectServiceRecipe(ctx context.Context, r *ProjectServiceLaunchPre
 	if manifest.Kind != "global" || manifest.Transport != "stdio-bridge" || len(manifest.Daemons) != 1 {
 		return nil, errors.New("PROJECT_SERVICE_MANIFEST_RECIPE_INVALID")
 	}
-	type fileIdentity struct {
-		Role   string
-		Path   string
-		SHA256 string
+	if r.service == ProjectServiceTrail {
+		if err := bindInstalledTrailManifestCommand(r, manifest, p); err != nil {
+			return nil, err
+		}
 	}
-	identities := make([]fileIdentity, 0, len(files))
-	for role, read := range files {
-		identities = append(identities, fileIdentity{role, read.Observation.path, ManifestHashContent(read.Raw)})
-	}
-	sort.Slice(identities, func(i, j int) bool { return identities[i].Role < identities[j].Role })
-	material, err := json.Marshal(struct {
-		Domain      string
-		Service     ProjectServiceKind
-		Command     string
-		Arguments   []string
-		CWD         string
-		Environment string
-		Dataset     string
-		Protocol    string
-		Files       []fileIdentity
-	}{"project-service-execution-profile-v1", r.service, p.CommandPath, slices.Clone(p.Arguments), p.WorkingDirectory, p.EffectiveEnvironmentSHA256, dataset, manifest.Daemons[0].MCPProtocolCompatibilityProfile, identities})
+	recipe, err := projectServiceRecipeForPreparedExecution(r.service, p, dataset, manifest.Daemons[0].MCPProtocolCompatibilityProfile, r.workspaceSelector, files)
 	if err != nil {
 		return nil, err
 	}
-	return &projectServiceRecipe{service: r.service, dataset: dataset, profileSHA256: ManifestHashContent(material)}, nil
+	if r.service == ProjectServiceTrail {
+		recipe.definitionSHA256, err = projectServiceDefinitionSHA256(r.manifest, r.canonicalWorkspace, r.logicalEntryName, r.packageJSONPath)
+		if err != nil {
+			return nil, err
+		}
+		if r.selectedExisting && recipe.definitionSHA256 != r.managed.ProjectService.CreatedOrigin.DefinitionSHA256 {
+			return nil, errors.New("PROJECT_SERVICE_TRAIL_DEFINITION_CHANGED")
+		}
+	}
+	return recipe, nil
+}
+
+// Both preparation and cold load use the same profile material from validated file reads.
+func projectServiceRecipeForPreparedExecution(service ProjectServiceKind, p ProjectServiceExecutionProfile, dataset, protocol, workspaceSelector string, files map[string]ProjectServiceProviderFileRead) (*projectServiceRecipe, error) {
+	installedTrail := service == ProjectServiceTrail
+	if installedTrail {
+		if _, ok := decodeLowerProjectAdoptSHA256(workspaceSelector); !ok {
+			return nil, errors.New("PROJECT_SERVICE_TRAIL_ROOT_CONFLICT")
+		}
+		if err := requireProjectServiceRoles(files, ProjectServiceProviderInterpreter, ProjectServiceProviderMetadata, ProjectServiceProviderEntry); err != nil {
+			return nil, err
+		}
+	} else {
+		workspaceSelector = ""
+	}
+	type fileIdentity struct {
+		Role                 string
+		Path                 string
+		SHA256               string
+		ParentIdentitySHA256 string `json:",omitempty"`
+		LeafIdentitySHA256   string `json:",omitempty"`
+	}
+	identities := make([]fileIdentity, 0, len(files))
+	for role, read := range files {
+		identity := fileIdentity{Role: role}
+		if installedTrail {
+			if read.Observation == nil {
+				return nil, errors.New("PROJECT_SERVICE_TRAIL_FILE_IDENTITY_REQUIRED")
+			}
+			view := read.Observation.view
+			if !view.ParentIdentityDefined || !view.LeafIdentityDefined || view.ParentIdentitySHA256 == nil || view.LeafIdentitySHA256 == nil {
+				return nil, errors.New("PROJECT_SERVICE_TRAIL_FILE_IDENTITY_REQUIRED")
+			}
+			identity.ParentIdentitySHA256 = *view.ParentIdentitySHA256
+			identity.LeafIdentitySHA256 = *view.LeafIdentitySHA256
+			_, parentOK := decodeLowerProjectAdoptSHA256(identity.ParentIdentitySHA256)
+			_, leafOK := decodeLowerProjectAdoptSHA256(identity.LeafIdentitySHA256)
+			if !parentOK || !leafOK {
+				return nil, errors.New("PROJECT_SERVICE_TRAIL_FILE_IDENTITY_REQUIRED")
+			}
+		}
+		identity.Path = read.Observation.path
+		identity.SHA256 = read.contentSHA256()
+		identities = append(identities, identity)
+	}
+	sort.Slice(identities, func(i, j int) bool { return identities[i].Role < identities[j].Role })
+	material, err := json.Marshal(struct {
+		Domain            string
+		Service           ProjectServiceKind
+		Command           string
+		Arguments         []string
+		CWD               string
+		Environment       string
+		Dataset           string
+		Protocol          string
+		Files             []fileIdentity
+		WorkspaceSelector string `json:",omitempty"`
+	}{"project-service-execution-profile-v1", service, p.CommandPath, slices.Clone(p.Arguments), p.WorkingDirectory, p.EffectiveEnvironmentSHA256, dataset, protocol, identities, workspaceSelector})
+	if err != nil {
+		return nil, err
+	}
+	return &projectServiceRecipe{service: service, dataset: dataset, profileSHA256: ManifestHashContent(material)}, nil
+}
+
+func qualifyTrailInstalledProjectService(ctx context.Context, r *ProjectServiceLaunchPreparationRequest, p ProjectServiceExecutionProfile, prepared ProjectServicePreparedLaunch, files map[string]ProjectServiceProviderFileRead) error {
+	metadataPath, binPath, err := r.InstalledPackageForPreparation(ctx)
+	if err != nil {
+		return err
+	}
+	if err := qualifyTrailInstalledProjectServiceExecution(p, prepared, files, r.canonicalWorkspace, metadataPath, binPath); err != nil {
+		return err
+	}
+	if original := r.installedNode; original != nil {
+		selected := ProjectServiceProviderFileRead{Observation: original.physical, digest: original}
+		if !sameProjectServiceFileRead(ctx, selected, files[ProjectServiceProviderInterpreter]) {
+			return errors.New("PROJECT_SERVICE_INSTALLED_NODE_CHANGED")
+		}
+	}
+	inspection := r.installed.read.metadata.inspection
+	if !bytes.Equal(files[ProjectServiceProviderMetadata].Raw, inspection.manifestBytes) || files[ProjectServiceProviderEntry].contentSHA256() != inspection.binSHA {
+		return errors.New("PROJECT_SERVICE_INSTALLED_PACKAGE_CHANGED")
+	}
+	return nil
+}
+
+func qualifyTrailInstalledProjectServiceExecution(p ProjectServiceExecutionProfile, prepared ProjectServicePreparedLaunch, files map[string]ProjectServiceProviderFileRead, root, metadataPath, binPath string) error {
+	if err := requireProjectServiceRoles(files, ProjectServiceProviderInterpreter, ProjectServiceProviderMetadata, ProjectServiceProviderEntry); err != nil {
+		return err
+	}
+	interpreter, metadata, entry := files[ProjectServiceProviderInterpreter], files[ProjectServiceProviderMetadata], files[ProjectServiceProviderEntry]
+	if !isPinnedProjectServiceTrailNode(p.CommandPath) || !sameProjectServicePath(p.CommandPath, interpreter.Observation.path) {
+		return errors.New("PROJECT_SERVICE_TRAIL_DIRECT_NODE_REQUIRED")
+	}
+	if !filepath.IsAbs(binPath) || !filepath.IsAbs(metadataPath) || !sameProjectServicePath(entry.Observation.path, binPath) || !sameProjectServicePath(metadata.Observation.path, metadataPath) || len(metadata.Raw) == 0 || interpreter.digest == nil || entry.digest == nil {
+		return errors.New("PROJECT_SERVICE_TRAIL_PACKAGE_SELECTION_CHANGED")
+	}
+	if len(p.Arguments) != 3 || p.Arguments[1] != "mcp" || !filepath.IsAbs(p.Arguments[0]) || !sameProjectServicePath(p.Arguments[0], binPath) {
+		return errors.New("PROJECT_SERVICE_TRAIL_PUBLIC_BIN_SELECTION_CHANGED")
+	}
+	if !filepath.IsAbs(root) || !filepath.IsAbs(p.Arguments[2]) || !filepath.IsAbs(p.WorkingDirectory) || !sameProjectServicePath(p.Arguments[2], root) || !sameProjectServicePath(p.WorkingDirectory, root) {
+		return errors.New("PROJECT_SERVICE_TRAIL_EXPLICIT_PROJECT_ROOT_REQUIRED")
+	}
+	return projectServiceEmptyEnvironment(prepared, "NODE_OPTIONS", "NODE_PATH")
+}
+
+func isPinnedProjectServiceTrailNode(path string) bool {
+	name := strings.ToLower(filepath.Base(path))
+	return (name == "node" || name == "node.exe") && filepath.IsAbs(path) && filepath.Clean(path) == path && !strings.ContainsRune(path, 0)
+}
+
+func bindInstalledTrailManifestCommand(r *ProjectServiceLaunchPreparationRequest, manifest *config.ServerManifest, execution ProjectServiceExecutionProfile) error {
+	if !r.trailProvisionalCommand {
+		if manifest.Command != execution.CommandPath {
+			return errors.New("PROJECT_SERVICE_TRAIL_COMMAND_BINDING_CHANGED")
+		}
+		return nil
+	}
+	daemon := manifest.Daemons[0]
+	bin := execution.Arguments[0] // The installed package and this operand were qualified in this pass.
+	if r.selectedExisting || r.installedNode != nil || !bytes.Equal(r.manifest, renderInstalledTrailStoppedManifest(r.manifestName, "node", bin, r.canonicalWorkspace, daemon.Port, daemon.MCPProtocolCompatibilityProfile)) {
+		return errors.New("PROJECT_SERVICE_TRAIL_COMMAND_BINDING_INVALID")
+	}
+	// Seal the unsaved draft with the original reader's concrete execution.
+	// Every subsequent check and publisher receives the final manifest bytes.
+	r.manifest = renderInstalledTrailStoppedManifest(r.manifestName, execution.CommandPath, bin, r.canonicalWorkspace, daemon.Port, daemon.MCPProtocolCompatibilityProfile)
+	r.manifestHash = ManifestHashContent(r.manifest)
+	r.trailProvisionalCommand = false
+	return nil
+}
+
+func projectServiceDefinitionSHA256(raw []byte, root, logical, packageJSONPath string) (string, error) {
+	if _, err := config.ParseManifest(bytes.NewReader(raw)); err != nil {
+		return "", err
+	}
+	var declaration config.ServerManifest
+	decoder := yaml.NewDecoder(bytes.NewReader(raw))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&declaration); err != nil {
+		return "", err
+	}
+	if declaration.Kind != "global" || declaration.Transport != "stdio-bridge" || len(declaration.Daemons) != 1 || len(declaration.ClientBindings) != 0 || !filepath.IsAbs(declaration.Daemons[0].Cwd) || !sameProjectServicePath(declaration.Daemons[0].Cwd, root) || validateProjectServiceLogicalEntry(logical) != nil || !filepath.IsAbs(root) || !filepath.IsAbs(packageJSONPath) {
+		return "", errors.New("PROJECT_SERVICE_LOGICAL_DEFINITION_INVALID")
+	}
+	name, bin, ok := projectProviderOfficialPackage(string(ProjectServiceTrail))
+	if !ok {
+		return "", errors.New("PROJECT_SERVICE_LOGICAL_DEFINITION_INVALID")
+	}
+	declaration.Name, declaration.Description = "", ""
+	declaration.ClientBindings = nil
+	declaration.Daemons[0].Name, declaration.Daemons[0].Port = "", 0
+	material, err := json.Marshal(struct {
+		Domain                                                 string
+		Service                                                ProjectServiceKind
+		Workspace, LogicalEntry, Package, Bin, PackageJSONPath string
+		Declaration                                            config.ServerManifest
+	}{"trail-project-service-definition-v1", ProjectServiceTrail, root, logical, name, bin, packageJSONPath, declaration})
+	if err != nil {
+		return "", err
+	}
+	return ManifestHashContent(material), nil
 }

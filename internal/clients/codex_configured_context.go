@@ -55,7 +55,7 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	if err != nil {
 		return out, err
 	}
-	if !strings.EqualFold(filepath.Clean(globalPath), filepath.Join(filepath.Clean(userRoot), ".codex", "config.toml")) {
+	if !strings.EqualFold(filepath.Clean(globalPath), codexConfiguredGlobalProfilePath(userRoot)) {
 		return out, errors.New("native home and global owner disagree")
 	}
 	if SecureVerifyParentDir == nil {
@@ -64,10 +64,10 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	if present, err := SecureVerifyParentDir(ctx, root); err != nil || !present {
 		return out, errors.Join(err, ErrCodexProjectSourceRootInvalid)
 	}
-	global, err := readCodexConfiguredGlobalFile(globalPath, 4<<20, readIO.sourceClose)
+	global, err := readCodexConfiguredGlobalProfile(globalPath, readIO.sourceClose)
 	out.files = append(out.files, global)
-	if err != nil || !global.layer.Present {
-		return out, errors.Join(err, errors.New("native global source absent"))
+	if err != nil {
+		return out, err
 	}
 	project, err := readCodexConfiguredFile(projectPath, 4<<20, readIO.sourceClose)
 	out.files = append(out.files, project)
@@ -93,23 +93,19 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	if _, present := projectDocument["projects"]; present {
 		return out, errors.New("project config supplies trust overrides")
 	}
-	projects, ok := globalDocument["projects"].(map[string]any)
-	if !ok {
+	projects, err := codexConfiguredProjectTrust(globalDocument)
+	if err != nil {
+		return out, err
+	}
+	if projects == nil {
 		return out, errors.New("native project trust table unavailable")
 	}
-	trusted := false
-	for spelling, value := range projects {
-		if CanonicalProjectKey(spelling) != CanonicalProjectKey(root) {
-			continue
-		}
-		fields, ok := value.(map[string]any)
-		if !ok || fields["trust_level"] != "trusted" {
-			return out, errors.New("native equivalent project trust is not trusted")
-		}
-		trusted = true
-	}
-	if !trusted {
+	trust, present := projects[CanonicalProjectKey(root)]
+	if !present {
 		return out, errors.New("native selected project not trusted")
+	}
+	if trust.refused {
+		return out, errors.New("native equivalent project trust is not trusted")
 	}
 	globalEntry, present, err := codexConfiguredRawEntry(globalDocument, logical)
 	out.globalEntry = cloneCodexRawEntry(globalEntry)

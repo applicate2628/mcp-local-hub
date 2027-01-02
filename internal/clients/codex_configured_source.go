@@ -418,7 +418,18 @@ func (b *codexConfiguredGlobalBinding) replayEvidence() (out CodexConfiguredGlob
 	return out, nil
 }
 
-func readCodexConfiguredGlobalFile(path string, limit int64, originalClose func(*os.File) error) (observed codexConfiguredFile, resultErr error) {
+func codexConfiguredGlobalProfilePath(userRoot string) string {
+	return filepath.Join(userRoot, ".codex", "config.toml")
+}
+
+const codexGlobalProfileReadLimit = 4 << 20
+
+func readCodexConfiguredGlobalProfile(path string, originalClose func(*os.File) error) (observed codexConfiguredFile, resultErr error) {
+	defer func() {
+		if resultErr != nil || !observed.layer.Present {
+			resultErr = errors.Join(resultErr, errors.New("native global source absent"))
+		}
+	}()
 	observed.layer.PathSHA256 = codexAttachmentSHA([]byte(CanonicalProjectKey(path)))
 	binding, err := captureCodexConfiguredGlobalBinding(path)
 	observed.globalBinding = binding
@@ -426,7 +437,7 @@ func readCodexConfiguredGlobalFile(path string, limit int64, originalClose func(
 		observed.ownerError = err
 		return observed, err
 	}
-	observed, resultErr = readCodexConfiguredFile(binding.referentPath, limit, originalClose)
+	observed, resultErr = readCodexConfiguredFile(binding.referentPath, codexGlobalProfileReadLimit, originalClose)
 	observed.globalBinding = binding
 	observed.layer.PathSHA256 = codexAttachmentSHA([]byte(CanonicalProjectKey(path)))
 	if resultErr != nil {
@@ -506,7 +517,7 @@ func (l *lockingClient) readConfiguredProjectProfileWithKind(ctx context.Context
 		return nil, err
 	}
 	global := globalClient.(*lockingClient).Client.(*codexCLI)
-	if strings.EqualFold(filepath.Clean(c.path), filepath.Clean(global.path)) || !strings.EqualFold(filepath.Clean(global.path), filepath.Join(filepath.Clean(userRoot), ".codex", "config.toml")) {
+	if strings.EqualFold(filepath.Clean(c.path), filepath.Clean(global.path)) || !strings.EqualFold(filepath.Clean(global.path), codexConfiguredGlobalProfilePath(userRoot)) {
 		return nil, ErrProjectClientInvalid
 	}
 	globalRead, err = withConfigLockExecutionContextPolicy(global.path, ctx, func() error {

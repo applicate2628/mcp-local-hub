@@ -306,7 +306,12 @@ func (e *adoptPortInventoryFailure) Unwrap() error { return e.cause }
 
 // Definition uses the same inventory and port-range owners with observed
 // acquisition. Ordinary allocation retains its existing tolerant policy above.
-func collectUsedAdoptPortsObserved() (observation *adoptPortInventoryObservation, resultErr error) {
+func collectUsedAdoptPortsObserved() (*adoptPortInventoryObservation, error) {
+	return collectUsedAdoptPortsObservedWithPendingManifest(nil, nil)
+}
+
+// Only a confirmed pending disk slot can be excluded from its own port scan.
+func collectUsedAdoptPortsObservedWithPendingManifest(absence *projectServicePendingManifestAbsence, selected *ManifestSourceObservation) (observation *adoptPortInventoryObservation, resultErr error) {
 	observation = &adoptPortInventoryObservation{used: map[int]bool{}}
 	defer func() {
 		if resultErr != nil {
@@ -322,19 +327,37 @@ func collectUsedAdoptPortsObserved() (observation *adoptPortInventoryObservation
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return observation, err
 	}
+	selectedSeen := selected == nil
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		path := filepath.Join(dir, entry.Name(), "manifest.yaml")
+		manifestDir := filepath.Join(dir, entry.Name())
+		if absence != nil && manifestDir == absence.directory {
+			if err := absence.recheck(); err != nil {
+				return observation, err
+			}
+			continue
+		}
+		path := filepath.Join(manifestDir, "manifest.yaml")
 		read := readManifestSourceAttempt("disk", path)
 		observation.reads = append(observation.reads, read)
 		if err := errors.Join(read.readError, read.closeError); err != nil {
 			return observation, err
 		}
+		if selected != nil && read.path == selected.selectedPath {
+			if !bytes.Equal(read.bytes, selected.bytes) {
+				return observation, errors.New("PROJECT_SERVICE_PENDING_MANIFEST_SLOT_CHANGED")
+			}
+			selectedSeen = true
+			continue
+		}
 		if err := collectManifestPortsObserved(read.bytes, observation.used); err != nil {
 			return observation, err
 		}
+	}
+	if !selectedSeen {
+		return observation, errors.New("PROJECT_SERVICE_PENDING_MANIFEST_SLOT_CHANGED")
 	}
 	embeddedNames, err := embeddedManifestNamesObserved()
 	if err != nil {

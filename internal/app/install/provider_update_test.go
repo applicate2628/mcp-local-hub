@@ -238,6 +238,106 @@ func TestProviderUpdateRefusesInPlaceWriteWhileConsumerStillRuns(t *testing.T) {
 	f.requireEffects()
 }
 
+func TestProjectBoundProviderUpdateUsesFullCensusAndReplacesOnlySelectedProject(t *testing.T) {
+	f := newProviderUpdateFixture(t, "fixture-provider")
+	projectA, projectB := t.TempDir(), t.TempDir()
+	f.addInstance("project-b", 201, "1.0.0", true, false)
+	f.cohort.Instances[0].ProjectRoot = projectB
+	foreign := f.cohort.Instances[0]
+	f.afterReport = func(instance ProviderUpdateInstance) error {
+		if instance.ProjectRoot != projectA {
+			t.Fatalf("project A's update probed an unrelated consumer: %+v", instance)
+		}
+		return nil
+	}
+	owner := f.owner()
+	owner.componentProjectRoot = projectA
+	blocked, err := f.updateAs(true, owner)
+	if !errors.Is(err, ErrProviderUpdateUnsafe) || blocked.InstallAttempted || len(blocked.Planned) != 0 {
+		t.Fatalf("project B's active consumer did not block the in-place write: %+v, %v", blocked, err)
+	}
+	f.requireEffects()
+
+	f.writeDisk(f.pack.Target.Version)
+	f.addInstance("project-a", 202, "1.0.0", true, false)
+	f.cohort.Instances[1].ProjectRoot = projectA
+	preview, err := f.updateAs(false, owner)
+	if err != nil || !slices.Equal(preview.Planned, f.cohort.Instances[1:]) || len(preview.Skipped) != 0 {
+		t.Fatalf("project A preview = %+v, %v", preview, err)
+	}
+	updated, err := f.updateAs(true, owner)
+	if err != nil || !slices.Equal(updated.Verified, f.cohort.Instances[1:]) || f.cohort.Instances[0] != foreign {
+		t.Fatalf("project A update = %+v, %v; foreign consumer = %+v", updated, err, f.cohort.Instances[0])
+	}
+	f.requireEffects("replace:project-a")
+}
+
+func TestProjectBoundProviderUpdateRejectsUnknownActiveProject(t *testing.T) {
+	f := newProviderUpdateFixture(t, "fixture-provider")
+	f.writeDisk(f.pack.Target.Version)
+	f.addInstance("unknown-project", 201, "1.0.0", true, false)
+	owner := f.owner()
+	owner.componentProjectRoot = t.TempDir()
+	for _, root := range []string{"", "relative-project", owner.componentProjectRoot + string(filepath.Separator)} {
+		f.cohort.Instances[0].ProjectRoot = root
+		for _, apply := range []bool{false, true} {
+			result, err := f.updateAs(apply, owner)
+			if !errors.Is(err, ErrProviderUpdateEvidence) || result.InstallAttempted || len(result.Planned) != 0 {
+				t.Fatalf("unknown project %q apply=%t: %+v, %v", root, apply, result, err)
+			}
+		}
+	}
+	f.requireEffects()
+}
+
+func TestProjectBoundProviderUpdateRejectsProjectDrift(t *testing.T) {
+	for _, stage := range []string{"original recheck", "reported successor", "successor readback"} {
+		t.Run(stage, func(t *testing.T) {
+			f := newProviderUpdateFixture(t, "fixture-provider")
+			f.writeDisk(f.pack.Target.Version)
+			f.addInstance("project-a", 201, "1.0.0", true, false)
+			owner := f.owner()
+			projectA, projectB := t.TempDir(), t.TempDir()
+			owner.componentProjectRoot = projectA
+			f.cohort.Instances[0].ProjectRoot = projectA
+			original := f.cohort.Instances[0]
+			want := ErrProviderUpdateStale
+			if stage == "reported successor" {
+				replace := owner.Replace
+				owner.Replace = func(ctx context.Context, before ProviderUpdateInstance, target ProviderUpdateRelease) (ProviderUpdateInstance, error) {
+					successor, err := replace(ctx, before, target)
+					successor.ProjectRoot = projectB
+					f.cohort.Instances[0] = successor
+					return successor, err
+				}
+				want = ErrProviderUpdateEvidence
+			} else {
+				f.afterReport = func(instance ProviderUpdateInstance) error {
+					if stage == "original recheck" || instance.Generation > original.Generation {
+						f.cohort.Instances[0].ProjectRoot = projectB
+					}
+					return nil
+				}
+			}
+			result, err := f.updateAs(true, owner)
+			if !errors.Is(err, want) || len(result.Verified) != 0 {
+				t.Fatalf("project drift at %s: %+v, %v", stage, result, err)
+			}
+			if stage == "original recheck" {
+				f.requireEffects()
+			} else {
+				f.requireEffects("replace:project-a")
+				if result.UnverifiedReplacement == nil || *result.UnverifiedReplacement != original {
+					t.Fatalf("lost the unsettled predecessor after %s: %+v", stage, result)
+				}
+			}
+			if stage == "reported successor" && len(f.verifiedProbes) != 0 {
+				t.Fatalf("reported version was read from an unrelated successor: %v", f.verifiedProbes)
+			}
+		})
+	}
+}
+
 func TestProviderUpdateStopsOnUnverifiedSuccessor(t *testing.T) {
 	for _, test := range []struct {
 		name      string
