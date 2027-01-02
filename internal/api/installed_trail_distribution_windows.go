@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -56,11 +57,7 @@ func verifyConnectedTrailDistributionWithClient(ctx context.Context, nodeExecuta
 	if err != nil || release.version != version || release.binPath != connectedTrailPublicBin {
 		return nil, errors.Join(err, errors.New("official Trail release differs from the selected version or entry point"))
 	}
-	archive, err := fetchConnectedTrailOfficial(ctx, client, release.tarball)
-	if err != nil {
-		return nil, fmt.Errorf("fetch official Trail package archive: %w", err)
-	}
-	published, err := readConnectedTrailArchive(ctx, archive, release)
+	published, err := fetchConnectedTrailArchive(ctx, client, release)
 	if err != nil {
 		return nil, fmt.Errorf("verify official Trail package contents: %w", err)
 	}
@@ -116,18 +113,32 @@ func fetchConnectedNPMReleaseMetadata(ctx context.Context, client *http.Client, 
 }
 
 func fetchConnectedTrailOfficial(ctx context.Context, client *http.Client, address string) ([]byte, error) {
+	var body []byte
+	err := consumeConnectedTrailOfficial(ctx, client, address, func(source io.Reader) error {
+		var err error
+		body, err = readBoundedMarketplaceBody(source)
+		return err
+	})
+	return body, err
+}
+
+func consumeConnectedTrailOfficial(ctx context.Context, client *http.Client, address string, consume func(io.Reader) error) error {
 	if ctx == nil || client == nil || client.Transport == nil {
-		return nil, errors.New("official distribution requires an operation publisher client and context")
+		return errors.New("official distribution requires an operation publisher client and context")
 	}
-	var effectiveURL string
-	result, err := marketplaceFetchWithClient(ctx, client, address, "", nil, &effectiveURL)
+	result, err := marketplaceConsumeWithClient(ctx, client, address, "", nil, true, func(body io.Reader, finalURL string) error {
+		if finalURL != address {
+			return errors.New("official distribution did not return a fresh direct response")
+		}
+		return consume(body)
+	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if result.Status != http.StatusOK || effectiveURL != address {
-		return nil, errors.New("official distribution did not return a fresh direct response")
+	if result.Status != http.StatusOK {
+		return errors.New("official distribution did not return a fresh direct response")
 	}
-	return result.Body, nil
+	return nil
 }
 
 func connectedTrailNodeChecksum(raw []byte, target string) (string, error) {

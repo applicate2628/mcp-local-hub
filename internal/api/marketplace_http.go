@@ -337,6 +337,24 @@ func MarketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL
 // The optional URL receiver is for fresh provider selection. Ordinary
 // fetches retain their existing request, response and error contracts.
 func marketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL, ifNoneMatch string, extraHeaders map[string]string, effectiveURL *string) (*MarketplaceFetchResult, error) {
+	var body []byte
+	result, err := marketplaceConsumeWithClient(ctx, client, rawURL, ifNoneMatch, extraHeaders, effectiveURL != nil, func(source io.Reader, finalURL string) error {
+		var err error
+		body, err = readBoundedMarketplaceBody(source)
+		if err == nil && effectiveURL != nil {
+			*effectiveURL = finalURL
+		}
+		return err
+	})
+	if err == nil {
+		result.Body = body
+	}
+	return result, err
+}
+
+// consume runs synchronously on a checked 200 response. The fetch owns the
+// response body for the duration of the call, including errors.
+func marketplaceConsumeWithClient(ctx context.Context, client *http.Client, rawURL, ifNoneMatch string, extraHeaders map[string]string, fresh bool, consume func(io.Reader, string) error) (*MarketplaceFetchResult, error) {
 	u, err := parseMarketplacePublicHTTPSURL(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("marketplace url must be public https:// without embedded credentials or unsafe characters (got %q): %w", urlredact.MarketplaceURLForError(rawURL), err)
@@ -366,7 +384,7 @@ func marketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL
 	// Explicit identity (defense-in-depth alongside transport-level
 	// DisableCompression: true).
 	req.Header.Set("Accept-Encoding", "identity")
-	if effectiveURL != nil {
+	if fresh {
 		req.Header.Set("Cache-Control", "no-cache, no-store")
 	}
 	resp, err := client.Do(req)
@@ -390,27 +408,34 @@ func marketplaceFetchWithClient(ctx context.Context, client *http.Client, rawURL
 	if ce := resp.Header.Get("Content-Encoding"); ce != "" && !strings.EqualFold(ce, "identity") {
 		return nil, fmt.Errorf("unexpected Content-Encoding %q (compression must be off)", ce)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, marketplaceCacheMaxBodyBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("read body: %w", err)
-	}
-	if int64(len(body)) > marketplaceCacheMaxBodyBytes {
-		return nil, fmt.Errorf("body exceeds %d-byte cap (gzip-bomb defense)", marketplaceCacheMaxBodyBytes)
-	}
-	if effectiveURL != nil {
+	var finalURL string
+	if fresh {
 		if resp.Request == nil || resp.Request.URL == nil {
 			return nil, errors.New("marketplace response is missing the effective request URL")
 		}
 		if err := validateMarketplacePublicHTTPSParsedURL(resp.Request.URL); err != nil {
 			return nil, errors.New("marketplace response has an unsafe effective request URL")
 		}
-		*effectiveURL = resp.Request.URL.String()
+		finalURL = resp.Request.URL.String()
+	}
+	if err := consume(resp.Body, finalURL); err != nil {
+		return nil, err
 	}
 	return &MarketplaceFetchResult{
 		Status: resp.StatusCode,
-		Body:   body,
 		ETag:   resp.Header.Get("ETag"),
 	}, nil
+}
+
+func readBoundedMarketplaceBody(source io.Reader) ([]byte, error) {
+	body, err := io.ReadAll(io.LimitReader(source, marketplaceCacheMaxBodyBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("read body: %w", err)
+	}
+	if int64(len(body)) > marketplaceCacheMaxBodyBytes {
+		return nil, fmt.Errorf("body exceeds %d-byte cap (gzip-bomb defense)", marketplaceCacheMaxBodyBytes)
+	}
+	return body, nil
 }
 
 func redactMarketplaceHTTPError(err error) error {

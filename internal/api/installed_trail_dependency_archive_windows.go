@@ -20,11 +20,7 @@ func readConnectedDependencyRelease(ctx context.Context, client *http.Client, na
 	if err != nil || release.version != version {
 		return nil, nil, errors.Join(err, errors.New("official npm metadata differs from the requested dependency release"))
 	}
-	raw, err := fetchConnectedTrailOfficial(ctx, client, release.tarball)
-	if err != nil {
-		return nil, nil, fmt.Errorf("fetch exact dependency tarball: %w", err)
-	}
-	entries, manifest, err := readConnectedNPMArchive(ctx, raw, release, "")
+	entries, manifest, err := fetchConnectedNPMArchive(ctx, client, release, "")
 	if err != nil {
 		return nil, nil, fmt.Errorf("verify exact dependency tarball: %w", err)
 	}

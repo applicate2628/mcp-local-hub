@@ -4,19 +4,27 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
+	"math/rand/v2"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
+
+	"mcp-local-hub/internal/hubtemp"
 )
 
 const dependencyArchiveManifest = "{\n  \"name\": \"@fixture/module\", \"version\": \"1.2.3\"\n}\n"
 
 func TestReadConnectedDependencyReleaseExactScopedPackage(t *testing.T) {
+	isolateConnectedNPMScratch(t)
 	const archiveRoot = "published-content/"
 	const support = "lib/index.js"
 	const payload = "export const example = true;\n"
@@ -59,6 +67,7 @@ func TestReadConnectedDependencyReleaseExactScopedPackage(t *testing.T) {
 }
 
 func TestReadConnectedDependencyReleaseRefusesContradictoryEvidence(t *testing.T) {
+	isolateConnectedNPMScratch(t)
 	const tarball = projectProviderNPMRegistry + "/@fixture/module/-/module-1.2.3.tgz"
 	archive := dependencyArchiveFixture(t, "package/package.json", dependencyArchiveManifest, "package/data", "data")
 	wrongManifest := dependencyArchiveFixture(t, "package/package.json", strings.Replace(dependencyArchiveManifest, "1.2.3", "1.2.4", 1))
@@ -107,17 +116,132 @@ func TestReadConnectedDependencyReleaseRefusesContradictoryEvidence(t *testing.T
 }
 
 func TestConnectedTrailArchiveStillRequiresPublisherBin(t *testing.T) {
-	release := &projectProviderRelease{name: "@fixture/module", version: "1.2.3", bin: "module", binPath: "lib/index.js"}
+	isolateConnectedNPMScratch(t)
+	release := &projectProviderRelease{name: "@fixture/module", version: "1.2.3", bin: "module", binPath: "lib/index.js",
+		tarball: projectProviderNPMRegistry + "/@fixture/module/-/module-1.2.3.tgz"}
 	for _, tc := range []struct{ manifest, member string }{
 		{dependencyArchiveManifest, "package/lib/index.js"},
 		{`{"name":"@fixture/module","version":"1.2.3","bin":{"module":"lib/index.js"}}`, "package/lib/other.js"},
 	} {
 		archive := dependencyArchiveFixture(t, "package/package.json", tc.manifest, tc.member, "source")
 		release.digest = sha512.Sum512(archive)
-		if entries, err := readConnectedTrailArchive(t.Context(), archive, release); err == nil || entries != nil {
+		client := newConnectedTrailPublisherClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			return projectProviderReleaseTestResponse(req, http.StatusOK, string(archive)), nil
+		}))
+		if entries, err := fetchConnectedTrailArchive(t.Context(), client, release); err == nil || entries != nil {
 			t.Fatalf("accepted a publisher archive without the required bin: %v, %v", entries, err)
 		}
 	}
+}
+
+func TestReadConnectedDependencyReleaseStreamsLargeTarball(t *testing.T) {
+	isolateConnectedNPMScratch(t)
+	payload := make([]byte, marketplaceCacheMaxBodyBytes+4096)
+	_, _ = rand.NewChaCha8([32]byte{1}).Read(payload)
+	archive := dependencyArchiveFixture(t, "package/package.json", dependencyArchiveManifest, "package/parser.wasm", string(payload))
+	if len(archive) <= int(marketplaceCacheMaxBodyBytes) {
+		t.Fatalf("compressed fixture must exceed the metadata cap, got %d bytes", len(archive))
+	}
+	const tarball = projectProviderNPMRegistry + "/@fixture/module/-/module-1.2.3.tgz"
+	body := &connectedNPMScratchTestBody{Reader: bytes.NewReader(archive)}
+	requests := 0
+	client := newConnectedTrailPublisherClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		requests++
+		if req.URL.String() != tarball {
+			return projectProviderReleaseTestResponse(req, http.StatusOK, dependencyReleaseMetadata(archive, tarball, "1.2.3")), nil
+		}
+		resp := projectProviderReleaseTestResponse(req, http.StatusOK, "")
+		resp.Body = body
+		resp.ContentLength = -1
+		return resp, nil
+	}))
+	entries, manifest, err := readConnectedDependencyRelease(t.Context(), client, "@fixture/module", "1.2.3")
+	digest := sha256.Sum256(payload)
+	want := connectedTrailPackageEntry{size: int64(len(payload)), digest: hex.EncodeToString(digest[:])}
+	if err != nil || entries["parser.wasm"] != want || string(manifest) != dependencyArchiveManifest || requests != 2 || !body.closed {
+		t.Fatalf("large tarball: entries=%v manifest=%q requests=%d closed=%t err=%v", entries, manifest, requests, body.closed, err)
+	}
+}
+
+func TestConnectedNPMArchiveSettlesScratchOnRejectedDownload(t *testing.T) {
+	release := &projectProviderRelease{tarball: projectProviderNPMRegistry + "/@fixture/module/-/module-1.2.3.tgz"}
+	for _, tc := range []struct {
+		name       string
+		cancelRead bool
+	}{
+		{name: "bad integrity"},
+		{name: "canceled download", cancelRead: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			isolateConnectedNPMScratch(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			body := &connectedNPMScratchTestBody{Reader: strings.NewReader("not an authenticated gzip object")}
+			if tc.cancelRead {
+				body.afterRead = cancel
+			}
+			client := newConnectedTrailPublisherClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				resp := projectProviderReleaseTestResponse(req, http.StatusOK, "")
+				resp.Body = body
+				return resp, nil
+			}))
+			entries, manifest, err := fetchConnectedNPMArchive(ctx, client, release, "")
+			if entries != nil || manifest != nil || err == nil || !body.closed {
+				t.Fatalf("failed download: entries=%v manifest=%q err=%v closed=%t", entries, manifest, err, body.closed)
+			}
+			if tc.cancelRead && !errors.Is(err, context.Canceled) || !tc.cancelRead && !strings.Contains(err.Error(), "SHA-512 integrity") {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
+func TestConnectedTrailOfficialMetadataRetainsSizeGuard(t *testing.T) {
+	const address = projectProviderNPMRegistry + "/@fixture%2fmodule/1.2.3"
+	body := &connectedNPMScratchTestBody{Reader: strings.NewReader(strings.Repeat(" ", marketplaceCacheMaxBodyBytes+1))}
+	client := newConnectedTrailPublisherClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		resp := projectProviderReleaseTestResponse(req, http.StatusOK, "")
+		resp.Body = body
+		return resp, nil
+	}))
+	raw, err := fetchConnectedTrailOfficial(t.Context(), client, address)
+	if raw != nil || err == nil || !strings.Contains(err.Error(), "byte cap") || !body.closed {
+		t.Fatalf("oversize metadata: returned %d bytes, err=%v closed=%t", len(raw), err, body.closed)
+	}
+}
+
+type connectedNPMScratchTestBody struct {
+	io.Reader
+	afterRead func()
+	closed    bool
+}
+
+func (b *connectedNPMScratchTestBody) Read(buf []byte) (int, error) {
+	n, err := b.Reader.Read(buf)
+	if b.afterRead != nil {
+		b.afterRead()
+	}
+	return n, err
+}
+
+func (b *connectedNPMScratchTestBody) Close() error {
+	b.closed = true
+	return nil
+}
+
+func isolateConnectedNPMScratch(t *testing.T) {
+	t.Helper()
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	dir, ok := hubtemp.Dir(connectedNPMScratchSubdir)
+	if !ok {
+		t.Fatal("fixture scratch directory is unavailable")
+	}
+	t.Cleanup(func() {
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 0 {
+			t.Errorf("tarball scratch did not settle: entries=%v err=%v", entries, err)
+		}
+	})
 }
 
 func dependencyReleaseMetadata(archive []byte, tarball, version string) string {

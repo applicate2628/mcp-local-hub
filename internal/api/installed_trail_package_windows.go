@@ -15,9 +15,16 @@ import (
 )
 
 type connectedTrailPackageSelection struct {
-	node, metadata, launcher string
-	git, trailHome, homeID   string
-	nvmLauncher              bool
+	node, metadata             string
+	gitRoot, trailHome, homeID string
+	legacy                     connectedTrailLegacyInstallation
+}
+
+type connectedTrailLegacyInstallation struct {
+	launcher, root string
+	nvmLauncher    bool
+	autoUse        bool
+	autoDetect     string
 }
 
 type connectedTrailPackageFiles struct {
@@ -54,7 +61,7 @@ func (s *ConnectedTrailPackageSession) Observe(ctx context.Context, a *API, root
 		PackageEntrypoint: files.entry.path,
 		Installation:      filepath.Dir(selected.metadata),
 		Version:           files.version,
-		GitExecutable:     selected.git,
+		GitExecutable:     files.git.path,
 		TrailHome:         selected.trailHome,
 	}
 	pin := connectedTrailDistributionPin{
@@ -114,14 +121,13 @@ func selectConnectedTrailPackage(ctx context.Context, route *connectedTrailRoute
 		if !legacyConnectedTrailLaunch(route.manifest, route.daemon) {
 			return result, errors.New("unsupported connected Trail bridge command")
 		}
-		result.launcher, result.nvmLauncher, err = connectedTrailLauncher(route.manifest.Command, route.projectRoot)
+		result.legacy, err = connectedTrailLauncher(ctx, route.manifest.Command, route.projectRoot, readConnectedTrailNVMPreferences)
 		if err != nil {
 			return result, err
 		}
-		installation := filepath.Dir(result.launcher)
 		name, _, _ := projectProviderOfficialPackage(string(ProjectServiceTrail))
-		result.node = filepath.Join(installation, "node.exe")
-		result.metadata = filepath.Join(installation, "node_modules", filepath.FromSlash(name), "package.json")
+		result.node = filepath.Join(result.legacy.root, "node.exe")
+		result.metadata = filepath.Join(result.legacy.root, "node_modules", filepath.FromSlash(name), "package.json")
 	}
 	if !strings.EqualFold(filepath.Base(result.node), "node.exe") || !ordinaryLocalInstallPath(result.node, false) ||
 		!ordinaryLocalInstallPath(result.metadata, false) {
@@ -146,11 +152,48 @@ func selectConnectedTrailPackage(ctx context.Context, route *connectedTrailRoute
 	if err != nil {
 		return result, err
 	}
-	result.git = filepath.Join(programFiles, "Git", "cmd", "git.exe")
-	if !ordinaryLocalInstallPath(result.git, false) || strings.ContainsRune(filepath.Dir(result.git), os.PathListSeparator) {
-		return result, errors.New("physical Git for Windows installation is required")
-	}
+	result.gitRoot = filepath.Join(programFiles, "Git")
 	return result, ctx.Err()
+}
+
+func observeConnectedTrailGit(ctx context.Context, root string) (selected connectedTrailFilePin, err error) {
+	cmd := filepath.Join(root, "cmd", "git.exe")
+	if !ordinaryLocalInstallPath(cmd, false) || strings.ContainsRune(filepath.Dir(cmd), os.PathListSeparator) {
+		return selected, errors.New("physical Git for Windows installation is required")
+	}
+	err = withConnectedTrailPath(ctx, cmd, false, func(h windows.Handle) error {
+		identity, err := serenaTreeHandleIdentity(h, nil)
+		if err != nil {
+			return err
+		}
+		if identity.Links <= 1 {
+			selected, err = readConnectedTrailRuntimeFile(ctx, cmd, connectedTrailAssetOptions{}, nil)
+			return err
+		}
+		// Git for Windows can hard-link cmd/git.exe to another command. Use
+		// it only as a byte reference for the single-link copy in bin.
+		if kind, err := windows.GetFileType(h); err != nil || kind != windows.FILE_TYPE_DISK {
+			return errors.Join(errors.New("installed Git byte reference must be a disk file"), err)
+		}
+		digest, err := serenaTreeContentHash(ctx, h, identity)
+		if err != nil {
+			return err
+		}
+		bin := filepath.Join(root, "bin", "git.exe")
+		if !ordinaryLocalInstallPath(bin, false) {
+			return errors.New("physical Git for Windows bin executable is required when cmd has multiple links")
+		}
+		candidate, err := readConnectedTrailRuntimeFile(ctx, bin, connectedTrailAssetOptions{}, nil)
+		if err != nil {
+			return err
+		}
+		if candidate.digest != digest {
+			return errors.New("installed Git bin executable differs from cmd")
+		}
+		selected = candidate
+		return nil
+	})
+	return selected, err
 }
 
 func checkConnectedTrailEnvironment(route *connectedTrailRoute) error {
@@ -171,52 +214,62 @@ func checkConnectedTrailEnvironment(route *connectedTrailRoute) error {
 }
 
 // The bridge's bare command requires a lookup. The resulting path is a hint
-// only. It must identify a local physical launcher and an adjacent publisher-
-// verified installation. The supported NVM alias is one direct directory alias
-// from .nodejs to its manager's installs/<version> directory.
-func connectedTrailLauncher(command, project string) (string, bool, error) {
+// only. An NVM shim can identify a launcher in a separate directory from the
+// Node installation selected by the manager.
+func connectedTrailLauncher(ctx context.Context, command, project string,
+	readNVM func() (connectedTrailNVMPreferences, error)) (connectedTrailLegacyInstallation, error) {
+	var selected connectedTrailLegacyInstallation
 	path := command
-	var nvmAlias bool
 	if !filepath.IsAbs(command) {
 		if !strings.EqualFold(command, "trail.exe") && !strings.EqualFold(command, "trail") {
-			return "", false, errors.New("unsupported Trail launcher command")
+			return selected, errors.New("unsupported Trail launcher command")
 		}
 		for _, name := range []string{command, "trail.exe", "trail.com", "trail.bat", "trail.cmd"} {
 			if _, err := os.Lstat(filepath.Join(project, name)); !errors.Is(err, fs.ErrNotExist) {
-				return "", false, errors.New("Trail launcher is ambiguous in the project directory")
+				return selected, errors.New("Trail launcher is ambiguous in the project directory")
 			}
 		}
 		var err error
 		path, err = exec.LookPath(command)
 		if err != nil {
-			return "", false, err
+			return selected, err
 		}
 	}
 	if !strings.EqualFold(filepath.Base(path), "trail.exe") || !isDriveVolume(filepath.VolumeName(path)) ||
 		!filepath.IsAbs(path) || filepath.Clean(path) != path {
-		return "", false, errors.New("physical Windows Trail launcher is required")
+		return selected, errors.New("physical Windows Trail launcher is required")
 	}
 	base := filepath.Dir(path)
+	selected.root = base
 	if !ordinaryLocalInstallPath(base, true) {
 		manager := filepath.Dir(base)
 		if !strings.EqualFold(filepath.Base(base), ".nodejs") || !ordinaryLocalInstallPath(manager, true) {
-			return "", false, errors.New("unsupported Trail launcher directory")
+			return selected, errors.New("unsupported Trail launcher directory")
 		}
 		// Read the native substitute name. Go's path evaluator treats Windows
 		// mount-point junctions as irregular files and leaves them unresolved.
 		target, relative, err := readRegisteredProjectLink(base)
 		physical := strings.TrimPrefix(target, `\??\`)
-		if err != nil || relative || !strings.EqualFold(filepath.Dir(physical), filepath.Join(manager, "installs")) ||
-			!ordinaryLocalInstallPath(physical, true) {
-			return "", false, errors.Join(errors.New("unsupported Trail runtime junction"), err)
+		direct := strings.EqualFold(filepath.Dir(physical), filepath.Join(manager, "installs"))
+		shim := strings.EqualFold(physical, filepath.Join(manager, ".shim"))
+		if err != nil || relative || (!direct && !shim) || !ordinaryLocalInstallPath(physical, true) {
+			return selected, errors.Join(errors.New("unsupported Trail runtime junction"), err)
 		}
 		path = filepath.Join(physical, filepath.Base(path))
-		nvmAlias = true
+		selected.nvmLauncher = true
+		selected.root = physical
+		if shim {
+			selected.root, selected.autoUse, selected.autoDetect, err = selectConnectedTrailNVMShimRoot(ctx, manager, project, readNVM)
+			if err != nil {
+				return selected, err
+			}
+		}
 	}
 	if !ordinaryLocalInstallPath(path, false) {
-		return "", false, errors.New("Trail launcher file is missing or redirected")
+		return selected, errors.New("Trail launcher file is missing or redirected")
 	}
-	return path, nvmAlias, nil
+	selected.launcher = path
+	return selected, ctx.Err()
 }
 
 func observeConnectedTrailPackageFiles(ctx context.Context, s connectedTrailPackageSelection) (connectedTrailPackageFiles, error) {
@@ -255,16 +308,20 @@ func observeConnectedTrailPackageFiles(ctx context.Context, s connectedTrailPack
 	for _, input := range []struct {
 		path string
 		pin  *connectedTrailFilePin
-	}{{s.node, &result.node}, {entry, &result.entry}, {s.git, &result.git}} {
+	}{{s.node, &result.node}, {entry, &result.entry}} {
 		*input.pin, err = readConnectedTrailRuntimeFile(ctx, input.path, connectedTrailAssetOptions{}, nil)
 		if err != nil {
 			return result, err
 		}
 	}
-	if s.launcher != "" {
+	result.git, err = observeConnectedTrailGit(ctx, s.gitRoot)
+	if err != nil {
+		return result, err
+	}
+	if s.legacy.launcher != "" {
 		// The verified NVM launcher is a hard-linked shim. Discovery observes
 		// its identity and content without executing or loading it.
-		result.launcher, err = readConnectedTrailRuntimeFile(ctx, s.launcher, connectedTrailAssetOptions{allowShimLinks: s.nvmLauncher}, nil)
+		result.launcher, err = readConnectedTrailRuntimeFile(ctx, s.legacy.launcher, connectedTrailAssetOptions{allowShimLinks: s.legacy.nvmLauncher}, nil)
 		if err != nil {
 			return result, err
 		}

@@ -65,6 +65,7 @@ func TestConnectedTrailDistributionRejectsRedirect(t *testing.T) {
 }
 
 func TestConnectedTrailDistributionPackageInventory(t *testing.T) {
+	isolateConnectedNPMScratch(t)
 	ctx := context.Background()
 	const support = "bin/support.js"
 	const dependency = "node_modules/dependency/index.js"
@@ -75,10 +76,17 @@ func TestConnectedTrailDistributionPackageInventory(t *testing.T) {
 	)
 	badArchive := bytes.Clone(compressed)
 	badArchive[len(badArchive)-1] ^= 1
-	if _, err := readConnectedTrailArchive(ctx, badArchive, &release); err == nil {
-		t.Fatal("accepted a tarball that failed the registry integrity value")
+	release.tarball = projectProviderNPMRegistry + "/@sample/provider/-/provider-1.2.3.tgz"
+	fetch := func(archive []byte) (map[string]connectedTrailPackageEntry, error) {
+		client := newConnectedTrailPublisherClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			return projectProviderReleaseTestResponse(req, http.StatusOK, string(archive)), nil
+		}))
+		return fetchConnectedTrailArchive(ctx, client, &release)
 	}
-	published, err := readConnectedTrailArchive(ctx, compressed, &release)
+	if _, err := fetch(badArchive); err == nil || !strings.Contains(err.Error(), "SHA-512 integrity") {
+		t.Fatalf("bad integrity was not refused before decoding: %v", err)
+	}
+	published, err := fetch(compressed)
 	if err != nil {
 		t.Fatal(err)
 	}

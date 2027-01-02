@@ -4,15 +4,24 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/sys/windows"
+
+	"mcp-local-hub/internal/hubtemp"
 )
 
 type connectedTrailPackageEntry struct {
@@ -21,26 +30,84 @@ type connectedTrailPackageEntry struct {
 	digest    string
 }
 
-func readConnectedTrailArchive(ctx context.Context, raw []byte, release *projectProviderRelease) (map[string]connectedTrailPackageEntry, error) {
+func fetchConnectedTrailArchive(ctx context.Context, client *http.Client, release *projectProviderRelease) (map[string]connectedTrailPackageEntry, error) {
 	if release == nil || release.bin == "" || release.binPath == "" {
 		return nil, errors.New("official Trail tarball requires its public entry point")
 	}
-	entries, _, err := readConnectedNPMArchive(ctx, raw, release, "package")
+	entries, _, err := fetchConnectedNPMArchive(ctx, client, release, "package")
 	return entries, err
 }
 
-// Authenticate the whole compressed object before decoding. Retain only the
-// manifest and file inventory, and stream all other member bytes into digests.
-func readConnectedNPMArchive(ctx context.Context, raw []byte, release *projectProviderRelease, archiveRoot string) (map[string]connectedTrailPackageEntry, []byte, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, nil, err
-	}
+// Download and authenticate the whole compressed object before decoding it.
+// The same exclusive handle is used from creation through decoding.
+func fetchConnectedNPMArchive(ctx context.Context, client *http.Client, release *projectProviderRelease, archiveRoot string) (entries map[string]connectedTrailPackageEntry, manifest []byte, retErr error) {
 	if release == nil {
 		return nil, nil, errors.New("official npm tarball requires an exact registry release")
 	}
-	if sha512.Sum512(raw) != release.digest {
-		return nil, nil, errors.New("official npm tarball fails release SHA-512 integrity")
+	var archive *os.File
+	defer func() {
+		if archive != nil {
+			if err := archive.Close(); err != nil {
+				entries, manifest = nil, nil
+				retErr = errors.Join(retErr, fmt.Errorf("close official npm tarball: %w", err))
+			}
+		}
+	}()
+	err := consumeConnectedTrailOfficial(ctx, client, release.tarball, func(body io.Reader) error {
+		var err error
+		archive, err = createConnectedNPMScratchFile()
+		if err != nil {
+			return fmt.Errorf("create scratch file for official npm tarball: %w", err)
+		}
+		hash := sha512.New()
+		source := &projectProviderArchiveReader{ctx: ctx, reader: body}
+		if _, err := io.Copy(io.MultiWriter(archive, hash), source); err != nil {
+			return fmt.Errorf("stream official npm tarball: %w", err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !bytes.Equal(hash.Sum(nil), release.digest[:]) {
+			return errors.New("official npm tarball fails release SHA-512 integrity")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("fetch official npm tarball: %w", err)
 	}
+	if _, err := archive.Seek(0, io.SeekStart); err != nil {
+		return nil, nil, fmt.Errorf("rewind official npm tarball: %w", err)
+	}
+	return decodeConnectedNPMArchive(ctx, archive, release, archiveRoot)
+}
+
+const connectedNPMScratchSubdir = "trail-distribution"
+
+func createConnectedNPMScratchFile() (*os.File, error) {
+	dir, ok := hubtemp.Dir(connectedNPMScratchSubdir)
+	if !ok {
+		return nil, errors.New("hub scratch directory is unavailable")
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	name := filepath.Join(dir, rand.Text()+".tgz")
+	p, err := windows.UTF16PtrFromString(name)
+	if err != nil {
+		return nil, err
+	}
+	// No other opener can read, mutate, replace or retain the live file.
+	handle, err := windows.CreateFile(p, windows.GENERIC_READ|windows.GENERIC_WRITE|windows.DELETE, 0, nil,
+		windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL|windows.FILE_FLAG_DELETE_ON_CLOSE, 0)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(handle), name), nil
+}
+
+// Retain only the manifest and file inventory, and stream all other member
+// bytes from the authenticated archive into digests.
+func decodeConnectedNPMArchive(ctx context.Context, source io.Reader, release *projectProviderRelease, archiveRoot string) (map[string]connectedTrailPackageEntry, []byte, error) {
 	entries := make(map[string]connectedTrailPackageEntry)
 	seen := make(map[string]struct{})
 	caseNames := make(map[string]string)
@@ -54,7 +121,7 @@ func readConnectedNPMArchive(ctx context.Context, raw []byte, release *projectPr
 		return nil
 	}
 	var manifest []byte
-	archive := &projectProviderArchiveReader{ctx: ctx, reader: bytes.NewReader(raw)}
+	archive := &projectProviderArchiveReader{ctx: ctx, reader: source}
 	err := walkProjectProviderTar(ctx, archive, archiveRoot, func(name string, header *tar.Header, data io.Reader) error {
 		clean := strings.TrimSuffix(name, "/")
 		first, _, _ := strings.Cut(clean, "/")
