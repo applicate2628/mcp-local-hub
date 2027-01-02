@@ -1915,32 +1915,60 @@ var healthProbeHTTPClient = func() *http.Client {
 	return &http.Client{Timeout: MCPReadinessProbeBudget}
 }
 
-func cleanupHealthProbeSession(client *http.Client, url, sessionID string) error {
-	_, err := terminateMCPProbeSession(client, url, sessionID, healthProbeSessionCleanupTimeout)
-	return err
+func cleanupHealthProbeSession(client *http.Client, url, sessionID, negotiatedProtocol string, requireConfirmed bool) error {
+	result, err := terminateMCPProbeSessionWithProtocol(client, url, sessionID, negotiatedProtocol, healthProbeSessionCleanupTimeout)
+	if err != nil || !requireConfirmed {
+		return err
+	}
+	switch result.StatusCode {
+	case http.StatusOK, http.StatusNoContent, http.StatusNotFound:
+		return nil
+	default:
+		return errors.New("MCP probe session termination was not confirmed")
+	}
 }
 
 func singleHealthProbe(port int) *HealthProbe {
-	return singleHealthProbeContext(context.Background(), port)
+	return singleHealthProbeContext(context.Background(), port, nil)
 }
 
 // singleHealthProbeContext keeps the established short health budget while
 // allowing the caller's cancellation to stop the HTTP exchange.
-func singleHealthProbeContext(parent context.Context, port int) *HealthProbe {
+func singleHealthProbeContext(parent context.Context, port int, version *MCPReportedVersion) *HealthProbe {
 	ctx, cancel := context.WithTimeout(parent, MCPReadinessProbeBudget)
 	defer cancel()
 	client := healthProbeHTTPClient()
-	return exchangeMCPHealthProbe(ctx, port, client, client)
+	return exchangeMCPHealthProbe(ctx, port, client, client, version)
 }
 
-func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient *http.Client) (probe *HealthProbe) {
-	url := clients.HubLoopbackURL(port, "/mcp")
-
-	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcphub-health","version":"1"}}}`
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(initBody))
+func postMCPHealthProbe(ctx context.Context, client *http.Client, url, body, sessionID, protocol string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
-	resp, err := client.Do(req)
+	if sessionID != "" {
+		req.Header.Set("Mcp-Session-Id", sessionID)
+	}
+	if protocol != "" {
+		req.Header.Set("MCP-Protocol-Version", protocol)
+	}
+	return client.Do(req)
+}
+
+func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient *http.Client, version *MCPReportedVersion) (probe *HealthProbe) {
+	url := clients.HubLoopbackURL(port, "/mcp")
+	if version != nil {
+		*version = MCPReportedVersion{}
+		// Report only the selected endpoint and keep its session on that origin.
+		requestClient := *client
+		requestClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client = &requestClient
+	}
+
+	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcphub-health","version":"1"}}}`
+	resp, err := postMCPHealthProbe(ctx, client, url, initBody, "", "")
 	if err != nil {
 		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureReadinessHostUnavailable, Stage: readinesswire.StageHost}))
 	}
@@ -1950,10 +1978,15 @@ func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient
 		_ = resp.Body.Close()
 		return healthProbeFromReadiness(readinessFromFailure(failure))
 	}
-	_ = resp.Body.Close()
+	if version != nil && (resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices ||
+		len(resp.Header.Values("Mcp-Session-Id")) > 1) {
+		_ = resp.Body.Close()
+		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageInitialize}))
+	}
+	var negotiatedProtocol string
 	if sessionID != "" {
 		defer func() {
-			if err := cleanupHealthProbeSession(cleanupClient, url, sessionID); err != nil {
+			if err := cleanupHealthProbeSession(cleanupClient, url, sessionID, negotiatedProtocol, version != nil); err != nil {
 				cleanup := MCPReadinessResult{
 					SchemaVersion: "mcp-readiness-v1", State: MCPReadinessUnready,
 					Stage:     MCPReadinessStageSessionCleanup,
@@ -1968,21 +2001,42 @@ func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient
 			}
 		}()
 	}
+	if version == nil {
+		_ = resp.Body.Close()
+	} else {
+		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, maxHealthProbeResponseBytes+1))
+		closeErr := resp.Body.Close()
+		if readErr == nil && len(raw) <= maxHealthProbeResponseBytes {
+			*version, negotiatedProtocol = mcpReportedInitialize(raw)
+		}
+		if closeErr != nil || version.Version == "" {
+			return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageInitialize}))
+		}
+		// A notification has no response payload to await. Its status is
+		// the acknowledgement, even if the server leaves its stream open.
+		const initializedBody = `{"jsonrpc":"2.0","method":"notifications/initialized"}`
+		initialized, err := postMCPHealthProbe(ctx, client, url, initializedBody, sessionID, negotiatedProtocol)
+		if err != nil {
+			return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureReadinessHostUnavailable, Stage: readinesswire.StageInitialized}))
+		}
+		if err := initialized.Body.Close(); err != nil || initialized.StatusCode < http.StatusOK || initialized.StatusCode >= http.StatusMultipleChoices {
+			return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{
+				FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageInitialized, HTTPStatus: initialized.StatusCode,
+			}))
+		}
+	}
 
 	listBody := `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`
-	req2, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(listBody))
-	req2.Header.Set("Content-Type", "application/json")
-	req2.Header.Set("Accept", "application/json, text/event-stream")
-	if sessionID != "" {
-		req2.Header.Set("Mcp-Session-Id", sessionID)
-	}
-	resp2, err := client.Do(req2)
+	resp2, err := postMCPHealthProbe(ctx, client, url, listBody, sessionID, negotiatedProtocol)
 	if err != nil {
 		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureReadinessHostUnavailable, Stage: readinesswire.StageToolsList}))
 	}
 	defer resp2.Body.Close()
 	if resp2.StatusCode >= 400 {
 		return healthProbeFromReadiness(readinessFromFailure(readinesswire.DecodeFailureResponse(resp2.StatusCode, resp2.Header.Get("Content-Type"), resp2.Body)))
+	}
+	if version != nil && (resp2.StatusCode < http.StatusOK || resp2.StatusCode >= http.StatusMultipleChoices) {
+		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageToolsList}))
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp2.Body, maxHealthProbeResponseBytes+1))
 	if err != nil {
@@ -1997,15 +2051,17 @@ func exchangeMCPHealthProbe(ctx context.Context, port int, client, cleanupClient
 	// capabilityListSubSection + sendForceMaterializeTools.
 	payload := extractSSEPayload(raw)
 	var parsed struct {
-		Error  json.RawMessage `json:"error"`
-		Result struct {
+		JSONRPC json.RawMessage `json:"jsonrpc"`
+		ID      json.RawMessage `json:"id"`
+		Error   json.RawMessage `json:"error"`
+		Result  struct {
 			Tools []json.RawMessage `json:"tools"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(payload, &parsed); err != nil {
 		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageToolsList}))
 	}
-	if len(parsed.Error) > 0 {
+	if len(parsed.Error) > 0 || (version != nil && (!mcpProbeReplyMatches(parsed.JSONRPC, parsed.ID, 2) || parsed.Result.Tools == nil)) {
 		return healthProbeFromReadiness(readinessFromFailure(readinesswire.Failure{FailureID: readinesswire.FailureChildResponseInvalid, Stage: readinesswire.StageToolsList}))
 	}
 	return healthProbeFromReadiness(MCPReadinessResult{SchemaVersion: "mcp-readiness-v1", State: MCPReadinessReady, Stage: MCPReadinessStageToolsList, ToolCount: len(parsed.Result.Tools)})
